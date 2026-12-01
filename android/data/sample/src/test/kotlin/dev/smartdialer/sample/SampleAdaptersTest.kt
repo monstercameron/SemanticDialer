@@ -4,6 +4,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import dev.smartdialer.domain.data.CallFilter
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.data.NotesEdit
+import dev.smartdialer.domain.data.TranscriptProof
 import dev.smartdialer.domain.data.applyTo
 import dev.smartdialer.domain.data.isSampleId
 import dev.smartdialer.domain.data.personId
@@ -200,7 +201,8 @@ class SampleAdaptersTest {
         assertEquals("corrected", app.calls.byId("ada").fixes[1])
 
         val extra = TranscriptLine(LineId("sample:extra"), Duration.ofMillis(500), Speaker.Assistant, "hello")
-        repositories.transcripts.append(adaCall, extra)
+        val recording = repositories.recordings.forCall(adaCall).first().first()
+        repositories.transcripts.append(adaCall, extra, TranscriptProof.StoredRecording(recording.id))
 
         val record = app.calls.byId("ada")
         assertEquals(mapOf(2 to "corrected"), record.fixes.toMap())

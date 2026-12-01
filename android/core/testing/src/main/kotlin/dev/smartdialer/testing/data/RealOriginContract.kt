@@ -4,6 +4,7 @@ import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.data.NotesEdit
 import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.data.SampleIdException
+import dev.smartdialer.domain.data.TranscriptProof
 import dev.smartdialer.domain.data.defaultPortrait
 import dev.smartdialer.model.BlockingConfig
 import dev.smartdialer.model.CallId
@@ -33,6 +34,7 @@ import dev.smartdialer.model.ToneId
 import dev.smartdialer.model.TranscriptLine
 import dev.smartdialer.model.VibrationPattern
 import dev.smartdialer.model.VoiceId
+import dev.smartdialer.testing.recording.grantRecording
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import java.time.Duration
@@ -66,15 +68,21 @@ class RealOriginContract(harness: suspend TestScope.() -> Repositories) : Contra
             val party = Party.Known(PhoneNumber("4155550112"), PersonId(sample))
             real.notes.create(call, saved)
             val before = real.notes.notes(call).first()
+            val proof = TranscriptProof.LiveCall(grantRecording(call).grant)
+            val sampleCall = TranscriptProof.LiveCall(grantRecording(CallId(sample)).grant)
+            val sampleRecording = TranscriptProof.StoredRecording(RecordingId(sample))
             refused(
                 { real.notes.create(CallId(sample), saved) },
                 { real.notes.create(CallId("other"), saved.copy(party = party)) },
                 { real.notes.apply(CallId(sample), NotesEdit.SetNote("x")) },
                 { real.notes.apply(call, NotesEdit.AddStep(NextStep(StepId(sample), "x"))) },
                 { real.notes.delete(CallId(sample)) },
-                { real.transcripts.append(CallId(sample), line) },
-                { real.transcripts.append(call, line.copy(id = LineId(sample))) },
-                { real.transcripts.replace(call, listOf(line.copy(id = LineId(sample)))) },
+                { real.transcripts.append(CallId(sample), line, proof) },
+                { real.transcripts.append(call, line.copy(id = LineId(sample)), proof) },
+                { real.transcripts.append(call, line, sampleCall) },
+                { real.transcripts.append(call, line, sampleRecording) },
+                { real.transcripts.replace(call, listOf(line.copy(id = LineId(sample))), proof) },
+                { real.transcripts.replace(call, listOf(line), sampleRecording) },
                 { real.transcripts.correct(call, LineId(sample), "x") },
                 { real.transcripts.restore(CallId(sample)) },
                 { real.transcripts.delete(CallId(sample)) },

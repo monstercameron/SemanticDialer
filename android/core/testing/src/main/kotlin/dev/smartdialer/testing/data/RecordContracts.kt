@@ -5,10 +5,12 @@ import dev.smartdialer.domain.data.CallLogRepository
 import dev.smartdialer.domain.data.CallNotesRepository
 import dev.smartdialer.domain.data.MessageFilter
 import dev.smartdialer.domain.data.MessageRepository
+import dev.smartdialer.domain.data.NoConsentException
 import dev.smartdialer.domain.data.NotesEdit
 import dev.smartdialer.domain.data.NotesFilter
 import dev.smartdialer.domain.data.RecordingRepository
 import dev.smartdialer.domain.data.SearchField
+import dev.smartdialer.domain.data.TranscriptProof
 import dev.smartdialer.domain.data.TranscriptRepository
 import dev.smartdialer.model.CallEntry
 import dev.smartdialer.model.CallId
@@ -35,6 +37,7 @@ import dev.smartdialer.model.StepId
 import dev.smartdialer.model.TimedNote
 import dev.smartdialer.model.TranscriptLine
 import dev.smartdialer.model.VoiceMessage
+import dev.smartdialer.testing.recording.grantRecording
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import java.time.Duration
@@ -130,30 +133,47 @@ class CallLogContract(harness: suspend TestScope.() -> CallLogHarness) : Contrac
     }
 }
 
+/** Empty transcripts, and a way to add a recording of the same data as the recording package would. */
+class TranscriptHarness(val transcripts: TranscriptRepository, val addRecording: suspend (Recording) -> Recording)
+
 /** What every [TranscriptRepository] must do. */
-class TranscriptContract(harness: suspend TestScope.() -> TranscriptRepository) :
-    Contract<TranscriptRepository>(harness) {
+class TranscriptContract(harness: suspend TestScope.() -> TranscriptHarness) :
+    Contract<TranscriptHarness>(harness) {
     private val call = CallId("call")
+
+    private fun TestScope.live(of: CallId = call) = TranscriptProof.LiveCall(grantRecording(of).grant)
+
+    private suspend fun TranscriptHarness.stored(of: CallId, file: String): TranscriptProof {
+        val consent = ConsentRecord.NoticeGiven(seconds(6))
+        val recording = Recording(RecordingId("rec-$file"), of, time(1), seconds(30), FileRef(file), consent)
+        return TranscriptProof.StoredRecording(addRecording(recording).id)
+    }
 
     private fun line(id: String, at: Long, text: String = id) =
         TranscriptLine(LineId(id), seconds(at), Speaker.Them, text)
 
     init {
-        case("keeps lines in time order, one for each id") { transcripts ->
-            transcripts.append(call, line("b", 5))
-            transcripts.append(call, line("a", 1))
-            transcripts.append(call, line("c", 5))
-            expectUpdate(transcripts.lines(call), { it.size == 4 }) { transcripts.append(call, line("d", 9)) }
-            transcripts.append(call, line("b", 5, "better"))
+        case("keeps lines in time order, one for each id") { h ->
+            val transcripts = h.transcripts
+            val proof = live()
+            transcripts.append(call, line("b", 5), proof)
+            transcripts.append(call, line("a", 1), proof)
+            transcripts.append(call, line("c", 5), proof)
+            expectUpdate(transcripts.lines(call), { it.size == 4 }) {
+                transcripts.append(call, line("d", 9), proof)
+            }
+            transcripts.append(call, line("b", 5, "better"), proof)
             expectEquals(listOf("a", "better", "c", "d"), transcripts.lines(call).first().map { it.text })
             expectEquals(emptyList<TranscriptLine>(), transcripts.lines(CallId("other")).first())
         }
-        case("corrects a line and restores the original") { transcripts ->
+        case("corrects a line and restores the original") { h ->
+            val transcripts = h.transcripts
+            val proof = live()
             val first = line("a", 1)
-            transcripts.replace(call, listOf(line("b", 2), first))
+            transcripts.replace(call, listOf(line("b", 2), first), proof)
             expect(transcripts.correct(call, first.id, "fixed"), "The line must be found")
             expectEquals("fixed", transcripts.lines(call).first()[0].shownText)
-            transcripts.append(call, line("a", 1, "revised"))
+            transcripts.append(call, line("a", 1, "revised"), proof)
             expectEquals("fixed", transcripts.lines(call).first()[0].shownText)
             transcripts.correct(call, first.id, "revised")
             expectEquals(null, transcripts.lines(call).first()[0].correction)
@@ -165,13 +185,42 @@ class TranscriptContract(harness: suspend TestScope.() -> TranscriptRepository) 
             expect(transcripts.lines(call).first().all { it.correction == null }, "Corrections must be gone")
             expect(!transcripts.correct(call, LineId("none"), "x"), "A missing line cannot be corrected")
         }
-        case("replaces and deletes a whole transcript") { transcripts ->
-            transcripts.replace(call, listOf(line("a", 1)))
+        case("replaces and deletes a whole transcript") { h ->
+            val transcripts = h.transcripts
+            val proof = live()
+            transcripts.replace(call, listOf(line("a", 1)), proof)
             transcripts.correct(call, LineId("a"), "fixed")
-            transcripts.replace(call, listOf(line("z", 1)))
+            transcripts.replace(call, listOf(line("z", 1)), proof)
             expectEquals(listOf(line("z", 1)), transcripts.lines(call).first())
             transcripts.delete(call)
             expectEquals(emptyList<TranscriptLine>(), transcripts.lines(call).first())
+        }
+        case("writes down a stored recording of the same call afterwards") { h ->
+            val proof = h.stored(call, "audio")
+            h.transcripts.replace(call, listOf(line("a", 1)), proof)
+            h.transcripts.append(call, line("b", 2), proof)
+            expectEquals(listOf(line("a", 1), line("b", 2)), h.transcripts.lines(call).first())
+        }
+        case("saves nothing without permission for that call") { h ->
+            val kept = line("kept", 1)
+            h.transcripts.append(call, kept, live())
+            val stopped = grantRecording(call)
+            stopped.controller.stop(call)
+            val ended = grantRecording(call)
+            ended.controller.end(call)
+            val refused = listOf(
+                TranscriptProof.LiveCall(stopped.grant),
+                TranscriptProof.LiveCall(ended.grant),
+                live(CallId("other")),
+                h.stored(CallId("other"), "elsewhere"),
+                TranscriptProof.StoredRecording(RecordingId("none")),
+            )
+            refused.forEach { proof ->
+                expectThrows<NoConsentException> { h.transcripts.append(call, line("new", 2), proof) }
+                expectThrows<NoConsentException> { h.transcripts.replace(call, listOf(line("new", 2)), proof) }
+                expectThrows<NoConsentException> { h.transcripts.replace(call, emptyList(), proof) }
+            }
+            expectEquals(listOf(kept), h.transcripts.lines(call).first())
         }
     }
 }
@@ -283,7 +332,8 @@ class NotesContract(harness: suspend TestScope.() -> NotesHarness) : Contract<No
             h.notes.create(id, saved(1))
             h.notes.create(newer, saved(2))
             h.change(NotesEdit.SetNote("the Projector"))
-            h.transcripts.append(newer, TranscriptLine(LineId("a"), seconds(7), Speaker.Me, "projektor"))
+            val heard = TranscriptLine(LineId("a"), seconds(7), Speaker.Me, "projektor")
+            h.transcripts.append(newer, heard, TranscriptProof.LiveCall(grantRecording(newer).grant))
             h.transcripts.correct(newer, LineId("a"), "projector broke")
             val hits = h.notes.search(" projector ", 10)
             expectEquals(listOf(newer, id), hits.map { it.call })

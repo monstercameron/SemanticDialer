@@ -1,0 +1,491 @@
+package dev.smartdialer.storage.db
+
+import dev.smartdialer.domain.data.CallNotesRepository
+import dev.smartdialer.domain.data.MessageFilter
+import dev.smartdialer.domain.data.MessageRepository
+import dev.smartdialer.domain.data.NoConsentException
+import dev.smartdialer.domain.data.NotesEdit
+import dev.smartdialer.domain.data.NotesFilter
+import dev.smartdialer.domain.data.RecordingRepository
+import dev.smartdialer.domain.data.SearchField
+import dev.smartdialer.domain.data.SearchHit
+import dev.smartdialer.domain.data.TranscriptProof
+import dev.smartdialer.domain.data.TranscriptRepository
+import dev.smartdialer.domain.data.applyTo
+import dev.smartdialer.domain.data.personId
+import dev.smartdialer.domain.data.requireFor
+import dev.smartdialer.domain.recording.RecordingGrant
+import dev.smartdialer.model.CallId
+import dev.smartdialer.model.CallNotes
+import dev.smartdialer.model.ConsentRecord
+import dev.smartdialer.model.FileRef
+import dev.smartdialer.model.LineId
+import dev.smartdialer.model.MessageId
+import dev.smartdialer.model.MessageOrigin
+import dev.smartdialer.model.Party
+import dev.smartdialer.model.PersonId
+import dev.smartdialer.model.Recording
+import dev.smartdialer.model.RecordingId
+import dev.smartdialer.model.SavedCall
+import dev.smartdialer.model.TranscriptLine
+import dev.smartdialer.model.VoiceMessage
+import kotlinx.coroutines.flow.Flow
+import java.time.Duration
+import java.time.Instant
+
+private val newestFirst = listOf(Order("time", descending = true), Order("id", descending = true))
+private val oldestFirst = listOf(Order("time"), Order("id"))
+
+private fun originCode(origin: MessageOrigin): Long = when (origin) {
+    MessageOrigin.TakenHere -> 1
+    MessageOrigin.Screened -> 2
+    MessageOrigin.CarrierVoicemail -> 3
+}
+
+/** The tables of everything saved about calls, shared by their repositories. */
+internal class RecordTables(private val core: Core) {
+    private val cipher = core.cipher
+
+    fun callKey(call: CallId): ByteArray = cipher.hash("call", call.value)
+
+    fun personKey(person: PersonId): ByteArray = cipher.hash("person", person.value)
+
+    private fun personKey(party: Party): ByteArray? = party.personId?.let(::personKey)
+
+    fun fileKey(file: FileRef): ByteArray = cipher.hash("file", file.value)
+
+    private fun belongsTo(row: Record, call: CallId) {
+        require(row.blob("call_key").contentEquals(callKey(call))) { "The row belongs to another call." }
+    }
+
+    val consents: Table<SavedConsent> = Table(
+        core,
+        Tables.CONSENT,
+        consentLayout,
+        { cipher.hash("consent", it.id) },
+        check = { saved, row -> belongsTo(row, saved.call) },
+    )
+
+    val notes = Table(core, Tables.NOTES, notesLayout, { callKey(it.id) })
+
+    val lines: Table<SavedLine> = Table(
+        core,
+        Tables.LINE,
+        lineLayout,
+        { lineKey(it.call, it.line.id) },
+        check = { saved, row -> belongsTo(row, saved.call) },
+    )
+
+    // A recording or message whose consent record cannot be read counts as unreadable itself.
+    val recordings: Table<SavedRecording> = Table(
+        core,
+        Tables.RECORDING,
+        recordingLayout,
+        { cipher.hash("recording", it.id.value) },
+        check = { saved, row ->
+            belongsTo(row, saved.call)
+            requireNotNull(consentAt(row.long("consent_id"), saved.consentId, saved.call)) { "No consent record." }
+        },
+    )
+
+    val messages: Table<SavedMessage> = Table(
+        core,
+        Tables.MESSAGE,
+        messageLayout,
+        { cipher.hash("message", it.message.id.value) },
+        check = { saved, row ->
+            val id = saved.consentId
+            if (id != null) {
+                val call = requireNotNull(saved.message.call) { "No call." }
+                requireNotNull(consentAt(row.long("consent_id"), id, call)) { "No consent record." }
+            }
+        },
+    )
+
+    fun lineKey(call: CallId, line: LineId): ByteArray = cipher.hash("line", call.value, line.value)
+
+    fun messageKey(id: MessageId): ByteArray = cipher.hash("message", id.value)
+
+    fun recordingKey(id: RecordingId): ByteArray = cipher.hash("recording", id.value)
+
+    private fun consentAt(row: Long, id: String, call: CallId): ConsentRecord? =
+        core.db.select(Tables.CONSENT, mapOf("id" to row)).singleOrNull()
+            ?.let(consents::read)
+            ?.takeIf { it.id == id && it.call == call }
+            ?.record
+
+    fun consentById(id: String): ConsentRecord? = consents.find(cipher.hash("consent", id))?.record
+
+    fun consentFor(call: CallId): List<ConsentRecord> =
+        consents.list(mapOf("call_key" to callKey(call))).map { it.record }.sortedBy { it.at }
+
+    /** Inside a write: the row of this record for this call, saved now if it was not already. */
+    fun saveConsent(call: CallId, record: ConsentRecord): Pair<Long, SavedConsent> {
+        val key = callKey(call)
+        core.db.select(Tables.CONSENT, mapOf("call_key" to key, "live" to 1L)).forEach { row ->
+            val saved = consents.read(row)
+            if (saved != null && saved.record == record) return row.id to saved
+        }
+        val saved = SavedConsent(core.ids.newId(), call, record)
+        return consents.put(saved, mapOf("call_key" to key)) to saved
+    }
+
+    /** Inside a write: removes a call's consent records once nothing else about it is saved. */
+    fun forgetConsentIfUnused(call: CallId) {
+        val key = callKey(call)
+        val used = core.db.select(Tables.NOTES, mapOf("item" to key), limit = 1).isNotEmpty() ||
+            listOf(Tables.LINE, Tables.RECORDING, Tables.MESSAGE)
+                .any { core.db.select(it, mapOf("call_key" to key), limit = 1).isNotEmpty() }
+        if (!used) consents.erase(mapOf("call_key" to key))
+    }
+
+    /**
+     * Inside a write: refuses a file that a recording, message or tone already owns, or one still
+     * waiting to be removed, which would take the new item's audio with it.
+     */
+    fun requireUnused(file: FileRef) {
+        val key = fileKey(file)
+        val owned = listOf(Tables.RECORDING, Tables.MESSAGE, Tables.TONE)
+            .any { core.db.select(it, mapOf("file_key" to key), limit = 1).isNotEmpty() }
+        val going = core.db.select(Tables.FILE_DELETE, mapOf("item" to key), limit = 1).isNotEmpty()
+        if (owned || going) throw FileInUseException()
+    }
+
+    fun notesColumns(notes: CallNotes): Map<String, Any?> = mapOf(
+        "person_key" to personKey(notes.call.party),
+        "time" to notes.call.startedAt.toEpochMilli(),
+    )
+
+    fun messageColumns(message: VoiceMessage, consentRow: Long?): Map<String, Any?> = mapOf(
+        "call_key" to message.call?.let(::callKey),
+        "person_key" to personKey(message.party),
+        "origin" to originCode(message.origin),
+        "time" to message.receivedAt.toEpochMilli(),
+        "consent_id" to consentRow,
+        "file_key" to message.audio?.let(::fileKey),
+    )
+}
+
+internal class RealNotesRepository(
+    private val core: Core,
+    private val tables: RecordTables,
+    private val index: SearchIndex,
+) : CallNotesRepository {
+    private val saved get() = tables.notes
+
+    private fun withConsent(notes: CallNotes) = notes.copy(consent = tables.consentFor(notes.id))
+
+    override fun notes(id: CallId): Flow<CallNotes?> = core.watch(Tables.NOTES, Tables.CONSENT) {
+        saved.find(tables.callKey(id))?.let(::withConsent)
+    }
+
+    override fun list(filter: NotesFilter, limit: Int): Flow<List<CallNotes>> =
+        core.watch(Tables.NOTES, Tables.CONSENT) {
+            val where = filter.person?.let { mapOf("person_key" to tables.personKey(it)) }.orEmpty()
+            saved.list(where, newestFirst, limit).map(::withConsent)
+        }
+
+    override suspend fun create(id: CallId, call: SavedCall) = core.write {
+        val key = tables.callKey(id)
+        if (saved.find(key) == null) {
+            val notes = CallNotes(id, call)
+            saved.put(notes, tables.notesColumns(notes))
+            index.changed(id)
+        }
+    }
+
+    override suspend fun apply(id: CallId, edit: NotesEdit): Boolean = core.write {
+        val next = saved.find(tables.callKey(id))?.let { edit.applyTo(it) }
+        if (next != null) {
+            saved.put(next, tables.notesColumns(next))
+            index.changed(id)
+        }
+        next != null
+    }
+
+    override suspend fun delete(id: CallId) = core.write {
+        saved.erase(mapOf("item" to tables.callKey(id)))
+        tables.forgetConsentIfUnused(id)
+        index.changed(id)
+    }
+
+    override suspend fun search(text: String, limit: Int, fields: List<SearchField>): List<SearchHit> =
+        index.search(text, limit, fields)
+}
+
+internal class RealTranscriptRepository(
+    private val core: Core,
+    private val tables: RecordTables,
+    private val index: SearchIndex,
+) : TranscriptRepository {
+    private val saved get() = tables.lines
+
+    private fun of(call: CallId) = mapOf("call_key" to tables.callKey(call))
+
+    private fun save(call: CallId, line: TranscriptLine) {
+        saved.put(SavedLine(call, line), of(call))
+    }
+
+    private fun recordingCall(id: RecordingId): CallId? = tables.recordings.find(tables.recordingKey(id))?.call
+
+    /** One write of heard words, all or nothing, allowed from its start to its end. */
+    private suspend fun writeWords(call: CallId, proof: TranscriptProof, block: () -> Unit) = core.write {
+        proof.requireFor(call, ::recordingCall)
+        // Words heard live are saved with the record of why they may be.
+        if (proof is TranscriptProof.LiveCall) tables.saveConsent(call, proof.grant.consent)
+        block()
+        // Withdrawn while this was being written: nothing of it is kept.
+        proof.requireFor(call, ::recordingCall)
+        index.changed(call)
+    }
+
+    // Oldest row first, so a stable sort keeps lines of the same moment as they arrived.
+    override fun lines(id: CallId): Flow<List<TranscriptLine>> = core.watch(Tables.LINE) {
+        saved.list(of(id)).map { it.line }.sortedBy { it.at }
+    }
+
+    override suspend fun append(id: CallId, line: TranscriptLine, proof: TranscriptProof) = writeWords(id, proof) {
+        val old = saved.find(tables.lineKey(id, line.id))?.line
+        save(id, if (old == null) line else line.copy(correction = old.correction))
+    }
+
+    override suspend fun replace(id: CallId, lines: List<TranscriptLine>, proof: TranscriptProof) =
+        writeWords(id, proof) {
+            saved.clear(of(id))
+            lines.sortedBy { it.at }.forEach { save(id, it) }
+        }
+
+    override suspend fun correct(id: CallId, line: LineId, text: String?): Boolean = core.write {
+        val old = saved.find(tables.lineKey(id, line))?.line
+        if (old != null) {
+            save(id, old.copy(correction = text.takeIf { it != old.text }))
+            index.changed(id)
+        }
+        old != null
+    }
+
+    override suspend fun restore(id: CallId) = core.write {
+        saved.list(of(id)).filter { it.line.correction != null }
+            .forEach { save(id, it.line.copy(correction = null)) }
+        index.changed(id)
+    }
+
+    override suspend fun delete(id: CallId) = core.write {
+        saved.erase(of(id))
+        tables.forgetConsentIfUnused(id)
+        index.changed(id)
+    }
+}
+
+internal class RealRecordingRepository(private val core: Core, private val tables: RecordTables) :
+    RecordingRepository,
+    RecordingWriter {
+    private val saved get() = tables.recordings
+
+    private fun model(recording: SavedRecording): Recording? =
+        tables.consentById(recording.consentId)?.let(recording::with)
+
+    private fun watchList(block: () -> List<SavedRecording>): Flow<List<Recording>> =
+        core.watch(Tables.RECORDING, Tables.CONSENT) { block().mapNotNull(::model) }
+
+    override fun recordings(limit: Int): Flow<List<Recording>> =
+        watchList { saved.list(order = newestFirst, limit = limit) }
+
+    override fun forCall(call: CallId): Flow<List<Recording>> =
+        watchList { saved.list(mapOf("call_key" to tables.callKey(call)), oldestFirst) }
+
+    override suspend fun delete(id: RecordingId) {
+        core.write {
+            val key = tables.recordingKey(id)
+            val recording = saved.find(key)
+            saved.erase(mapOf("item" to key))
+            if (recording != null) {
+                core.deleteLater(recording.audio)
+                tables.forgetConsentIfUnused(recording.call)
+            }
+        }
+        core.removeFiles()
+    }
+
+    override fun consent(call: CallId): Flow<List<ConsentRecord>> =
+        core.watch(Tables.CONSENT) { tables.consentFor(call) }
+
+    override fun savedCall(id: RecordingId): Flow<SavedCall?> = core.watch(Tables.RECORDING, Tables.CONSENT) {
+        saved.find(tables.recordingKey(id))?.saved
+    }
+
+    override suspend fun recordConsent(grant: RecordingGrant) {
+        refuseSample(grant.call.value)
+        core.write { tables.saveConsent(grant.call, grant.consent) }
+    }
+
+    override suspend fun startRecording(
+        grant: RecordingGrant,
+        call: SavedCall,
+        audio: FileRef,
+        startedAt: Instant,
+    ): Recording {
+        refuseSample(grant.call.value, audio.value)
+        refuseSample(call)
+        return core.write {
+            requireActive(grant)
+            tables.requireUnused(audio)
+            val (row, consent) = tables.saveConsent(grant.call, grant.consent)
+            val recording = SavedRecording(
+                id = RecordingId(core.ids.newId()),
+                call = grant.call,
+                startedAt = startedAt,
+                duration = Duration.ZERO,
+                audio = audio,
+                complete = false,
+                consentId = consent.id,
+                saved = call,
+            )
+            saved.put(
+                recording,
+                mapOf(
+                    "call_key" to tables.callKey(grant.call),
+                    "time" to startedAt.toEpochMilli(),
+                    "consent_id" to row,
+                    "file_key" to tables.fileKey(audio),
+                ),
+            )
+            // Withdrawn while this was being written: nothing of it is kept.
+            requireActive(grant)
+            recording.with(consent.record)
+        }
+    }
+
+    override suspend fun finishRecording(id: RecordingId, duration: Duration, call: SavedCall?): Boolean {
+        refuseSample(id.value)
+        call?.let(::refuseSample)
+        require(!duration.isNegative) { "A length cannot be negative." }
+        return core.write {
+            val old = saved.find(tables.recordingKey(id))
+            if (old != null) {
+                saved.put(old.copy(duration = duration, complete = true, saved = call ?: old.saved))
+            }
+            old != null
+        }
+    }
+}
+
+internal class RealMessageRepository(private val core: Core, private val tables: RecordTables) :
+    MessageRepository,
+    MessageWriter {
+    private val saved get() = tables.messages
+
+    private fun model(message: SavedMessage): VoiceMessage? {
+        val id = message.consentId ?: return message.message
+        val consent = tables.consentById(id) ?: return null
+        return message.message.copy(consent = consent)
+    }
+
+    override fun messages(filter: MessageFilter, limit: Int): Flow<List<VoiceMessage>> =
+        core.watch(Tables.MESSAGE, Tables.CONSENT) {
+            val where = buildMap<String, Any?> {
+                if (filter.origins.isNotEmpty()) put("origin", filter.origins.map(::originCode))
+                filter.person?.let { put("person_key", tables.personKey(it)) }
+            }
+            saved.list(where, newestFirst, limit).mapNotNull(::model)
+        }
+
+    override fun message(id: MessageId): Flow<VoiceMessage?> = core.watch(Tables.MESSAGE, Tables.CONSENT) {
+        saved.find(tables.messageKey(id))?.let(::model)
+    }
+
+    override suspend fun markRead(id: MessageId) = core.write {
+        val old = saved.find(tables.messageKey(id))
+        if (old != null) saved.put(old.copy(message = old.message.copy(unread = false)))
+        Unit
+    }
+
+    override suspend fun delete(id: MessageId) {
+        core.write {
+            val key = tables.messageKey(id)
+            val old = saved.find(key)?.message
+            saved.erase(mapOf("item" to key))
+            old?.audio?.let(core::deleteLater)
+            old?.call?.let(tables::forgetConsentIfUnused)
+        }
+        core.removeFiles()
+    }
+
+    override suspend fun addMessage(message: VoiceMessage, grant: RecordingGrant?): Boolean {
+        refuseSample(message.id.value, message.call?.value, message.audio?.value, grant?.call?.value)
+        refuseSample(message.party)
+        requireConsent(message, grant)
+        return core.write {
+            grant?.let(::requireActive)
+            if (saved.find(tables.messageKey(message.id)) != null) return@write false
+            message.audio?.let(tables::requireUnused)
+            val consent = grant?.let { tables.saveConsent(it.call, it.consent) }
+            saved.put(
+                SavedMessage(message.copy(consent = null), consent?.second?.id),
+                tables.messageColumns(message, consent?.first),
+            )
+            // Withdrawn while this was being written: nothing of it is kept.
+            grant?.let(::requireActive)
+            true
+        }
+    }
+
+    override suspend fun finishMessage(id: MessageId, duration: Duration): Boolean {
+        refuseSample(id.value)
+        require(!duration.isNegative) { "A length cannot be negative." }
+        return core.write {
+            val old = saved.find(tables.messageKey(id))
+            if (old != null) saved.put(old.copy(message = old.message.copy(duration = duration)))
+            old != null
+        }
+    }
+
+    private fun requireConsent(message: VoiceMessage, grant: RecordingGrant?) {
+        val carrier = message.origin == MessageOrigin.CarrierVoicemail
+        if (grant == null) {
+            if (message.consent != null) throw NoConsentException("A consent record comes only from a grant.")
+            if (!carrier && (message.audio != null || message.transcript != null)) {
+                throw NoConsentException("A message taken here needs permission for its audio and words.")
+            }
+        } else {
+            val fits = !carrier &&
+                message.call == grant.call &&
+                // The assistant always gives the notice (DECISIONS.md).
+                grant.consent is ConsentRecord.NoticeGiven &&
+                (message.consent == null || message.consent == grant.consent)
+            if (!fits) throw NoConsentException("The permission does not fit this message.")
+        }
+    }
+
+    override suspend fun setMessageTranscript(id: MessageId, transcript: String, grant: RecordingGrant?): Boolean {
+        refuseSample(id.value, grant?.call?.value)
+        return core.write {
+            val old = saved.find(tables.messageKey(id))
+            if (old != null) {
+                requireWordsAllowed(old, grant)
+                saved.put(old.copy(message = old.message.copy(transcript = transcript)))
+                grant?.let(::requireActive)
+            }
+            old != null
+        }
+    }
+
+    private fun requireWordsAllowed(old: SavedMessage, grant: RecordingGrant?) {
+        val carrier = old.message.origin == MessageOrigin.CarrierVoicemail
+        if (grant == null) {
+            // Afterwards, words come only from audio that was stored with permission.
+            if (old.message.audio == null || (old.consentId == null && !carrier)) {
+                throw NoConsentException("This message has no stored audio that words may come from.")
+            }
+        } else {
+            requireActive(grant)
+            if (carrier || old.consentId == null || old.message.call != grant.call) {
+                throw NoConsentException("The permission does not fit this message.")
+            }
+        }
+    }
+}
+
+private fun requireActive(grant: RecordingGrant) {
+    if (!grant.isActive) throw NoConsentException("Permission to record was withdrawn.")
+}

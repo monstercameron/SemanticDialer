@@ -7,9 +7,11 @@ import dev.smartdialer.domain.data.NotesFilter
 import dev.smartdialer.domain.data.RecordingRepository
 import dev.smartdialer.domain.data.SearchField
 import dev.smartdialer.domain.data.SearchHit
+import dev.smartdialer.domain.data.TranscriptProof
 import dev.smartdialer.domain.data.TranscriptRepository
 import dev.smartdialer.domain.data.applyTo
 import dev.smartdialer.domain.data.personId
+import dev.smartdialer.domain.data.requireFor
 import dev.smartdialer.domain.data.searchCall
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallNotes
@@ -29,8 +31,11 @@ import java.time.Duration
 private const val LOOSE = "loose-"
 
 /** The transcripts of AppState's call records; those of other calls are kept in memory. */
-internal class SampleTranscripts(private val context: SampleContext, private val records: SampleCallRecords) :
-    TranscriptRepository {
+internal class SampleTranscripts(
+    private val context: SampleContext,
+    private val records: SampleCallRecords,
+    private val recordings: SampleRecordings,
+) : TranscriptRepository {
     private val others = mutableStateMapOf<CallId, List<TranscriptLine>>()
 
     private fun record(id: CallId) = records.find(context.calls.key(id.value))
@@ -49,7 +54,8 @@ internal class SampleTranscripts(private val context: SampleContext, private val
 
     override fun lines(id: CallId): Flow<List<TranscriptLine>> = context.watch { now(id) }
 
-    override suspend fun append(id: CallId, line: TranscriptLine) = context.write {
+    override suspend fun append(id: CallId, line: TranscriptLine, proof: TranscriptProof) = context.write {
+        proof.requireFor(id, recordings::callOf)
         val lines = now(id)
         val old = lines.indexOfFirst { it.id == line.id }
         val next = if (old < 0) {
@@ -60,8 +66,10 @@ internal class SampleTranscripts(private val context: SampleContext, private val
         save(id, next.sortedBy { it.at })
     }
 
-    override suspend fun replace(id: CallId, lines: List<TranscriptLine>) =
-        context.write { save(id, lines.sortedBy { it.at }) }
+    override suspend fun replace(id: CallId, lines: List<TranscriptLine>, proof: TranscriptProof) = context.write {
+        proof.requireFor(id, recordings::callOf)
+        save(id, lines.sortedBy { it.at })
+    }
 
     override suspend fun correct(id: CallId, line: LineId, text: String?): Boolean = context.write {
         val lines = now(id)
@@ -225,6 +233,9 @@ internal class SampleRecordings(private val context: SampleContext, private val 
         }
         return (recorded.filter { it.id !in added } + added.values).filter { it.id !in removed }
     }
+
+    /** The call a recording belongs to, or null when there is no such recording. */
+    fun callOf(id: RecordingId): CallId? = all().firstOrNull { it.id == id }?.call
 
     override fun recordings(limit: Int): Flow<List<Recording>> =
         context.watch { all().sortedByDescending { it.startedAt }.take(limit) }

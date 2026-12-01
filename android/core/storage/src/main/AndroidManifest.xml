@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Merged into the app. The saved data is sealed with a key that cannot leave the phone, and
+         the app keeps it out of cloud backup and out of moving to another phone. -->
+    <application
+        android:dataExtractionRules="@xml/storage_data_extraction_rules"
+        android:fullBackupContent="false" />
+</manifest>

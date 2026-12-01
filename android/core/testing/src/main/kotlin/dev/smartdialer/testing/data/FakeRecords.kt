@@ -10,9 +10,11 @@ import dev.smartdialer.domain.data.NotesFilter
 import dev.smartdialer.domain.data.RecordingRepository
 import dev.smartdialer.domain.data.SearchField
 import dev.smartdialer.domain.data.SearchHit
+import dev.smartdialer.domain.data.TranscriptProof
 import dev.smartdialer.domain.data.TranscriptRepository
 import dev.smartdialer.domain.data.applyTo
 import dev.smartdialer.domain.data.personId
+import dev.smartdialer.domain.data.requireFor
 import dev.smartdialer.domain.data.searchCall
 import dev.smartdialer.model.CallEntry
 import dev.smartdialer.model.CallId
@@ -69,15 +71,21 @@ class FakeCallLogRepository(private val contacts: FakeContactRepository) : CallL
     }
 }
 
-/** Transcripts kept in memory. */
-class FakeTranscriptRepository : TranscriptRepository {
+/** Transcripts kept in memory. [recordings] says which stored recordings words can come from. */
+class FakeTranscriptRepository(private val recordings: FakeRecordingRepository = FakeRecordingRepository()) :
+    TranscriptRepository {
     private val transcripts = State(emptyMap<CallId, List<TranscriptLine>>())
 
     internal fun now(id: CallId): List<TranscriptLine> = transcripts.value[id].orEmpty()
 
     override fun lines(id: CallId): Flow<List<TranscriptLine>> = transcripts.watch { it[id].orEmpty() }
 
-    override suspend fun append(id: CallId, line: TranscriptLine) = transcripts.change { all ->
+    override suspend fun append(id: CallId, line: TranscriptLine, proof: TranscriptProof) {
+        proof.requireFor(id, recordings::callOf)
+        add(id, line)
+    }
+
+    private fun add(id: CallId, line: TranscriptLine) = transcripts.change { all ->
         val lines = all[id].orEmpty()
         val old = lines.indexOfFirst { it.id == line.id }
         val next = if (old < 0) {
@@ -88,8 +96,10 @@ class FakeTranscriptRepository : TranscriptRepository {
         all + (id to next.sortedBy { it.at })
     }
 
-    override suspend fun replace(id: CallId, lines: List<TranscriptLine>) =
+    override suspend fun replace(id: CallId, lines: List<TranscriptLine>, proof: TranscriptProof) {
+        proof.requireFor(id, recordings::callOf)
         transcripts.change { it + (id to lines.sortedBy { line -> line.at }) }
+    }
 
     override suspend fun correct(id: CallId, line: LineId, text: String?): Boolean {
         var found = false
@@ -157,6 +167,8 @@ class FakeRecordingRepository : RecordingRepository {
 
     /** Adds a recording, as the recording package would. */
     fun put(recording: Recording) = saved.change { it + (recording.id to recording) }
+
+    internal fun callOf(id: RecordingId): CallId? = saved.value[id]?.call
 
     override fun recordings(limit: Int): Flow<List<Recording>> =
         saved.watch { all -> all.values.sortedByDescending { it.startedAt }.take(limit) }

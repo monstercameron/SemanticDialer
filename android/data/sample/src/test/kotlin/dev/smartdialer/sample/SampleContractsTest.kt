@@ -24,6 +24,7 @@ import dev.smartdialer.testing.data.SettingsContract
 import dev.smartdialer.testing.data.SoundContract
 import dev.smartdialer.testing.data.SoundHarness
 import dev.smartdialer.testing.data.TranscriptContract
+import dev.smartdialer.testing.data.TranscriptHarness
 import dev.smartdialer.ui.data.AppState
 import dev.smartdialer.ui.data.CallRecord
 import kotlinx.coroutines.test.TestScope
@@ -65,13 +66,20 @@ class SampleContractsTest {
     }.verify()
 
     @Test
-    fun transcriptsKeptInMemory() = TranscriptContract { empty().repositories.transcripts }.verify()
+    fun transcriptsKeptInMemory() = TranscriptContract {
+        // The built-in records have recordings of their own.
+        val app = emptyApp()
+        app.calls.calls.forEach { it.consent = "" }
+        val s = empty(app)
+        TranscriptHarness(s.repositories.transcripts) { it.also(s.recordings::put) }
+    }.verify()
 
     @Test
     fun transcriptsKeptInCallRecords() = TranscriptContract {
         val app = emptyApp()
         app.calls.restore(blankRecord("call"))
-        empty(app).repositories.transcripts
+        val s = empty(app)
+        TranscriptHarness(s.repositories.transcripts) { it.also(s.recordings::put) }
     }.verify()
 
     @Test

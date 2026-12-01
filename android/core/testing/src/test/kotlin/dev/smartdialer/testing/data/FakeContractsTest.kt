@@ -36,7 +36,10 @@ class FakeContractsTest {
     }.verify()
 
     @Test
-    fun transcripts() = TranscriptContract { fakes().repositories.transcripts }.verify()
+    fun transcripts() = TranscriptContract {
+        val f = fakes()
+        TranscriptHarness(f.repositories.transcripts) { it.also(f.recordings::put) }
+    }.verify()
 
     @Test
     fun recordings() = RecordingContract {

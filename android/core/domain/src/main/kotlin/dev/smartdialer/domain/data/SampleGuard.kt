@@ -74,6 +74,11 @@ private fun refuseIn(edit: NotesEdit) {
     }
 }
 
+private fun refuseIn(proof: TranscriptProof) = when (proof) {
+    is TranscriptProof.LiveCall -> refuse(proof.grant.call.value)
+    is TranscriptProof.StoredRecording -> refuse(proof.recording.value)
+}
+
 private fun refuseIn(sound: PersonSound) = refuse(sound.tone?.value, sound.pattern?.value)
 
 private fun refuseIn(prefs: PersonPrefs) {
@@ -129,15 +134,17 @@ internal class RealNotes(private val inner: CallNotesRepository) : CallNotesRepo
 }
 
 internal class RealTranscripts(private val inner: TranscriptRepository) : TranscriptRepository by inner {
-    override suspend fun append(id: CallId, line: TranscriptLine) {
+    override suspend fun append(id: CallId, line: TranscriptLine, proof: TranscriptProof) {
         refuse(id.value, line.id.value)
-        inner.append(id, line)
+        refuseIn(proof)
+        inner.append(id, line, proof)
     }
 
-    override suspend fun replace(id: CallId, lines: List<TranscriptLine>) {
+    override suspend fun replace(id: CallId, lines: List<TranscriptLine>, proof: TranscriptProof) {
         refuse(id.value)
         refuseAll(lines.map { it.id.value })
-        inner.replace(id, lines)
+        refuseIn(proof)
+        inner.replace(id, lines, proof)
     }
 
     override suspend fun correct(id: CallId, line: LineId, text: String?): Boolean {

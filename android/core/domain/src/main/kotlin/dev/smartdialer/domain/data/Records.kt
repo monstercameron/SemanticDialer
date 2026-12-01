@@ -1,5 +1,6 @@
 package dev.smartdialer.domain.data
 
+import dev.smartdialer.domain.recording.RecordingGrant
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.LineId
 import dev.smartdialer.model.MessageId
@@ -11,19 +12,53 @@ import dev.smartdialer.model.TranscriptLine
 import dev.smartdialer.model.VoiceMessage
 import kotlinx.coroutines.flow.Flow
 
-/** The words of recorded calls. */
+/**
+ * Why words of a call may be saved. Nothing is written down without the notice given where one is
+ * needed and the call still up, except from a recording that was made that way.
+ */
+sealed interface TranscriptProof {
+    /** Words heard on a call that may be recorded now. [grant] must be that call's and still active. */
+    data class LiveCall(val grant: RecordingGrant) : TranscriptProof
+
+    /** Words written down from a stored recording of the call, which has its consent record. */
+    data class StoredRecording(val recording: RecordingId) : TranscriptProof
+}
+
+/** Something heard on a call was to be saved without the permission it needs. */
+class NoConsentException(message: String) : IllegalStateException(message)
+
+/**
+ * Throws [NoConsentException] unless this allows saving words of [call]. [callOf] gives the call a
+ * stored recording belongs to, or null when there is no such recording.
+ */
+fun TranscriptProof.requireFor(call: CallId, callOf: (RecordingId) -> CallId?) {
+    val allowed = when (this) {
+        is TranscriptProof.LiveCall -> grant.call == call && grant.isActive
+        is TranscriptProof.StoredRecording -> callOf(recording) == call
+    }
+    if (!allowed) throw NoConsentException("There is no permission to save words of this call.")
+}
+
+/**
+ * The words of recorded calls. Saving words takes a [TranscriptProof]; correcting, restoring and
+ * removing saved ones takes none.
+ */
 interface TranscriptRepository {
     /** All lines of one call in time order; lines at the same moment keep the order they arrived. */
     fun lines(id: CallId): Flow<List<TranscriptLine>>
 
     /**
      * Adds a line. A line with an id the call already has replaces its time, speaker and wording
-     * and keeps the user's correction.
+     * and keeps the user's correction. Throws [NoConsentException], saving nothing, unless [proof]
+     * allows it.
      */
-    suspend fun append(id: CallId, line: TranscriptLine)
+    suspend fun append(id: CallId, line: TranscriptLine, proof: TranscriptProof)
 
-    /** Puts [lines] in place of the whole transcript, corrections included. */
-    suspend fun replace(id: CallId, lines: List<TranscriptLine>)
+    /**
+     * Puts [lines] in place of the whole transcript, corrections included. Throws
+     * [NoConsentException], changing nothing, unless [proof] allows it.
+     */
+    suspend fun replace(id: CallId, lines: List<TranscriptLine>, proof: TranscriptProof)
 
     /**
      * Sets the user's wording of a line. Null, or the wording first written down, removes the

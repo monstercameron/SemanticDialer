@@ -28,9 +28,9 @@ class SampleRepositories internal constructor(
     // The classes are visible to tests, which put data in the way the phone would.
     internal val contacts = SampleContacts(context)
     internal val callLog = SampleCallLog(context, contacts)
-    internal val transcripts = SampleTranscripts(context, records)
-    internal val notes = SampleNotes(context, records, transcripts, contacts)
     internal val recordings = SampleRecordings(context, records)
+    internal val transcripts = SampleTranscripts(context, records, recordings)
+    internal val notes = SampleNotes(context, records, transcripts, contacts)
     internal val messages = SampleMessages(context)
     internal val rules = SampleRules(context)
     private val personPrefs = SamplePersonPrefs(context)
