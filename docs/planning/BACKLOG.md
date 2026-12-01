@@ -42,6 +42,15 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
       corrections need no proof; `finishRecording` works after withdrawal (decide if that is right).
 - [ ] No retention enforcement, no portrait file deletion, and search keeps all text in memory.
 
+## Build and engine follow-ups
+
+- [ ] Android lint fails with 5 errors: missed-call cancellation permission check
+      (`MissedCalls.kt`), two `LocalContext` resource reads (`Keypad.kt`), a missing
+      `uses-feature` for telephony in the manifest, and a byte-order mark in `NumberLists.kt`.
+- [ ] Ship only arm64-v8a; pass `ModelCoordinator.loaded` to the model store; importing Parakeet
+      includes `silero_vad.onnx`; LiteRT adds foreground-service permissions (review).
+- [ ] The app will need RECORD_AUDIO when audio features are wired.
+
 ## Third-party obligations
 
 - [ ] Show third-party notices: sherpa-onnx (Apache-2.0) and ONNX Runtime (MIT) ship no license
