@@ -455,4 +455,9 @@
     <string name="settings_appearance_sample_mute">Silenciar</string>
     <string name="settings_appearance_sample_speaker">Altavoz</string>
     <string name="settings_appearance_sample_hold">En espera</string>
-</resources>
+    <!-- Saludos -->
+    <string name="settings_message_real">Tus saludos se quedan en este teléfono. El aviso de grabación se añade siempre después de ellos.</string>
+    <string name="settings_message_no_microphone">Se necesita el permiso del micrófono para grabar un saludo. Puedes permitirlo en la configuración de Android para Smart Dialer.</string>
+    <string name="settings_message_cannot_record">No se pudo usar el micrófono. No se puede grabar un saludo durante una llamada.</string>
+    <string name="settings_message_not_saved">No se pudo guardar la grabación.</string>
+    <string name="settings_message_cannot_play">No se pudo reproducir el saludo.</string></resources>

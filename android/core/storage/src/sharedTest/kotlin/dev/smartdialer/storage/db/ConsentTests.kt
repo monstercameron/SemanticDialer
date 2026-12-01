@@ -275,6 +275,27 @@ abstract class ConsentTests : DatabaseTest() {
     }
 
     @Test
+    fun soundJoinsATakenMessageOnlyUnderItsPermissionAndCanBeTakenOffAgain() = runTest {
+        val rig = openRig()
+        val writer = rig.storage.messageWriter
+        val allowed = rig.allowed(call, occasion = NoticeOccasion.TakingMessage)
+        val message = taken(audio = null)
+        val audio = FileRef("audio-later")
+        writer.addMessage(message, allowed.grant)
+
+        throws<NoConsentException> { writer.attachMessageAudio(message.id, audio, rig.grant(CallId("other"))) }
+        assertTrue(writer.attachMessageAudio(message.id, audio, allowed.grant))
+        assertFalse(writer.attachMessageAudio(message.id, FileRef("audio-second"), allowed.grant))
+        allowed.controller.end(call)
+        assertEquals(audio, rig.repositories.messages.message(message.id).first()?.audio)
+
+        assertTrue(writer.detachMessageAudio(message.id))
+        assertFalse(writer.detachMessageAudio(message.id))
+        assertEquals(null, rig.repositories.messages.message(message.id).first()?.audio)
+        throws<NoConsentException> { writer.attachMessageAudio(message.id, audio, allowed.grant) }
+    }
+
+    @Test
     fun heardWordsKeepTheirConsentRecordAsLongAsTheyAreSaved() = runTest {
         val rig = openRig()
         val transcripts = rig.repositories.transcripts

@@ -30,6 +30,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.smartdialer.aftercall.ACTION_OPEN_NOTES
 import dev.smartdialer.aftercall.EXTRA_NOTES_CALL
+import dev.smartdialer.assistant.ACTION_OPEN_MESSAGE
+import dev.smartdialer.assistant.EXTRA_MESSAGE
 import dev.smartdialer.audiotest.SetupCallAudio
 import dev.smartdialer.designsystem.SmartDialerTheme
 import dev.smartdialer.designsystem.ThemeMode
@@ -39,6 +41,7 @@ import dev.smartdialer.feature.places.LocalPlacesDevice
 import dev.smartdialer.feature.settings.ports.LocalSettingsPorts
 import dev.smartdialer.feature.settings.setup.LocalSetupExtras
 import dev.smartdialer.model.CallId
+import dev.smartdialer.model.MessageId
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.permissions.FixLauncher
 import dev.smartdialer.permissions.PermissionsViewModel
@@ -175,9 +178,13 @@ class MainActivity : ComponentActivity() {
     /** A dial request is shown at once; anything else waits for the saved data. */
     private fun follow(intent: Intent) {
         val notes = intent.getStringExtra(EXTRA_NOTES_CALL).takeIf { intent.action == ACTION_OPEN_NOTES }
+        val message = intent.getStringExtra(EXTRA_MESSAGE).takeIf { intent.action == ACTION_OPEN_MESSAGE }
         if (notes != null) {
             model.navigator.showTab(Page.Home)
             model.navigator.open(Destination.CallNotes(CallId(notes)))
+        } else if (message != null) {
+            model.navigator.showTab(Page.Home)
+            model.navigator.open(Destination.Message(MessageId(message)))
         } else if (isDial(intent)) {
             setup.stepAside()
             openKeypad(intent)

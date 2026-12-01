@@ -4,7 +4,11 @@ import dev.smartdialer.feature.settings.FailingStore
 import dev.smartdialer.feature.settings.MainDispatcherRule
 import dev.smartdialer.feature.settings.contact
 import dev.smartdialer.feature.settings.ports.AssistantVoice
+import dev.smartdialer.feature.settings.ports.GreetingStudio
+import dev.smartdialer.feature.settings.ports.GreetingTake
+import dev.smartdialer.feature.settings.ports.SavedGreeting
 import dev.smartdialer.feature.settings.watch
+import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.GreetingKind
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.RecordingSettings
@@ -39,6 +43,109 @@ class AssistantViewModelsTest {
 
     private fun TestScope.takeMessage(canRecord: Boolean = true) =
         TakeMessageViewModel(messages, canRecord).also { watch(it.state) }
+
+    private class Studio : GreetingStudio {
+        var permission: String? = null
+        var cannotRecord = false
+        var keeps: SavedGreeting? = SavedGreeting(FileRef("new"), Duration.ofSeconds(3))
+        var discarded = 0
+        var plays = true
+        val played = mutableListOf<FileRef>()
+        val deleted = mutableListOf<FileRef>()
+
+        override fun missingPermission() = permission
+
+        override fun record(): GreetingTake? = if (cannotRecord) {
+            null
+        } else {
+            object : GreetingTake {
+                override suspend fun keep() = keeps
+
+                override fun discard() {
+                    discarded++
+                }
+            }
+        }
+
+        override suspend fun play(file: FileRef): Boolean {
+            played += file
+            return plays
+        }
+
+        override suspend fun delete(file: FileRef) {
+            deleted += file
+        }
+    }
+
+    private fun TestScope.recording(studio: Studio) =
+        TakeMessageViewModel(messages, canRecord = true, studio).also { watch(it.state) }
+
+    @Test
+    fun aRealRecordingIsSavedAndTheOneItReplacesIsRemoved() = runTest {
+        val studio = Studio()
+        messages.update { it.copy(greeting = it.greeting.copy(recording = FileRef("old"))) }
+        val model = recording(studio)
+
+        model.toggleRecording(GreetingSlot.Everyone)
+        advanceTimeBy(3_000)
+        model.toggleRecording(GreetingSlot.Everyone)
+        runCurrent()
+
+        val greeting = messages.value.value.greeting
+        assertEquals(FileRef("new"), greeting.recording)
+        assertEquals(Duration.ofSeconds(3), greeting.recordingLength)
+        assertEquals(GreetingKind.Recorded, greeting.kind)
+        assertEquals(listOf(FileRef("old")), studio.deleted)
+
+        model.togglePlaying(GreetingSlot.Everyone)
+        runCurrent()
+        assertEquals(listOf(FileRef("new")), studio.played)
+        assertNull(model.state.value.audio.problem)
+
+        studio.plays = false
+        model.togglePlaying(GreetingSlot.Everyone)
+        runCurrent()
+        assertEquals(GreetingProblem.CannotPlay, model.state.value.audio.problem)
+    }
+
+    @Test
+    fun aRecordingThatCannotStartOrBeSavedChangesNothing() = runTest {
+        val studio = Studio().apply { cannotRecord = true }
+        val model = recording(studio)
+
+        model.toggleRecording(GreetingSlot.Everyone)
+        runCurrent()
+        assertEquals(GreetingProblem.CannotRecord, model.state.value.audio.problem)
+        assertNull(model.state.value.audio.recording)
+
+        studio.cannotRecord = false
+        studio.keeps = null
+        model.toggleRecording(GreetingSlot.Everyone)
+        runCurrent()
+        model.toggleRecording(GreetingSlot.Everyone)
+        runCurrent()
+        assertEquals(GreetingProblem.NotSaved, model.state.value.audio.problem)
+        assertNull(messages.value.value.greeting.recording)
+    }
+
+    @Test
+    fun leavingThePageDiscardsARecordingAndALongOneStopsByItself() = runTest {
+        val studio = Studio()
+        val model = recording(studio)
+
+        model.toggleRecording(GreetingSlot.Everyone)
+        runCurrent()
+        model.stopAll()
+        runCurrent()
+        assertEquals(1, studio.discarded)
+        assertNull(messages.value.value.greeting.recording)
+
+        model.toggleRecording(GreetingSlot.Everyone)
+        advanceTimeBy(LONGEST_GREETING.toMillis() + 5_000)
+        runCurrent()
+        assertNull(model.state.value.audio.recording)
+        assertEquals(FileRef("new"), messages.value.value.greeting.recording)
+    }
 
     @Test
     fun screeningChoicesAreSaved() = runTest {

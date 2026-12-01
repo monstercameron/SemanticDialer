@@ -255,6 +255,11 @@
     <string name="settings_message_stop_action">Stop · %1$s</string>
     <string name="settings_message_simulated">Simulated here: no sound is recorded or played.</string>
     <string name="settings_message_no_recorder">Recording a greeting is not enabled yet.</string>
+    <string name="settings_message_real">Your greetings stay on this phone. The recording notice is always added after them.</string>
+    <string name="settings_message_no_microphone">The microphone permission is needed to record a greeting. You can allow it in Android’s settings for Smart Dialer.</string>
+    <string name="settings_message_cannot_record">The microphone could not be used. A greeting cannot be recorded during a call.</string>
+    <string name="settings_message_not_saved">The recording could not be saved.</string>
+    <string name="settings_message_cannot_play">The greeting could not be played.</string>
     <string name="settings_message_recording_started">Recording started</string>
     <string name="settings_message_recording_stopped">Recording stopped</string>
 

@@ -97,6 +97,19 @@ interface MessageWriter {
     suspend fun finishMessage(id: MessageId, duration: Duration): Boolean
 
     /**
+     * Names the file of the sound of a message this app is taking, before any of it is written. It
+     * needs the message's current [grant]; otherwise this throws [NoConsentException]. False,
+     * changing nothing, when there is no such message or it already has sound.
+     */
+    suspend fun attachMessageAudio(id: MessageId, audio: FileRef, grant: RecordingGrant): Boolean
+
+    /**
+     * Takes the sound off a message this app took and removes its file, such as when none was
+     * written. False when there is no such message or it has no sound.
+     */
+    suspend fun detachMessageAudio(id: MessageId): Boolean
+
+    /**
      * Sets the written-down words of a message. Words heard on the call need its current [grant].
      * Without one, the message must have stored audio and either its consent record or the carrier
      * as its origin; otherwise this throws [NoConsentException]. False when there is no such message.

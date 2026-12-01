@@ -2,6 +2,8 @@ package dev.smartdialer.feature.calls
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,8 +22,19 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.smartdialer.designsystem.SmartDialerTheme
 import dev.smartdialer.designsystem.ThemeMode
 import dev.smartdialer.designsystem.ThemeSettings
+import dev.smartdialer.domain.assistant.AssistantState
+import dev.smartdialer.domain.assistant.TypeRefusal
+import dev.smartdialer.domain.assistant.TypeResult
+import dev.smartdialer.domain.assistant.TypedLine
+import dev.smartdialer.domain.assistant.TypedStatus
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.domain.telecom.TelecomGateway
+import dev.smartdialer.feature.calls.assistant.AssistantScreen
+import dev.smartdialer.feature.calls.assistant.LiveAssistant
+import dev.smartdialer.feature.calls.assistant.notStartedText
+import dev.smartdialer.feature.calls.assistant.refusalOf
+import dev.smartdialer.feature.calls.assistant.typeRefusalText
+import dev.smartdialer.feature.calls.assistant.typedStatusText
 import dev.smartdialer.feature.calls.preview.LivePeek
 import dev.smartdialer.feature.calls.preview.LiveTranscript
 import dev.smartdialer.feature.calls.preview.LiveTranscriptScreen
@@ -41,9 +54,15 @@ import dev.smartdialer.model.AnswerStyle
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
 import dev.smartdialer.model.InCallLayout
+import dev.smartdialer.model.LineId
 import dev.smartdialer.model.Speaker
+import dev.smartdialer.model.TranscriptLine
+import dev.smartdialer.ui.a11y.announceChanges
+import dev.smartdialer.ui.components.Banner
+import dev.smartdialer.ui.components.BannerKind
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.time.Duration
 
 /**
  * The screen for the real calls of [gateway]: whichever call screen fits them now, and nothing when
@@ -76,6 +95,9 @@ fun LiveCallScreen(
     BackHandler(enabled = keypad && !ringing) { keypad = false }
     var reading by rememberSaveable { mutableStateOf(false) }
     val transcripts = live.transcripts
+    val assistant = live.assistant
+    val assisted by remember(assistant) { assistant?.state ?: NOT_ASSISTED }.collectAsState()
+    val typed by remember(assistant) { assistant?.typed ?: NOTHING_TYPED }.collectAsState()
     val front = view.front
     // Another call ringing, or this one going, closes the transcript.
     LaunchedEffect(ringing, front?.id) { if (ringing || front == null) reading = false }
@@ -85,14 +107,49 @@ fun LiveCallScreen(
         .any { it.id == view.front?.id && it.emergencyCallback }
     val caller = liveExtras(view.front?.let { callers[it.id] }, ringing, covered && !callback)
     CompositionLocalProvider(LocalCallClock provides time) {
-        if (reading && !ringing && front != null && transcripts != null) {
-            RealTranscript(front, view.recording, transcripts, { reading = false }, model, modifier.then(insets))
+        // While the assistant has the call in front, its page stands for the call screens. Not
+        // while something covers a ringing phone: the ringing screen then ignores touches.
+        val taken = assisted?.takeIf { front != null && it.call == front.id && !it.isOver }
+        if (front != null && assistant != null && taken != null && !(ringing && covered && !callback)) {
+            AssistantScreen(front, taken, assistant, modifier.then(insets))
             return@CompositionLocalProvider
         }
-        val shown = if (front != null && transcripts != null) {
+        if (reading && !ringing && front != null && (transcripts != null || assistant != null)) {
+            val typing = assistant?.let { Typist(it, typed.filter { line -> line.call == front.id }) }
+            RealTranscript(
+                front,
+                view.recording,
+                transcripts,
+                typing,
+                { reading = false },
+                model,
+                modifier.then(insets),
+            )
+            return@CompositionLocalProvider
+        }
+        var shown = if (front != null && transcripts != null) {
             caller.withPeek(front.id, transcripts) { reading = true }
         } else {
             caller
+        }
+        if (front != null && assistant != null) {
+            // Why the assistant did not take this call, if it was asked to.
+            val asked = assisted?.takeIf { it.call == front.id }
+            val reason = refusalOf(asked)
+            val busy = ringing && assisted?.let { it.call != front.id && !it.isOver } == true
+            val above: (@Composable () -> Unit)? = if ((asked == null || reason == null) && !busy) {
+                null
+            } else {
+                {
+                    val text = if (asked != null && reason != null) {
+                        notStartedText(asked.mode, reason)
+                    } else {
+                        stringResource(R.string.calls_assistant_why_busy)
+                    }
+                    Banner(text, Icons.Rounded.Info, Modifier.announceChanges(), kind = BannerKind.Warning)
+                }
+            }
+            shown = shown.withAssistant(front.id, assistant, ringing, above) { reading = true }
         }
         val screens: @Composable (Modifier) -> Unit = { place ->
             CallScreens(
@@ -115,6 +172,12 @@ fun LiveCallScreen(
 }
 
 private val NO_SPAM: StateFlow<Set<CallId>> = MutableStateFlow(emptySet())
+private val NOT_ASSISTED: StateFlow<AssistantState?> = MutableStateFlow(null)
+private val NOTHING_TYPED: StateFlow<List<TypedLine>> = MutableStateFlow(emptyList())
+private val NO_WORDS: StateFlow<Map<CallId, LiveCallWords>> = MutableStateFlow(emptyMap())
+
+/** Type-to-speak for one call: whom to ask, and the lines typed to it. */
+private class Typist(val assistant: LiveAssistant, val lines: List<TypedLine>)
 
 /** [this] with the way into the live transcript of [call], which is shown while recording is on. */
 private fun CallExtras.withPeek(call: CallId, transcripts: LiveTranscripts, onOpen: () -> Unit) = CallExtras(
@@ -129,36 +192,87 @@ private fun CallExtras.withPeek(call: CallId, transcripts: LiveTranscripts, onOp
     },
 )
 
-/** The live transcript of a real call. Typing to speak is not enabled, so only reading is offered. */
+/**
+ * [this] with the buttons the assistant gives a call: Screen and Take message while it rings, and
+ * Type to speak once it is connected. A button that cannot work says why when pressed.
+ */
+private fun CallExtras.withAssistant(
+    call: CallId,
+    assistant: LiveAssistant,
+    ringing: Boolean,
+    above: (@Composable () -> Unit)?,
+    onType: () -> Unit,
+) = CallExtras(
+    onScreen = if (ringing) ({ assistant.screen(call) }) else null,
+    onTakeMessage = if (ringing) ({ assistant.takeMessage(call) }) else null,
+    onTypeToSpeak = if (ringing) null else onType,
+    picture = picture,
+    transcriptPeek = transcriptPeek,
+    incoming = IncomingExtras(
+        signals = incoming.signals,
+        artwork = incoming.artwork,
+        touchBlocked = incoming.touchBlocked,
+        above = above,
+    ),
+)
+
+/** The live transcript of a real call, with the field for typing into it. */
 @Composable
 private fun RealTranscript(
     caller: CallerView,
     recording: RecordingUi,
-    transcripts: LiveTranscripts,
+    transcripts: LiveTranscripts?,
+    typist: Typist?,
     onBack: () -> Unit,
     actions: CallActions,
     modifier: Modifier,
 ) {
-    val words by transcripts.words.collectAsState()
+    val words by remember(transcripts) { transcripts?.words ?: NO_WORDS }.collectAsState()
     val own = words[caller.id]
     // Opened before recording started again: the new recording is written down too.
-    LaunchedEffect(caller.id) { transcripts.open(caller.id) }
+    LaunchedEffect(caller.id) { transcripts?.open(caller.id) }
+    var draft by rememberSaveable(caller.id.value) { mutableStateOf("") }
+    var rejected by remember(caller.id) { mutableStateOf<TypeRefusal?>(null) }
+    val blocked = typist?.assistant?.typingRefusal(caller.id)
+    val lines = typist?.lines.orEmpty()
+    val states = HashMap<LineId, String>()
+    for (line in lines) {
+        val state = typedStatusText(line.status)
+        if (state != null) states[line.id] = state
+    }
+    val pending = lines.filter { it.status == TypedStatus.Waiting || it.status == TypedStatus.Speaking }
+    val notice = (blocked ?: rejected)?.let { typeRefusalText(it) }
     LiveTranscriptScreen(
         LiveTranscript(
             caller = caller,
             recording = recording,
             heard = own?.lines.orEmpty(),
-            typed = emptyList(),
-            draft = "",
-            onDraft = {},
-            onSpeak = {},
+            typed = lines.map { TranscriptLine(it.id, Duration.ZERO, Speaker.Me, it.text) },
+            draft = draft,
+            onDraft = {
+                draft = it
+                rejected = null
+            },
+            onSpeak = {
+                val result = typist?.assistant?.type(caller.id, draft)
+                if (result is TypeResult.Queued) draft = ""
+                rejected = (result as? TypeResult.Refused)?.reason
+            },
             onBack = onBack,
             onEnd = { actions.end(caller.id) },
-            canSpeak = false,
+            canSpeak = typist != null && blocked == null,
             problem = when (own?.problem) {
                 null -> null
                 LiveWordsProblem.ModelMissing -> stringResource(R.string.calls_transcript_no_model)
                 LiveWordsProblem.Failed -> stringResource(R.string.calls_transcript_failed)
+            },
+            typedStates = states,
+            speakNotice = notice,
+            onStopTyped = if (pending.isEmpty()) {
+                null
+            } else {
+                // The waiting ones first, so that stopping one does not start the next.
+                { pending.asReversed().forEach { typist?.assistant?.cancelTyped(it.id) } }
             },
         ),
         modifier,

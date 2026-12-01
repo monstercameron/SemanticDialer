@@ -49,12 +49,23 @@ internal interface DeviceProbes {
     /** Whether the call audio test has shown that both sides of a call can be captured. */
     fun callCapture(): CapabilityProbe
 
+    /** Whether the call audio test has shown that speech reaches the other person. */
+    fun speech(): CapabilityProbe
+
+    /** Whether the call audio test has shown that the caller can be heard. */
+    fun hearing(): CapabilityProbe
+
     /** Whether a model of [kind] has been imported. */
     fun model(kind: ModelKind): CapabilityProbe
 }
 
 /** What call audio itself can tell about Shizuku and the tests on this phone. */
-internal class CallAudioProbes(val shizuku: CapabilityProbe, val capture: CapabilityProbe)
+internal class CallAudioProbes(
+    val shizuku: CapabilityProbe,
+    val capture: CapabilityProbe,
+    val speech: CapabilityProbe,
+    val hearing: CapabilityProbe,
+)
 
 /** [DeviceProbes] that look again after each of [changes], on [io]. */
 internal class CheckingProbes(
@@ -95,6 +106,10 @@ internal class CheckingProbes(
     override fun shizuku() = CapabilityProbe { audio().shizuku.state() }
 
     override fun callCapture() = CapabilityProbe { audio().capture.state() }
+
+    override fun speech() = CapabilityProbe { audio().speech.state() }
+
+    override fun hearing() = CapabilityProbe { audio().hearing.state() }
 
     override fun model(kind: ModelKind) = CapabilityProbe {
         models().map { imported ->

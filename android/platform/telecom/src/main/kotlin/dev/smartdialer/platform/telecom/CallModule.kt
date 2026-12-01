@@ -10,6 +10,7 @@ import android.telecom.TelecomManager
 import android.util.Log
 import dev.smartdialer.domain.platform.SystemTimeSource
 import dev.smartdialer.domain.platform.TimeSource
+import dev.smartdialer.domain.rules.ContactStatus
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.platform.telecom.gestures.AndroidGestureSensors
 import dev.smartdialer.platform.telecom.gestures.AndroidWakeHold
@@ -26,6 +27,7 @@ import dev.smartdialer.platform.telecom.screening.PreferencesStore
 import dev.smartdialer.platform.telecom.screening.ScreeningJournal
 import dev.smartdialer.platform.telecom.screening.ScreeningRecord
 import dev.smartdialer.platform.telecom.screening.ScreeningRole
+import dev.smartdialer.platform.telecom.screening.ScreeningVerdict
 import dev.smartdialer.platform.telecom.screening.screenedCall
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +50,9 @@ interface CallModuleOwner {
     val callModule: CallModule
 }
 
+/** The rules' answer for one ringing call, and its caller's place in the contacts. */
+data class CallJudgement(val verdict: ScreeningVerdict, val contact: ContactStatus)
+
 /**
  * Screening, caller signals and gestures, wired to the phone. The process keeps one. Making it reads
  * nothing and starts nothing.
@@ -61,9 +66,11 @@ class CallModule(context: Context, private val data: CallData) {
     private val journal = ScreeningJournal(store, time)
     private val emergency = EmergencyGuard(store, AndroidEmergencyNumbers(app), time)
 
+    private val contactCheck = AndroidContactCheck(app, Dispatchers.IO)
+
     private val screener = CallScreener(
         data = data,
-        contacts = AndroidContactCheck(app, Dispatchers.IO),
+        contacts = contactCheck,
         emergency = emergency,
         recentCalls = AndroidRecentCalls(app, Dispatchers.IO),
         time = time,
@@ -106,6 +113,19 @@ class CallModule(context: Context, private val data: CallData) {
     } catch (e: Exception) {
         log("Emergency callbacks cannot be told apart: ${e.javaClass.simpleName}")
         null
+    }
+
+    /**
+     * What the rules say about a ringing call and whether its caller is in the contacts, for the
+     * app's assistant. It does nothing to the call. It takes as long as its lookups do and throws
+     * when the choices cannot be read.
+     */
+    suspend fun judge(call: Call): CallJudgement {
+        val seen = screenedCall(call.details, time.now())
+        val verdict = screener.screen(seen)
+        val number = seen.number
+        val contact = if (number == null) ContactStatus.Unknown else contactCheck.check(number)
+        return CallJudgement(verdict, contact)
     }
 
     /** What was done to recent calls, newest first. Reads a file: call it off the main thread. */

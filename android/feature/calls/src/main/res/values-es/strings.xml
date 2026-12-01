@@ -233,4 +233,67 @@
     <string name="calls_after_calendar_description">Añadir “%1$s” al calendario</string>
     <!-- %1$s es el texto de un próximo paso. -->
     <string name="calls_after_calendar_note">En el teléfono, “%1$s” se abriría en tu calendario.</string>
-</resources>
+    <!-- El asistente y escribir en llamadas reales -->
+    <string name="calls_assistant_screening">Filtrado</string>
+    <string name="calls_assistant_message">Dejar mensaje</string>
+    <!-- %1$s es Filtrado o Dejar mensaje, %2$s el motivo. -->
+    <string name="calls_assistant_not_started">%1$s no ha atendido esta llamada. %2$s</string>
+    <string name="calls_assistant_why_busy">El asistente está ocupado o hay otra llamada en curso.</string>
+    <string name="calls_assistant_why_emergency">Puede ser una llamada de emergencia o una devolución de llamada, así que queda en tus manos.</string>
+    <string name="calls_assistant_why_not_ringing">La llamada ya no está sonando.</string>
+    <string name="calls_assistant_why_contact">Los contactos nunca se filtran automáticamente.</string>
+    <string name="calls_assistant_why_voice">Ninguna voz de este teléfono puede decir el aviso de grabación.</string>
+    <string name="calls_assistant_why_answer">No se pudo contestar la llamada.</string>
+    <string name="calls_pause_reason_unknown">No se puede saber si esto funciona ahora mismo.</string>
+    <string name="calls_pause_reason_dialer">Smart Dialer no es la aplicación de teléfono predeterminada.</string>
+    <string name="calls_pause_reason_permission">Un permiso que necesita está desactivado. Abre Configuración.</string>
+    <string name="calls_pause_reason_shizuku">Shizuku no está en ejecución o no ha permitido Smart Dialer. Abre Configuración.</string>
+    <string name="calls_pause_reason_hearing">No se ha demostrado que este teléfono oiga a quien llama con este altavoz o auricular. Ejecuta la prueba de audio de llamada desde Configuración.</string>
+    <string name="calls_pause_reason_speaking">No se ha demostrado que este teléfono hable en las llamadas con este altavoz o auricular. Ejecuta la prueba de audio de llamada desde Configuración.</string>
+    <string name="calls_pause_reason_model">No se ha importado en Datos sin conexión un modelo de voz o de transcripción que necesita.</string>
+    <string name="calls_pause_reason_dependency">Algo que necesita está en pausa. Abre Configuración.</string>
+    <string name="calls_assistant_preparing">Preparándose. La llamada no se ha contestado.</string>
+    <string name="calls_assistant_answering">Contestando…</string>
+    <string name="calls_assistant_speaking">Hablando</string>
+    <string name="calls_assistant_transcript_off">Las palabras de quien llama están ocultas. Cámbialo en la configuración de Filtrado.</string>
+    <!-- %1$s es el motivo por el que la grabación está desactivada. -->
+    <string name="calls_assistant_not_recording">%1$s. No se graba ni se escribe nada.</string>
+    <string name="calls_assistant_ring_answered">Han contestado. Haciendo sonar tu teléfono.</string>
+    <string name="calls_assistant_ring_silent">No han dicho nada. Haciendo sonar tu teléfono.</string>
+    <string name="calls_assistant_ring_time">Se acabó el tiempo de filtrado. Haciendo sonar tu teléfono.</string>
+    <!-- %1$s es el motivo por el que la grabación está desactivada. -->
+    <string name="calls_assistant_ring_refused">%1$s. Haciendo sonar tu teléfono.</string>
+    <!-- %1$s es qué salió mal. -->
+    <string name="calls_assistant_ring_failed">%1$s Haciendo sonar tu teléfono.</string>
+    <string name="calls_assistant_ring_emergency">Puede ser una devolución de llamada de emergencia. Pulsa Contestar para hablar.</string>
+    <string name="calls_assistant_ring_not_ended">La llamada no ha terminado. Pulsa Contestar o Colgar.</string>
+    <string name="calls_assistant_failed_speech">El asistente no pudo hablar en la llamada.</string>
+    <string name="calls_assistant_failed_notice">El aviso de grabación no terminó.</string>
+    <string name="calls_assistant_failed_mute">No se pudo desactivar el micrófono.</string>
+    <string name="calls_assistant_failed_recording">La grabación se detuvo.</string>
+    <string name="calls_assistant_failed_hearing">No se pudo oír a quien llama.</string>
+    <string name="calls_assistant_failed_transcript">Ya no se pueden escribir las palabras de quien llama.</string>
+    <string name="calls_assistant_failed_storage">No se pudo guardar lo que se oyó.</string>
+    <string name="calls_assistant_failed_unexpected">Algo salió mal.</string>
+    <string name="calls_typing_blank">Escribe algo primero.</string>
+    <string name="calls_typing_too_long">Es demasiado largo para decirlo en voz alta. Acórtalo.</string>
+    <string name="calls_typing_not_connected">Escribir solo funciona mientras la llamada está conectada.</string>
+    <string name="calls_typing_emergency">No se dice nada en una llamada de emergencia ni en una devolución de llamada.</string>
+    <string name="calls_typing_assistant">El asistente tiene esta llamada. Pulsa Contestar primero.</string>
+    <!-- %1$s es el motivo. -->
+    <string name="calls_typing_paused">Escribir para hablar está en pausa. %1$s</string>
+    <string name="calls_typed_waiting">Esperando para decirse</string>
+    <string name="calls_typed_speaking">Diciéndose ahora</string>
+    <string name="calls_typed_cancelled">Detenido</string>
+    <string name="calls_typed_unavailable">No se dijo: este teléfono no puede hablar en la llamada ahora</string>
+    <string name="calls_typed_interrupted">Cortado: es posible que hayan oído solo una parte</string>
+    <string name="calls_typed_failed">No se dijo: la reproducción falló</string>
+    <string name="calls_typed_timed_out">No terminó a tiempo</string>
+    <string name="calls_typed_voice">No se dijo: la voz no está disponible</string>
+    <!-- %1$s es una lista de palabras. -->
+    <string name="calls_typed_words">No se dijo: la voz no puede decir %1$s</string>
+    <string name="calls_typed_ended">No se dijo: la llamada terminó</string>
+    <string name="calls_typed_earlier">No se dijo, porque la línea anterior falló</string>
+    <!-- Una línea escrita y lo que le pasó. %1$s es la línea, %2$s su estado. -->
+    <string name="calls_typed_with_state">%1$s · %2$s</string>
+    <string name="calls_typing_stop">Dejar de hablar</string></resources>

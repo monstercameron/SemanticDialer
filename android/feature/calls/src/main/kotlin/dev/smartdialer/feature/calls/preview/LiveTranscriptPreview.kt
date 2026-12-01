@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -18,15 +21,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.smartdialer.feature.calls.NoCall
+import dev.smartdialer.feature.calls.R
 import dev.smartdialer.feature.calls.recording.RecordingUi
 import dev.smartdialer.feature.calls.state.CallTitle
 import dev.smartdialer.feature.calls.state.CallViewModel
 import dev.smartdialer.feature.calls.state.CallerView
 import dev.smartdialer.feature.calls.ui.CallSize
 import dev.smartdialer.feature.calls.ui.CallSurface
+import dev.smartdialer.model.LineId
 import dev.smartdialer.model.TranscriptLine
+import dev.smartdialer.ui.a11y.announceChanges
+import dev.smartdialer.ui.components.ActionButton
+import dev.smartdialer.ui.components.Banner
 import dev.smartdialer.ui.nav.Navigator
 
 /** Everything the live transcript page draws and does. */
@@ -46,6 +55,15 @@ internal class LiveTranscript(
     val canSpeak: Boolean = true,
     /** Why no more words are coming, or null. */
     val problem: String? = null,
+    /**
+     * For a real call: what to say under each typed line, by its id, in place of a time. A line
+     * spoken in full has no entry. Null for the sample.
+     */
+    val typedStates: Map<LineId, String>? = null,
+    /** Why nothing can be typed now, or why the last line was not taken, or null. */
+    val speakNotice: String? = null,
+    /** Stops the typed lines that wait or are being said, or null when there are none. */
+    val onStopTyped: (() -> Unit)? = null,
 )
 
 /** Read the call as text, and type to speak into it. Text appears only while recording is on. */
@@ -97,7 +115,7 @@ internal fun LiveTranscriptScreen(transcript: LiveTranscript, modifier: Modifier
                     }
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(size.gap)) {
                         TranscriptLines(transcript, Modifier.weight(1f).fillMaxWidth())
-                        if (transcript.canSpeak) SpeakBar(transcript)
+                        Typing(transcript)
                     }
                 }
             } else {
@@ -107,9 +125,19 @@ internal fun LiveTranscriptScreen(transcript: LiveTranscript, modifier: Modifier
                 ) {
                     TranscriptHeader(transcript)
                     TranscriptLines(transcript, Modifier.weight(1f).fillMaxWidth())
-                    if (transcript.canSpeak) SpeakBar(transcript)
+                    Typing(transcript)
                 }
             }
         }
     }
+}
+
+/** Where words are typed, and why they cannot be. */
+@Composable
+private fun Typing(transcript: LiveTranscript) {
+    transcript.speakNotice?.let { Banner(it, Icons.Rounded.Info, Modifier.announceChanges()) }
+    transcript.onStopTyped?.let {
+        ActionButton(stringResource(R.string.calls_typing_stop), it, icon = Icons.Rounded.Stop)
+    }
+    if (transcript.canSpeak) SpeakBar(transcript)
 }

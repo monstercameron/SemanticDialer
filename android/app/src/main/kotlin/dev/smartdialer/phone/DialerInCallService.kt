@@ -9,6 +9,7 @@ import android.os.Looper
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
+import android.util.Log
 import android.widget.Toast
 import dev.smartdialer.appGraph
 import dev.smartdialer.model.PhoneNumber
@@ -59,7 +60,10 @@ class DialerInCallService : InCallService() {
         noteCallbacks()
         screening.callAdded(call)
         // After the call has begun to be handled, so that nothing here can hold it up.
-        Handler(Looper.getMainLooper()).post { appGraph.recording.start() }
+        Handler(Looper.getMainLooper()).post {
+            appGraph.recording.start()
+            startAssistant()
+        }
         // A ringing call is announced by its notification, which opens the screen when it should.
         if (added.state != Call.STATE_RINGING) showCall(this)
         refresh()
@@ -117,8 +121,10 @@ class DialerInCallService : InCallService() {
         proximity?.update(LiveCalls.calls.map { it.state }, LiveCalls.route)
         // The service is in the foreground before it rings.
         notifications?.update(LiveCalls.separate.map { it.snapshot() }, LiveCalls.callScreenShown)
+        // A call the assistant is taking does not ring; should it fail to, the call rings again.
+        val toRing = LiveCalls.separate.filterNot { appGraph.assistantHoldsRinging(callId(it.key)) }
         ringing.update(
-            LiveCalls.separate.map { live ->
+            toRing.map { live ->
                 ringingFacts(
                     id = callId(live.key),
                     state = live.state,
@@ -128,6 +134,16 @@ class DialerInCallService : InCallService() {
                 )
             },
         )
+    }
+
+    // Without the assistant, calls ring and are answered as ever.
+    @Suppress("TooGenericExceptionCaught")
+    private fun startAssistant() {
+        try {
+            appGraph.assistant.start()
+        } catch (failed: RuntimeException) {
+            Log.w("SmartDialerAssistant", "The assistant could not start: ${failed.javaClass.simpleName}")
+        }
     }
 
     private fun noteCallbacks() {
@@ -151,6 +167,7 @@ class DialerInCallService : InCallService() {
         proximity?.stop()
         notifications?.clear()
         LiveCalls.clear()
+        appGraph.assistantCallsGone()
         appGraph.callActive.value = false
     }
 

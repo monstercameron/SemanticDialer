@@ -115,6 +115,11 @@ internal class LiveRecording(
     private val scope: CoroutineScope,
     private val work: CoroutineContext,
     private val time: TimeSource,
+    /**
+     * Whether the assistant has the call. Its facts are still reported, but it asks for recording,
+     * and captures the sound, itself. Call [refresh] when this changes.
+     */
+    private val assistantHas: (CallId) -> Boolean = { false },
 ) : CallRecorder {
     private class Tracked(val id: CallId) {
         var call: PhoneCall? = null
@@ -127,6 +132,7 @@ internal class LiveRecording(
         /** The Record button was pressed and the facts are not all in yet. */
         var asked = false
         var recorded = false
+        var assistantHad = false
         var emergency = false
         var pause: RecordingPause? = null
         var cutShort: RecordingPause? = null
@@ -163,6 +169,7 @@ internal class LiveRecording(
 
     override fun toggle(call: CallId) {
         val state = tracked[call] ?: return
+        if (assistantHas(call)) return
         if (running(state)) {
             state.stoppedByUser = true
             state.asked = false
@@ -230,7 +237,14 @@ internal class LiveRecording(
         } else {
             recordingPause(saved, world.phone.value, output, world.testing.value)
         }
-        if (pause != null && controllerRuns(state.id)) {
+        val assisted = assistantHas(call.id)
+        if (assisted) {
+            // What was asked before the assistant took the call no longer stands.
+            state.asked = false
+            state.started = false
+            state.assistantHad = true
+        }
+        if (!assisted && pause != null && controllerRuns(state.id)) {
             // No notice is given and nothing is captured. It may start again once it can.
             state.started = false
             controller.stop(state.id)
@@ -253,7 +267,7 @@ internal class LiveRecording(
         val over = call.state == CallState.Disconnecting || call.state == CallState.Disconnected
         if (emergency) {
             state.asked = false
-        } else if (pause == null && !over) {
+        } else if (!assisted && pause == null && !over) {
             if (state.asked) {
                 state.asked = false
                 start(state)
@@ -403,7 +417,13 @@ internal class LiveRecording(
         // Undispatched, so the current state is shown before this returns.
         state.watching = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             controller.state(id).collect { raw ->
-                if (raw is RecordingState.Recording && raw.grant !== state.grant) capture(state, raw.grant)
+                if (raw is RecordingState.Recording &&
+                    raw.grant !== state.grant &&
+                    !assistantHas(state.id) &&
+                    !raw.grant.isAssistants()
+                ) {
+                    capture(state, raw.grant)
+                }
                 noteUse(state)
                 publish(state)
             }
@@ -550,9 +570,18 @@ internal class LiveRecording(
         if (state.asked) return RecordingUi.Waiting
         return when (raw) {
             RecordingState.Waiting -> RecordingUi.Waiting
+
             is RecordingState.Blocked -> RecordingUi.Blocked(raw.decision.reason)
+
             RecordingState.NoticeFailed -> RecordingUi.NoticeFailed
-            RecordingState.Stopped -> RecordingUi.Stopped(state.recorded)
+
+            // The assistant's own stop is not one the user asked for.
+            RecordingState.Stopped -> if (state.assistantHad && !state.stoppedByUser && !state.recorded) {
+                RecordingUi.Off
+            } else {
+                RecordingUi.Stopped(state.recorded)
+            }
+
             else -> RecordingUi.Off
         }
     }
@@ -561,6 +590,15 @@ internal class LiveRecording(
         const val REMEMBERED = 32
         val ORDINARY_ENDS = setOf(AudioFailure.CallEnded, AudioFailure.CallNotConnected, AudioFailure.GrantInactive)
     }
+}
+
+/**
+ * A permission given for screening or taking a message. Only the assistant captures under it, also
+ * when this hears of it after the assistant has let the call go.
+ */
+private fun RecordingGrant.isAssistants(): Boolean {
+    val occasion = (consent as? ConsentRecord.NoticeGiven)?.occasion
+    return occasion == NoticeOccasion.Screening || occasion == NoticeOccasion.TakingMessage
 }
 
 private val RecordingResult.failure: AudioFailure?

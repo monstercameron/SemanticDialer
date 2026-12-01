@@ -450,6 +450,41 @@ internal class RealMessageRepository(private val core: Core, private val tables:
         }
     }
 
+    override suspend fun attachMessageAudio(id: MessageId, audio: FileRef, grant: RecordingGrant): Boolean {
+        refuseSample(id.value, audio.value, grant.call.value)
+        return core.write {
+            requireActive(grant)
+            val old = saved.find(tables.messageKey(id))
+            if (old == null || old.message.audio != null) return@write false
+            // The same permission an app-taken message needs for words heard on the call.
+            requireWordsAllowed(old, grant)
+            tables.requireUnused(audio)
+            saved.put(
+                old.copy(message = old.message.copy(audio = audio)),
+                mapOf("file_key" to tables.fileKey(audio)),
+            )
+            // Withdrawn while this was being written: nothing of it is kept.
+            requireActive(grant)
+            true
+        }
+    }
+
+    override suspend fun detachMessageAudio(id: MessageId): Boolean {
+        refuseSample(id.value)
+        val removed = core.write {
+            val old = saved.find(tables.messageKey(id))
+            val audio = old?.message?.audio
+            if (old == null || audio == null || old.message.origin == MessageOrigin.CarrierVoicemail) {
+                return@write false
+            }
+            saved.put(old.copy(message = old.message.copy(audio = null)), mapOf("file_key" to null))
+            core.deleteLater(audio)
+            true
+        }
+        core.removeFiles()
+        return removed
+    }
+
     private fun requireConsent(message: VoiceMessage, grant: RecordingGrant?) {
         val carrier = message.origin == MessageOrigin.CarrierVoicemail
         if (grant == null) {

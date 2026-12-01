@@ -7,12 +7,14 @@ import dev.smartdialer.domain.recording.ConsentReason
 import dev.smartdialer.domain.recording.NoticeRecordingController
 import dev.smartdialer.domain.recording.Reading
 import dev.smartdialer.domain.recording.RecordingGrant
+import dev.smartdialer.domain.recording.RecordingState
 import dev.smartdialer.feature.calls.recording.RecordingPause
 import dev.smartdialer.feature.calls.recording.RecordingUi
 import dev.smartdialer.model.CallAudio
 import dev.smartdialer.model.CallDirection
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
+import dev.smartdialer.model.NoticeOccasion
 import dev.smartdialer.model.Party
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PhoneCall
@@ -189,11 +191,15 @@ class LiveRecordingTest {
         private val scope = CoroutineScope(
             test.backgroundScope.coroutineContext + UnconfinedTestDispatcher(test.testScheduler),
         )
+        val controller = NoticeRecordingController(injector, notice, scope, time::now)
+
+        /** The calls the assistant has. */
+        val assisted = mutableSetOf<CallId>()
         val recording by lazy {
             LiveRecording(
                 calls,
                 audio,
-                NoticeRecordingController(injector, notice, scope, time::now),
+                controller,
                 world,
                 recorder,
                 listener,
@@ -202,6 +208,7 @@ class LiveRecordingTest {
                 scope,
                 UnconfinedTestDispatcher(test.testScheduler),
                 time,
+                assistantHas = { it in assisted },
             )
         }
 
@@ -237,6 +244,41 @@ class LiveRecordingTest {
         assertEquals(RecordingUi.On(noticeGiven = true), phone.ui)
         assertEquals(1, phone.recorder.running)
         assertTrue(phone.recording.wasRecorded(ID))
+    }
+
+    @Test
+    fun theAssistantsCallIsLeftToItAndRecordedAnewAfterATakeover() = runTest {
+        val phone = phone()
+        phone.assisted += ID
+        phone.show(call(state = CallState.Ringing))
+        phone.show(call())
+        runCurrent()
+        // Nothing of the app's own is asked for, though the choices would record this call.
+        assertTrue(phone.injector.playbacks.isEmpty())
+
+        // The assistant asks, with its own notice, and the app's facts let it.
+        phone.controller.start(ID, NoticeOccasion.TakingMessage)
+        runCurrent()
+        phone.injector.playbacks.single().finish()
+        runCurrent()
+        assertTrue(phone.controller.state(ID).value is RecordingState.Recording)
+        phone.recording.toggle(ID)
+        runCurrent()
+        assertTrue(phone.controller.state(ID).value is RecordingState.Recording)
+        assertTrue("The assistant has the one capture", phone.recorder.grants.isEmpty())
+        assertTrue(phone.listener.begun.isEmpty())
+
+        // The user takes over: the assistant stops its recording, and only then is the call let go.
+        phone.controller.stop(ID)
+        phone.assisted -= ID
+        phone.recording.refresh()
+        runCurrent()
+        // The user's own choices start a recording of their own, with a new notice.
+        assertEquals(RecordingUi.Telling, phone.ui)
+        assertEquals(2, phone.injector.playbacks.size)
+        phone.injector.playbacks.last().finish()
+        runCurrent()
+        assertEquals(1, phone.recorder.grants.size)
     }
 
     @Test

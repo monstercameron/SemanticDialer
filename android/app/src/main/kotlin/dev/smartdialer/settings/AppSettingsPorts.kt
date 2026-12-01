@@ -5,6 +5,7 @@ import dev.smartdialer.domain.speech.ModelStore
 import dev.smartdialer.domain.speech.Voice
 import dev.smartdialer.feature.settings.ports.AssistantVoice
 import dev.smartdialer.feature.settings.ports.BackupFiles
+import dev.smartdialer.feature.settings.ports.GreetingStudio
 import dev.smartdialer.feature.settings.ports.SettingsPorts
 import dev.smartdialer.feature.settings.ports.VoiceList
 import kotlinx.coroutines.CancellationException
@@ -15,7 +16,11 @@ internal class AppSettingsPorts(
     private val models: () -> ModelStore?,
     private val backups: () -> BackupFiles,
     private val voices: VoiceList,
+    private val greetings: () -> GreetingStudio? = { null },
 ) : SettingsPorts {
+    override fun greetings(origin: DataOrigin): GreetingStudio? =
+        if (origin == DataOrigin.Real) greetings() else sample.greetings(origin)
+
     override fun models(origin: DataOrigin): ModelStore? =
         if (origin == DataOrigin.Real) models() else sample.models(origin)
 

@@ -6,6 +6,7 @@ import dev.smartdialer.domain.platform.AppDispatchers
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.domain.recording.AudioSide
 import dev.smartdialer.domain.recording.CallAudioCapture
+import dev.smartdialer.domain.recording.CallAudioChunk
 import dev.smartdialer.domain.recording.RecordingGrant
 import dev.smartdialer.domain.recording.captureWhileGranted
 import dev.smartdialer.model.FileRef
@@ -15,6 +16,7 @@ import dev.smartdialer.platform.audio.store.RecordingFiles
 import dev.smartdialer.platform.audio.store.SidesWriter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.time.Duration
@@ -74,6 +76,16 @@ class CallRecorder internal constructor(
      */
     suspend fun record(grant: RecordingGrant): RecordingResult {
         if (!grant.isActive) return RecordingResult.Nothing(AudioFailure.GrantInactive)
+        return save(grant, capture.captureWhileGranted(grant))
+    }
+
+    /**
+     * Saves sound that someone else captured under [grant], until [audio] ends: for a caller whose
+     * one capture also feeds something else. Nothing is written once the grant is withdrawn, and
+     * [audio] is still collected to its end then. Without an active grant nothing is collected.
+     */
+    suspend fun save(grant: RecordingGrant, audio: Flow<CallAudioChunk>): RecordingResult {
+        if (!grant.isActive) return RecordingResult.Nothing(AudioFailure.GrantInactive)
         val file: FileRef
         val entry: AudioEntry
         try {
@@ -91,7 +103,7 @@ class CallRecorder internal constructor(
         var result: RecordingResult? = null
         try {
             failure = try {
-                capture.captureWhileGranted(grant).collect { chunk ->
+                audio.collect { chunk ->
                     withContext(dispatchers.io) {
                         // Asked at the last moment: nothing is written after a withdrawal.
                         if (grant.isActive) {

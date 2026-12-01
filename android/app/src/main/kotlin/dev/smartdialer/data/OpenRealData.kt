@@ -46,6 +46,7 @@ internal suspend fun openRealData(
                 consent = storage.consent,
                 transfer = storage.dataTransfer(files, time),
                 writer = storage.recordingWriter,
+                messageWriter = storage.messageWriter,
             )
         }
 

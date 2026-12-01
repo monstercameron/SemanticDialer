@@ -21,6 +21,8 @@ import dev.smartdialer.testing.platform.testAppDispatchers
 import dev.smartdialer.testing.recording.grantRecording
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -339,6 +341,30 @@ class CallRecorderTest {
             it.read(1, 0, samples, 2)
             assertEquals(0.25f, samples[1])
         }
+    }
+
+    @Test
+    fun soundSomeoneElseCapturedIsSavedWhileGrantedAndStillTakenToItsEnd() = runTest {
+        val grant = grantRecording(CALL)
+        val recorder = recorder()
+        val source = Channel<CallAudioChunk>(Channel.UNLIMITED)
+        var result: RecordingResult? = null
+        launch { result = recorder.save(grant.grant, source.receiveAsFlow()) }
+        runCurrent()
+        val heard = CallAudioChunk(byteArrayOf(0, 64, 0, 64), 16_000, side = AudioSide.Them)
+        source.send(heard)
+        runCurrent()
+        grant.controller.stop(CALL)
+        source.send(heard)
+        runCurrent()
+        // Whoever feeds it is not cut off by the withdrawal.
+        assertNull(result)
+        source.close()
+        runCurrent()
+
+        assertTrue(result is RecordingResult.Incomplete)
+        files.recording(ledger.begun.single())!!.use { assertEquals(2L, it.frameCount) }
+        assertEquals(0, audio.connections)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package dev.smartdialer.features
 
+import android.Manifest
 import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.DefaultFeatureRegistry
 import dev.smartdialer.domain.capability.FeatureId
@@ -27,6 +28,12 @@ class FeatureSpecsTest {
         CapabilityState.Paused(PauseReason.NoCallAudio, Fix.RunAudioTest),
     )
     private val imported = MutableStateFlow(emptySet<ModelKind>())
+    private val speaks = MutableStateFlow<CapabilityState>(
+        CapabilityState.Paused(PauseReason.NoSpeechIntoCalls, Fix.RunAudioTest),
+    )
+    private val hears = MutableStateFlow<CapabilityState>(
+        CapabilityState.Paused(PauseReason.NoCallAudio, Fix.RunAudioTest),
+    )
 
     @Test
     fun everyFeatureHasOneSpec() = runTest {
@@ -57,6 +64,10 @@ class FeatureSpecsTest {
                 FeatureId.Summaries,
                 FeatureId.RecordingBackup,
                 FeatureId.CallerNames,
+                FeatureId.TakeMessage,
+                FeatureId.ManualScreening,
+                FeatureId.AutoScreening,
+                FeatureId.TypeToSpeak,
             ),
             specs.filter { it.enabled }.map { it.id }.toSet(),
         )
@@ -69,10 +80,56 @@ class FeatureSpecsTest {
             backgroundScope,
         )
         listOf(
-            FeatureId.TakeMessage,
-            FeatureId.ManualScreening,
-            FeatureId.TypeToSpeak,
+            FeatureId.WatchAndCar,
+            FeatureId.VisualVoicemail,
+            FeatureId.Translation,
         ).forEach { assertEquals(it.name, CapabilityState.NotEnabled, registry.state(it).value) }
+    }
+
+    @Test
+    fun theAssistantNeedsItsTestsModelsAndPermissions() = runTest {
+        dialer = true
+        granted += DATA_READ_PERMISSIONS + CALL_PERMISSIONS
+        captured.value = CapabilityState.Available
+        imported.value = setOf(ModelKind.Transcription)
+        val registry = DefaultFeatureRegistry(
+            featureSpecs(probes(StandardTestDispatcher(testScheduler))),
+            backgroundScope,
+        )
+        val screening = registry.state(FeatureId.ManualScreening)
+        val automatic = registry.state(FeatureId.AutoScreening)
+        val message = registry.state(FeatureId.TakeMessage)
+        val typing = registry.state(FeatureId.TypeToSpeak)
+
+        fun assertMissing(reason: PauseReason, fix: Fix) {
+            runCurrent()
+            assertEquals(CapabilityState.Paused(reason, fix), message.value)
+            assertEquals(
+                CapabilityState.Paused(PauseReason.DependencyPaused(FeatureId.TakeMessage), fix),
+                screening.value,
+            )
+        }
+
+        assertMissing(PauseReason.NoSpeechIntoCalls, Fix.RunAudioTest)
+        speaks.value = CapabilityState.Available
+        assertMissing(PauseReason.NoCallAudio, Fix.RunAudioTest)
+        hears.value = CapabilityState.Available
+        assertMissing(PauseReason.ModelMissing, Fix.ImportModel(ModelKind.Voice))
+        imported.value += ModelKind.Voice
+        assertMissing(PauseReason.ModelMissing, Fix.ImportModel(ModelKind.LiveTranscription))
+        runCurrent()
+        assertEquals(CapabilityState.Available, typing.value)
+        imported.value += ModelKind.LiveTranscription
+        assertMissing(
+            PauseReason.PermissionMissing,
+            Fix.GrantPermissions(setOf(Manifest.permission.POST_NOTIFICATIONS)),
+        )
+        granted += ASSISTANT_PERMISSIONS
+        changes.changed()
+        runCurrent()
+        assertEquals(CapabilityState.Available, message.value)
+        assertEquals(CapabilityState.Available, screening.value)
+        assertEquals(CapabilityState.Available, automatic.value)
     }
 
     @Test
@@ -172,7 +229,7 @@ class FeatureSpecsTest {
         flow { emit(usable) },
         changes.changes,
         io,
-        audio = { CallAudioProbes({ flowOf(CapabilityState.Available) }, { captured }) },
+        audio = { CallAudioProbes({ flowOf(CapabilityState.Available) }, { captured }, { speaks }, { hears }) },
         models = { imported },
     )
 }

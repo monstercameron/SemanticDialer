@@ -18,6 +18,9 @@ internal val DATA_WRITE_PERMISSIONS = setOf(Manifest.permission.WRITE_CONTACTS, 
 /** What placing calls needs besides the phone app role. */
 internal val CALL_PERMISSIONS = setOf(Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE)
 
+/** What the assistant needs allowed besides the phone app role. */
+internal val ASSISTANT_PERMISSIONS = DATA_READ_PERMISSIONS + Manifest.permission.POST_NOTIFICATIONS
+
 /** One spec for each [FeatureId]. */
 internal fun featureSpecs(probes: DeviceProbes): List<FeatureSpec> {
     fun on(id: FeatureId, vararg checks: CapabilityProbe, requires: Set<FeatureId> = emptySet()) =
@@ -67,10 +70,28 @@ internal fun featureSpecs(probes: DeviceProbes): List<FeatureSpec> {
         on(FeatureId.Recording, probes.savedData(), requires = needing(FeatureId.CallAudio, FeatureId.Places)),
         on(FeatureId.Transcripts, probes.model(ModelKind.Transcription), requires = needing(FeatureId.Recording)),
         on(FeatureId.Summaries, probes.model(ModelKind.Summary), requires = needing(FeatureId.Transcripts)),
-        off(FeatureId.TakeMessage, FeatureId.Transcripts),
-        off(FeatureId.ManualScreening, FeatureId.TakeMessage),
-        off(FeatureId.AutoScreening, FeatureId.ManualScreening),
-        off(FeatureId.TypeToSpeak, FeatureId.CallAudio),
+        // The assistant: tests on this phone that heard the caller and spoke to them, a voice and a
+        // live transcription model, the contacts and call history that protect contacts and
+        // emergency callbacks, and notifications to bring a call back to the user.
+        on(
+            FeatureId.TakeMessage,
+            probes.speech(),
+            probes.hearing(),
+            probes.model(ModelKind.Voice),
+            probes.model(ModelKind.LiveTranscription),
+            probes.permissions(ASSISTANT_PERMISSIONS),
+            probes.savedData(),
+            requires = needing(FeatureId.Transcripts),
+        ),
+        on(FeatureId.ManualScreening, requires = needing(FeatureId.TakeMessage)),
+        on(FeatureId.AutoScreening, requires = needing(FeatureId.ManualScreening)),
+        // Typed words need no capture of their own, only speech into the call and a voice.
+        on(
+            FeatureId.TypeToSpeak,
+            probes.speech(),
+            probes.model(ModelKind.Voice),
+            requires = needing(FeatureId.CallAudio),
+        ),
         // The export file carries recordings, transcripts and notes, whatever this phone can record.
         on(FeatureId.RecordingBackup, probes.savedData(), requires = needing(FeatureId.Backup)),
         off(FeatureId.WatchAndCar, FeatureId.Calls),

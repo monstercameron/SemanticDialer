@@ -14,6 +14,10 @@ import dev.smartdialer.aftercall.WorkData
 import dev.smartdialer.aftercall.announceWork
 import dev.smartdialer.aftercall.recordingSides
 import dev.smartdialer.data.RealData
+import dev.smartdialer.domain.assistant.AssistantNoticeAudio
+import dev.smartdialer.domain.assistant.CallOpenings
+import dev.smartdialer.domain.assistant.GreetingRecordings
+import dev.smartdialer.domain.assistant.SpeechTurns
 import dev.smartdialer.domain.location.CurrentPlace
 import dev.smartdialer.domain.location.PlaceFinding
 import dev.smartdialer.domain.platform.AppDispatchers
@@ -21,6 +25,7 @@ import dev.smartdialer.domain.platform.RandomIds
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.domain.recording.NoticeRecordingController
 import dev.smartdialer.domain.recording.Reading
+import dev.smartdialer.domain.recording.RecordingController
 import dev.smartdialer.domain.speech.ModelCoordinator
 import dev.smartdialer.domain.speech.ModelStore
 import dev.smartdialer.domain.speech.SpeechToText
@@ -48,7 +53,6 @@ import dev.smartdialer.platform.audio.CallAudioSystem
 import dev.smartdialer.platform.audio.CallOutput
 import dev.smartdialer.platform.audio.probe.ProbeState
 import dev.smartdialer.platform.audio.probe.ProbeVoice
-import dev.smartdialer.platform.audio.speech.SpokenNotice
 import dev.smartdialer.platform.audio.speech.asCallAudio
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -92,7 +96,22 @@ internal class RecordingParts(
     val place: CurrentPlace,
     /** Whether there is a real call, as the model coordinator hears it. */
     val callActive: StateFlow<Boolean>,
+    /** One sound at a time into calls, shared by the notice, the assistant and typing. */
+    val turns: SpeechTurns,
+    /** The greeting the assistant chose for each call it has. */
+    val openings: CallOpenings,
+    val greetings: GreetingRecordings,
+    /** What the assistant has, so that recording leaves it alone. */
+    val assistant: AssistantOnCalls,
 )
+
+/** What recording asks about the assistant. Asked on the main thread. */
+internal interface AssistantOnCalls {
+    fun owns(call: CallId): Boolean
+
+    /** Whether the assistant keeps the microphone off, so that nothing else may turn it on. */
+    fun holdsMicrophone(): Boolean
+}
 
 /** Make it and use it on the main thread. Making it starts nothing: [start] does. */
 internal class RecordingHub(private val parts: RecordingParts) {
@@ -113,7 +132,10 @@ internal class RecordingHub(private val parts: RecordingParts) {
         CallAudioSystem(
             app,
             audioCalls,
-            CallMute(gateway.audio) { gateway.setMuted(it) },
+            CallMute(gateway.audio) { muted ->
+                // Speech that ends must not turn on a microphone the assistant keeps off.
+                if (muted || !parts.assistant.holdsMicrophone()) gateway.setMuted(muted)
+            },
             dispatchers,
             time,
         )
@@ -130,9 +152,23 @@ internal class RecordingHub(private val parts: RecordingParts) {
     private suspend fun recordingChoices(): Reading<RecordingSettings> =
         parts.data.await().consent.recordingSettings().first()
 
-    private val speech: SpeechToText by lazy {
+    /** On-device speech to text, one for the process. */
+    val speech: SpeechToText by lazy {
         androidSpeechToText(app, parts.coordinator, dispatchers, recordingSides { system.files.recording(it) })
     }
+
+    /** The one recording controller, which the assistant asks too. */
+    val controller: RecordingController by lazy {
+        NoticeRecordingController(
+            parts.turns.taking(system.injector),
+            AssistantNoticeAudio(parts.openings, parts.voice(), parts.greetings, { savedFacts.value?.voice }),
+            main,
+            time::now,
+        )
+    }
+
+    /** Whether the call audio test is using a call. */
+    val testingNow: Boolean get() = testing.value
 
     private val summarizer: Summarizer by lazy {
         val installed = installedModels(app)
@@ -209,12 +245,6 @@ internal class RecordingHub(private val parts: RecordingParts) {
 
     /** Recording on real calls. */
     val recording: LiveRecording by lazy {
-        val controller = NoticeRecordingController(
-            system.injector,
-            SpokenNotice(parts.voice(), { savedFacts.value?.voice }),
-            main,
-            time::now,
-        )
         LiveRecording(
             calls = gateway.calls,
             audio = audioCalls.calls,
@@ -230,6 +260,7 @@ internal class RecordingHub(private val parts: RecordingParts) {
             scope = main,
             work = dispatchers.compute,
             time = time,
+            assistantHas = parts.assistant::owns,
         )
     }
 
@@ -354,7 +385,8 @@ internal class RecordingHub(private val parts: RecordingParts) {
         afterCall.kick()
     }
 
-    private suspend fun storedSound(file: FileRef): StoredSound = withContext(dispatchers.io) {
+    /** What an encrypted sound file holds. */
+    suspend fun storedSound(file: FileRef): StoredSound = withContext(dispatchers.io) {
         val size = system.files.size(file)
         if (size != null && size <= WAV_HEADER) return@withContext StoredSound.Empty
         try {

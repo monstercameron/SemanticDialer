@@ -55,7 +55,8 @@ internal fun IncomingScreen(
                 if (extras.incoming.touchBlocked) CoveredLine()
                 extras.incoming.above?.invoke()
                 // Only where a button can need it.
-                if (extras.onScreen == null) NoticeLine(notice)
+                val unfinished = extras.onScreen == null || extras.onTakeMessage == null || extras.onReply == null
+                if (unfinished) NoticeLine(notice)
             }
         }
     }

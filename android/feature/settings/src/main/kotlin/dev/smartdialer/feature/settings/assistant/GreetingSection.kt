@@ -53,7 +53,12 @@ private fun textOf(slot: GreetingSlot): SlotText = when (slot) {
 
 /** One greeting: whose voice, the typed words, and the record button. */
 @Composable
-internal fun GreetingSection(slot: GreetingSlot, state: TakeMessageState, model: TakeMessageViewModel) {
+internal fun GreetingSection(
+    slot: GreetingSlot,
+    state: TakeMessageState,
+    model: TakeMessageViewModel,
+    onRecord: (GreetingSlot) -> Unit,
+) {
     val greeting = state.settings.greeting(slot)
     val words = textOf(slot)
     // The group holds only the two choices, so it is the radio group.
@@ -91,7 +96,7 @@ internal fun GreetingSection(slot: GreetingSlot, state: TakeMessageState, model:
     val timer = rememberDurationFormat().clock(state.audio.recorded)
     ActionButton(
         if (active) stringResource(R.string.settings_message_stop_action, timer) else stringResource(words.record),
-        onClick = { model.toggleRecording(slot) },
+        onClick = { onRecord(slot) },
         modifier = Modifier.fillMaxWidth().padding(bottom = BlockGap),
         icon = if (active) Icons.Rounded.Stop else Icons.Rounded.Mic,
         style = ActionStyle.Filled,

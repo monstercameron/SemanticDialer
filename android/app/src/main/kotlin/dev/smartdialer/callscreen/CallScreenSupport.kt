@@ -13,6 +13,7 @@ import dev.smartdialer.feature.calls.CallerSignals
 import dev.smartdialer.feature.calls.LiveCallSupport
 import dev.smartdialer.feature.calls.LiveCaller
 import dev.smartdialer.feature.calls.LiveTranscripts
+import dev.smartdialer.feature.calls.assistant.LiveAssistant
 import dev.smartdialer.feature.calls.recording.CallRecorder
 import dev.smartdialer.feature.calls.recording.UnavailableRecorder
 import dev.smartdialer.feature.calls.state.CallSupport
@@ -117,6 +118,7 @@ internal class CallScreenViewModel(
     renderer: CallPortraitRenderer,
     recorder: CallRecorder = UnavailableRecorder,
     transcripts: LiveTranscripts? = null,
+    assistant: LiveAssistant? = null,
 ) : ViewModel() {
     val support = LiveCallSupport(
         support = CallSupport(
@@ -129,5 +131,6 @@ internal class CallScreenViewModel(
             savedPicture(contacts, portraits, number) { portrait, name -> callerPicture(renderer, portrait, name) }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap()),
         touchBlocked = touchBlocked,
+        assistant = assistant,
     )
 }

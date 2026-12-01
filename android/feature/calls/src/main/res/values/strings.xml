@@ -232,4 +232,69 @@
     <string name="calls_after_calendar_description">Add “%1$s” to calendar</string>
     <!-- %1$s is the text of a next step. -->
     <string name="calls_after_calendar_note">On the phone, “%1$s” would open in your calendar.</string>
+
+    <!-- The assistant and typing on real calls -->
+    <string name="calls_assistant_screening">Screening</string>
+    <string name="calls_assistant_message">Take a message</string>
+    <!-- %1$s is Screening or Take a message, %2$s is why. -->
+    <string name="calls_assistant_not_started">%1$s did not take this call. %2$s</string>
+    <string name="calls_assistant_why_busy">The assistant is busy, or another call is under way.</string>
+    <string name="calls_assistant_why_emergency">This may be an emergency call or callback, so it is left to you.</string>
+    <string name="calls_assistant_why_not_ringing">The call is no longer ringing.</string>
+    <string name="calls_assistant_why_contact">Contacts are never screened automatically.</string>
+    <string name="calls_assistant_why_voice">No voice on this phone could say the recording notice.</string>
+    <string name="calls_assistant_why_answer">The call could not be answered.</string>
+    <string name="calls_pause_reason_unknown">It cannot be told whether this works right now.</string>
+    <string name="calls_pause_reason_dialer">Smart Dialer is not the default phone app.</string>
+    <string name="calls_pause_reason_permission">A permission it needs is off. Open Setup.</string>
+    <string name="calls_pause_reason_shizuku">Shizuku is not running or has not allowed Smart Dialer. Open Setup.</string>
+    <string name="calls_pause_reason_hearing">This phone has not been shown to hear callers with this speaker or headset. Run the call audio test from Setup.</string>
+    <string name="calls_pause_reason_speaking">This phone has not been shown to speak into calls with this speaker or headset. Run the call audio test from Setup.</string>
+    <string name="calls_pause_reason_model">A voice or transcription model it needs has not been imported in Offline data.</string>
+    <string name="calls_pause_reason_dependency">Something it needs is paused. Open Setup.</string>
+    <string name="calls_assistant_preparing">Getting ready. The call has not been answered.</string>
+    <string name="calls_assistant_answering">Answering…</string>
+    <string name="calls_assistant_speaking">Speaking</string>
+    <string name="calls_assistant_transcript_off">The caller’s words are hidden. Change this in Screening settings.</string>
+    <!-- %1$s is why recording is off. -->
+    <string name="calls_assistant_not_recording">%1$s. Nothing is recorded or written down.</string>
+    <string name="calls_assistant_ring_answered">They answered. Ringing you.</string>
+    <string name="calls_assistant_ring_silent">They have not said anything. Ringing you.</string>
+    <string name="calls_assistant_ring_time">The time for screening is up. Ringing you.</string>
+    <!-- %1$s is why recording is off. -->
+    <string name="calls_assistant_ring_refused">%1$s. Ringing you.</string>
+    <!-- %1$s is what went wrong. -->
+    <string name="calls_assistant_ring_failed">%1$s Ringing you.</string>
+    <string name="calls_assistant_ring_emergency">This may be an emergency callback. Press Answer to talk.</string>
+    <string name="calls_assistant_ring_not_ended">The call did not end. Press Answer or Hang up.</string>
+    <string name="calls_assistant_failed_speech">The assistant could not speak into the call.</string>
+    <string name="calls_assistant_failed_notice">The recording notice did not finish.</string>
+    <string name="calls_assistant_failed_mute">The microphone could not be turned off.</string>
+    <string name="calls_assistant_failed_recording">Recording stopped.</string>
+    <string name="calls_assistant_failed_hearing">The caller could not be heard.</string>
+    <string name="calls_assistant_failed_transcript">The caller’s words can no longer be written down.</string>
+    <string name="calls_assistant_failed_storage">What was heard could not be saved.</string>
+    <string name="calls_assistant_failed_unexpected">Something went wrong.</string>
+    <string name="calls_typing_blank">Type something first.</string>
+    <string name="calls_typing_too_long">That is too long to speak. Shorten it.</string>
+    <string name="calls_typing_not_connected">Typing works only while the call is connected.</string>
+    <string name="calls_typing_emergency">Nothing is spoken into an emergency call or callback.</string>
+    <string name="calls_typing_assistant">The assistant has this call. Press Answer first.</string>
+    <!-- %1$s is why. -->
+    <string name="calls_typing_paused">Type to speak is paused. %1$s</string>
+    <string name="calls_typed_waiting">Waiting to be spoken</string>
+    <string name="calls_typed_speaking">Speaking now</string>
+    <string name="calls_typed_cancelled">Stopped</string>
+    <string name="calls_typed_unavailable">Not spoken: this phone cannot speak into the call now</string>
+    <string name="calls_typed_interrupted">Cut off: they may have heard only part</string>
+    <string name="calls_typed_failed">Not spoken: playback failed</string>
+    <string name="calls_typed_timed_out">Not finished in time</string>
+    <string name="calls_typed_voice">Not spoken: the voice is not available</string>
+    <!-- %1$s is a list of words. -->
+    <string name="calls_typed_words">Not spoken: the voice cannot say %1$s</string>
+    <string name="calls_typed_ended">Not spoken: the call ended</string>
+    <string name="calls_typed_earlier">Not spoken, because the line before it failed</string>
+    <!-- A typed line and what became of it. %1$s is the line, %2$s its state. -->
+    <string name="calls_typed_with_state">%1$s · %2$s</string>
+    <string name="calls_typing_stop">Stop speaking</string>
 </resources>

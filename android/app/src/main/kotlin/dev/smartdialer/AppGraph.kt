@@ -3,14 +3,24 @@ package dev.smartdialer
 import android.app.Application
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.telecom.TelecomManager
 import android.telephony.TelephonyManager
+import android.util.Log
 import dev.smartdialer.androiddata.AndroidData
 import dev.smartdialer.androiddata.location.AndroidLocationSource
 import dev.smartdialer.androiddata.location.NetworkCountryGuesser
 import dev.smartdialer.androiddata.media.AndroidPortraitMedia
 import dev.smartdialer.androiddata.valueOrNull
+import dev.smartdialer.assistant.AndroidGreetingStudio
+import dev.smartdialer.assistant.AppGreetingRecordings
+import dev.smartdialer.assistant.AssistantControls
+import dev.smartdialer.assistant.AssistantCoordinator
+import dev.smartdialer.assistant.AssistantGateway
+import dev.smartdialer.assistant.AssistantHub
+import dev.smartdialer.assistant.AssistantParts
 import dev.smartdialer.callscreen.CallScreenViewModel
 import dev.smartdialer.data.AppFiles
 import dev.smartdialer.data.AppMedia
@@ -19,8 +29,11 @@ import dev.smartdialer.data.RealData
 import dev.smartdialer.data.openRealData
 import dev.smartdialer.data.simDiallingPlan
 import dev.smartdialer.data.spamNumbers
+import dev.smartdialer.domain.assistant.CallOpenings
+import dev.smartdialer.domain.assistant.SpeechTurns
 import dev.smartdialer.domain.capability.DefaultFeatureRegistry
 import dev.smartdialer.domain.capability.FeatureRegistry
+import dev.smartdialer.domain.data.CallFilter
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.lists.CallerLists
@@ -51,6 +64,8 @@ import dev.smartdialer.features.DATA_READ_PERMISSIONS
 import dev.smartdialer.features.DATA_WRITE_PERMISSIONS
 import dev.smartdialer.features.DeviceChanges
 import dev.smartdialer.features.featureSpecs
+import dev.smartdialer.model.CallId
+import dev.smartdialer.model.CallKind
 import dev.smartdialer.model.Party
 import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.model.PhoneNumber
@@ -58,11 +73,14 @@ import dev.smartdialer.models.ForegroundModelStore
 import dev.smartdialer.models.ImportKeepAlive
 import dev.smartdialer.phone.DialerInCallService
 import dev.smartdialer.phone.LiveCalls
+import dev.smartdialer.phone.callId
 import dev.smartdialer.platform.audio.store.recordingFiles
+import dev.smartdialer.platform.telecom.CallJudgement
 import dev.smartdialer.platform.telecom.CallModule
 import dev.smartdialer.platform.telecom.CallModuleOwner
 import dev.smartdialer.platform.telecom.screening.ScreeningRole
 import dev.smartdialer.portraits.AppPortraitMedia
+import dev.smartdialer.recording.AssistantOnCalls
 import dev.smartdialer.recording.RecordingHub
 import dev.smartdialer.recording.RecordingParts
 import dev.smartdialer.recording.SealedRecordings
@@ -90,6 +108,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -110,6 +129,9 @@ class SmartDialerApp :
 /** The app's graph, for an activity or service. */
 internal val android.content.Context.appGraph: AppGraph
     get() = (applicationContext as SmartDialerApp).graph
+
+/** How many of the user's newest calls are looked at for an emergency call before the assistant acts. */
+private const val EMERGENCY_CHECKED_CALLS = 50
 
 /** How far back the call history is checked against the spam list. */
 private const val SPAM_CHECKED_CALLS = 300
@@ -201,9 +223,13 @@ internal class AppGraph(private val app: Application) {
         AppBackupFiles({ realData.await().transfer }, PickedDocuments(app.contentResolver), dispatchers.io)
     }
 
+    private val greetings by lazy {
+        AndroidGreetingStudio(app, files, appScope, dispatchers.io) { callActive.value }
+    }
+
     /** The settings pages' services, with [sample]'s stand-ins for the sample pages. */
     fun settingsPorts(sample: SettingsPorts): SettingsPorts =
-        AppSettingsPorts(sample, { modelStore }, { backups }, importedVoices { voice })
+        AppSettingsPorts(sample, { modelStore }, { backups }, importedVoices { voice }, { greetings })
 
     /** Plays the encrypted recordings of real pages. */
     fun sealedAudio(): SealedAudio = SealedRecordings(app.filesDir, recordingFiles(app))
@@ -237,7 +263,7 @@ internal class AppGraph(private val app: Application) {
                 dispatchers = dispatchers,
                 time = time,
                 processScope = appScope,
-                gateway = { telecom(DataOrigin.Real) },
+                gateway = { phone },
                 data = realData,
                 emergency = ::isEmergency,
                 coordinator = modelCoordinator,
@@ -245,12 +271,89 @@ internal class AppGraph(private val app: Application) {
                 voice = { voice },
                 place = currentPlace,
                 callActive = callActive,
+                turns = speechTurns,
+                openings = callOpenings,
+                greetings = greetingRecordings,
+                assistant = assistantOnCalls,
             ),
         )
     }
 
     /** Recording, transcripts, summaries and the call audio test, for real calls only. */
     val recording: RecordingHub get() = lazyRecording.value
+
+    /** One sound at a time into calls, for the notice, the assistant and typing. */
+    private val speechTurns by lazy { SpeechTurns() }
+
+    private val callOpenings by lazy { CallOpenings() }
+
+    private val greetingRecordings by lazy { AppGreetingRecordings(files, dispatchers.io) }
+
+    private val assistantOnCalls = object : AssistantOnCalls {
+        override fun owns(call: CallId): Boolean = madeAssistant?.owns(call) == true
+
+        override fun holdsMicrophone(): Boolean = madeAssistant?.holdsMicrophone() == true
+    }
+
+    private val lazyAssistant: Lazy<AssistantHub> = lazy {
+        AssistantHub(
+            AssistantParts(
+                app = app,
+                dispatchers = dispatchers,
+                time = time,
+                processScope = appScope,
+                recording = recording,
+                phone = phone,
+                data = realData,
+                features = { features },
+                models = { modelStore },
+                voice = { voice },
+                turns = speechTurns,
+                openings = callOpenings,
+                greetings = greetingRecordings,
+                emergency = ::isEmergency,
+                isEmergencyNumber = {
+                    checkNotNull(app.getSystemService(TelephonyManager::class.java)).isEmergencyNumber(it.raw)
+                },
+                outgoingCalls = {
+                    val outgoing = CallFilter(kinds = setOf(CallKind.Outgoing))
+                    androidData.callLog.callsResult(outgoing, EMERGENCY_CHECKED_CALLS).first()
+                },
+                judge = ::judge,
+                // Posted, so that the call service never hears of it in the middle of a change.
+                ringingChanged = { mainHandler.post { LiveCalls.changed() } },
+            ),
+        )
+    }
+
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+
+    /** Screening, Take a Message and type-to-speak, for real calls only. Main thread only. */
+    val assistant: AssistantHub get() = lazyAssistant.value
+
+    private val madeAssistant: AssistantCoordinator?
+        get() = if (lazyAssistant.isInitialized()) lazyAssistant.value.coordinator else null
+
+    /** What the call controls ask first, or null while there is no assistant. */
+    val assistantControls: AssistantControls? get() = madeAssistant
+
+    /** Whether the app's ringing leaves [call] out for now. In doubt, it rings. */
+    @Suppress("TooGenericExceptionCaught")
+    fun assistantHoldsRinging(call: CallId): Boolean = try {
+        madeAssistant?.holdsRinging(call) == true
+    } catch (_: RuntimeException) {
+        false
+    }
+
+    /** The calls are gone. */
+    fun assistantCallsGone() {
+        if (lazyAssistant.isInitialized()) lazyAssistant.value.callsGone()
+    }
+
+    private suspend fun judge(call: CallId): CallJudgement? {
+        val live = LiveCalls.calls.firstOrNull { callId(it.key) == call } ?: return null
+        return (app as? CallModuleOwner)?.callModule?.judge(live.call)
+    }
 
     /** An emergency call, or one that may be a call back after one. In doubt, true. */
     private fun isEmergency(call: PhoneCall): Boolean =
@@ -289,7 +392,18 @@ internal class AppGraph(private val app: Application) {
         return callScreenModel(recorder, transcripts)
     }
 
+    /** The assistant for the call screens, or null should it not start: the screens work without it. */
+    @Suppress("TooGenericExceptionCaught")
+    private fun startedAssistant(): AssistantCoordinator? = try {
+        assistant.start()
+        assistant.coordinator
+    } catch (failed: RuntimeException) {
+        Log.w("SmartDialerAssistant", "The assistant is unavailable: ${failed.javaClass.simpleName}")
+        null
+    }
+
     private fun callScreenModel(recorder: CallRecorder, transcripts: LiveTranscripts?) = CallScreenViewModel(
+        assistant = startedAssistant(),
         gateway = telecom(DataOrigin.Real),
         contacts = realData.repositories.contacts,
         portraits = realData.repositories.portraits,
@@ -313,6 +427,12 @@ internal class AppGraph(private val app: Application) {
         )
     }
 
+    /** The real phone, for the app's own parts. Screens are given [telecom]. */
+    private val phone: TelecomGateway get() = lazyTelecom.value
+
+    /** The real phone as the user's controls see it: the assistant is asked first. */
+    private val userTelecom by lazy { AssistantGateway(phone) { assistantControls } }
+
     private val sampleTelecom by lazy { SamplePhone(newSampleTelecom(time)) }
 
     private val sampleIds by lazy { SampleIds(RandomIds) }
@@ -332,7 +452,14 @@ internal class AppGraph(private val app: Application) {
             saved,
             deviceChanges.changes,
             dispatchers.io,
-            audio = { CallAudioProbes(capabilities.shizukuProbe(), capabilities.recordingProbe()) },
+            audio = {
+                CallAudioProbes(
+                    capabilities.shizukuProbe(),
+                    capabilities.recordingProbe(),
+                    capabilities.speechProbe(),
+                    capabilities.hearingProbe(),
+                )
+            },
             models = { models.models().map { all -> all.map { it.kind }.toSet() } },
         )
         DefaultFeatureRegistry(featureSpecs(probes), appScope)
@@ -344,7 +471,7 @@ internal class AppGraph(private val app: Application) {
     }
 
     fun telecom(origin: DataOrigin): TelecomGateway = when (origin) {
-        DataOrigin.Real -> lazyTelecom.value
+        DataOrigin.Real -> userTelecom
         DataOrigin.Sample -> sampleTelecom
     }
 

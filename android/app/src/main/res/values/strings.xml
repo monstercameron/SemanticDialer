@@ -84,6 +84,24 @@
     <string name="work_cut_short">A recording of this call was cut short. What was saved is kept.</string>
     <string name="work_write_now">Write the transcript now</string>
 
+    <!-- The assistant: ringing about a call it has answered -->
+    <string name="channel_assistant_ringing">Calls the assistant has answered</string>
+    <string name="assistant_ring_answered">They answered the assistant’s question</string>
+    <string name="assistant_ring_silent">They have not said anything</string>
+    <string name="assistant_ring_time">Screening has taken its time</string>
+    <string name="assistant_ring_not_recorded">This call is not recorded</string>
+    <string name="assistant_ring_failed">The assistant needs you</string>
+    <string name="assistant_ring_emergency">This may be an emergency callback. Answer to talk</string>
+    <string name="assistant_ring_not_ended">The call did not end. Answer or hang up</string>
+
+    <!-- After a call the assistant answered -->
+    <string name="channel_assistant_messages">Messages and answered calls</string>
+    <string name="assistant_new_message">New message</string>
+    <string name="assistant_answered_call">The assistant answered a call</string>
+    <!-- Tags on a call’s saved record. -->
+    <string name="assistant_tag_screened">Screened</string>
+    <string name="assistant_tag_message">Message</string>
+
     <!-- Setup: call audio -->
     <string name="setup_audio_title">Call audio</string>
     <string name="shizuku_not_installed">Shizuku is not installed</string>

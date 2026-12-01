@@ -138,8 +138,23 @@ internal fun TranscriptLines(transcript: LiveTranscript, modifier: Modifier) {
                 icon = Icons.AutoMirrored.Rounded.ArrowBack,
             )
         }
-        transcript.typed.forEach { line -> Line(transcript, line, labeled = recording) }
+        val states = transcript.typedStates
+        transcript.typed.forEach { line ->
+            if (states == null) Line(transcript, line, labeled = recording) else Typed(line, states[line.id])
+        }
     }
+}
+
+/** A line typed on a real call, with what became of it. */
+@Composable
+private fun Typed(line: TranscriptLine, state: String?) {
+    val you = stringResource(R.string.calls_transcript_you)
+    TranscriptBubble(
+        line.shownText,
+        true,
+        Modifier.fillMaxWidth(),
+        label = if (state == null) you else stringResource(R.string.calls_typed_with_state, you, state),
+    )
 }
 
 @Composable

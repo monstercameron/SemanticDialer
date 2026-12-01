@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import dev.smartdialer.feature.calls.assistant.LiveAssistant
 import dev.smartdialer.feature.calls.state.CallSupport
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.Portrait
@@ -68,6 +69,8 @@ class LiveCallSupport(
     val touchBlocked: StateFlow<Boolean> = MutableStateFlow(false),
     /** Null where there is no live transcript. */
     val transcripts: LiveTranscripts? = null,
+    /** Screening, Take a Message and type-to-speak. Null where there are none. */
+    val assistant: LiveAssistant? = null,
 )
 
 /** Provided by the app around the real call screen. Without it, the screen shows the phone alone. */

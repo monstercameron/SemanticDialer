@@ -50,6 +50,10 @@ private const val ID_PREFIX = "live:"
 /** The app's id of the call with this key. */
 internal fun callId(key: Int): CallId = CallId("$ID_PREFIX$key")
 
+/** The key of the call with this id, or null for an id that [callId] did not make. */
+internal fun callKey(id: CallId): Int? =
+    id.value.takeIf { it.startsWith(ID_PREFIX) }?.removePrefix(ID_PREFIX)?.toIntOrNull()
+
 private val ABILITIES = listOf(
     Call.Details.CAPABILITY_HOLD to CallAbility.Hold,
     Call.Details.CAPABILITY_MERGE_CONFERENCE to CallAbility.Merge,
