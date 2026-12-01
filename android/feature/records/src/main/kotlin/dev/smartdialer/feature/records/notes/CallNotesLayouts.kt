@@ -2,6 +2,7 @@ package dev.smartdialer.feature.records.notes
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
@@ -20,24 +20,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.smartdialer.feature.records.R
 import dev.smartdialer.feature.records.common.SampleLabel
 import dev.smartdialer.model.LineId
 import kotlinx.coroutines.launch
-
-/** Items above the first transcript line: the header and the section title. */
-private const val ITEMS_BEFORE_LINES = 2
 
 /** The lines the search shows. */
 @Composable
@@ -76,46 +70,49 @@ internal fun NarrowNotes(page: NotesPage, sticky: Boolean, modifier: Modifier = 
     val matching = rememberMatching(page)
     val current = rememberCurrentLine(page)
     val list = rememberLazyListState()
-    var headerHeight by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    JumpToLine(page, list, enabled = view.tab == NotesTab.Transcript) { if (sticky) headerHeight else 0 }
-    LazyColumn(
-        modifier.fillMaxWidth(),
-        state = list,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 20.dp),
-    ) {
-        header(sticky) {
-            HeaderColumn(Modifier.onSizeChanged { headerHeight = it.height }) {
-                SampleLabel(page.options)
-                PlayerBlock(page)
-                SearchBlock(page, matching.size)
-                PrimaryTabRow(selectedTabIndex = view.tab.ordinal) {
-                    NotesTab.entries.forEach { tab ->
-                        Tab(
-                            selected = view.tab == tab,
-                            onClick = {
-                                if (view.tab != tab) {
-                                    view.tab = tab
-                                    if (sticky) scope.launch { list.scrollToItem(0) }
-                                }
-                            },
-                            text = {
-                                val edited = tab == NotesTab.Transcript && page.shown.edited
-                                Text(
-                                    stringResource(
-                                        if (edited) R.string.records_notes_tab_transcript_edited else tab.label,
-                                    ),
-                                )
-                            },
-                        )
-                    }
+    JumpToLine(page, list, enabled = view.tab == NotesTab.Transcript, itemsBefore = itemsBeforeLines(sticky))
+    val head: @Composable () -> Unit = {
+        HeaderColumn {
+            SampleLabel(page.options)
+            PlayerBlock(page)
+            SearchBlock(page, matching.size)
+            PrimaryTabRow(selectedTabIndex = view.tab.ordinal) {
+                NotesTab.entries.forEach { tab ->
+                    Tab(
+                        selected = view.tab == tab,
+                        onClick = {
+                            if (view.tab != tab) {
+                                view.tab = tab
+                                if (sticky) scope.launch { list.scrollToItem(0) }
+                            }
+                        },
+                        text = {
+                            val edited = tab == NotesTab.Transcript && page.shown.edited
+                            Text(
+                                stringResource(
+                                    if (edited) R.string.records_notes_tab_transcript_edited else tab.label,
+                                ),
+                            )
+                        },
+                    )
                 }
             }
         }
-        if (view.tab == NotesTab.Notes) {
-            notesItems(page)
-        } else {
-            transcriptItems(page, matching, current)
+    }
+    Column(modifier.fillMaxWidth()) {
+        if (sticky) Box(Modifier.zIndex(1f).padding(horizontal = 16.dp)) { head() }
+        LazyColumn(
+            Modifier.fillMaxWidth().weight(1f),
+            state = list,
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 20.dp),
+        ) {
+            if (!sticky) item(key = "header") { head() }
+            if (view.tab == NotesTab.Notes) {
+                notesItems(page)
+            } else {
+                transcriptItems(page, matching, current)
+            }
         }
     }
 }
@@ -126,59 +123,59 @@ internal fun WideNotes(page: NotesPage, sticky: Boolean, modifier: Modifier = Mo
     val matching = rememberMatching(page)
     val current = rememberCurrentLine(page)
     val transcript = rememberLazyListState()
-    var headerHeight by remember { mutableIntStateOf(0) }
-    JumpToLine(page, transcript, enabled = true) { if (sticky) headerHeight else 0 }
+    JumpToLine(page, transcript, enabled = true, itemsBefore = itemsBeforeLines(sticky))
     Row(
         modifier.fillMaxWidth().padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = PaddingValues(bottom = 20.dp)) {
-            header(sticky) {
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            val head: @Composable () -> Unit = {
                 HeaderColumn {
                     SampleLabel(page.options)
                     PlayerBlock(page)
                 }
             }
-            notesItems(page)
-        }
-        LazyColumn(
-            Modifier.weight(1f).fillMaxHeight(),
-            state = transcript,
-            contentPadding = PaddingValues(bottom = 20.dp),
-        ) {
-            header(sticky) {
-                HeaderColumn(Modifier.onSizeChanged { headerHeight = it.height }) {
-                    SearchBlock(page, matching.size)
-                }
+            if (sticky) head()
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 20.dp)) {
+                if (!sticky) item(key = "header") { head() }
+                notesItems(page)
             }
-            transcriptItems(page, matching, current)
+        }
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            val head: @Composable () -> Unit = { HeaderColumn { SearchBlock(page, matching.size) } }
+            if (sticky) head()
+            LazyColumn(Modifier.weight(1f), state = transcript, contentPadding = PaddingValues(bottom = 20.dp)) {
+                if (!sticky) item(key = "header") { head() }
+                transcriptItems(page, matching, current)
+            }
         }
     }
 }
 
+/**
+ * The header of a pane that is kept in view sits above its list rather than over it. Drawn over
+ * the list, it would hide lines that are still in the list; accessibility checks then see those
+ * lines as slivers of a few dp, and a screen reader could land on a line nobody can see.
+ */
 @Composable
-private fun HeaderColumn(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun HeaderColumn(content: @Composable () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
+            // Above the list, so that a line scrolled up behind it is not taken to cover its buttons.
+            .zIndex(1f)
             .background(MaterialTheme.colorScheme.surface)
-            .then(modifier)
             .padding(top = 4.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) { content() }
 }
 
-private fun LazyListScope.header(sticky: Boolean, content: @Composable () -> Unit) {
-    if (sticky) {
-        stickyHeader(key = "header") { content() }
-    } else {
-        item(key = "header") { content() }
-    }
-}
+/** Items above the first transcript line: the header (unless it is kept above the list) and the title. */
+private fun itemsBeforeLines(sticky: Boolean) = if (sticky) 1 else 2
 
 /** Scrolls to the line asked for, once the full transcript is showing again. */
 @Composable
-private fun JumpToLine(page: NotesPage, list: LazyListState, enabled: Boolean, covered: () -> Int) {
+private fun JumpToLine(page: NotesPage, list: LazyListState, enabled: Boolean, itemsBefore: Int) {
     val view = page.view
     val target = view.jump
     LaunchedEffect(target, view.query, enabled) {
@@ -189,11 +186,11 @@ private fun JumpToLine(page: NotesPage, list: LazyListState, enabled: Boolean, c
                 val rows = transcriptRows(page.shown, page.shown.lines.map { it.id }, searching = false)
                 val index = rows.indexOfFirst { it is TranscriptItem.Line && it.line.id == target }
                 if (index >= 0) {
-                    val item = ITEMS_BEFORE_LINES + index
+                    val item = itemsBefore + index
                     if (page.still) {
-                        list.scrollToItem(item, -covered())
+                        list.scrollToItem(item)
                     } else {
-                        list.animateScrollToItem(item, -covered())
+                        list.animateScrollToItem(item)
                     }
                 }
             } finally {

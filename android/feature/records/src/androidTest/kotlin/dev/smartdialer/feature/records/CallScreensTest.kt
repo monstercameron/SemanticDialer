@@ -228,6 +228,18 @@ class CallScreensTest : RecordsScreenTestBase() {
     }
 
     @Test
+    fun theTranscriptTabPassesAccessibilityChecks() {
+        showNotes(runBlocking { addCall(lines = 60) })
+        waitForText("The meeting moved")
+        compose.onNodeWithText("Transcript").performClick()
+        waitForText("Spoken line number 0")
+        scrollTo(hasText("Spoken line number 59"))
+        compose.waitForIdle()
+
+        checkAccessibility()
+    }
+
+    @Test
     fun callNotesPassAccessibilityChecks() {
         showNotes(runBlocking { addCall() })
         waitForText("The meeting moved")

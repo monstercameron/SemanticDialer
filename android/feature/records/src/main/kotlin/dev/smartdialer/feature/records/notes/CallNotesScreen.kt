@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.FeatureId
@@ -108,6 +109,8 @@ private fun NotesPane(
         Column(Modifier.fillMaxSize()) {
             DialerTopBar(
                 stringResource(R.string.records_notes_title),
+                // Above the list, so that a line scrolled up behind it is not taken to cover its buttons.
+                modifier = Modifier.zIndex(1f),
                 onBack = if (navigator.canGoBack) navigator::back else null,
             ) {
                 if (page != null) NotesActions(page)
