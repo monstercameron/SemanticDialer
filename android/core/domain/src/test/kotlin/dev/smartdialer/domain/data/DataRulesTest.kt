@@ -70,11 +70,21 @@ class DataRulesTest {
     }
 
     @Test
-    fun generatedNotesReplaceStepsAndBecomeTheOriginal() {
+    fun generatedNotesAddStepsToTheCurrentOnesAndBecomeTheOriginal() {
         val steps = listOf(NextStep(StepId("s"), "print"))
         val made = NotesEdit.SetGeneratedSummary(listOf("New"), steps).applyTo(notes)!!
         assertEquals(steps, made.nextSteps)
         assertFalse(made.summaryEdited)
+
+        // A step the user finished (or changed, or removed) while the summary was made stays as it is;
+        // a made step with the same words is not added a second time.
+        val mine = notes.copy(nextSteps = listOf(NextStep(StepId("mine"), "Print", done = true)))
+        val merged = NotesEdit.SetGeneratedSummary(
+            listOf("New"),
+            listOf(NextStep(StepId("s2"), "print"), NextStep(StepId("s3"), "book")),
+        ).applyTo(mine)!!
+        assertEquals(listOf(StepId("mine"), StepId("s3")), merged.nextSteps.map { it.id })
+        assertTrue(merged.nextSteps.first().done)
     }
 
     @Test

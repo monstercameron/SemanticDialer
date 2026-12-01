@@ -32,7 +32,12 @@ sealed interface NotesEdit {
     /** Removes the summary point at [index]. */
     data class RemoveSummaryPoint(val index: Int) : NotesEdit
 
-    /** Puts in a newly made summary and next steps; the summary also becomes the original. */
+    /**
+     * Puts in a newly made summary; the summary also becomes the original. The made [nextSteps] are
+     * added to the steps the notes have when this is applied, which is in the write itself, so that a
+     * step edited, finished or removed while the summary was made stays as it is. One that is
+     * there already, by id or by its words, is not added again.
+     */
     data class SetGeneratedSummary(val points: List<String>, val nextSteps: List<NextStep> = emptyList()) : NotesEdit
 
     /** Brings back the summary as first made. Transcript corrections have their own restore. */
@@ -83,8 +88,12 @@ fun NotesEdit.applyTo(notes: CallNotes): CallNotes? = when (this) {
     is NotesEdit.RemoveSummaryPoint -> notes.takeIf { index in it.summary.indices }
         ?.copy(summary = notes.summary.filterIndexed { i, _ -> i != index })
 
-    is NotesEdit.SetGeneratedSummary ->
-        notes.copy(summary = points, originalSummary = points, nextSteps = nextSteps)
+    is NotesEdit.SetGeneratedSummary -> {
+        val ids = notes.nextSteps.mapTo(HashSet()) { it.id }
+        val words = notes.nextSteps.mapTo(HashSet()) { it.text.trim().lowercase() }
+        val added = nextSteps.filter { it.id !in ids && words.add(it.text.trim().lowercase()) }
+        notes.copy(summary = points, originalSummary = points, nextSteps = notes.nextSteps + added)
+    }
 
     NotesEdit.RestoreSummary -> notes.copy(summary = notes.originalSummary)
 

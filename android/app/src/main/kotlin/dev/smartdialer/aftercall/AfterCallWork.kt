@@ -404,7 +404,7 @@ internal class AfterCallWork(
             val added = summary.nextSteps
                 .filterNot { it.trim().lowercase() in known }
                 .map { NextStep(StepId(ids.newId()), it) }
-            from.notes.apply(job.call, NotesEdit.SetGeneratedSummary(summary.points, now.nextSteps + added))
+            from.notes.apply(job.call, NotesEdit.SetGeneratedSummary(summary.points, added))
         }
         store.remove(sameCall)
         if (now != null) tellIfDone(job.call)

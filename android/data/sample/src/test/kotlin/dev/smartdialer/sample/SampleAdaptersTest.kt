@@ -180,7 +180,16 @@ class SampleAdaptersTest {
         assertEquals("note", record.note)
         assertEquals(listOf("made"), record.summary.toList())
         assertEquals(listOf("made"), record.originalSummary)
-        assertEquals(listOf(UiNextStep("do")), record.steps.toList())
+        // The made step is added to what the earlier edits left, not put in their place.
+        assertEquals(
+            listOf(
+                UiNextStep("changed", true),
+                UiNextStep("Confirm the projector with the front desk"),
+                UiNextStep("new"),
+                UiNextStep("do"),
+            ),
+            record.steps.toList(),
+        )
         assertEquals(listOf(2), record.highlights.toList())
         assertEquals(90, record.seconds)
         assertEquals(SampleTime(SampleDay.Today, LocalTime.of(14, 14)), record.startedAt)
