@@ -1,0 +1,184 @@
+package dev.smartdialer.feature.settings.assistant
+
+import dev.smartdialer.feature.settings.FailingStore
+import dev.smartdialer.feature.settings.MainDispatcherRule
+import dev.smartdialer.feature.settings.contact
+import dev.smartdialer.feature.settings.ports.AssistantVoice
+import dev.smartdialer.feature.settings.watch
+import dev.smartdialer.model.GreetingKind
+import dev.smartdialer.model.PersonId
+import dev.smartdialer.model.RecordingSettings
+import dev.smartdialer.model.Retention
+import dev.smartdialer.model.ScreeningSettings
+import dev.smartdialer.model.SpamCallerAction
+import dev.smartdialer.model.TakeMessageSettings
+import dev.smartdialer.model.UnknownCallerAction
+import dev.smartdialer.model.VoiceId
+import dev.smartdialer.testing.data.FakeContactRepository
+import dev.smartdialer.testing.data.FakeSettingsStore
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import java.time.Duration
+
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+class AssistantViewModelsTest {
+    @get:Rule
+    val main = MainDispatcherRule()
+
+    private val screening = FakeSettingsStore(ScreeningSettings())
+    private val voice = AssistantVoice(VoiceId("v"), "Voice")
+    private val messages = FakeSettingsStore(TakeMessageSettings())
+
+    private fun TestScope.takeMessage(canRecord: Boolean = true) =
+        TakeMessageViewModel(messages, canRecord).also { watch(it.state) }
+
+    @Test
+    fun screeningChoicesAreSaved() = runTest {
+        val model = ScreeningViewModel(screening) { listOf(voice) }
+
+        model.setUnknownCallers(UnknownCallerAction.Screen)
+        model.setSpamCallers(SpamCallerAction.Ring)
+        model.setVoice(voice.id)
+        model.setLiveTranscript(false)
+        model.setSaveAudio(true)
+
+        assertEquals(listOf(voice), model.voices.value)
+        val expected = ScreeningSettings(
+            unknownCallers = UnknownCallerAction.Screen,
+            spamCallers = SpamCallerAction.Ring,
+            voice = voice.id,
+            liveTranscript = false,
+            saveAudio = true,
+        )
+        assertEquals(expected, screening.value.value)
+    }
+
+    @Test
+    fun theAppsOwnOrBlankWordsAreNotKeptAsTheUsers() = runTest {
+        val model = ScreeningViewModel(screening) { error("unreadable") }
+
+        model.setScript("  Who is it?  ", appWording = "Hi")
+        assertEquals("Who is it?", screening.value.value.script)
+        model.setScript(" ", appWording = "Hi")
+        assertNull(screening.value.value.script)
+        model.setScript("Hi", appWording = "Hi")
+        assertNull(screening.value.value.script)
+        assertEquals(emptyList<AssistantVoice>(), model.voices.value)
+    }
+
+    @Test
+    fun aLongScriptIsCutAtAWord() {
+        assertEquals("Short.", shortened("Short."))
+        assertEquals("Hi, this call is being screened…", shortened("Hi, this call is being screened and transcribed."))
+    }
+
+    @Test
+    fun aChangeThatCannotBeKeptIsReported() = runTest {
+        val model = ScreeningViewModel(FailingStore(ScreeningSettings())) { emptyList() }
+
+        model.setSaveAudio(true)
+
+        assertTrue(model.saveFailed.value)
+    }
+
+    @Test
+    fun aRecordingKeepsItsLength() = runTest {
+        val model = takeMessage()
+
+        model.toggleRecording(GreetingSlot.Everyone)
+        advanceTimeBy(3_500)
+        runCurrent()
+        assertEquals(Duration.ofSeconds(3), model.state.value.audio.recorded)
+        // Only one greeting is recorded at a time.
+        model.toggleRecording(GreetingSlot.Contacts)
+        assertEquals(GreetingSlot.Everyone, model.state.value.audio.recording)
+
+        model.toggleRecording(GreetingSlot.Everyone)
+
+        assertEquals(Duration.ofSeconds(3), messages.value.value.greeting.recordingLength)
+        assertEquals(GreetingKind.Recorded, messages.value.value.greeting.kind)
+        assertNull(model.state.value.audio.recording)
+        assertTrue(model.state.value.audio.stopped)
+    }
+
+    @Test
+    fun playingStopsByItself() = runTest {
+        val model = takeMessage()
+        model.toggleRecording(GreetingSlot.Everyone)
+        model.toggleRecording(GreetingSlot.Everyone)
+
+        model.togglePlaying(GreetingSlot.Everyone)
+        assertEquals(GreetingSlot.Everyone, model.state.value.audio.playing)
+        advanceTimeBy(1_001)
+
+        assertNull(model.state.value.audio.playing)
+    }
+
+    @Test
+    fun turningOffTheContactsGreetingDropsItsRecording() = runTest {
+        val model = takeMessage()
+        model.setContactsGreetingOn(true)
+        model.toggleRecording(GreetingSlot.Contacts)
+
+        model.setContactsGreetingOn(false)
+
+        assertNull(model.state.value.audio.recording)
+        assertNull(messages.value.value.contactsGreeting.recordingLength)
+    }
+
+    @Test
+    fun leavingKeepsNoRecordingAndRealPagesRecordNothing() = runTest {
+        val model = takeMessage()
+        model.toggleRecording(GreetingSlot.Everyone)
+        model.stopAll()
+        assertNull(messages.value.value.greeting.recordingLength)
+
+        val real = takeMessage(canRecord = false)
+        real.toggleRecording(GreetingSlot.Everyone)
+        assertNull(real.state.value.audio.recording)
+    }
+
+    @Test
+    fun messageSwitchesAndTypedWordsAreSaved() = runTest {
+        val model = takeMessage()
+
+        model.setOnMissed(false)
+        model.setOnDeclined(false)
+        model.setKind(GreetingSlot.Contacts, GreetingKind.Spoken)
+        model.setText(GreetingSlot.Contacts, "Hello")
+
+        val saved = messages.value.value
+        assertFalse(saved.onMissed || saved.onDeclined)
+        assertEquals(GreetingKind.Spoken, saved.contactsGreeting.kind)
+        assertEquals("Hello", saved.contactsGreeting.text)
+    }
+
+    @Test
+    fun recordingChoicesAndSelectedPeopleAreSaved() = runTest {
+        val store = FakeSettingsStore(RecordingSettings())
+        val contacts = FakeContactRepository().apply { put(contact("Ada", "1")) }
+        val model = RecordingViewModel(store, contacts)
+        watch(model.contacts)
+        assertEquals(listOf("Ada"), model.contacts.value?.map { it.name })
+
+        model.setSelected(PersonId("Ada"), true)
+        model.setUnknownNumbers(false)
+        model.setAllContacts(true)
+        model.setTranscribe(false)
+        model.setSummarize(false)
+        model.setRetention(Retention.Year)
+
+        val expected = RecordingSettings(false, true, setOf(PersonId("Ada")), false, false, Retention.Year)
+        assertEquals(expected, store.value.value)
+        model.setSelected(PersonId("Ada"), false)
+        assertEquals(emptySet<PersonId>(), store.value.value.selectedPeople)
+    }
+}
