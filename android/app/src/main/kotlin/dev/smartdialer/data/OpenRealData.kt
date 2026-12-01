@@ -25,7 +25,7 @@ internal suspend fun openRealData(
     phone: AndroidData,
     dispatchers: AppDispatchers,
     time: TimeSource,
-    files: AppFiles,
+    files: AppMedia<AppFiles>,
     lists: suspend () -> NumberListRepository?,
     home: () -> DiallingPlan?,
 ): RealBundle {
@@ -45,6 +45,7 @@ internal suspend fun openRealData(
                 repositories = saved.withRules(ListedRules(saved.rules, lists, home)),
                 consent = storage.consent,
                 transfer = storage.dataTransfer(files, time),
+                writer = storage.recordingWriter,
             )
         }
 

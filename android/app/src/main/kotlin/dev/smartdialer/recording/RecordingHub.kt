@@ -1,0 +1,395 @@
+// Puts recording, the live transcript, the after-call work and the call audio test together from
+// the phone's parts. The process keeps one, for real data only.
+
+package dev.smartdialer.recording
+
+import android.Manifest
+import android.app.Application
+import android.util.Log
+import dev.smartdialer.aftercall.AfterCallKeepAlive
+import dev.smartdialer.aftercall.AfterCallWork
+import dev.smartdialer.aftercall.DiskJobFile
+import dev.smartdialer.aftercall.JobStore
+import dev.smartdialer.aftercall.WorkData
+import dev.smartdialer.aftercall.announceWork
+import dev.smartdialer.aftercall.recordingSides
+import dev.smartdialer.data.RealData
+import dev.smartdialer.domain.location.CurrentPlace
+import dev.smartdialer.domain.location.PlaceFinding
+import dev.smartdialer.domain.platform.AppDispatchers
+import dev.smartdialer.domain.platform.RandomIds
+import dev.smartdialer.domain.platform.TimeSource
+import dev.smartdialer.domain.recording.NoticeRecordingController
+import dev.smartdialer.domain.recording.Reading
+import dev.smartdialer.domain.speech.ModelCoordinator
+import dev.smartdialer.domain.speech.ModelStore
+import dev.smartdialer.domain.speech.SpeechToText
+import dev.smartdialer.domain.speech.Summarizer
+import dev.smartdialer.domain.speech.Voice
+import dev.smartdialer.domain.telecom.TelecomGateway
+import dev.smartdialer.engine.speech.models.installedModels
+import dev.smartdialer.engine.speech.stt.androidSpeechToText
+import dev.smartdialer.engine.summary.gemmaSummarizer
+import dev.smartdialer.feature.calls.LiveTranscripts
+import dev.smartdialer.feature.calls.recording.CallRecorder
+import dev.smartdialer.feature.calls.recording.UnavailableRecorder
+import dev.smartdialer.model.CallId
+import dev.smartdialer.model.Contact
+import dev.smartdialer.model.FileRef
+import dev.smartdialer.model.ModelKind
+import dev.smartdialer.model.PersonId
+import dev.smartdialer.model.PhoneCall
+import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.model.Place
+import dev.smartdialer.model.Recording
+import dev.smartdialer.model.RecordingSettings
+import dev.smartdialer.model.TranscriptLine
+import dev.smartdialer.platform.audio.CallAudioSystem
+import dev.smartdialer.platform.audio.CallOutput
+import dev.smartdialer.platform.audio.probe.ProbeState
+import dev.smartdialer.platform.audio.probe.ProbeVoice
+import dev.smartdialer.platform.audio.speech.SpokenNotice
+import dev.smartdialer.platform.audio.speech.asCallAudio
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
+import java.time.Duration
+
+private const val TAG = "SmartDialerRecording"
+private const val JOBS_FILE = "after-call-work.txt"
+private const val SWEEP_MILLIS = 6 * 60 * 60 * 1000L
+private const val WAV_HEADER = 44L
+
+/** What the hub takes from the app. */
+internal class RecordingParts(
+    val app: Application,
+    val dispatchers: AppDispatchers,
+    val time: TimeSource,
+    /** Lives as long as the process, off the main thread. */
+    val processScope: CoroutineScope,
+    val gateway: () -> TelecomGateway,
+    val data: RealData,
+    val emergency: (PhoneCall) -> Boolean,
+    val coordinator: ModelCoordinator,
+    val models: () -> ModelStore,
+    val voice: () -> Voice,
+    val place: CurrentPlace,
+    /** Whether there is a real call, as the model coordinator hears it. */
+    val callActive: StateFlow<Boolean>,
+)
+
+/** Make it and use it on the main thread. Making it starts nothing: [start] does. */
+internal class RecordingHub(private val parts: RecordingParts) {
+    private val app = parts.app
+    private val dispatchers = parts.dispatchers
+    private val time = parts.time
+    private val main = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val gateway by lazy { parts.gateway() }
+    private var started = false
+
+    val audioCalls by lazy {
+        // Unconfined, so that audio hears of a change on the thread it arrives on, at once.
+        AppAudioCalls(gateway.calls, gateway.audio, parts.emergency, CoroutineScope(Dispatchers.Unconfined))
+    }
+
+    /** The one call audio of the process. */
+    val system by lazy {
+        CallAudioSystem(
+            app,
+            audioCalls,
+            CallMute(gateway.audio) { gateway.setMuted(it) },
+            dispatchers,
+            time,
+        )
+    }
+
+    private val inHand = RecordingsInHand()
+
+    private suspend fun recordingData(): RecordingData? {
+        val bundle = parts.data.await()
+        val writer = bundle.writer ?: return null
+        return RecordingData(writer, bundle.repositories.recordings, bundle.repositories.notes)
+    }
+
+    private suspend fun recordingChoices(): Reading<RecordingSettings> =
+        parts.data.await().consent.recordingSettings().first()
+
+    private val speech: SpeechToText by lazy {
+        androidSpeechToText(app, parts.coordinator, dispatchers, recordingSides { system.files.recording(it) })
+    }
+
+    private val summarizer: Summarizer by lazy {
+        val installed = installedModels(app)
+        gemmaSummarizer(app, parts.coordinator, { installed.directory(ModelKind.Summary) })
+    }
+
+    private val jobs by lazy { JobStore(DiskJobFile(File(app.noBackupFilesDir, JOBS_FILE))) }
+
+    val afterCall by lazy {
+        AfterCallWork(
+            store = jobs,
+            data = {
+                val bundle = parts.data.await()
+                val writer = bundle.writer
+                if (writer == null) {
+                    null
+                } else {
+                    val saved = bundle.repositories
+                    WorkData(saved.recordings, saved.notes, saved.transcripts, writer::savedCall)
+                }
+            },
+            settings = ::recordingChoices,
+            speech = { speech },
+            summarizer = { summarizer },
+            callActive = parts.callActive,
+            inHand = inHand,
+            ids = RandomIds,
+            keep = AfterCallKeepAlive(app),
+            tell = { announceWork(app, it) },
+        )
+    }
+
+    private val upkeep by lazy {
+        RecordingUpkeep(::recordingData, ::storedSound, ::recordingChoices, inHand, time, afterCall::add)
+    }
+
+    private val savedFacts = MutableStateFlow<SavedFacts?>(null)
+
+    private fun phoneFacts(): PhoneAudioFacts = PhoneAudioFacts(
+        shizuku = system.shizuku.state.value,
+        record = CallOutput.entries.filter(system.capabilities::canRecord).toSet(),
+        speak = CallOutput.entries.filter(system.capabilities::canSpeakNotice).toSet(),
+    )
+
+    /** What tests have proven, as it changes. */
+    val phone: StateFlow<PhoneAudioFacts> by lazy {
+        combine(system.shizuku.state, system.capabilities.results) { _, _ -> phoneFacts() }
+            .stateIn(main, SharingStarted.Eagerly, phoneFacts())
+    }
+
+    private val testing: StateFlow<Boolean> by lazy {
+        system.probe.state.map { it.usesCall() }
+            .stateIn(main, SharingStarted.Eagerly, system.probe.state.value.usesCall())
+    }
+
+    private fun ProbeState.usesCall() = this != ProbeState.Idle && this !is ProbeState.Finished
+
+    private val audioInUse by lazy { CallAudioKeepAlive(app) }
+
+    /** The live transcript of real calls. */
+    val words by lazy {
+        LiveWords({ speech }, parts.data.repositories.transcripts, main, dispatchers.compute, time)
+    }
+
+    private val world = object : RecordingWorld {
+        override val saved: StateFlow<SavedFacts?> = savedFacts
+        override val phone: StateFlow<PhoneAudioFacts> get() = this@RecordingHub.phone
+        override val testing: StateFlow<Boolean> get() = this@RecordingHub.testing
+
+        override suspend fun party(number: PhoneNumber): PartyFacts = partyFacts(number)
+
+        override suspend fun locate(places: Reading<List<Place>>): PlaceFinding = parts.place.find(places)
+    }
+
+    /** Recording on real calls. */
+    val recording: LiveRecording by lazy {
+        val controller = NoticeRecordingController(
+            system.injector,
+            SpokenNotice(parts.voice(), { savedFacts.value?.voice }),
+            main,
+            time::now,
+        )
+        LiveRecording(
+            calls = gateway.calls,
+            audio = audioCalls.calls,
+            controller = controller,
+            world = world,
+            recorder = { grant, call, tap ->
+                val ledger = RecordingLedger(::recordingData, inHand, call, afterCall::add)
+                system.recorder(ledger, tap).record(grant)
+            },
+            listener = words,
+            inUse = audioInUse,
+            recordedCallOver = { call, lasted -> callOver(call, lasted) },
+            scope = main,
+            work = dispatchers.compute,
+            time = time,
+        )
+    }
+
+    /**
+     * What the real call screen is given. Whatever goes wrong here, the call screen still works,
+     * with recording shown as unavailable.
+     */
+    fun forCallScreen(): Pair<CallRecorder, LiveTranscripts?> {
+        start()
+        return try {
+            recording to words
+        } catch (failed: RuntimeException) {
+            Log.w(TAG, "Recording is unavailable: ${failed.javaClass.simpleName}")
+            UnavailableRecorder to null
+        }
+    }
+
+    /** A call's recordings, once the saved data is open. */
+    fun recordingsOf(call: CallId): Flow<List<Recording>> = parts.data.repositories.recordings.forCall(call)
+
+    /** A call's saved transcript. */
+    fun linesOf(call: CallId): Flow<List<TranscriptLine>> = parts.data.repositories.transcripts.lines(call)
+
+    /** A voice for the test sentence: the one that would speak the notice. */
+    val probeVoice = ProbeVoice { text -> parts.voice().speak(text, savedFacts.value?.voice).asCallAudio() }
+
+    /** Runs a step of the call audio test, which goes on if its screen is left. */
+    fun runTestStep() {
+        main.launch {
+            audioInUse.begin()
+            try {
+                system.probe.runStep()
+            } finally {
+                audioInUse.end()
+            }
+        }
+    }
+
+    /**
+     * Starts watching calls and doing the work that waits. Call it when the app is opened and when
+     * a call arrives; again changes nothing. It never fails: without it there is no recording.
+     */
+    fun start() {
+        if (started) {
+            afterCall.kick()
+            return
+        }
+        started = true
+        attempt { recording }
+        attempt {
+            main.launch { readSavedFacts() }
+            parts.processScope.launch {
+                quietly("repair") { upkeep.recover() }
+                afterCall.run()
+            }
+            parts.processScope.launch {
+                parts.data.await().consent.recordingSettings().distinctUntilChanged()
+                    .catch { }
+                    .collect { quietly("delete old recordings") { upkeep.deleteOld() } }
+            }
+            parts.processScope.launch {
+                while (true) {
+                    delay(SWEEP_MILLIS)
+                    quietly("delete old recordings") { upkeep.deleteOld() }
+                }
+            }
+            parts.processScope.launch {
+                parts.models().models()
+                    .map { all -> all.map { it.kind }.toSet() }
+                    .distinctUntilChanged()
+                    .catch { }
+                    .collect { afterCall.modelsChanged(it) }
+            }
+        }
+    }
+
+    private suspend fun readSavedFacts() {
+        val bundle = parts.data.await()
+        val consent = bundle.consent
+        val settings = bundle.repositories.settings
+        combine(
+            consent.recordingRules(),
+            consent.recordingSettings(),
+            consent.places(),
+            settings.places.value,
+            settings.screening.value,
+        ) { rules, recording, places, placeChoices, screening ->
+            SavedFacts(
+                usable = bundle.unavailable == null && bundle.writer != null,
+                rules = rules,
+                settings = recording,
+                places = when (places) {
+                    is Reading.Value -> Reading.Value(places.value.places)
+                    Reading.Unreadable -> Reading.Unreadable
+                },
+                chosen = (places as? Reading.Value)?.value?.chosen,
+                tagging = placeChoices.tagging,
+                voice = screening.voice,
+            )
+        }.collect { savedFacts.value = it }
+    }
+
+    private suspend fun partyFacts(number: PhoneNumber): PartyFacts {
+        val bundle = parts.data.await()
+        val person = bundle.repositories.contacts.lookup(number)
+        val id = person?.id ?: PersonId.ofNumber(number)
+        var region = bundle.consent.setRegion(id).first()
+        // Without the contacts, someone with a region of their own may not be told apart.
+        if (app.checkSelfPermission(Manifest.permission.READ_CONTACTS) != GRANTED &&
+            bundle.repositories.personPrefs.changed().first().values.any { it.region != null }
+        ) {
+            region = Reading.Unreadable
+        }
+        return PartyFacts(id, person is Contact, person?.name, region)
+    }
+
+    private suspend fun callOver(call: CallId, lasted: Duration) {
+        quietly("note the call's length") {
+            recordingData()?.let { noteCallLength(it, call, lasted) }
+        }
+        quietly("delete old recordings") { upkeep.deleteOld() }
+        afterCall.kick()
+    }
+
+    private suspend fun storedSound(file: FileRef): StoredSound = withContext(dispatchers.io) {
+        val size = system.files.size(file)
+        if (size != null && size <= WAV_HEADER) return@withContext StoredSound.Empty
+        try {
+            val sound = system.files.recording(file) ?: return@withContext StoredSound.Missing
+            sound.use {
+                if (it.frameCount == 0L) {
+                    StoredSound.Empty
+                } else {
+                    StoredSound.Holds(Duration.ofMillis(it.frameCount * 1_000 / it.sampleRate))
+                }
+            }
+        } catch (_: IOException) {
+            StoredSound.Unreadable
+        }
+    }
+
+    private fun attempt(action: () -> Unit) {
+        try {
+            action()
+        } catch (failed: RuntimeException) {
+            Log.w(TAG, "Recording could not start: ${failed.javaClass.simpleName}")
+        }
+    }
+
+    private suspend fun quietly(what: String, action: suspend () -> Unit) {
+        try {
+            action()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failed: Exception) {
+            Log.w(TAG, "Could not $what: ${failed.javaClass.simpleName}")
+        }
+    }
+
+    private companion object {
+        const val GRANTED = android.content.pm.PackageManager.PERMISSION_GRANTED
+    }
+}

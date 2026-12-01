@@ -118,6 +118,7 @@ internal fun TranscriptLines(transcript: LiveTranscript, modifier: Modifier) {
     val recording = transcript.recording is RecordingUi.On
     Column(modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (recording) {
+            transcript.problem?.let { Banner(it, Icons.Rounded.MicOff, Modifier.announceChanges()) }
             transcript.heard.forEach { line -> Line(transcript, line, labeled = true) }
         } else {
             Banner(

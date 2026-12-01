@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import dev.smartdialer.feature.calls.state.CallSupport
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.Portrait
+import dev.smartdialer.model.TranscriptLine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -44,12 +45,29 @@ class CallerPicture(
 @Immutable
 data class LiveCaller(val signals: CallerSignals? = null, val picture: CallerPicture? = null)
 
+/** Why no more words of a call are being written down. */
+enum class LiveWordsProblem { ModelMissing, Failed }
+
+/** The words of one call heard while it was recorded. */
+@Immutable
+data class LiveCallWords(val lines: List<TranscriptLine> = emptyList(), val problem: LiveWordsProblem? = null)
+
+/** The live transcript of real calls. It writes words down only while a call is recorded. */
+interface LiveTranscripts {
+    val words: StateFlow<Map<CallId, LiveCallWords>>
+
+    /** The user asked to read [call] along: writing down starts, or goes on. */
+    fun open(call: CallId)
+}
+
 /** What the real call screen has beyond its gateway. */
 class LiveCallSupport(
     val support: CallSupport = CallSupport(),
     val callers: StateFlow<Map<CallId, LiveCaller>> = MutableStateFlow(emptyMap()),
     /** While true, the ringing screen ignores touches: something covers the phone. */
     val touchBlocked: StateFlow<Boolean> = MutableStateFlow(false),
+    /** Null where there is no live transcript. */
+    val transcripts: LiveTranscripts? = null,
 )
 
 /** Provided by the app around the real call screen. Without it, the screen shows the phone alone. */

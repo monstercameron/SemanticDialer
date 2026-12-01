@@ -42,6 +42,10 @@ internal class LiveTranscript(
     val onSpeak: () -> Unit,
     val onBack: () -> Unit,
     val onEnd: () -> Unit,
+    /** Typed words can be spoken into the call. */
+    val canSpeak: Boolean = true,
+    /** Why no more words are coming, or null. */
+    val problem: String? = null,
 )
 
 /** Read the call as text, and type to speak into it. Text appears only while recording is on. */
@@ -93,7 +97,7 @@ internal fun LiveTranscriptScreen(transcript: LiveTranscript, modifier: Modifier
                     }
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(size.gap)) {
                         TranscriptLines(transcript, Modifier.weight(1f).fillMaxWidth())
-                        SpeakBar(transcript)
+                        if (transcript.canSpeak) SpeakBar(transcript)
                     }
                 }
             } else {
@@ -103,7 +107,7 @@ internal fun LiveTranscriptScreen(transcript: LiveTranscript, modifier: Modifier
                 ) {
                     TranscriptHeader(transcript)
                     TranscriptLines(transcript, Modifier.weight(1f).fillMaxWidth())
-                    SpeakBar(transcript)
+                    if (transcript.canSpeak) SpeakBar(transcript)
                 }
             }
         }

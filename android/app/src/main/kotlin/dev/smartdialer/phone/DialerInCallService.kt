@@ -4,6 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Handler
+import android.os.Looper
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
@@ -56,6 +58,8 @@ class DialerInCallService : InCallService() {
         // Before screening sets up the sensors, which a possible emergency callback keeps off.
         noteCallbacks()
         screening.callAdded(call)
+        // After the call has begun to be handled, so that nothing here can hold it up.
+        Handler(Looper.getMainLooper()).post { appGraph.recording.start() }
         // A ringing call is announced by its notification, which opens the screen when it should.
         if (added.state != Call.STATE_RINGING) showCall(this)
         refresh()

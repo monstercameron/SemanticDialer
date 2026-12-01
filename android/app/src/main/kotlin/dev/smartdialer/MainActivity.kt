@@ -28,12 +28,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.smartdialer.aftercall.ACTION_OPEN_NOTES
+import dev.smartdialer.aftercall.EXTRA_NOTES_CALL
+import dev.smartdialer.audiotest.SetupCallAudio
 import dev.smartdialer.designsystem.SmartDialerTheme
 import dev.smartdialer.designsystem.ThemeMode
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.feature.everyday.LocalKeypadDialer
 import dev.smartdialer.feature.places.LocalPlacesDevice
 import dev.smartdialer.feature.settings.ports.LocalSettingsPorts
+import dev.smartdialer.feature.settings.setup.LocalSetupExtras
+import dev.smartdialer.model.CallId
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.permissions.FixLauncher
 import dev.smartdialer.permissions.PermissionsViewModel
@@ -93,8 +98,11 @@ class MainActivity : ComponentActivity() {
         // A recreated activity keeps where the user is; only a fresh start reads the intent.
         if (savedInstanceState == null) follow(intent)
         graph.realData.start()
+        // Takes up whatever recordings still wait to be written down.
+        graph.recording.start()
         setContent {
             val state = storage.state
+            val callAudio = remember { setupExtras(graph) }
             val permissionStep by permissions.step.collectAsState()
             LaunchedEffect(permissionStep) { permissionStep?.let(fixes::perform) }
             val samplePorts = LocalSettingsPorts.current
@@ -111,6 +119,7 @@ class MainActivity : ComponentActivity() {
                 LocalFix provides fixes::fix,
                 LocalSettingsPorts provides ports,
                 LocalPlacesDevice provides graph.placesDevice,
+                LocalSetupExtras provides callAudio,
             ) {
                 SmartDialerTheme(theme) {
                     // Reading the saved data takes a moment. Until it is in place the window
@@ -165,7 +174,11 @@ class MainActivity : ComponentActivity() {
 
     /** A dial request is shown at once; anything else waits for the saved data. */
     private fun follow(intent: Intent) {
-        if (isDial(intent)) {
+        val notes = intent.getStringExtra(EXTRA_NOTES_CALL).takeIf { intent.action == ACTION_OPEN_NOTES }
+        if (notes != null) {
+            model.navigator.showTab(Page.Home)
+            model.navigator.open(Destination.CallNotes(CallId(notes)))
+        } else if (isDial(intent)) {
             setup.stepAside()
             openKeypad(intent)
         } else if (BuildConfig.DEBUG) {
@@ -201,6 +214,9 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_DARK = "dark"
     }
 }
+
+/** What the app adds to the setup page. */
+private fun setupExtras(graph: AppGraph): @Composable () -> Unit = { SetupCallAudio(graph.recording) }
 
 /** Says once when something could not be read or saved. */
 @Composable

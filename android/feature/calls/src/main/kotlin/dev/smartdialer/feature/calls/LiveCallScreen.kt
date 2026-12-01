@@ -22,8 +22,14 @@ import dev.smartdialer.designsystem.ThemeMode
 import dev.smartdialer.designsystem.ThemeSettings
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.domain.telecom.TelecomGateway
+import dev.smartdialer.feature.calls.preview.LivePeek
+import dev.smartdialer.feature.calls.preview.LiveTranscript
+import dev.smartdialer.feature.calls.preview.LiveTranscriptScreen
+import dev.smartdialer.feature.calls.recording.RecordingUi
+import dev.smartdialer.feature.calls.state.CallActions
 import dev.smartdialer.feature.calls.state.CallSupport
 import dev.smartdialer.feature.calls.state.CallViewModel
+import dev.smartdialer.feature.calls.state.CallerView
 import dev.smartdialer.feature.calls.ui.CallAppearance
 import dev.smartdialer.feature.calls.ui.CallExtras
 import dev.smartdialer.feature.calls.ui.CallScreens
@@ -35,13 +41,14 @@ import dev.smartdialer.model.AnswerStyle
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
 import dev.smartdialer.model.InCallLayout
+import dev.smartdialer.model.Speaker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The screen for the real calls of [gateway]: whichever call screen fits them now, and nothing when
- * there is none. What the app cannot do on real calls yet says so, and recording stays unavailable:
- * nothing is recorded and no notice is spoken. [spam] holds the calls that screening marked as
+ * there is none. What the app cannot do on real calls yet says so. Recording is whatever the
+ * support's recorder says; without one it is unavailable and nothing is spoken or saved. [spam] holds the calls that screening marked as
  * likely spam; pass the same flow for as long as the screen is shown.
  */
 @Composable
@@ -67,11 +74,26 @@ fun LiveCallScreen(
     // A ringing call takes the screen from the keypad.
     LaunchedEffect(ringing) { if (ringing) keypad = false }
     BackHandler(enabled = keypad && !ringing) { keypad = false }
+    var reading by rememberSaveable { mutableStateOf(false) }
+    val transcripts = live.transcripts
+    val front = view.front
+    // Another call ringing, or this one going, closes the transcript.
+    LaunchedEffect(ringing, front?.id) { if (ringing || front == null) reading = false }
+    BackHandler(enabled = reading) { reading = false }
     // A call that is or may be a callback after an emergency is answered by any touch.
     val callback = gateway.calls.collectAsState().value
         .any { it.id == view.front?.id && it.emergencyCallback }
-    val shown = liveExtras(view.front?.let { callers[it.id] }, ringing, covered && !callback)
+    val caller = liveExtras(view.front?.let { callers[it.id] }, ringing, covered && !callback)
     CompositionLocalProvider(LocalCallClock provides time) {
+        if (reading && !ringing && front != null && transcripts != null) {
+            RealTranscript(front, view.recording, transcripts, { reading = false }, model, modifier.then(insets))
+            return@CompositionLocalProvider
+        }
+        val shown = if (front != null && transcripts != null) {
+            caller.withPeek(front.id, transcripts) { reading = true }
+        } else {
+            caller
+        }
         val screens: @Composable (Modifier) -> Unit = { place ->
             CallScreens(
                 view,
@@ -93,6 +115,55 @@ fun LiveCallScreen(
 }
 
 private val NO_SPAM: StateFlow<Set<CallId>> = MutableStateFlow(emptySet())
+
+/** [this] with the way into the live transcript of [call], which is shown while recording is on. */
+private fun CallExtras.withPeek(call: CallId, transcripts: LiveTranscripts, onOpen: () -> Unit) = CallExtras(
+    picture = picture,
+    incoming = incoming,
+    transcriptPeek = {
+        val words by transcripts.words.collectAsState()
+        LivePeek(words[call]?.lines?.lastOrNull { it.speaker == Speaker.Them }?.shownText) {
+            transcripts.open(call)
+            onOpen()
+        }
+    },
+)
+
+/** The live transcript of a real call. Typing to speak is not enabled, so only reading is offered. */
+@Composable
+private fun RealTranscript(
+    caller: CallerView,
+    recording: RecordingUi,
+    transcripts: LiveTranscripts,
+    onBack: () -> Unit,
+    actions: CallActions,
+    modifier: Modifier,
+) {
+    val words by transcripts.words.collectAsState()
+    val own = words[caller.id]
+    // Opened before recording started again: the new recording is written down too.
+    LaunchedEffect(caller.id) { transcripts.open(caller.id) }
+    LiveTranscriptScreen(
+        LiveTranscript(
+            caller = caller,
+            recording = recording,
+            heard = own?.lines.orEmpty(),
+            typed = emptyList(),
+            draft = "",
+            onDraft = {},
+            onSpeak = {},
+            onBack = onBack,
+            onEnd = { actions.end(caller.id) },
+            canSpeak = false,
+            problem = when (own?.problem) {
+                null -> null
+                LiveWordsProblem.ModelMissing -> stringResource(R.string.calls_transcript_no_model)
+                LiveWordsProblem.Failed -> stringResource(R.string.calls_transcript_failed)
+            },
+        ),
+        modifier,
+    )
+}
 
 /** What the call screens show for [caller] beyond the phone's own facts. */
 internal fun liveExtras(caller: LiveCaller?, ringing: Boolean, covered: Boolean): CallExtras {

@@ -5,9 +5,12 @@ import dev.smartdialer.domain.capability.DefaultFeatureRegistry
 import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.domain.capability.Fix
 import dev.smartdialer.domain.capability.PauseReason
+import dev.smartdialer.model.ModelKind
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -20,6 +23,10 @@ class FeatureSpecsTest {
     private val granted = mutableSetOf<String>()
     private val changes = DeviceChanges()
     private var usable = true
+    private val captured = MutableStateFlow<CapabilityState>(
+        CapabilityState.Paused(PauseReason.NoCallAudio, Fix.RunAudioTest),
+    )
+    private val imported = MutableStateFlow(emptySet<ModelKind>())
 
     @Test
     fun everyFeatureHasOneSpec() = runTest {
@@ -44,6 +51,11 @@ class FeatureSpecsTest {
                 FeatureId.SpamLists,
                 FeatureId.Places,
                 FeatureId.Backup,
+                FeatureId.CallAudio,
+                FeatureId.Recording,
+                FeatureId.Transcripts,
+                FeatureId.Summaries,
+                FeatureId.RecordingBackup,
                 FeatureId.CallerNames,
             ),
             specs.filter { it.enabled }.map { it.id }.toSet(),
@@ -51,18 +63,43 @@ class FeatureSpecsTest {
     }
 
     @Test
-    fun nothingThatNeedsCallAudioIsEnabled() = runTest {
+    fun whatIsNotBuiltStaysOff() = runTest {
         val registry = DefaultFeatureRegistry(
             featureSpecs(probes(StandardTestDispatcher(testScheduler))),
             backgroundScope,
         )
         listOf(
-            FeatureId.CallAudio,
-            FeatureId.Recording,
-            FeatureId.Transcripts,
             FeatureId.TakeMessage,
+            FeatureId.ManualScreening,
             FeatureId.TypeToSpeak,
         ).forEach { assertEquals(it.name, CapabilityState.NotEnabled, registry.state(it).value) }
+    }
+
+    @Test
+    fun recordingIsAvailableOnlyAfterTheCallAudioTest() = runTest {
+        dialer = true
+        granted += DATA_READ_PERMISSIONS + CALL_PERMISSIONS
+        val registry = DefaultFeatureRegistry(
+            featureSpecs(probes(StandardTestDispatcher(testScheduler))),
+            backgroundScope,
+        )
+        val recording = registry.state(FeatureId.Recording)
+        val transcripts = registry.state(FeatureId.Transcripts)
+        runCurrent()
+        assertEquals(
+            CapabilityState.Paused(PauseReason.DependencyPaused(FeatureId.CallAudio), Fix.RunAudioTest),
+            recording.value,
+        )
+        captured.value = CapabilityState.Available
+        runCurrent()
+        assertEquals(CapabilityState.Available, recording.value)
+        assertEquals(
+            CapabilityState.Paused(PauseReason.ModelMissing, Fix.ImportModel(ModelKind.Transcription)),
+            transcripts.value,
+        )
+        imported.value = setOf(ModelKind.Transcription)
+        runCurrent()
+        assertEquals(CapabilityState.Available, transcripts.value)
     }
 
     @Test
@@ -129,6 +166,13 @@ class FeatureSpecsTest {
         assertEquals(CapabilityState.Available, calls.value)
     }
 
-    private fun probes(io: CoroutineDispatcher) =
-        CheckingProbes({ dialer }, { it in granted }, flow { emit(usable) }, changes.changes, io)
+    private fun probes(io: CoroutineDispatcher) = CheckingProbes(
+        { dialer },
+        { it in granted },
+        flow { emit(usable) },
+        changes.changes,
+        io,
+        audio = { CallAudioProbes({ flowOf(CapabilityState.Available) }, { captured }) },
+        models = { imported },
+    )
 }

@@ -1,5 +1,6 @@
 package dev.smartdialer.platform.audio.store
 
+import android.content.Context
 import dev.smartdialer.domain.export.ExportMedia
 import dev.smartdialer.domain.export.MediaKind
 import dev.smartdialer.model.FileRef
@@ -9,6 +10,15 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
+
+/** The folder of encrypted sound, in the app's private files. */
+const val CALL_AUDIO_FOLDER = "call-audio"
+
+/** The app's encrypted sound files. Any number of these see the same files. Making one reads nothing. */
+fun recordingFiles(context: Context): EncryptedMediaStore = EncryptedMediaStore(
+    File(context.applicationContext.filesDir, CALL_AUDIO_FOLDER),
+    KeystoreAudioKeyWrapper(),
+)
 
 /**
  * The files recordings are kept in: the storage's media contract, which export and import use, plus
@@ -86,6 +96,9 @@ class EncryptedMediaStore internal constructor(private val directory: File, priv
             if (sound == null) sealed.close()
         }
     }
+
+    /** A stored recording as one mono WAV for a player, or null when it is gone. Close it. */
+    fun playable(file: FileRef): PlayableSound? = recording(file)?.let(::PlayableSound)
 
     private companion object {
         val NAME = Regex("sealed-(portrait|ringtone|greeting|recording|message)-[0-9a-f-]{36}")

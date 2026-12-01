@@ -1,0 +1,413 @@
+package dev.smartdialer.aftercall
+
+import dev.smartdialer.domain.data.NotesEdit
+import dev.smartdialer.domain.recording.Reading
+import dev.smartdialer.domain.speech.AudioSource
+import dev.smartdialer.domain.speech.EngineException
+import dev.smartdialer.domain.speech.EngineProblem
+import dev.smartdialer.domain.speech.SpeechToText
+import dev.smartdialer.domain.speech.Summarizer
+import dev.smartdialer.domain.speech.TranscriptEvent
+import dev.smartdialer.domain.speech.TranscriptionProgress
+import dev.smartdialer.model.CallId
+import dev.smartdialer.model.CallSummary
+import dev.smartdialer.model.ConsentRecord
+import dev.smartdialer.model.FileRef
+import dev.smartdialer.model.LineId
+import dev.smartdialer.model.ModelKind
+import dev.smartdialer.model.NextStep
+import dev.smartdialer.model.Party
+import dev.smartdialer.model.Recording
+import dev.smartdialer.model.RecordingId
+import dev.smartdialer.model.RecordingSettings
+import dev.smartdialer.model.SavedCall
+import dev.smartdialer.model.Speaker
+import dev.smartdialer.model.StepId
+import dev.smartdialer.model.TranscriptLine
+import dev.smartdialer.models.KeepAlive
+import dev.smartdialer.recording.RecordingsInHand
+import dev.smartdialer.testing.SequentialIds
+import dev.smartdialer.testing.data.FakeRepositories
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.Duration
+import java.time.Instant
+
+private val CALL = CallId("live:3")
+private val START: Instant = Instant.parse("2026-12-01T18:00:00Z")
+private val RECORDING = RecordingId("recording-1")
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AfterCallWorkTest {
+    /** Two pieces of ten seconds. */
+    private class Speech(private val log: MutableList<String>) : SpeechToText {
+        val resumed = mutableListOf<Duration>()
+        var problem: EngineProblem? = null
+
+        /** The run stops here, after the first piece, while set. */
+        var stuck: CompletableDeferred<Unit>? = null
+
+        override fun live(audio: Flow<dev.smartdialer.domain.speech.AudioChunk>, speaker: Speaker) =
+            emptyFlow<TranscriptEvent>()
+
+        override suspend fun transcribe(
+            audio: AudioSource,
+            resumeAt: Duration,
+            onProgress: (TranscriptionProgress) -> Unit,
+        ): List<TranscriptLine> {
+            problem?.let { throw EngineException(it) }
+            resumed += resumeAt
+            log += "transcribe"
+            val file = audio.sides.first().file.value
+            val lines = listOf(0L, 10L).mapIndexed { index, at ->
+                TranscriptLine(LineId("stt-$index-$file"), Duration.ofSeconds(at), Speaker.Them, "piece $index")
+            }
+            lines.forEachIndexed { index, line ->
+                if (line.at < resumeAt) return@forEachIndexed
+                val upTo = line.at.plusSeconds(10)
+                onProgress(TranscriptionProgress((index + 1) / 2f, upTo, listOf(line)))
+                if (index == 0) stuck?.await()
+            }
+            return lines.filter { it.at >= resumeAt }
+        }
+    }
+
+    private class Sums(private val log: MutableList<String>) : Summarizer {
+        var problem: EngineProblem? = null
+        var during: suspend () -> Unit = {}
+
+        override suspend fun summarize(lines: List<TranscriptLine>): CallSummary {
+            problem?.let { throw EngineException(it) }
+            log += "summarize ${lines.size}"
+            during()
+            return CallSummary(listOf("They called"), listOf("Ring back"))
+        }
+    }
+
+    private class Disk : JobFile {
+        var text: String? = null
+
+        override fun read() = text
+
+        override fun write(text: String) {
+            this.text = text
+        }
+    }
+
+    private class Holds : KeepAlive {
+        var held = 0
+        var begun = 0
+
+        override fun begin() {
+            held++
+            begun++
+        }
+
+        override fun end() {
+            held--
+        }
+    }
+
+    private val data = FakeRepositories()
+    private val disk = Disk()
+    private val log = mutableListOf<String>()
+    private val speech = Speech(log)
+    private val sums = Sums(log)
+    private val callActive = MutableStateFlow(false)
+    private val inHand = RecordingsInHand()
+    private val holds = Holds()
+    private val told = mutableListOf<WorkEvent>()
+    private var settings: Reading<RecordingSettings> = Reading.Value(RecordingSettings())
+
+    /** A process: the work over what is on disk. Cancel the job to stop it. */
+    private fun TestScope.process(): Pair<AfterCallWork, Job> {
+        val work = AfterCallWork(
+            JobStore(disk),
+            {
+                WorkData(data.recordings, data.notes, data.transcripts) {
+                    flowOf(SavedCall(Party.Hidden, START, Duration.ZERO))
+                }
+            },
+            { settings },
+            { speech },
+            { sums },
+            callActive,
+            inHand,
+            SequentialIds(),
+            holds,
+            { told += it },
+        )
+        return work to backgroundScope.launch { work.run() }
+    }
+
+    private suspend fun recorded(id: RecordingId = RECORDING, after: Long = 5) {
+        data.notes.create(CALL, SavedCall(Party.Hidden, START, Duration.ZERO))
+        data.recordings.put(
+            Recording(
+                id,
+                CALL,
+                START.plusSeconds(after),
+                Duration.ofSeconds(20),
+                FileRef("sealed-recording-${id.value}"),
+                ConsentRecord.NoNotice(Duration.ZERO),
+            ),
+        )
+    }
+
+    private suspend fun notes() = checkNotNull(data.notes.notes(CALL).first())
+
+    private suspend fun lines() = data.transcripts.lines(CALL).first()
+
+    @Test
+    fun aRecordingIsWrittenDownAndThenSummedUp() = runTest {
+        recorded()
+        val (work, _) = process()
+        work.add(RECORDING, CALL)
+        runCurrent()
+        assertEquals(listOf("transcribe", "summarize 2"), log)
+        // Times count from the start of the call, which the recording began five seconds into.
+        assertEquals(listOf(5L, 15L), lines().map { it.at.seconds })
+        assertEquals(listOf("They called"), notes().summary)
+        assertEquals(listOf("Ring back"), notes().nextSteps.map { it.text })
+        assertEquals(listOf<WorkEvent>(WorkEvent.Ready(CALL)), told)
+        assertTrue(work.jobs.value.isEmpty())
+        assertEquals(0, holds.held)
+    }
+
+    @Test
+    fun nothingRunsDuringACall() = runTest {
+        recorded()
+        callActive.value = true
+        val (work, _) = process()
+        work.add(RECORDING, CALL)
+        runCurrent()
+        assertTrue(log.isEmpty())
+        // Held from the call on, while Android still lets a service start.
+        assertEquals(1, holds.held)
+        callActive.value = false
+        runCurrent()
+        assertEquals(2, log.size)
+        assertEquals(0, holds.held)
+    }
+
+    @Test
+    fun aRecordingStillBeingMadeIsLeftAlone() = runTest {
+        recorded()
+        inHand.add(RECORDING)
+        val (work, _) = process()
+        work.add(RECORDING, CALL)
+        runCurrent()
+        assertTrue(log.isEmpty())
+        assertEquals(0, holds.begun)
+        inHand.remove(RECORDING)
+        work.kick()
+        runCurrent()
+        assertEquals(2, log.size)
+    }
+
+    @Test
+    fun workGoesOnWhereItWasAfterTheProcessStops() = runTest {
+        recorded()
+        speech.stuck = CompletableDeferred()
+        val (work, first) = process()
+        work.add(RECORDING, CALL)
+        runCurrent()
+        assertEquals(1, lines().size)
+        assertEquals(Duration.ofSeconds(10), JobStore(disk).find(RECORDING)?.doneUpTo)
+        first.cancel()
+        runCurrent()
+
+        speech.stuck = null
+        process()
+        runCurrent()
+        assertEquals(listOf(Duration.ZERO, Duration.ofSeconds(10)), speech.resumed)
+        assertEquals(listOf("piece 0", "piece 1"), lines().map { it.text })
+        assertEquals(listOf("They called"), notes().summary)
+        assertTrue(JobStore(disk).jobs.value.isEmpty())
+    }
+
+    @Test
+    fun workThatKeepsStoppingTheProcessWaitsForTheUser() = runTest {
+        recorded()
+        disk.write("")
+        val store = JobStore(disk)
+        store.add(AfterCallJob(RECORDING, CALL, attempts = MAX_ATTEMPTS))
+        val (work, _) = process()
+        runCurrent()
+        assertTrue(log.isEmpty())
+        assertEquals(WorkProblem.Failed, work.jobs.value.single().problem)
+        work.retry(CALL)
+        runCurrent()
+        assertEquals(2, log.size)
+    }
+
+    @Test
+    fun aMissingModelWaitsUntilOneIsImported() = runTest {
+        recorded()
+        sums.problem = EngineProblem.ModelMissing(ModelKind.Summary)
+        val (work, _) = process()
+        work.add(RECORDING, CALL)
+        runCurrent()
+        assertEquals(2, lines().size)
+        assertEquals(WorkProblem.NoSummaryModel, work.jobs.value.single().problem)
+        assertEquals(listOf<WorkEvent>(WorkEvent.Waiting(CALL, WorkProblem.NoSummaryModel)), told)
+        assertEquals(0, holds.held)
+
+        // Another model changes nothing.
+        work.modelsChanged(setOf(ModelKind.Transcription))
+        runCurrent()
+        assertEquals(1, told.size)
+
+        sums.problem = null
+        work.modelsChanged(setOf(ModelKind.Summary))
+        runCurrent()
+        // The transcript is not made again.
+        assertEquals(listOf("transcribe", "summarize 2"), log)
+        assertTrue(work.jobs.value.isEmpty())
+    }
+
+    @Test
+    fun interruptedWorkRunsAgain() = runTest {
+        recorded()
+        speech.problem = EngineProblem.Interrupted
+        val (work, _) = process()
+        work.add(RECORDING, CALL)
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertNull(work.jobs.value.single().problem)
+        assertEquals(0, work.jobs.value.single().attempts)
+        speech.problem = null
+        advanceTimeBy(3_000)
+        runCurrent()
+        assertTrue(work.jobs.value.isEmpty())
+    }
+
+    @Test
+    fun aRecordingDeletedMidwayEndsItsWork() = runTest {
+        recorded()
+        speech.stuck = CompletableDeferred()
+        val (work, _) = process()
+        work.add(RECORDING, CALL)
+        runCurrent()
+        data.recordings.delete(RECORDING)
+        speech.stuck?.complete(Unit)
+        runCurrent()
+        assertEquals(1, lines().size)
+        assertTrue(work.jobs.value.isEmpty())
+        assertTrue(notes().summary.isEmpty())
+    }
+
+    @Test
+    fun theUsersOwnSummaryAndStepsStay() = runTest {
+        recorded()
+        data.notes.apply(CALL, NotesEdit.AddStep(NextStep(StepId("mine"), "Send the form")))
+        sums.during = { data.notes.apply(CALL, NotesEdit.AddSummaryPoint("My words")) }
+        val (work, _) = process()
+        work.add(RECORDING, CALL)
+        runCurrent()
+        assertEquals(listOf("My words"), notes().summary)
+        assertEquals(listOf("Send the form"), notes().nextSteps.map { it.text })
+        assertTrue(work.jobs.value.isEmpty())
+    }
+
+    @Test
+    fun twoRecordingsOfACallAreBothWrittenDownBeforeOneSummary() = runTest {
+        recorded()
+        recorded(RecordingId("recording-2"), after = 40)
+        callActive.value = true
+        val (work, _) = process()
+        work.add(RECORDING, CALL)
+        work.add(RecordingId("recording-2"), CALL)
+        callActive.value = false
+        runCurrent()
+        assertEquals(listOf("transcribe", "transcribe", "summarize 4"), log)
+    }
+
+    @Test
+    fun turnedOffMeansNotMade() = runTest {
+        recorded()
+        settings = Reading.Value(RecordingSettings(summarize = false))
+        val (work, _) = process()
+        work.add(RECORDING, CALL)
+        runCurrent()
+        assertEquals(listOf("transcribe"), log)
+        settings = Reading.Value(RecordingSettings(transcribe = false, summarize = false))
+        recorded(RecordingId("recording-2"))
+        work.add(RecordingId("recording-2"), CALL)
+        runCurrent()
+        assertEquals(listOf("transcribe"), log)
+        assertTrue(work.jobs.value.isEmpty())
+        // Asked for by hand, it is made.
+        work.ask(RecordingId("recording-2"), CALL)
+        runCurrent()
+        assertEquals(listOf("transcribe", "transcribe"), log)
+    }
+
+    @Test
+    fun theJobFileKeepsEveryFieldAndDropsWhatItCannotRead() {
+        val job = AfterCallJob(
+            RECORDING,
+            CALL,
+            WorkStage.Summarize,
+            Duration.ofMillis(1234),
+            2,
+            WorkProblem.NotEnoughMemory,
+            asked = true,
+        )
+        JobStore(disk).add(job)
+        assertEquals(listOf(job), JobStore(disk).jobs.value)
+        disk.text = disk.text + "nonsense\n"
+        assertEquals(listOf(job), JobStore(disk).jobs.value)
+        disk.text = "another file"
+        assertTrue(JobStore(disk).jobs.value.isEmpty())
+    }
+
+    @Test
+    fun theNotesSayWhatIsLeft() {
+        val recording = Recording(
+            RECORDING,
+            CALL,
+            START,
+            Duration.ofSeconds(3),
+            FileRef("sealed-recording-1"),
+            ConsentRecord.NoNotice(Duration.ZERO),
+            complete = false,
+        )
+        assertEquals(
+            listOf(CallWorkLine.CutShort, CallWorkLine.NotWritten(listOf(RECORDING))),
+            callWorkLines(CALL, emptyList(), null, listOf(recording), hasWords = false),
+        )
+        val waiting = AfterCallJob(RECORDING, CALL, problem = WorkProblem.NoTranscriptionModel)
+        assertEquals(
+            listOf<CallWorkLine>(CallWorkLine.Waiting(WorkProblem.NoTranscriptionModel)),
+            callWorkLines(CALL, listOf(waiting), null, listOf(recording.copy(complete = true)), hasWords = false),
+        )
+        assertEquals(
+            listOf<CallWorkLine>(CallWorkLine.Working(WorkStage.Transcribe, 40)),
+            callWorkLines(
+                CALL,
+                listOf(waiting),
+                WorkProgress(CALL, WorkStage.Transcribe, 0.4f),
+                listOf(recording.copy(complete = true)),
+                hasWords = true,
+            ),
+        )
+    }
+}

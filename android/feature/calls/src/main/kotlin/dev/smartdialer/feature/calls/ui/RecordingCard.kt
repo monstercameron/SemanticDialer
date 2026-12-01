@@ -34,6 +34,7 @@ import dev.smartdialer.domain.recording.ConsentReason
 import dev.smartdialer.domain.recording.RECORDING_NOTICE
 import dev.smartdialer.domain.recording.RecordingRegions
 import dev.smartdialer.feature.calls.R
+import dev.smartdialer.feature.calls.recording.RecordingPause
 import dev.smartdialer.feature.calls.recording.RecordingUi
 import dev.smartdialer.model.RegionCode
 import dev.smartdialer.ui.a11y.announceChanges
@@ -97,6 +98,16 @@ internal fun RecordingCard(
 
         is RecordingUi.Blocked -> card(off, reasonText(recording.reason))
 
+        is RecordingUi.Paused -> card(
+            stringResource(R.string.calls_recording_unavailable_title),
+            pauseText(recording.why),
+        )
+
+        is RecordingUi.CutShort -> card(
+            stringResource(R.string.calls_recording_stopped_title),
+            pauseText(recording.why),
+        )
+
         RecordingUi.NoticeFailed -> card(off, stringResource(R.string.calls_recording_failed_detail))
 
         is RecordingUi.Stopped -> if (recording.hadRecorded) {
@@ -110,6 +121,21 @@ internal fun RecordingCard(
         }
     }
 }
+
+/** Why recording cannot be used on this phone now, or stopped by itself. */
+@Composable
+internal fun pauseText(why: RecordingPause): String = stringResource(
+    when (why) {
+        RecordingPause.SavedData -> R.string.calls_recording_pause_saved_data
+        RecordingPause.ShizukuNotRunning -> R.string.calls_recording_pause_shizuku
+        RecordingPause.ShizukuNotAllowed -> R.string.calls_recording_pause_shizuku_allow
+        RecordingPause.NotTested -> R.string.calls_recording_pause_not_tested
+        RecordingPause.OutputNotTested -> R.string.calls_recording_pause_output
+        RecordingPause.Testing -> R.string.calls_recording_pause_testing
+        RecordingPause.CaptureFailed -> R.string.calls_recording_pause_capture
+        RecordingPause.StorageFailed -> R.string.calls_recording_pause_storage
+    },
+)
 
 /** Why the rules do not allow recording. Region names come from the rules table as they are. */
 @Composable

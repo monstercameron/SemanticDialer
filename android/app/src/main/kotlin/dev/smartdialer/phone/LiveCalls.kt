@@ -7,6 +7,7 @@ import android.telecom.TelecomManager
 import androidx.compose.runtime.mutableStateListOf
 import dev.smartdialer.model.CallAudio
 import dev.smartdialer.model.CallEnd
+import dev.smartdialer.model.CallId
 import dev.smartdialer.model.Sim
 
 /**
@@ -46,6 +47,16 @@ internal object LiveCalls {
     fun newKey(): Int = ++lastKey
 
     fun byKey(key: Int): LiveCall? = calls.firstOrNull { it.key == key }
+
+    /**
+     * Whether Android marks the call [id] as an emergency call, or [callback] says of it that it may
+     * be a call back after one. A call that is not here any more counts as no.
+     */
+    fun mayBeEmergency(id: CallId, callback: (Call) -> Boolean): Boolean {
+        val live = calls.firstOrNull { callId(it.key) == id } ?: return false
+        return live.details.hasProperty(Call.Details.PROPERTY_NETWORK_IDENTIFIED_EMERGENCY_CALL) ||
+            callback(live.call)
+    }
 
     fun keyOf(call: Call?): Int? = call?.let { wanted -> calls.firstOrNull { it.call == wanted }?.key }
 

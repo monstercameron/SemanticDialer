@@ -139,6 +139,15 @@
     <!-- %1$s is the name of a state or country. -->
     <string name="calls_recording_why_region">Recording is off for calls involving %1$s</string>
     <string name="calls_recording_why_cannot_speak">This phone cannot speak the recording notice into a call</string>
+    <!-- Why recording cannot be used now, or stopped by itself. -->
+    <string name="calls_recording_pause_saved_data">The app’s saved data can’t be opened, so nothing can be recorded</string>
+    <string name="calls_recording_pause_shizuku">Shizuku is not running. Open Setup to start it</string>
+    <string name="calls_recording_pause_shizuku_allow">Shizuku has not allowed Smart Dialer. Open Setup to allow it</string>
+    <string name="calls_recording_pause_not_tested">No call audio test on this phone has shown that both sides can be recorded. Run it from Setup</string>
+    <string name="calls_recording_pause_output">Recording was not shown to work with this speaker or headset. Switch back, or test it from Setup</string>
+    <string name="calls_recording_pause_testing">Recording waits while the call audio test runs</string>
+    <string name="calls_recording_pause_capture">The call’s sound stopped coming. What was saved is kept, marked incomplete</string>
+    <string name="calls_recording_pause_storage">The sound could not be saved. Check the free space</string>
 
     <!-- Screening and taking a message (preview) -->
     <!-- %1$s is how long the assistant has had the call. -->
@@ -181,6 +190,8 @@
     <string name="calls_transcript_not_recording">Not recording</string>
     <string name="calls_transcript_waiting">The transcript starts after the recording notice.</string>
     <string name="calls_transcript_off">No transcript while recording is off.</string>
+    <string name="calls_transcript_no_model">Live transcript is paused: import a live transcription model in Offline data.</string>
+    <string name="calls_transcript_failed">Live transcript stopped. Recording goes on.</string>
     <string name="calls_transcript_check">Check recording on the call screen</string>
     <string name="calls_transcript_speak_hint">Type to speak into the call</string>
     <string name="calls_transcript_speak_description">Type to speak</string>

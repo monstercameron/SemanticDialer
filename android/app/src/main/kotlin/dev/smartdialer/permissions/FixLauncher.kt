@@ -7,6 +7,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import dev.smartdialer.audiotest.AudioTestActivity
 import dev.smartdialer.domain.capability.Fix
 import dev.smartdialer.ui.nav.Page
 
@@ -34,8 +35,10 @@ internal class FixLauncher(
 
             is Fix.GrantPermissions -> permissions().request(fix.permissions)
 
-            // These are explained on the app's own pages.
-            Fix.StartShizuku, Fix.RunAudioTest -> openPage(Page.Setup)
+            // Shizuku is explained on the setup page.
+            Fix.StartShizuku -> openPage(Page.Setup)
+
+            Fix.RunAudioTest -> activity.startActivity(Intent(activity, AudioTestActivity::class.java))
 
             is Fix.ImportModel -> openPage(Page.OfflineData)
         }

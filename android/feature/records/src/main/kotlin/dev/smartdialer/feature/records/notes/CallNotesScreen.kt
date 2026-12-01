@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.FeatureId
+import dev.smartdialer.feature.records.LocalCallWork
 import dev.smartdialer.feature.records.R
 import dev.smartdialer.feature.records.common.FailedRow
 import dev.smartdialer.feature.records.common.FeatureNotice
@@ -93,6 +94,8 @@ internal fun CallNotesScreen(
             ) {
                 if (page != null) NotesActions(page)
             }
+            val work = LocalCallWork.current
+            if (page != null) work?.invoke(page.call)
             val body = Modifier.weight(1f)
             when {
                 page != null -> key(page.call.value) {

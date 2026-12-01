@@ -368,6 +368,16 @@ internal class RealRecordingRepository(private val core: Core, private val table
             old != null
         }
     }
+
+    override suspend fun interruptRecording(id: RecordingId, duration: Duration): Boolean {
+        refuseSample(id.value)
+        require(!duration.isNegative) { "A length cannot be negative." }
+        return core.write {
+            val old = saved.find(tables.recordingKey(id))
+            if (old != null) saved.put(old.copy(duration = duration, complete = false))
+            old != null
+        }
+    }
 }
 
 internal class RealMessageRepository(private val core: Core, private val tables: RecordTables) :

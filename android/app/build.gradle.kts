@@ -78,6 +78,8 @@ dependencies {
     implementation(project(":data:sample"))
     implementation(project(":platform:telecom"))
     implementation(project(":engine:speech"))
+    implementation(project(":engine:summary"))
+    implementation(project(":platform:audio"))
     implementation(project(":feature:everyday"))
     implementation(project(":feature:calls"))
     implementation(project(":feature:records"))

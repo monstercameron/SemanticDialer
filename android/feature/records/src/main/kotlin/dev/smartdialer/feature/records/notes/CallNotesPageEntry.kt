@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.smartdialer.domain.capability.FeatureId
+import dev.smartdialer.feature.records.LocalSealedAudio
 import dev.smartdialer.feature.records.common.capabilityOf
 import dev.smartdialer.feature.records.common.modelKey
 import dev.smartdialer.feature.records.common.rememberPageOptions
@@ -25,6 +26,7 @@ internal fun CallNotesPageEntry(navigator: Navigator, modifier: Modifier = Modif
     val ids = LocalIds.current
     val summaries = capabilityOf(FeatureId.Summaries)
     val words = capabilityOf(FeatureId.Transcripts)
+    val sealed = LocalSealedAudio.current
     // The application context outlives the page, as the ViewModel does.
     val context = LocalContext.current.applicationContext
     val model = viewModel(key = modelKey("notes")) {
@@ -46,7 +48,7 @@ internal fun CallNotesPageEntry(navigator: Navigator, modifier: Modifier = Modif
             ids = ids,
             actions = systemActions(context, route.origin),
             capability = combine(summaries, words, ::NotesCapability),
-            players = playerFactory(context, route.origin),
+            players = playerFactory(context, route.origin, sealed),
         )
     }
     CallNotesScreen(model, navigator, rememberPageOptions(navigator), modifier)

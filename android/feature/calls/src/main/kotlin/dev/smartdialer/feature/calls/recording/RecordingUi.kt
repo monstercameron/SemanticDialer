@@ -31,11 +31,40 @@ sealed interface RecordingUi {
 
     /** The user stopped it. [hadRecorded] is false when the notice had not finished. */
     data class Stopped(val hadRecorded: Boolean) : RecordingUi
+
+    /** Recording cannot be used on this call now. Nothing is said or saved. */
+    data class Paused(val why: RecordingPause) : RecordingUi
+
+    /** Recording stopped by itself. What had been saved is kept, marked as incomplete. */
+    data class CutShort(val why: RecordingPause) : RecordingUi
+}
+
+/** Why recording cannot be used, or stopped by itself. */
+enum class RecordingPause {
+    /** The app's saved data cannot be used, so there is nowhere to keep a recording. */
+    SavedData,
+    ShizukuNotRunning,
+    ShizukuNotAllowed,
+
+    /** No test on this phone and system build has shown that both sides can be captured. */
+    NotTested,
+
+    /** Capture was proven, but not where this call is heard now. */
+    OutputNotTested,
+
+    /** The call audio test is running. */
+    Testing,
+
+    /** The call's sound stopped coming. */
+    CaptureFailed,
+
+    /** The sound could not be saved. */
+    StorageFailed,
 }
 
 /** Whether the Record button can do anything. */
 val RecordingUi.canToggle: Boolean
-    get() = this !is RecordingUi.Unavailable && this !is RecordingUi.Blocked
+    get() = this !is RecordingUi.Unavailable && this !is RecordingUi.Blocked && this !is RecordingUi.Paused
 
 /** Whether the Record button stops something, as opposed to asking to record. */
 val RecordingUi.isRunning: Boolean

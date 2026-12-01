@@ -1,0 +1,25 @@
+// What the app adds to these pages, because this module may not depend on what provides it.
+
+package dev.smartdialer.feature.records
+
+import android.media.MediaDataSource
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+import dev.smartdialer.model.CallId
+import dev.smartdialer.model.FileRef
+import java.io.File
+
+/** Sound the app keeps encrypted, which only the app can open. */
+interface SealedAudio {
+    /** The stored file of [audio], or null when it is not one the app keeps encrypted. */
+    fun find(audio: FileRef): File?
+
+    /** The plain sound of a file that [find] gave, or null for any other or one that cannot be read. */
+    fun open(file: File): MediaDataSource?
+}
+
+/** Provided by the app for real pages. Without it, only plain files of the app can be played. */
+val LocalSealedAudio = staticCompositionLocalOf<SealedAudio?> { null }
+
+/** What the app says on a call's notes about work still to be done on its recording, if anything. */
+val LocalCallWork = staticCompositionLocalOf<(@Composable (CallId) -> Unit)?> { null }

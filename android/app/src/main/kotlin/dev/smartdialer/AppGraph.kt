@@ -13,6 +13,7 @@ import dev.smartdialer.androiddata.media.AndroidPortraitMedia
 import dev.smartdialer.androiddata.valueOrNull
 import dev.smartdialer.callscreen.CallScreenViewModel
 import dev.smartdialer.data.AppFiles
+import dev.smartdialer.data.AppMedia
 import dev.smartdialer.data.PickedFileSource
 import dev.smartdialer.data.RealData
 import dev.smartdialer.data.openRealData
@@ -37,24 +38,34 @@ import dev.smartdialer.domain.speech.ModelStore
 import dev.smartdialer.domain.telecom.TelecomGateway
 import dev.smartdialer.engine.speech.models.androidModelStore
 import dev.smartdialer.engine.speech.tts.deviceVoice
+import dev.smartdialer.feature.calls.LiveTranscripts
+import dev.smartdialer.feature.calls.recording.CallRecorder
 import dev.smartdialer.feature.places.PlacesDevice
 import dev.smartdialer.feature.portraits.PortraitMediaStore
 import dev.smartdialer.feature.portraits.callPortraitRenderer
+import dev.smartdialer.feature.records.SealedAudio
 import dev.smartdialer.feature.settings.ports.SettingsPorts
+import dev.smartdialer.features.CallAudioProbes
 import dev.smartdialer.features.CheckingProbes
 import dev.smartdialer.features.DATA_READ_PERMISSIONS
 import dev.smartdialer.features.DATA_WRITE_PERMISSIONS
 import dev.smartdialer.features.DeviceChanges
 import dev.smartdialer.features.featureSpecs
+import dev.smartdialer.model.Party
+import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.models.ForegroundModelStore
 import dev.smartdialer.models.ImportKeepAlive
 import dev.smartdialer.phone.DialerInCallService
 import dev.smartdialer.phone.LiveCalls
+import dev.smartdialer.platform.audio.store.recordingFiles
 import dev.smartdialer.platform.telecom.CallModule
 import dev.smartdialer.platform.telecom.CallModuleOwner
 import dev.smartdialer.platform.telecom.screening.ScreeningRole
 import dev.smartdialer.portraits.AppPortraitMedia
+import dev.smartdialer.recording.RecordingHub
+import dev.smartdialer.recording.RecordingParts
+import dev.smartdialer.recording.SealedRecordings
 import dev.smartdialer.ringing.CallRinging
 import dev.smartdialer.ringing.androidCallRinging
 import dev.smartdialer.sample.SampleIds
@@ -80,7 +91,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import dev.smartdialer.sample.sampleTelecom as newSampleTelecom
 
@@ -130,6 +141,9 @@ internal class AppGraph(private val app: Application) {
 
     private val files by lazy { AppFiles(app.filesDir) }
 
+    /** The files saved data names, with recordings and messages encrypted. */
+    private val media by lazy { AppMedia(files, recordingFiles(app)) }
+
     private val numberLists by lazy {
         appScope.async(start = CoroutineStart.LAZY) {
             openNumberLists(app, dispatchers, time, PickedFileSource(app.contentResolver))
@@ -142,7 +156,7 @@ internal class AppGraph(private val app: Application) {
     /** The user's own data. */
     val realData by lazy {
         RealData(appScope, androidData.contacts, androidData.callLog) {
-            openRealData(app, androidData, dispatchers, time, files, ::lists) { simDiallingPlan(app) }
+            openRealData(app, androidData, dispatchers, time, media, ::lists) { simDiallingPlan(app) }
         }
     }
 
@@ -191,6 +205,9 @@ internal class AppGraph(private val app: Application) {
     fun settingsPorts(sample: SettingsPorts): SettingsPorts =
         AppSettingsPorts(sample, { modelStore }, { backups }, importedVoices { voice })
 
+    /** Plays the encrypted recordings of real pages. */
+    fun sealedAudio(): SealedAudio = SealedRecordings(app.filesDir, recordingFiles(app))
+
     private val realPortraits by lazy { AppPortraitMedia(AndroidPortraitMedia(app, dispatchers)) }
 
     private val samplePortraits by lazy { AppPortraitMedia(AndroidPortraitMedia(app, dispatchers, sample = true)) }
@@ -200,13 +217,55 @@ internal class AppGraph(private val app: Application) {
         DataOrigin.Sample -> samplePortraits
     }
 
+    private val location by lazy { AndroidLocationSource(app) }
+
+    /** Kept once, so that what it learned about the position carries from one question to the next. */
+    private val currentPlace by lazy { CurrentPlace(location, NetworkCountryGuesser(app)) }
+
     /**
-     * Location for the places pages of real data. Nothing here has proved that this phone can speak
-     * the recording notice into a call, so it says it cannot.
+     * Location for the places pages of real data, and whether a test on this phone has shown that
+     * the recording notice can be spoken into a call.
      */
     val placesDevice by lazy {
-        val location = AndroidLocationSource(app)
-        PlacesDevice(location, CurrentPlace(location, NetworkCountryGuesser(app)), flowOf(false))
+        PlacesDevice(location, currentPlace, recording.phone.map { it.speak.isNotEmpty() })
+    }
+
+    private val lazyRecording = lazy {
+        RecordingHub(
+            RecordingParts(
+                app = app,
+                dispatchers = dispatchers,
+                time = time,
+                processScope = appScope,
+                gateway = { telecom(DataOrigin.Real) },
+                data = realData,
+                emergency = ::isEmergency,
+                coordinator = modelCoordinator,
+                models = { modelStore },
+                voice = { voice },
+                place = currentPlace,
+                callActive = callActive,
+            ),
+        )
+    }
+
+    /** Recording, transcripts, summaries and the call audio test, for real calls only. */
+    val recording: RecordingHub get() = lazyRecording.value
+
+    /** An emergency call, or one that may be a call back after one. In doubt, true. */
+    private fun isEmergency(call: PhoneCall): Boolean =
+        call.emergencyCallback || LiveCalls.mayBeEmergency(call.id) { live ->
+            val module = (app as? CallModuleOwner)?.callModule
+            module == null || module.mayBeEmergencyCallback(live) != false
+        } || isEmergencyNumber(call.party)
+
+    private fun isEmergencyNumber(party: Party): Boolean {
+        val number = (party as? Party.Known)?.number ?: return false
+        return try {
+            checkNotNull(app.getSystemService(TelephonyManager::class.java)).isEmergencyNumber(number.raw)
+        } catch (unknown: RuntimeException) {
+            true
+        }
     }
 
     /** The numbers in the real call history that an imported list marks as likely spam. */
@@ -225,7 +284,12 @@ internal class AppGraph(private val app: Application) {
     fun screeningRole(): ScreeningRole? = (app as? CallModuleOwner)?.callModule?.screeningRole
 
     /** What one window's real call screen shows beyond the phone. */
-    fun callScreenModel() = CallScreenViewModel(
+    fun callScreenModel(): CallScreenViewModel {
+        val (recorder, transcripts) = recording.forCallScreen()
+        return callScreenModel(recorder, transcripts)
+    }
+
+    private fun callScreenModel(recorder: CallRecorder, transcripts: LiveTranscripts?) = CallScreenViewModel(
         gateway = telecom(DataOrigin.Real),
         contacts = realData.repositories.contacts,
         portraits = realData.repositories.portraits,
@@ -233,6 +297,8 @@ internal class AppGraph(private val app: Application) {
         spam = ScreeningBoard.spam,
         touchBlocked = ScreeningBoard.touchBlocked,
         renderer = callPortraitRenderer(portraitMedia(DataOrigin.Real)),
+        recorder = recorder,
+        transcripts = transcripts,
     )
 
     private val lazyTelecom = lazy {
@@ -257,7 +323,18 @@ internal class AppGraph(private val app: Application) {
 
     val features: FeatureRegistry by lazy {
         val saved = flow { emit(realData.await().unavailable == null) }
-        val probes = CheckingProbes(::isDefaultDialer, ::isGranted, saved, deviceChanges.changes, dispatchers.io)
+        // Both are made here, on the main thread; the checks collect from them elsewhere.
+        val capabilities = recording.system.capabilities
+        val models = modelStore
+        val probes = CheckingProbes(
+            ::isDefaultDialer,
+            ::isGranted,
+            saved,
+            deviceChanges.changes,
+            dispatchers.io,
+            audio = { CallAudioProbes(capabilities.shizukuProbe(), capabilities.recordingProbe()) },
+            models = { models.models().map { all -> all.map { it.kind }.toSet() } },
+        )
         DefaultFeatureRegistry(featureSpecs(probes), appScope)
     }
 
@@ -288,6 +365,7 @@ internal class AppGraph(private val app: Application) {
      */
     fun deviceChanged() {
         deviceChanges.changed()
+        if (lazyRecording.isInitialized()) lazyRecording.value.system.shizuku.refresh()
         val granted = (DATA_READ_PERMISSIONS + DATA_WRITE_PERMISSIONS).filter(::isGranted).toSet()
         // Lists already on screen read again only when a permission differs.
         if (granted != dataPermissions && lazyAndroidData.isInitialized()) androidData.refresh()

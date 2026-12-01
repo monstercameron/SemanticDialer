@@ -53,7 +53,9 @@ internal fun InCallScreen(
                 }
             },
             controls = { size ->
-                if (recording != RecordingUi.Unavailable) {
+                // A reason that recording cannot be used stands under the controls.
+                val unusable = recording == RecordingUi.Unavailable || recording is RecordingUi.Paused
+                if (!unusable) {
                     RecordingCard(recording, size, extras.onRecordingRules)
                     if (recording is RecordingUi.On) extras.transcriptPeek?.invoke()
                 }
@@ -67,7 +69,7 @@ internal fun InCallScreen(
                         onSeparate = actions::separate,
                     )
                 }
-                if (recording == RecordingUi.Unavailable) RecordingCard(recording, size, onRules = null)
+                if (unusable) RecordingCard(recording, size, onRules = null)
             },
             pinned = { size ->
                 if (extras.onNote == null) NoticeLine(notice)

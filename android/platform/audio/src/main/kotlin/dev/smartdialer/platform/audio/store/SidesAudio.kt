@@ -147,6 +147,10 @@ class RecordedSound internal constructor(private val bytes: RandomBytes) : Close
         for (frame in 0 until count) into[frame] = sampleAt(block, frame * channels + channel) / 32_768f
     }
 
+    /** The stored frames from [first] on, all sides interleaved, filling [into]. */
+    internal fun frames(first: Long, into: ByteArray): Boolean =
+        readFully(WAV_HEADER_BYTES + first * channels * 2, into)
+
     private fun readFully(position: Long, into: ByteArray): Boolean {
         var done = 0
         while (done < into.size) {
@@ -158,4 +162,56 @@ class RecordedSound internal constructor(private val bytes: RandomBytes) : Close
     }
 
     override fun close() = bytes.close()
+}
+
+private const val RIFF_SIZE_AT = 4
+private const val DATA_SIZE_AT = 40
+
+/**
+ * A stored recording as one mono 16-bit WAV with both sides mixed, read from any place, which is
+ * what a media player needs. Unlike the stored form, its header gives the real sizes.
+ */
+class PlayableSound internal constructor(private val sound: RecordedSound) : Closeable {
+    private val header: ByteArray
+
+    /** How many bytes the whole WAV has. */
+    val size: Long = WAV_HEADER_BYTES + sound.frameCount * 2
+
+    init {
+        header = wavHeader(1, sound.sampleRate)
+        ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
+            .putInt(RIFF_SIZE_AT, (size - 8).toInt())
+            .putInt(DATA_SIZE_AT, (size - WAV_HEADER_BYTES).toInt())
+    }
+
+    /** Reads into [into] from [position], and returns how much, or -1 past the end. */
+    @Synchronized
+    @Throws(IOException::class)
+    fun read(position: Long, into: ByteArray, offset: Int, count: Int): Int {
+        require(position >= 0 && offset >= 0 && count >= 0 && count <= into.size - offset)
+        if (position >= size) return -1
+        if (count == 0) return 0
+        if (position < WAV_HEADER_BYTES) {
+            val take = minOf(count, WAV_HEADER_BYTES - position.toInt())
+            header.copyInto(into, offset, position.toInt(), position.toInt() + take)
+            return take
+        }
+        val start = position - WAV_HEADER_BYTES
+        val take = minOf(count.toLong(), size - position).toInt()
+        val first = start / 2
+        val frames = ((start + take + 1) / 2 - first).toInt()
+        val stored = ByteArray(frames * sound.channels * 2)
+        if (!sound.frames(first, stored)) throw IOException("Cut short.")
+        val mixed = ByteArray(frames * 2)
+        for (frame in 0 until frames) {
+            var sum = 0
+            repeat(sound.channels) { sum += sampleAt(stored, frame * sound.channels + it) }
+            putSample(mixed, frame, sum.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()))
+        }
+        val skipped = (start % 2).toInt()
+        mixed.copyInto(into, offset, skipped, skipped + take)
+        return take
+    }
+
+    override fun close() = sound.close()
 }

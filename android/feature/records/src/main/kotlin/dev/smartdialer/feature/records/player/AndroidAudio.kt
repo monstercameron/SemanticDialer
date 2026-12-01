@@ -7,8 +7,10 @@ import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.media.MediaDataSource
 import android.media.MediaPlayer
 import dev.smartdialer.domain.data.DataOrigin
+import dev.smartdialer.feature.records.SealedAudio
 import dev.smartdialer.model.FileRef
 import java.io.File
 import java.io.IOException
@@ -20,13 +22,20 @@ private val speech: AudioAttributes = AudioAttributes.Builder()
     .build()
 
 /** The player for pages of [origin]: sample pages only pretend to play. */
-internal fun playerFactory(context: Context, origin: DataOrigin): PlayerFactory = when (origin) {
+internal fun playerFactory(context: Context, origin: DataOrigin, sealed: SealedAudio? = null): PlayerFactory = when (
+    origin
+) {
     DataOrigin.Sample -> PlayerFactory(::SimulatedPlayer)
 
     DataOrigin.Real -> {
         val app = context.applicationContext
         PlayerFactory { scope ->
-            StoredPlayer(scope, AppAudioFiles(app.filesDir), AndroidAudioFocus(app), ::MediaPlayerEngine)
+            val files = AppAudioFiles(app.filesDir)
+            StoredPlayer(
+                scope,
+                { audio -> sealed?.find(audio) ?: files.find(audio) },
+                AndroidAudioFocus(app),
+            ) { MediaPlayerEngine(sealed) }
         }
     }
 }
@@ -47,8 +56,9 @@ internal class AppAudioFiles(private val folder: File) : AudioFiles {
 }
 
 /** [AudioEngine] over Android's [MediaPlayer]. */
-internal class MediaPlayerEngine : AudioEngine {
+internal class MediaPlayerEngine(private val sealed: SealedAudio? = null) : AudioEngine {
     private val player = MediaPlayer()
+    private var source: MediaDataSource? = null
 
     override val position: Duration
         get() = Duration.ofMillis(attempt(0) { player.currentPosition }.toLong())
@@ -62,7 +72,13 @@ internal class MediaPlayerEngine : AudioEngine {
             true
         }
         try {
-            player.setDataSource(file.path)
+            val opened = sealed?.open(file)
+            if (opened == null) {
+                player.setDataSource(file.path)
+            } else {
+                source = opened
+                player.setDataSource(opened)
+            }
             player.prepareAsync()
         } catch (unreadable: IOException) {
             listener.onFailed()
@@ -87,7 +103,10 @@ internal class MediaPlayerEngine : AudioEngine {
         player.playbackParams = player.playbackParams.setSpeed(speed)
     }
 
-    override fun release() = player.release()
+    override fun release() {
+        player.release()
+        runCatching { source?.close() }
+    }
 
     // MediaPlayer throws when asked something its state does not allow, such as after an error.
     private inline fun <T> attempt(ifRefused: T, action: () -> T): T = try {

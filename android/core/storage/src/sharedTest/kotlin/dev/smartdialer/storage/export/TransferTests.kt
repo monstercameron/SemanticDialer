@@ -114,6 +114,22 @@ abstract class TransferTests : DatabaseTest() {
     }
 
     @Test
+    fun aRecordingCutShortArrivesAsItWas() = runTest {
+        val old = filled("one")
+        val id = old.repositories.recordings.recordings(10).first().single().id
+        assertTrue(old.rig.storage.recordingWriter.interruptRecording(id, Duration.ofSeconds(7)))
+        val expected = old.shown(listOf("one"))
+
+        val new = phone("b")
+        new.import(old.export())
+
+        assertEquals(expected, new.shown(listOf("one")))
+        val arrived = new.repositories.recordings.recordings(10).first().single()
+        assertFalse(arrived.complete)
+        assertEquals(Duration.ofSeconds(7), arrived.duration)
+    }
+
+    @Test
     fun theResultSaysWhatTheFileHolds() = runTest {
         val old = filled("one")
         val out = ByteArrayOutputStream()

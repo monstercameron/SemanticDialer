@@ -10,7 +10,10 @@ import dev.smartdialer.domain.platform.AppDispatchers
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.domain.recording.AudioSide
 import dev.smartdialer.domain.recording.CallAudioCapture
+import dev.smartdialer.domain.recording.CallAudioChunk
 import dev.smartdialer.domain.recording.CallAudioInjector
+import dev.smartdialer.domain.recording.RecordingGrant
+import dev.smartdialer.model.CallId
 import dev.smartdialer.platform.audio.capability.PhoneAudioCapabilities
 import dev.smartdialer.platform.audio.capture.PrivilegedCallCapture
 import dev.smartdialer.platform.audio.privileged.CAPTURE_RATE
@@ -26,10 +29,12 @@ import dev.smartdialer.platform.audio.shizuku.ShizukuAudioProvider
 import dev.smartdialer.platform.audio.speech.PrivilegedCallInjector
 import dev.smartdialer.platform.audio.speech.SpeechPlayer
 import dev.smartdialer.platform.audio.store.EncryptedMediaStore
-import dev.smartdialer.platform.audio.store.KeystoreAudioKeyWrapper
+import dev.smartdialer.platform.audio.store.recordingFiles
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.onEach
 import java.io.File
 
 /**
@@ -85,12 +90,14 @@ class CallAudioSystem(
         PrivilegedCallInjector(player, calls, capabilities.routes, muteMicrophone, lastFailure)
 
     /** Recordings and messages, encrypted at rest. */
-    val files: EncryptedMediaStore =
-        EncryptedMediaStore(File(application.filesDir, "call-audio"), KeystoreAudioKeyWrapper())
+    val files: EncryptedMediaStore = recordingFiles(application)
 
-    /** Records both sides: channel 0 the caller, channel 1 the user. */
-    fun recorder(ledger: AudioLedger): CallRecorder = CallRecorder(
-        capture,
+    /**
+     * Records both sides: channel 0 the caller, channel 1 the user. [tap] is given each piece of
+     * sound while the grant lasts, so that live transcription shares the one capture.
+     */
+    fun recorder(ledger: AudioLedger, tap: (CallAudioChunk) -> Unit = {}): CallRecorder = CallRecorder(
+        tapped(capture, tap),
         listOf(AudioSide.Them, AudioSide.Me),
         files,
         ledger,
@@ -112,6 +119,13 @@ class CallAudioSystem(
         CAPTURE_RATE,
     )
 }
+
+/** [capture], showing [tap] each piece it gives while the grant lasts. */
+internal fun tapped(capture: CallAudioCapture, tap: (CallAudioChunk) -> Unit): CallAudioCapture =
+    object : CallAudioCapture {
+        override fun capture(call: CallId, grant: RecordingGrant): Flow<CallAudioChunk> =
+            capture.capture(call, grant).onEach { if (grant.isActive) tap(it) }
+    }
 
 /** [CallAudioFocus] from Android, asked for as speech in a call. */
 internal class AndroidCallAudioFocus(context: Context) : CallAudioFocus {

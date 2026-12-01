@@ -10,8 +10,11 @@
     <!-- The ongoing call notification belongs to a phone call foreground service. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
-    <!-- Copying in a large model takes minutes, in a data foreground service. -->
+    <!-- Copying in a large model takes minutes, in a data foreground service. So does writing down
+         a recording on Android 13 and 14. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Writing down and summing up recordings, from Android 15. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
     <!-- Screen off while the phone is at the ear. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Placing calls from the keypad and calling voicemail. -->
@@ -90,6 +93,21 @@
                 <action android:name="android.telecom.InCallService" />
             </intent-filter>
         </service>
+        <!-- The call audio test, during a real call. Opened from Setup only. -->
+        <activity
+            android:name=".audiotest.AudioTestActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <!-- Runs while the app uses a call's audio. -->
+        <service
+            android:name=".recording.CallAudioService"
+            android:exported="false"
+            android:foregroundServiceType="phoneCall" />
+        <!-- Writes down and sums up recordings after their calls. -->
+        <service
+            android:name=".aftercall.AfterCallService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync|mediaProcessing" />
         <!-- Keeps the process alive while a model is imported. -->
         <service
             android:name=".models.ModelImportService"

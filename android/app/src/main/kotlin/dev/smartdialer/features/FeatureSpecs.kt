@@ -8,6 +8,7 @@ import android.Manifest
 import dev.smartdialer.domain.capability.CapabilityProbe
 import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.domain.capability.FeatureSpec
+import dev.smartdialer.model.ModelKind
 
 /** The permissions behind contacts and call history. Reading is needed; writing is asked with it. */
 internal val DATA_READ_PERMISSIONS = setOf(Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG)
@@ -29,8 +30,8 @@ internal fun featureSpecs(probes: DeviceProbes): List<FeatureSpec> {
     return listOf(
         // Real calls, made and shown by `phone/`.
         on(FeatureId.Calls, probes.defaultDialer(), probes.permissions(CALL_PERMISSIONS)),
-        // Nothing has proved what this phone allows with call audio.
-        off(FeatureId.CallAudio, FeatureId.Calls),
+        // Shizuku, and a test on this phone that heard both sides of a call.
+        on(FeatureId.CallAudio, probes.shizuku(), probes.callCapture(), requires = needing(FeatureId.Calls)),
         // The phone's contacts and call history. Reading them needs no phone app role, so this does
         // not require Calls, although the build order puts it after.
         on(FeatureId.Recents, probes.permissions(DATA_READ_PERMISSIONS, alsoAsk = DATA_WRITE_PERMISSIONS)),
@@ -62,14 +63,16 @@ internal fun featureSpecs(probes: DeviceProbes): List<FeatureSpec> {
                 FeatureId.Places,
             ),
         ),
-        off(FeatureId.Recording, FeatureId.CallAudio, FeatureId.Places),
-        off(FeatureId.Transcripts, FeatureId.Recording),
-        off(FeatureId.Summaries, FeatureId.Transcripts),
+        // Where a notice is needed, the call itself also needs the notice proven.
+        on(FeatureId.Recording, probes.savedData(), requires = needing(FeatureId.CallAudio, FeatureId.Places)),
+        on(FeatureId.Transcripts, probes.model(ModelKind.Transcription), requires = needing(FeatureId.Recording)),
+        on(FeatureId.Summaries, probes.model(ModelKind.Summary), requires = needing(FeatureId.Transcripts)),
         off(FeatureId.TakeMessage, FeatureId.Transcripts),
         off(FeatureId.ManualScreening, FeatureId.TakeMessage),
         off(FeatureId.AutoScreening, FeatureId.ManualScreening),
         off(FeatureId.TypeToSpeak, FeatureId.CallAudio),
-        off(FeatureId.RecordingBackup, FeatureId.Backup, FeatureId.Summaries),
+        // The export file carries recordings, transcripts and notes, whatever this phone can record.
+        on(FeatureId.RecordingBackup, probes.savedData(), requires = needing(FeatureId.Backup)),
         off(FeatureId.WatchAndCar, FeatureId.Calls),
         // Names from an imported list, shown on the ringing screen with the list they come from.
         on(FeatureId.CallerNames, requires = needing(FeatureId.SpamLists)),

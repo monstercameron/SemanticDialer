@@ -74,6 +74,12 @@ interface RecordingWriter {
      * False when there is no such recording.
      */
     suspend fun finishRecording(id: RecordingId, duration: Duration, call: SavedCall? = null): Boolean
+
+    /**
+     * Sets how much sound a recording that was cut short holds. It stays marked incomplete. False
+     * when there is no such recording.
+     */
+    suspend fun interruptRecording(id: RecordingId, duration: Duration): Boolean
 }
 
 /** Saves voice messages. */

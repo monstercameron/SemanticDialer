@@ -59,6 +59,109 @@
     <string name="screening_role_title">Screen calls with Smart Dialer</string>
     <string name="screening_role_text">While another app has Android’s caller ID and spam role, that app screens calls. Tap to give the role to Smart Dialer.</string>
 
+    <!-- Recording: call audio in use -->
+    <string name="channel_call_audio">Call audio in use</string>
+    <string name="call_audio_in_use">Using the call’s audio</string>
+
+    <!-- After a recorded call. These notifications are silent. -->
+    <string name="channel_after_call_work">Writing call notes</string>
+    <string name="channel_call_notes">Call notes</string>
+    <string name="work_pending">Call notes will be written when no call is on</string>
+    <string name="work_transcribing">Writing the transcript</string>
+    <string name="work_summarizing">Writing the summary</string>
+    <!-- %1$s is what is being done, %2$d how far it is, from 0 to 100. -->
+    <string name="work_percent">%1$s · %2$d%%</string>
+    <string name="work_ready_title">Call notes ready</string>
+    <string name="work_ready_text">Tap to read the notes of your recorded call.</string>
+    <string name="work_waiting_title">Call notes are waiting</string>
+    <string name="work_no_transcription_model">The recording is saved. Import a transcription model in Offline data to have it written down.</string>
+    <string name="work_no_summary_model">Import a summary model in Offline data to have the call summed up.</string>
+    <string name="work_no_memory">There was not enough free memory for the model. The recording is saved.</string>
+    <string name="work_choices_unreadable">Your recording choices can’t be read, so nothing is written yet.</string>
+    <string name="work_unreadable_audio">This recording can’t be read, so it can’t be written down.</string>
+    <string name="work_failed">The work stopped with a problem. What is saved was kept.</string>
+    <string name="work_retry">Try again</string>
+    <string name="work_cut_short">A recording of this call was cut short. What was saved is kept.</string>
+    <string name="work_write_now">Write the transcript now</string>
+
+    <!-- Setup: call audio -->
+    <string name="setup_audio_title">Call audio</string>
+    <string name="shizuku_not_installed">Shizuku is not installed</string>
+    <string name="shizuku_not_running">Shizuku is not running</string>
+    <string name="shizuku_outdated">This Shizuku is too old</string>
+    <string name="shizuku_not_allowed">Shizuku has not allowed Smart Dialer</string>
+    <string name="shizuku_ready">Shizuku is ready</string>
+    <string name="setup_shizuku_steps">Recording needs the separate Shizuku app. Install it from its official source, start it with wireless debugging as it describes, then allow Smart Dialer. Without root it must be started again after every restart of the phone.</string>
+    <string name="setup_shizuku_allow">Allow Smart Dialer in Shizuku</string>
+    <string name="setup_shizuku_open">Open Shizuku</string>
+    <string name="setup_audio_test">Test call audio</string>
+    <!-- %1$s and %2$s are lists of places a call is heard, or "none yet". -->
+    <string name="setup_audio_proven">Both sides can be recorded with: %1$s. The notice can be spoken with: %2$s.</string>
+    <string name="setup_audio_none">none yet</string>
+    <string name="setup_notices">Open source notices</string>
+
+    <!-- Call audio test -->
+    <string name="audio_test_title">Call audio test</string>
+    <string name="audio_test_what">This finds out whether this phone can record both sides of a call and speak into it. It keeps no sound, only how loud each side was. Recording stays off until it has passed, and a system update means testing again.</string>
+    <string name="audio_test_safety">Call your own second phone, or someone who has agreed to a recording test. Never test on an emergency number.</string>
+    <string name="audio_test_check_setup">Check the setup (no call needed)</string>
+    <string name="audio_test_agreed">The other end is my own phone, or someone who agreed to this test</string>
+    <string name="audio_test_not_emergency">This is not an emergency number</string>
+    <string name="audio_test_need_call">Make one ordinary call with Smart Dialer, wait until it is answered, then come back here.</string>
+    <string name="audio_test_start">Start the test</string>
+    <string name="audio_test_run_step">Run this step</string>
+    <string name="audio_test_running">Working. Keep going until this changes.</string>
+    <string name="audio_test_step_they">1. They speak</string>
+    <string name="audio_test_step_they_text">Ask the other person to count aloud without stopping. Stay silent yourself. Run the step and wait until it ends.</string>
+    <string name="audio_test_step_you">2. You speak</string>
+    <string name="audio_test_step_you_text">Count aloud without stopping while the other person stays silent. Run the step and wait until it ends.</string>
+    <string name="audio_test_step_speech">3. The app speaks</string>
+    <string name="audio_test_step_speech_text">The app says three numbers into the call. Ask the other person to listen, and listen whether anything comes from this phone.</string>
+    <string name="audio_test_ask">Ask the other person which numbers they heard. Leave the field empty if they heard none.</string>
+    <string name="audio_test_numbers">Numbers they repeated</string>
+    <string name="audio_test_heard_here">I heard the voice from this phone</string>
+    <string name="audio_test_send_answer">Save the answer</string>
+    <string name="audio_test_interrupted">The step could not be finished. This says nothing about the phone.</string>
+    <string name="audio_test_again">Run the step again</string>
+    <string name="audio_test_finished">Test finished</string>
+    <string name="audio_test_done">Done</string>
+    <string name="audio_test_stop">Stop the test</string>
+    <string name="audio_test_results">What was found</string>
+    <string name="audio_test_nothing_yet">Nothing has been tested yet.</string>
+    <!-- %1$s is what was tested, %2$s where the call was heard. -->
+    <string name="audio_test_result">%1$s · %2$s</string>
+    <string name="audio_test_works">Works</string>
+    <!-- %1$s is why. -->
+    <string name="audio_test_does_not_work">Does not work. %1$s</string>
+    <string name="audio_test_old_build">Tested before a system update. Test again.</string>
+    <string name="audio_test_copy_report">Copy the report (no numbers or sound)</string>
+    <string name="audio_setup_permissions_ok">Shizuku’s shell has the permissions.</string>
+    <!-- %1$s is a list of Android permission names. -->
+    <string name="audio_setup_permissions_missing">Shizuku’s shell lacks: %1$s</string>
+    <string name="audio_setup_devices_ok">The phone offers a connection to call audio.</string>
+    <string name="audio_setup_devices_missing">The phone shows no connection to call audio.</string>
+    <string name="output_earpiece">Earpiece</string>
+    <string name="output_speaker">Speaker</string>
+    <string name="output_wired">Wired headset</string>
+    <string name="output_bluetooth">Bluetooth</string>
+    <string name="output_other">Other output</string>
+    <string name="ability_hear_caller">Hearing the other person</string>
+    <string name="ability_capture_own">Capturing your side</string>
+    <string name="ability_speak">Speaking to the other person</string>
+    <string name="audio_failure_shizuku">Shizuku stopped answering. Check it in Setup.</string>
+    <string name="audio_failure_permission">Android refused for want of a permission.</string>
+    <string name="audio_failure_no_call">The call is not connected.</string>
+    <string name="audio_failure_several">Another call is also connected.</string>
+    <string name="audio_failure_emergency">Nothing is tested on an emergency call or callback.</string>
+    <string name="audio_failure_disturbed">Something changed or took over the audio.</string>
+    <string name="audio_failure_silence">No usable sound arrived.</string>
+    <string name="audio_failure_sides">The two sides could not be told apart.</string>
+    <string name="audio_failure_not_heard">The other person did not hear the numbers.</string>
+    <string name="audio_failure_aloud">The voice came out of this phone instead.</string>
+    <string name="audio_failure_voice">The voice made no usable sound. Check the phone’s offline voice.</string>
+    <string name="audio_failure_storage">The result could not be saved.</string>
+    <string name="audio_failure_phone">This phone does not allow it.</string>
+
     <!-- Setup -->
     <string name="full_screen_title">Full-screen incoming calls</string>
     <string name="full_screen_text">Android is not letting Smart Dialer open a ringing call over the locked screen. Allow full-screen notifications in the next screen.</string>

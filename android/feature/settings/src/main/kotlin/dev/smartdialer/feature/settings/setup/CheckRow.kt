@@ -24,7 +24,7 @@ import dev.smartdialer.ui.R as UiR
 @Composable
 internal fun CheckRow(title: String, icon: ImageVector, status: SetupStatus, ready: String, onFix: (Fix) -> Unit) {
     val needed = status as? SetupStatus.Needed
-    // Starting Shizuku is explained on this page itself, so there is nowhere to send the user.
+    // Starting Shizuku is explained further down this page, so there is nowhere to send the user.
     val fix = needed?.fix?.takeIf { it != Fix.StartShizuku }
     val action = fix?.let { stringResource(fixText(it)) }
     val supporting = when (status) {

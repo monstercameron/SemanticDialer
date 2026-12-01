@@ -4,6 +4,7 @@ import dev.smartdialer.domain.capability.CapabilityProbe
 import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.Fix
 import dev.smartdialer.domain.capability.PauseReason
+import dev.smartdialer.model.ModelKind
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,7 +42,19 @@ internal interface DeviceProbes {
      * from a feature's notice; the app explains it on its own.
      */
     fun savedData(): CapabilityProbe
+
+    /** Whether Shizuku is ready to be used for call audio. */
+    fun shizuku(): CapabilityProbe
+
+    /** Whether the call audio test has shown that both sides of a call can be captured. */
+    fun callCapture(): CapabilityProbe
+
+    /** Whether a model of [kind] has been imported. */
+    fun model(kind: ModelKind): CapabilityProbe
 }
+
+/** What call audio itself can tell about Shizuku and the tests on this phone. */
+internal class CallAudioProbes(val shizuku: CapabilityProbe, val capture: CapabilityProbe)
 
 /** [DeviceProbes] that look again after each of [changes], on [io]. */
 internal class CheckingProbes(
@@ -51,6 +64,10 @@ internal class CheckingProbes(
     private val saved: Flow<Boolean>,
     private val changes: Flow<*>,
     private val io: CoroutineDispatcher,
+    /** The call audio's own checks, made when first asked for. */
+    private val audio: () -> CallAudioProbes,
+    /** The kinds of model that are imported, now and after each change. */
+    private val models: () -> Flow<Set<ModelKind>>,
 ) : DeviceProbes {
     override fun defaultDialer() = probe {
         if (isDefaultDialer()) {
@@ -72,6 +89,20 @@ internal class CheckingProbes(
     override fun savedData() = CapabilityProbe {
         saved.map { usable ->
             if (usable) CapabilityState.Available else CapabilityState.Paused(PauseReason.Unknown)
+        }.distinctUntilChanged()
+    }
+
+    override fun shizuku() = CapabilityProbe { audio().shizuku.state() }
+
+    override fun callCapture() = CapabilityProbe { audio().capture.state() }
+
+    override fun model(kind: ModelKind) = CapabilityProbe {
+        models().map { imported ->
+            if (kind in imported) {
+                CapabilityState.Available
+            } else {
+                CapabilityState.Paused(PauseReason.ModelMissing, Fix.ImportModel(kind))
+            }
         }.distinctUntilChanged()
     }
 

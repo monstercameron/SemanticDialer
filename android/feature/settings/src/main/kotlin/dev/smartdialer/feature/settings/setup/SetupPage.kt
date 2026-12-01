@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -39,6 +40,9 @@ import dev.smartdialer.ui.nav.LocalFeatures
 import dev.smartdialer.ui.nav.LocalFix
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
+
+/** What the app adds under the assistant's checklist, such as how to set up call audio. */
+val LocalSetupExtras = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
 
 @Composable
 internal fun SetupPage(navigator: Navigator, modifier: Modifier) {
@@ -122,6 +126,7 @@ internal fun SetupContent(state: SetupState, navigator: Navigator, modifier: Mod
                 onClick = { navigator.open(Destination.Plain(Page.OfflineData)) },
             )
         }
+        LocalSetupExtras.current?.invoke()
         ActionButton(
             stringResource(R.string.settings_setup_skip_action),
             onClick = { navigator.switchTab(Destination.Plain(Page.Home)) },

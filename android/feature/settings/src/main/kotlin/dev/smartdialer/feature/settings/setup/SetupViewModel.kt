@@ -60,8 +60,12 @@ internal fun setupStatus(state: CapabilityState): SetupStatus = when (state) {
 
 /** Whether Shizuku runs, as far as the state of the call audio feature tells. */
 internal fun shizukuStatus(callAudio: CapabilityState): SetupStatus {
-    val reason = (callAudio as? CapabilityState.Paused)?.reason
+    val paused = callAudio as? CapabilityState.Paused
+    val reason = paused?.reason
     return when {
+        // Shizuku runs and has not allowed the app.
+        reason == PauseReason.PermissionMissing && paused.fix == Fix.StartShizuku -> setupStatus(callAudio)
+
         // These are found by using Shizuku, so it runs.
         reason == PauseReason.NoCallAudio || reason == PauseReason.NoSpeechIntoCalls -> SetupStatus.Ready
 

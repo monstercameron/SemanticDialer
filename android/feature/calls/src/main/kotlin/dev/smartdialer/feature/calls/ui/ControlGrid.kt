@@ -108,7 +108,7 @@ internal fun inCallControls(
             stringResource(R.string.calls_control_record),
             recording.isRunning,
             enabled = recording.canToggle,
-            state = if (recording == RecordingUi.Unavailable) {
+            state = if (recording == RecordingUi.Unavailable || recording is RecordingUi.Paused) {
                 stringResource(R.string.calls_not_available_description)
             } else {
                 null
