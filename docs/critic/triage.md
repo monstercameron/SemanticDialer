@@ -12,7 +12,7 @@ had 47 findings. "Fixed" means code and computer tests; the next round judges it
 | C-012, C-013, C-015 | Voicemail switch and transcription, starting a text call | In progress |
 | C-011 | Source for every recording region and area code | In progress |
 | C-014 | Live translation, with the language model already on this computer | In progress |
-| C-005 | Video sound as ringtone, portrait as contact picture | In progress |
+| C-005 | Video sound as ringtone, portrait as contact picture | Fixed (cacbc19); other portrait mockup gaps in progress |
 | C-022 | Recording rule explanations in other languages | In progress |
 | C-004 | Watch and car controls | Next wave; the final check needs the owner's watch and car |
 | C-016 to C-021 | Installed-app tests and model assertions | Next wave |
