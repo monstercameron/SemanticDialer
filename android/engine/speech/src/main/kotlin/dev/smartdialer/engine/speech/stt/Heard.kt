@@ -52,14 +52,18 @@ internal fun splitLines(heard: Recognized, chunk: Span): List<TimedText> {
     val lines = mutableListOf<TimedText>()
     val line = StringBuilder()
     var startedAt = times[0]
+    // When the last token with a letter or digit started. Punctuation does not count: the model
+    // often gives a sentence's full stop only when speech goes on, after the pause.
+    var spokenAt = times[0]
     heard.tokens.forEachIndexed { index, token ->
         val startsWord = token.startsWith(' ') || token.startsWith('▁')
-        if (startsWord && line.isNotBlank() && times[index] - times[index - 1] >= PAUSE_SECONDS) {
+        if (startsWord && line.isNotBlank() && times[index] - spokenAt >= PAUSE_SECONDS) {
             lines += TimedText(at(startedAt), line.toString().tidy())
             line.clear()
             startedAt = times[index]
         }
         line.append(token)
+        if (token.any(Char::isLetterOrDigit)) spokenAt = times[index]
     }
     if (line.isNotBlank()) lines += TimedText(at(startedAt), line.toString().tidy())
     return lines

@@ -72,6 +72,20 @@ class DownloadedLexiconTest {
         assertEquals(emptyMap<String, String>(), lexicon.sounds(added.toSet()))
     }
 
+    /** The dictionary has "delay" and "that" but lacks many everyday forms of such words. */
+    @Test
+    fun everydaySentencesOfACallCanBeSaid() {
+        val sentences = listOf(
+            "Sorry, my meeting's running late. I'm delayed by twenty minutes.",
+            "The delivery was delayed because the driver's truck arrived late.",
+            "He listened to your message and returned your call.",
+            "She mentioned that the payment was processed and the receipt's on its way.",
+            "We rescheduled your appointment. It's verified for Thursdays and Fridays.",
+            "My landlord's office requested the details, and I explained what's included.",
+        )
+        assertEquals(emptyList<String>(), unsupported(sentences.joinToString("\n")))
+    }
+
     @Test
     fun anUnknownNameIsReported() {
         assertEquals(listOf("Xqzzyv"), unsupported("Please ask for Xqzzyv in 5 minutes."))

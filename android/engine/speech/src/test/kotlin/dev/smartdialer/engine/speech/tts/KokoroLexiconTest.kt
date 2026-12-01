@@ -32,6 +32,8 @@ class KokoroLexiconTest {
             "delivery" to "d ə l ˈ ɪ v ə ɹ i",
             "that" to "ð ˈ æ t",
             "ms." to "m ˈ ɪ z",
+            "verify" to "v ˈ ɛ ɹ ə f ˌ I",
+            "delay" to "d ə l ˈ A",
         )
         val wanted = mapOf(
             "minutes" to "m ˈ ɪ n ə t s",
@@ -45,6 +47,8 @@ class KokoroLexiconTest {
             "that's" to "ð ˈ æ t s",
             "that'll" to "ð ˈ æ t ᵊ l",
             "ms" to "m ˈ ɪ z",
+            "verified" to "v ˈ ɛ ɹ ə f ˌ I d",
+            "delayed" to "d ə l ˈ A d",
         )
         for ((form, sounds) in wanted) assertEquals(form, sounds, DerivedWords.sounds(form, known))
         assertNull(DerivedWords.sounds("parents", known))
@@ -59,6 +63,9 @@ class KokoroLexiconTest {
     @Test
     fun theSupplementHoldsOnlyWhatTheDictionaryLacks() {
         val lexicon = lexicon("minute m ɪ n ə t", "dog d ɔ ɡ", "dogs d ɔ ɡ z", "euro j ʊ ɹ O")
-        assertEquals(listOf("euros j ʊ ɹ O z", "minutes m ɪ n ə t s"), lexicon.supplement())
+        assertEquals(
+            listOf("dog's d ɔ ɡ z", "euros j ʊ ɹ O z", "minutes m ɪ n ə t s"),
+            lexicon.supplement(),
+        )
     }
 }

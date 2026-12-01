@@ -27,6 +27,17 @@ class HeardTest {
         )
     }
 
+    /** As Parakeet times them: "now" at 3.92 s, its full stop at 9.68 s, the next word at 10.08 s. */
+    @Test
+    fun aFullStopGivenAfterThePauseDoesNotHideIt() {
+        val heard = recognized(" now" to 3.92f, "." to 9.68f, " The" to 10.08f, " end" to 10.4f, "." to 10.5f)
+
+        assertEquals(
+            listOf(TimedText(16_000 + 62_720, "now."), TimedText(16_000 + 161_280, "The end.")),
+            splitLines(heard, chunk),
+        )
+    }
+
     @Test
     fun aWordIsNeverCutInTwo() {
         val heard = recognized("▁Slo" to 0f, "wly" to 2f)

@@ -49,14 +49,32 @@ internal class KokoroLexicon(private val file: File) {
 internal object DerivedWords {
     /** Forms worth deriving. Any of them that a dictionary already has is taken from it. */
     val forms: Set<String> = """
-        agents apps arrived arrives arriving assistants babies birthdays car's centimeters companies
-        dad's degrees deliveries dials doctor's dogs eighties emailed emailing emails euros events
-        extensions fifties finishes forties gets here's how's husbands invoices kilometers minutes
-        mom's moments ms name's number's offices opened opens parents passwords payments pharmacies
-        phone's policies prescriptions questions quoted reasons receives reminders removes repaired
-        repairs representatives results robots schedules services sixties spams students texted
-        that'll that's thirties tickets today's tomorrow's tonight's tries twenties videos visits
-        voicemails waited wanted wants weekends what's where's
+        account's activated activates address's agents amount's apartment's appointment's apps arranged
+        arranges arranging arrived arrives arriving assistants babies bank's believed believes belonged
+        belongs bill's birthday's birthdays borrowed borrows boss's brother's business's call's car's
+        card's carries carrying centimeters child's cities city's client's companies company's courier's
+        couriers customer's dad's daughter's day's declined declines degrees delayed delays delivered
+        deliveries delivers delivery's dentist's depended depends deposits described describes details
+        dials disconnects discussed discusses dispatched dispatches doctor's dog's dogs driver's
+        eighties electricians email's emailed emailing emails emergencies employees enjoyed enjoys
+        enrolls euros events expects expired expires explained explains extensions families family's
+        father's fifties finishes forties friday's fridays friend's gets guest's handles hated here's
+        how's hurries hurrying husbands includes insurances invoices kilometers landlord's landlords
+        listened listens makes manager's mechanic's meeting's mentioned mentions message's minutes mom's
+        moments monday's mondays month's morning's mother's ms name's neighbor's night's noticed notices
+        number's nurse's office's offices opened opens order's package's parent's parents party's
+        passwords patient's payments pharmacies pharmacy's phone's plumber's policies postponed
+        postpones prefers prepares prescriptions processed processes products promised promises
+        questions quoted reasons rebooked rebooking rebooks receipt's receipts receives reduced reduces
+        registers remained remembered remembers reminded reminder's reminders reminds removes renews
+        repaired repairs repeats replaced replaces reports representatives requested requests requires
+        rescheduled reschedules resends responded responds results returned returns reviewed reviews
+        robots saturday's schedules school's service's services shop's sister's sixties son's spams
+        store's students suggested suggests sunday's sundays supported teacher's team's tenant's texted
+        that'll that's there'll thirties thursday's thursdays tickets today's tomorrow's tonight's tries
+        tuesday's tuesdays twenties unblocked unblocks verified verifies videos visits voicemails waited
+        wanted wants washed washes wednesday's wednesdays week's weekend's weekends what'll what's
+        when's where's who'll wife's work's worries year's
     """.trim().split(Regex("\\s+")).toSet()
 
     /** Words written in another way in the dictionary. */
@@ -79,6 +97,7 @@ internal object DerivedWords {
         // "arrived" comes from "arrive", "waited" from "wait".
         if (form.endsWith("ed")) {
             without("d", Ending.Past)
+            without("ied", Ending.Past, then = "y")
             without("ed", Ending.Past)
         }
         without("ing", Ending.Ing, then = "e")
