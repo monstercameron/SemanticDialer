@@ -7,6 +7,7 @@ internal interface RowStore {
     /** Every row, oldest first: a later row has a larger key. */
     fun readAll(): List<Row>
     fun insert(section: String, value: ByteArray): Long
+
     /** False when there is no row with this key. */
     fun update(key: Long, value: ByteArray): Boolean
 }
@@ -40,6 +41,7 @@ private const val FORMAT = 1
 internal class Vault(private val rows: RowStore, private val cipher: ValueCipher, private val format: TreeFormat) {
     /** The row that holds each item read or written here. */
     private val owned = HashMap<Pair<String, String>, Long>()
+
     /** The newest row of each section that could not be read. */
     private val unreadable = HashMap<String, Long>()
 

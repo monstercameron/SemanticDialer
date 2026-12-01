@@ -72,7 +72,10 @@ internal fun ContactPage(navigator: Navigator, modifier: Modifier = Modifier) {
             if (contact != null) {
                 val favorite = store.isFavorite(contact)
                 IconToggleButton(checked = favorite, onCheckedChange = { store.setFavorite(person, it) }) {
-                    Icon(if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder, contentDescription = "Favorite")
+                    Icon(
+                        if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                        contentDescription = "Favorite",
+                    )
                 }
             }
             // The design has no page for editing a contact yet.
@@ -83,16 +86,27 @@ internal fun ContactPage(navigator: Navigator, modifier: Modifier = Modifier) {
         item(key = "actions") {
             Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionButton(
-                    "Call", { navigator.open(Page.InCall) }, Modifier.weight(1f),
-                    icon = Icons.Rounded.Call, style = ActionStyle.Filled, size = ActionSize.Medium,
+                    "Call",
+                    { navigator.open(Page.InCall) },
+                    Modifier.weight(1f),
+                    icon = Icons.Rounded.Call,
+                    style = ActionStyle.Filled,
+                    size = ActionSize.Medium,
                 )
                 // Messaging and video are outside this app's UI stage.
                 ActionButton(
-                    "Message", notYet, Modifier.weight(1f),
-                    icon = Icons.AutoMirrored.Rounded.Chat, size = ActionSize.Medium,
+                    "Message",
+                    notYet,
+                    Modifier.weight(1f),
+                    icon = Icons.AutoMirrored.Rounded.Chat,
+                    size = ActionSize.Medium,
                 )
                 ActionButton(
-                    "Video", notYet, Modifier.weight(1f), icon = Icons.Rounded.Videocam, size = ActionSize.Medium,
+                    "Video",
+                    notYet,
+                    Modifier.weight(1f),
+                    icon = Icons.Rounded.Videocam,
+                    size = ActionSize.Medium,
                 )
             }
         }
@@ -112,7 +126,14 @@ internal fun ContactPage(navigator: Navigator, modifier: Modifier = Modifier) {
             SegmentedGroup(title = "For this contact") {
                 ListRow(
                     "Portrait",
-                    supporting = if (app.portraits.isCustom(person)) "Shown when they call" else "Add a photo, GIF or video",
+                    supporting = if (app.portraits.isCustom(
+                            person,
+                        )
+                    ) {
+                        "Shown when they call"
+                    } else {
+                        "Add a photo, GIF or video"
+                    },
                     icon = Icons.Rounded.ArtTrack,
                     trailing = chevron,
                     onClick = { navigator.open(Page.PortraitEditor) },
@@ -189,24 +210,32 @@ internal fun ContactPage(navigator: Navigator, modifier: Modifier = Modifier) {
             onSelect = { store.sims[person] = it },
             onDismiss = dismiss,
         )
+
         ContactDialog.Region -> {
             val (states, countries) = Regions.all.partition { it.code.startsWith("US-") }
-            fun group(title: String, regions: List<dev.smartdialer.ui.data.Region>) =
-                regions.mapIndexed { i, region ->
-                    Option<String?>(region.code, region.name, heading = title.takeIf { i == 0 })
-                }
+            fun group(title: String, regions: List<dev.smartdialer.ui.data.Region>) = regions.mapIndexed { i, region ->
+                Option<String?>(region.code, region.name, heading = title.takeIf { i == 0 })
+            }
             ChoiceDialog(
                 title = "Where $person is",
                 options = listOf(Option<String?>(null, guessText)) +
                     group("United States", states) + group("Other countries", countries),
                 selected = setRegion,
                 onSelect = { code ->
-                    if (code == null) app.places.contactRegion.remove(person) else app.places.contactRegion[person] = code
+                    if (code ==
+                        null
+                    ) {
+                        app.places.contactRegion.remove(person)
+                    } else {
+                        app.places.contactRegion[person] = code
+                    }
                 },
                 onDismiss = dismiss,
             )
         }
+
         ContactDialog.Note -> NoteDialog(note, onSave = { store.setNote(person, it) }, onDismiss = dismiss)
+
         null -> Unit
     }
 }

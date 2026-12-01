@@ -111,12 +111,7 @@ internal fun RecordingsPage(navigator: Navigator, modifier: Modifier = Modifier)
 }
 
 @Composable
-private fun RecordingRow(
-    result: SearchResult,
-    meta: String,
-    query: String,
-    onClick: () -> Unit,
-) {
+private fun RecordingRow(result: SearchResult, meta: String, query: String, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,

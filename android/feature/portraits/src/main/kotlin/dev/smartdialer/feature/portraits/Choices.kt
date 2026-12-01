@@ -146,19 +146,18 @@ private fun selectionCorner(selected: Boolean, selectedCorner: Dp, otherCorner: 
 }
 
 /** A 3dp outline drawn 2dp outside the selected choice. */
-private fun Modifier.selectionRing(selected: Boolean, corner: Dp, color: Color): Modifier =
-    if (!selected) {
-        this
-    } else {
-        drawBehind {
-            val stroke = 3.dp.toPx()
-            val out = 2.dp.toPx() + stroke / 2
-            drawRoundRect(
-                color = color,
-                topLeft = Offset(-out, -out),
-                size = Size(size.width + out * 2, size.height + out * 2),
-                cornerRadius = CornerRadius(corner.toPx() + out),
-                style = Stroke(stroke),
-            )
-        }
+private fun Modifier.selectionRing(selected: Boolean, corner: Dp, color: Color): Modifier = if (!selected) {
+    this
+} else {
+    drawBehind {
+        val stroke = 3.dp.toPx()
+        val out = 2.dp.toPx() + stroke / 2
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(-out, -out),
+            size = Size(size.width + out * 2, size.height + out * 2),
+            cornerRadius = CornerRadius(corner.toPx() + out),
+            style = Stroke(stroke),
+        )
     }
+}

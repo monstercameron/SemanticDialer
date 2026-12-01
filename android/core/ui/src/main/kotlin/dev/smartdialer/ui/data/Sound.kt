@@ -7,21 +7,41 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-enum class RingMode(val label: String) { Both("Ring and vibrate"), Ring("Ring only"), Vibrate("Vibrate only"), Silent("Silent") }
+enum class RingMode(val label: String) {
+    Both(
+        "Ring and vibrate",
+    ),
+    Ring("Ring only"),
+    Vibrate("Vibrate only"),
+    Silent("Silent"),
+}
 
 @Immutable
 data class Tone(val id: String, val name: String)
 
 /** Steps are strengths from 0 (still) to 3 (strong), each lasting [stepMillis]. */
 @Immutable
-data class VibrationPattern(val id: String, val name: String, val stepMillis: Int, val steps: List<Int>, val builtIn: Boolean = false)
+data class VibrationPattern(
+    val id: String,
+    val name: String,
+    val stepMillis: Int,
+    val steps: List<Int>,
+    val builtIn: Boolean = false,
+)
 
 /** Per-person choices; null means "same as everyone". */
 @Immutable
 data class PersonSound(val mode: RingMode? = null, val toneId: String? = null, val patternId: String? = null)
 
 class SoundStore {
-    val tones = listOf(Tone("chime", "Chime"), Tone("marimba", "Marimba"), Tone("bell", "Classic bell"), Tone("lullaby", "Lullaby"), Tone("beacon", "Beacon"))
+    val tones =
+        listOf(
+            Tone("chime", "Chime"),
+            Tone("marimba", "Marimba"),
+            Tone("bell", "Classic bell"),
+            Tone("lullaby", "Lullaby"),
+            Tone("beacon", "Beacon"),
+        )
 
     private fun builtIn(id: String, name: String, millis: Int, text: String) =
         VibrationPattern(id, name, millis, text.map { it.digitToInt() }, true)
@@ -45,7 +65,8 @@ class SoundStore {
 
     fun modeFor(name: String) = people[name]?.mode ?: mode
     fun toneFor(name: String) = tones.firstOrNull { it.id == (people[name]?.toneId ?: toneId) } ?: tones.first()
-    fun patternFor(name: String) = patterns.firstOrNull { it.id == (people[name]?.patternId ?: patternId) } ?: builtInPatterns.first()
+    fun patternFor(name: String) =
+        patterns.firstOrNull { it.id == (people[name]?.patternId ?: patternId) } ?: builtInPatterns.first()
 
     fun summaryFor(name: String): String {
         val mode = modeFor(name)
@@ -64,6 +85,14 @@ class SoundStore {
     fun removePattern(id: String) {
         customPatterns.removeAll { it.id == id }
         if (patternId == id) patternId = "pulse"
-        people.keys.toList().forEach { name -> people[name]?.let { if (it.patternId == id) people[name] = it.copy(patternId = null) } }
+        people.keys.toList().forEach { name ->
+            people[name]?.let {
+                if (it.patternId ==
+                    id
+                ) {
+                    people[name] = it.copy(patternId = null)
+                }
+            }
+        }
     }
 }

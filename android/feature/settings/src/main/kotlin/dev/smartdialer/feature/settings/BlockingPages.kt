@@ -72,9 +72,15 @@ internal fun BlockingPage(navigator: Navigator, modifier: Modifier) {
     }
     SettingsScaffold("Spam and blocking", navigator, modifier) {
         SegmentedGroup {
-            SwitchRow("Warn about likely spam", state.warnSpam, { state.warnSpam = it }, supporting = "From your imported lists", icon = Icons.Rounded.Report)
-            SwitchRow("Block likely spam", state.blockSpam, { state.blockSpam = it }, supporting = "Blocked calls stay in history", icon = Icons.Rounded.Block)
-            SwitchRow("Block hidden numbers", state.blockHidden, { state.blockHidden = it }, icon = Icons.Rounded.VisibilityOff)
+            SwitchRow("Warn about likely spam", state.warnSpam, {
+                state.warnSpam = it
+            }, supporting = "From your imported lists", icon = Icons.Rounded.Report)
+            SwitchRow("Block likely spam", state.blockSpam, {
+                state.blockSpam = it
+            }, supporting = "Blocked calls stay in history", icon = Icons.Rounded.Block)
+            SwitchRow("Block hidden numbers", state.blockHidden, {
+                state.blockHidden = it
+            }, icon = Icons.Rounded.VisibilityOff)
         }
         SegmentedGroup(title = "Rules, checked top to bottom") {
             ListRow("Always allow contacts", supporting = "Built in", icon = Icons.Rounded.Verified)
@@ -170,7 +176,11 @@ private fun ReorderableRules(state: SettingsState, onOpen: (CallRule) -> Unit) {
                     .semantics {
                         customActions = buildList {
                             if (index > 0) add(CustomAccessibilityAction("Move up") { move(rule.id, -1) })
-                            if (index < rules.lastIndex) add(CustomAccessibilityAction("Move down") { move(rule.id, 1) })
+                            if (index <
+                                rules.lastIndex
+                            ) {
+                                add(CustomAccessibilityAction("Move down") { move(rule.id, 1) })
+                            }
                         }
                     },
                 supporting = rule.detail,
@@ -211,7 +221,9 @@ internal fun RulePage(navigator: Navigator, modifier: Modifier) {
     val editing = state.editingRuleId
     val original = remember(editing) { state.rules.firstOrNull { it.id == editing } }
     var match by remember(editing) { mutableStateOf(original?.match ?: RuleMatch.Prefix) }
-    var prefix by remember(editing) { mutableStateOf(original?.takeIf { it.match == RuleMatch.Prefix }?.value ?: "+1 900") }
+    var prefix by remember(editing) {
+        mutableStateOf(original?.takeIf { it.match == RuleMatch.Prefix }?.value ?: "+1 900")
+    }
     var country by remember(editing) { mutableStateOf(original?.takeIf { it.match == RuleMatch.Country }?.value ?: "") }
     var time by remember(editing) { mutableStateOf(original?.time ?: RuleTime.Any) }
     var action by remember(editing) { mutableStateOf(original?.action ?: RuleAction.Block) }
@@ -241,7 +253,11 @@ internal fun RulePage(navigator: Navigator, modifier: Modifier) {
         Labeled("Then") {
             WrappingChips(RuleAction.entries.map { it to it.label }, action) { action = it }
         }
-        Banner("Sample figure: would have matched 3 calls in the last 30 days.", Icons.Rounded.Science, Modifier.padding(bottom = BlockGap))
+        Banner(
+            "Sample figure: would have matched 3 calls in the last 30 days.",
+            Icons.Rounded.Science,
+            Modifier.padding(bottom = BlockGap),
+        )
         ActionButton(
             "Save rule",
             onClick = {

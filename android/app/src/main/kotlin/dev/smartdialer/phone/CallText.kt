@@ -33,8 +33,7 @@ internal fun frontIndex(states: List<Int>): Int? {
     return if (states.isEmpty()) null else 0
 }
 
-internal fun isOver(state: Int): Boolean =
-    state == Call.STATE_DISCONNECTING || state == Call.STATE_DISCONNECTED
+internal fun isOver(state: Int): Boolean = state == Call.STATE_DISCONNECTING || state == Call.STATE_DISCONNECTED
 
 /** A call length as the design writes it: 02:41. */
 internal fun timer(seconds: Int): String =
@@ -66,8 +65,7 @@ internal fun listedStatus(state: Int, seconds: Int?): String =
     if (state == Call.STATE_ACTIVE) "Connected" else callStatus(state, seconds)
 
 /** Joins a status and an optional detail such as the SIM's name. */
-internal fun withDetail(text: String, detail: String?): String =
-    if (detail == null) text else "$text · $detail"
+internal fun withDetail(text: String, detail: String?): String = if (detail == null) text else "$text · $detail"
 
 /** Only what the carrier reported. Nothing is said when it did not check. */
 internal fun verificationText(status: Int): String? = when (status) {

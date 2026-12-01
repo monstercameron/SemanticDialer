@@ -99,10 +99,13 @@ fun ListRow(
                 }
             }
         }
+
         leading != null -> leading
+
         icon != null -> {
             { Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp)) }
         }
+
         else -> null
     }
     val supportingContent = supportingText(supporting)
@@ -162,7 +165,9 @@ fun SwitchRow(
                 checked = checked,
                 onCheckedChange = null,
                 interactionSource = interactions,
-                thumbContent = if (!checked) null else {
+                thumbContent = if (!checked) {
+                    null
+                } else {
                     {
                         Icon(
                             Icons.Rounded.Check,

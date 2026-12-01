@@ -98,9 +98,12 @@ private fun readAccounts(context: Context, details: Call.Details): List<SimAccou
     val extras = listOfNotNull(details.intentExtras, details.extras)
     val suggested = extras.flatMap {
         BundleCompat.getParcelableArrayList(
-            it, Call.EXTRA_SUGGESTED_PHONE_ACCOUNTS, PhoneAccountSuggestion::class.java,
+            it,
+            Call.EXTRA_SUGGESTED_PHONE_ACCOUNTS,
+            PhoneAccountSuggestion::class.java,
         ).orEmpty()
     }.map { it.phoneAccountHandle }
+
     // Superseded by the suggestions, but kept for calls that come without any.
     @Suppress("DEPRECATION")
     val available = extras.flatMap {

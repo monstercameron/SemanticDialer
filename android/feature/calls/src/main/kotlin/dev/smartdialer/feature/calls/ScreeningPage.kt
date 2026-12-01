@@ -83,8 +83,11 @@ internal fun ScreeningPage(navigator: Navigator, modifier: Modifier = Modifier) 
     // Asked only once recording has started, so the answer is part of it.
     val invitation = if (message) "Please say your message now." else "Who’s calling, and why?"
     val theirLine =
-        if (caller == UNKNOWN_CALLER) "I’m outside with a delivery, where should I leave it?"
-        else "No rush. Ring me when you get a minute."
+        if (caller == UNKNOWN_CALLER) {
+            "I’m outside with a delivery, where should I leave it?"
+        } else {
+            "No rush. Ring me when you get a minute."
+        }
 
     val hangUp = {
         recording.end()
@@ -126,7 +129,8 @@ internal fun ScreeningPage(navigator: Navigator, modifier: Modifier = Modifier) 
                             stage == Screen.Recording && recording.recording -> "$task · 0:14 · Recording"
                             else -> "$task · 0:14"
                         },
-                        style = MaterialTheme.typography.bodyMedium, color = muted,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = muted,
                     )
                 }
             }
@@ -135,7 +139,9 @@ internal fun ScreeningPage(navigator: Navigator, modifier: Modifier = Modifier) 
 
     val conversation: @Composable (CallSize, Modifier) -> Unit = { size, area ->
         val scroll = rememberScrollState()
-        LaunchedEffect(session.screeningReplies.size, stage, scroll.maxValue) { scroll.animateScrollTo(scroll.maxValue) }
+        LaunchedEffect(session.screeningReplies.size, stage, scroll.maxValue) {
+            scroll.animateScrollTo(scroll.maxValue)
+        }
         Column(area.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (stage != Screen.Paused) {
                 TranscriptBubble(opening, fromMe = true, modifier = Modifier.fillMaxWidth())
@@ -144,14 +150,16 @@ internal fun ScreeningPage(navigator: Navigator, modifier: Modifier = Modifier) 
                 Screen.Paused -> {
                     Banner(
                         "This phone cannot speak into calls, so $task is paused. Nothing is said or recorded.",
-                        Icons.Rounded.MicOff, kind = BannerKind.Warning,
+                        Icons.Rounded.MicOff,
+                        kind = BannerKind.Warning,
                     )
                     RingNormallyButton(ringNormally)
                 }
 
                 Screen.Telling -> ConsentStatus(
                     if (recording.telling) "Telling them" else "Not recording",
-                    "Nothing is saved. Recording starts after the notice if they stay on the line.", size,
+                    "Nothing is saved. Recording starts after the notice if they stay on the line.",
+                    size,
                     icon = Icons.Rounded.MicOff,
                 )
 
@@ -170,12 +178,16 @@ internal fun ScreeningPage(navigator: Navigator, modifier: Modifier = Modifier) 
                     if (message) {
                         TranscriptBubble(
                             "I can’t record a message. Please send a text or call back. Goodbye.",
-                            fromMe = true, modifier = Modifier.fillMaxWidth(),
+                            fromMe = true,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                     val outcome =
-                        if (message) "Nothing is recorded. Only that this call came is kept."
-                        else "Not recording or transcribing. Screening stops and the phone rings normally."
+                        if (message) {
+                            "Nothing is recorded. Only that this call came is kept."
+                        } else {
+                            "Not recording or transcribing. Screening stops and the phone rings normally."
+                        }
                     Banner("${recording.decision.why}. $outcome", Icons.Rounded.MicOff, kind = BannerKind.Warning)
                     if (!message) RingNormallyButton(ringNormally)
                 }
@@ -209,13 +221,21 @@ internal fun ScreeningPage(navigator: Navigator, modifier: Modifier = Modifier) 
         val ending = message && stage == Screen.Refused
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ActionButton(
-                if (ending) "End call" else "Hang up", hangUp, Modifier.weight(1f),
-                icon = Icons.Rounded.CallEnd, style = ActionStyle.End, size = buttonSize,
+                if (ending) "End call" else "Hang up",
+                hangUp,
+                Modifier.weight(1f),
+                icon = Icons.Rounded.CallEnd,
+                style = ActionStyle.End,
+                size = buttonSize,
             )
             if (!ending) {
                 ActionButton(
-                    "Answer", answer, Modifier.weight(1f),
-                    icon = Icons.Rounded.Call, style = ActionStyle.Call, size = buttonSize,
+                    "Answer",
+                    answer,
+                    Modifier.weight(1f),
+                    icon = Icons.Rounded.Call,
+                    style = ActionStyle.Call,
+                    size = buttonSize,
                 )
             }
         }
@@ -241,7 +261,10 @@ internal fun ScreeningPage(navigator: Navigator, modifier: Modifier = Modifier) 
                     conversation(size, Modifier.weight(1f).fillMaxHeight())
                 }
             } else {
-                Column(Modifier.fillMaxSize().padding(size.padding), verticalArrangement = Arrangement.spacedBy(size.gap)) {
+                Column(
+                    Modifier.fillMaxSize().padding(size.padding),
+                    verticalArrangement = Arrangement.spacedBy(size.gap),
+                ) {
                     header(size)
                     conversation(size, Modifier.weight(1f).fillMaxWidth())
                     replies(size)
@@ -255,8 +278,12 @@ internal fun ScreeningPage(navigator: Navigator, modifier: Modifier = Modifier) 
 @Composable
 private fun RingNormallyButton(onClick: () -> Unit) {
     ActionButton(
-        "Ring normally", onClick, Modifier.fillMaxWidth(),
-        icon = Icons.Rounded.RingVolume, style = ActionStyle.Filled, size = ActionSize.Medium,
+        "Ring normally",
+        onClick,
+        Modifier.fillMaxWidth(),
+        icon = Icons.Rounded.RingVolume,
+        style = ActionStyle.Filled,
+        size = ActionSize.Medium,
     )
 }
 

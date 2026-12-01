@@ -61,7 +61,9 @@ internal fun planAlerts(
         val loud = when {
             // A notification sent to a channel that is off would not appear at all.
             !canAlert || screen.callScreenShown -> false
+
             before == null || before.loud -> true
+
             else -> screen.interactive && !screen.locked
         }
         IncomingAlert(ringing, loud)
@@ -71,8 +73,11 @@ internal fun planAlerts(
         val call = others[index]
         val status = when (call.state) {
             Call.STATE_SELECT_PHONE_ACCOUNT -> OngoingStatus.ChooseSim
+
             Call.STATE_ACTIVE -> OngoingStatus.Active
+
             Call.STATE_HOLDING -> OngoingStatus.OnHold
+
             // Dialing, connecting, or not yet anything else.
             else -> OngoingStatus.Calling
         }

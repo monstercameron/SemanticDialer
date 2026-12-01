@@ -109,7 +109,13 @@ private fun Sounds(navigator: Navigator, modifier: Modifier) {
             contacts.forEach { contact ->
                 ListRow(
                     contact.name,
-                    supporting = if (contact.name in sounds.people) sounds.summaryFor(contact.name) else "Same as everyone",
+                    supporting = if (contact.name in
+                        sounds.people
+                    ) {
+                        sounds.summaryFor(contact.name)
+                    } else {
+                        "Same as everyone"
+                    },
                     leading = { Avatar(contact.name) },
                     onClick = {
                         state.person = contact.name

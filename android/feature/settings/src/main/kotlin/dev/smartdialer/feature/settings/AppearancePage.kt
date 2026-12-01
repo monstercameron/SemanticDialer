@@ -111,7 +111,14 @@ internal fun AppearancePage(navigator: Navigator, modifier: Modifier) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 // Five segments do not fit a narrow phone, so they become scrolling chips there.
                 if (maxWidth >= 480.dp) {
-                    ConnectedChoice(ColorStyle.entries.map { it to it.label }, theme.style, pick, Modifier.fillMaxWidth())
+                    ConnectedChoice(
+                        ColorStyle.entries.map {
+                            it to it.label
+                        },
+                        theme.style,
+                        pick,
+                        Modifier.fillMaxWidth(),
+                    )
                 } else {
                     FilterChipRow(
                         ColorStyle.entries.map { it.label },
@@ -280,12 +287,16 @@ private fun ShapeSamples() {
         ) {
             ActionButton("Filled", onClick = {}, style = ActionStyle.Filled, size = ActionSize.Medium)
             ActionButton("Tonal", onClick = {}, size = ActionSize.Medium)
-            ActionButton("Answer", onClick = {}, icon = Icons.Rounded.Call, style = ActionStyle.Call, size = ActionSize.Medium)
-            ActionButton("Decline", onClick = {}, icon = Icons.Rounded.CallEnd, style = ActionStyle.End, size = ActionSize.Medium)
+            ActionButton("Answer", onClick = {
+            }, icon = Icons.Rounded.Call, style = ActionStyle.Call, size = ActionSize.Medium)
+            ActionButton("Decline", onClick = {
+            }, icon = Icons.Rounded.CallEnd, style = ActionStyle.End, size = ActionSize.Medium)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ToggleControl(Icons.Rounded.MicOff, "Mute", muted, { muted = !muted }, Modifier.weight(1f))
-            ToggleControl(Icons.AutoMirrored.Rounded.VolumeUp, "Speaker", speaker, { speaker = !speaker }, Modifier.weight(1f))
+            ToggleControl(Icons.AutoMirrored.Rounded.VolumeUp, "Speaker", speaker, {
+                speaker = !speaker
+            }, Modifier.weight(1f))
             ToggleControl(Icons.Rounded.Pause, "Hold", held, { held = !held }, Modifier.weight(1f))
         }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LoadingShape() }

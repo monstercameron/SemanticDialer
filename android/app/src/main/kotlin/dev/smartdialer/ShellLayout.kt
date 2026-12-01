@@ -33,38 +33,66 @@ private fun tabOf(page: Page): Tab? = when (page) {
     Page.Home, Page.Search, Page.Contacts, Page.Contact, Page.History,
     Page.Portraits, Page.PortraitEditor, Page.ContactSound,
     -> Tab.Home
+
     Page.Keypad -> Tab.Keypad
+
     Page.Messages, Page.Message, Page.Recordings, Page.CallNotes -> Tab.Messages
+
     else -> null
 }
 
 /** List and detail pages shown side by side on expanded windows, as in the mockup. */
 private fun pairOf(page: Page): Pair<Page, Page>? = when (page) {
     Page.Home, Page.History -> Page.Home to Page.History
+
     Page.Search -> Page.Search to Page.Contact
+
     Page.Contacts, Page.Contact -> Page.Contacts to Page.Contact
+
     Page.Portraits, Page.PortraitEditor -> Page.Portraits to Page.PortraitEditor
+
     Page.Messages, Page.Message -> Page.Messages to Page.Message
+
     Page.Recordings -> Page.Recordings to Page.CallNotes
+
     Page.Settings, Page.ScreeningSettings -> Page.Settings to Page.ScreeningSettings
+
     Page.Setup -> Page.Settings to Page.Setup
+
     Page.Blocking -> Page.Settings to Page.Blocking
+
     Page.Rule -> Page.Blocking to Page.Rule
+
     Page.TakeMessage -> Page.Settings to Page.TakeMessage
+
     Page.RecordingSettings -> Page.Settings to Page.RecordingSettings
+
     Page.OfflineData -> Page.Settings to Page.OfflineData
+
     Page.Gestures -> Page.Settings to Page.Gestures
+
     Page.Appearance -> Page.Settings to Page.Appearance
+
     Page.Sounds -> Page.Settings to Page.Sounds
+
     Page.Ringtones -> Page.Sounds to Page.Ringtones
+
     Page.Vibration -> Page.Sounds to Page.Vibration
+
     Page.VibrationEditor -> Page.Vibration to Page.VibrationEditor
+
     Page.ContactSound -> Page.Contact to Page.ContactSound
+
     Page.Places -> Page.Settings to Page.Places
+
     Page.PlaceEditor -> Page.Places to Page.PlaceEditor
+
     Page.RecordingRules -> Page.Settings to Page.RecordingRules
+
     Page.InCall, Page.LiveTranscript -> Page.InCall to Page.LiveTranscript
+
     Page.AfterCall -> Page.AfterCall to Page.CallNotes
+
     Page.Keypad, Page.CallNotes, Page.Incoming, Page.IncomingPortrait,
     Page.Screening, Page.InCallKeypad, Page.TwoCalls,
     -> null

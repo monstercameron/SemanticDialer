@@ -33,8 +33,11 @@ fun SmartDialerTheme(settings: ThemeSettings = ThemeSettings(), content: @Compos
         ColorSource.Seed -> remember(key) { generatedScheme(key, dark) }
     }
     // With wallpaper colors there is no seed, so the custom colors use the default one.
-    val customKey = if (settings.source == ColorSource.Seed) key else
+    val customKey = if (settings.source == ColorSource.Seed) {
+        key
+    } else {
         schemeKey(ColorStyle.Tonal, SeedColor.Blue, SeedColor.Blue, dark)
+    }
     val custom = remember(customKey) { callColors(customKey) }
 
     CompositionLocalProvider(LocalCallColors provides custom) {

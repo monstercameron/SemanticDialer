@@ -9,9 +9,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import dev.smartdialer.ui.data.AppState
-import java.util.concurrent.Executors
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
+import java.util.concurrent.Executors
 
 private const val UNREADABLE = "Some saved items could not be read. They were kept as they are."
 private const val UNOPENED = "Saved data could not be opened. Changes to it won’t be kept this time."
@@ -36,6 +36,7 @@ class AppStorage private constructor(context: Context) {
         private set
 
     private val main = Handler(Looper.getMainLooper())
+
     /** The one thread that reads and writes, so writes keep their order. */
     private val worker = Executors.newSingleThreadExecutor()
     private val scope = MainScope()

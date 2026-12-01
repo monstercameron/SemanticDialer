@@ -119,7 +119,10 @@ internal fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 /** The large picture and name at the top of a page about one person. */
 @Composable
 internal fun Hero(name: String, avatarSize: Dp, modifier: Modifier = Modifier, detail: String? = null) {
-    Column(modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Avatar(name, size = avatarSize, shaped = true)
         Text(
             name,
@@ -232,7 +235,11 @@ internal fun <T> ChoiceDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
                 options.forEach { option ->
-                    if (option.heading != null) SectionTitle(option.heading, Modifier.padding(top = 12.dp, bottom = 4.dp))
+                    if (option.heading !=
+                        null
+                    ) {
+                        SectionTitle(option.heading, Modifier.padding(top = 12.dp, bottom = 4.dp))
+                    }
                     Row(
                         Modifier
                             .fillMaxWidth()

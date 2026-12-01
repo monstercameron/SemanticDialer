@@ -79,7 +79,9 @@ fun ActionButton(
     // On short screens the large button shrinks so that everything below and above it still fits.
     val height = when (size) {
         ActionSize.Small -> ButtonDefaults.MinHeight
+
         ActionSize.Medium -> ButtonDefaults.MediumContainerHeight
+
         ActionSize.Large ->
             if (short) ButtonDefaults.MediumContainerHeight else ButtonDefaults.LargeContainerHeight
     }
@@ -94,7 +96,9 @@ fun ActionButton(
     val large = size == ActionSize.Large && !short
     val horizontal = when {
         large -> 24.dp
+
         size == ActionSize.Small -> 16.dp
+
         // Narrow, so that three buttons fit side by side on a phone.
         else -> 12.dp
     }
@@ -220,7 +224,12 @@ fun ToggleControl(
 
 /** Pick exactly one of a few choices: a connected button group. */
 @Composable
-fun <T> ConnectedChoice(choices: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> ConnectedChoice(
+    choices: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val scheme = MaterialTheme.colorScheme
     Row(
         modifier = modifier.fillMaxWidth().selectableGroup(),
@@ -275,7 +284,9 @@ fun FilterChipRow(options: List<String>, selected: Int, onSelect: (Int) -> Unit,
                     pressedShape = RoundedCornerShape(16.dp),
                 ),
                 modifier = Modifier.semantics { role = Role.RadioButton },
-                leadingIcon = if (!on) null else {
+                leadingIcon = if (!on) {
+                    null
+                } else {
                     {
                         Icon(
                             Icons.Rounded.Check,
@@ -293,7 +304,13 @@ enum class BannerKind { Info, Warning }
 
 /** A rounded message strip with an icon. */
 @Composable
-fun Banner(text: String, icon: ImageVector, modifier: Modifier = Modifier, kind: BannerKind = BannerKind.Info, onClick: (() -> Unit)? = null) {
+fun Banner(
+    text: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    kind: BannerKind = BannerKind.Info,
+    onClick: (() -> Unit)? = null,
+) {
     val scheme = MaterialTheme.colorScheme
     val call = LocalCallColors.current
     val (container, content) = when (kind) {

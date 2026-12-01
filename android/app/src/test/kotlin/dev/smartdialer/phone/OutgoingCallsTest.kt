@@ -47,7 +47,10 @@ class OutgoingCallsTest {
     fun anAllowedCallWaitsForNoCheck() {
         val system = FakeSystem()
         var asked = false
-        val outcome = dial(system, pretendEmergency) { asked = true; true }
+        val outcome = dial(system, pretendEmergency) {
+            asked = true
+            true
+        }
         assertEquals(DialOutcome.Placed, outcome)
         assertEquals(false, asked)
         assertEquals(listOf("place $pretendEmergency"), system.log)

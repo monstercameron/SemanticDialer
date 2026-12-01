@@ -281,7 +281,9 @@ fun Avatar(name: String, modifier: Modifier = Modifier, size: Dp = 40.dp, shaped
     ) {
         when {
             spam -> Icon(Icons.Outlined.Report, contentDescription = null, Modifier.size(size * 0.55f), tint = content)
+
             unnamed -> Icon(Icons.Filled.Person, contentDescription = null, Modifier.size(size * 0.6f), tint = content)
+
             else -> {
                 // Sized from the circle, so large font settings cannot push the initials outside it.
                 val textSize = with(LocalDensity.current) { (size * 0.38f).toSp() }

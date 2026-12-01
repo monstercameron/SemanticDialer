@@ -140,13 +140,18 @@ internal fun inCallControls(
     return listOf(
         Control(Icons.Rounded.Dialpad, "Keypad", onClick = onKeypad),
         Control(
-            if (states.muted) Icons.Rounded.MicOff else Icons.Rounded.Mic, "Mute", states.muted,
+            if (states.muted) Icons.Rounded.MicOff else Icons.Rounded.Mic,
+            "Mute",
+            states.muted,
             onClick = onMute,
         ),
         Control(Icons.AutoMirrored.Rounded.VolumeUp, "Speaker", states.speaker, onClick = onSpeaker),
         optional(
-            Icons.Rounded.RadioButtonChecked, "Record", onRecord,
-            checked = states.recording, enabled = states.recordEnabled,
+            Icons.Rounded.RadioButtonChecked,
+            "Record",
+            onRecord,
+            checked = states.recording,
+            enabled = states.recordEnabled,
         ),
         Control(Icons.Rounded.Pause, "Hold", states.held, states.holdEnabled, onClick = onHold),
         optional(Icons.Rounded.AddIcCall, "Add call", onAddCall),
@@ -285,8 +290,11 @@ internal fun OngoingCall(
 @Composable
 private fun EndCallButton(size: CallSize, onClick: () -> Unit) {
     ActionButton(
-        "End call", onClick, Modifier.fillMaxWidth(),
-        icon = Icons.Rounded.CallEnd, style = ActionStyle.End,
+        "End call",
+        onClick,
+        Modifier.fillMaxWidth(),
+        icon = Icons.Rounded.CallEnd,
+        style = ActionStyle.End,
         size = if (size.tight) ActionSize.Medium else ActionSize.Large,
     )
 }
@@ -309,8 +317,11 @@ private fun LivePeek(text: String, onClick: () -> Unit) {
         ) {
             Icon(Icons.AutoMirrored.Rounded.Notes, contentDescription = null)
             Text(
-                text, Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                text,
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             Icon(Icons.Rounded.ChevronRight, contentDescription = null)
         }
@@ -327,8 +338,13 @@ private fun ControlGrid(controls: List<Control>, layout: InCallLayout, size: Cal
                     val state = control.state
                     val described = if (state == null) Modifier else Modifier.semantics { stateDescription = state }
                     ToggleControl(
-                        control.icon, control.label, control.checked, control.onClick,
-                        described.weight(1f), horizontal = pills, enabled = control.enabled,
+                        control.icon,
+                        control.label,
+                        control.checked,
+                        control.onClick,
+                        described.weight(1f),
+                        horizontal = pills,
+                        enabled = control.enabled,
                     )
                 }
             }
@@ -339,7 +355,8 @@ private fun ControlGrid(controls: List<Control>, layout: InCallLayout, size: Cal
 @Composable
 private fun NoteField(value: String, onValueChange: (String) -> Unit) {
     TextField(
-        value, onValueChange,
+        value,
+        onValueChange,
         Modifier.fillMaxWidth().semantics { contentDescription = "Call note" },
         placeholder = { Text("Type a note about this call") },
         shape = RoundedCornerShape(16.dp),
@@ -416,12 +433,19 @@ internal fun CallKeypad(
             val buttonSize = if (size.short) ActionSize.Medium else ActionSize.Large
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionButton(
-                    "Hide", onHide, Modifier.weight(1f),
-                    icon = Icons.Rounded.ExpandMore, size = buttonSize,
+                    "Hide",
+                    onHide,
+                    Modifier.weight(1f),
+                    icon = Icons.Rounded.ExpandMore,
+                    size = buttonSize,
                 )
                 ActionButton(
-                    "End call", onEnd, Modifier.weight(1f),
-                    icon = Icons.Rounded.CallEnd, style = ActionStyle.End, size = buttonSize,
+                    "End call",
+                    onEnd,
+                    Modifier.weight(1f),
+                    icon = Icons.Rounded.CallEnd,
+                    style = ActionStyle.End,
+                    size = buttonSize,
                 )
             }
         },
@@ -589,17 +613,28 @@ internal fun TwoCalls(
             val buttonSize = if (size.short) ActionSize.Small else ActionSize.Medium
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionButton(
-                    "Swap", onSwap, Modifier.weight(1f),
-                    icon = Icons.Rounded.SwapCalls, size = buttonSize, enabled = swapEnabled,
+                    "Swap",
+                    onSwap,
+                    Modifier.weight(1f),
+                    icon = Icons.Rounded.SwapCalls,
+                    size = buttonSize,
+                    enabled = swapEnabled,
                 )
                 ActionButton(
-                    if (merged) "Split" else "Merge", onMerge, Modifier.weight(1f),
+                    if (merged) "Split" else "Merge",
+                    onMerge,
+                    Modifier.weight(1f),
                     icon = if (merged) Icons.AutoMirrored.Rounded.CallSplit else Icons.AutoMirrored.Rounded.CallMerge,
-                    style = ActionStyle.Filled, size = buttonSize, enabled = mergeEnabled,
+                    style = ActionStyle.Filled,
+                    size = buttonSize,
+                    enabled = mergeEnabled,
                 )
                 ActionButton(
-                    "Keypad", onKeypad, Modifier.weight(1f),
-                    icon = Icons.Rounded.Dialpad, size = buttonSize,
+                    "Keypad",
+                    onKeypad,
+                    Modifier.weight(1f),
+                    icon = Icons.Rounded.Dialpad,
+                    size = buttonSize,
                 )
             }
             below(size)

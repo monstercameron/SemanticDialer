@@ -12,7 +12,14 @@ enum class ConsentRule { One, All, Mixed, Unknown }
 
 /** Information only, not legal advice. */
 @Immutable
-data class Region(val code: String, val name: String, val rule: ConsentRule, val note: String, val source: String, val dated: String)
+data class Region(
+    val code: String,
+    val name: String,
+    val rule: ConsentRule,
+    val note: String,
+    val source: String,
+    val dated: String,
+)
 
 enum class ConsentAction(val label: String) {
     Quiet("Record without a notice"),
@@ -33,13 +40,27 @@ const val CANNOT_SPEAK_NOTICE = "This phone cannot speak the recording notice in
 val RECORDING_OFF_REGIONS: Set<String> = setOf("AU")
 
 @Immutable
-data class Place(val id: String, val name: String, val kind: String, val regionCode: String, val radiusMeters: Int = 200, val noRecord: Boolean = false, val tag: String = "")
+data class Place(
+    val id: String,
+    val name: String,
+    val kind: String,
+    val regionCode: String,
+    val radiusMeters: Int = 200,
+    val noRecord: Boolean = false,
+    val tag: String = "",
+)
 
 @Immutable
 data class Side(val who: String, val regionCode: String?, val rule: ConsentRule)
 
 @Immutable
-data class Consent(val level: ConsentRule, val sides: List<Side>, val place: Place?, val action: ConsentAction, val why: String)
+data class Consent(
+    val level: ConsentRule,
+    val sides: List<Side>,
+    val place: Place?,
+    val action: ConsentAction,
+    val why: String,
+)
 
 object Regions {
     val all: List<Region> get() = regionTable
@@ -90,10 +111,13 @@ class PlaceStore {
     var oneParty by mutableStateOf(ConsentAction.Quiet)
     var everyone by mutableStateOf(ConsentAction.Announce)
     var unknown by mutableStateOf(ConsentAction.Announce)
+
     /** What the phone can do, not a choice. Unproven on real phones; the preview acts as if it can. */
     var canSpeakNotice by mutableStateOf(true)
+
     /** Regions the user wants treated as "everyone must consent". */
     val stricter = mutableStateMapOf<String, Boolean>()
+
     /** A region set on a contact. It can only make the rule stricter. */
     val contactRegion = mutableStateMapOf<String, String>()
 
@@ -120,7 +144,11 @@ class PlaceStore {
             else -> ConsentRule.One
         }
         val place = here
-        if (place?.noRecord == true) return Consent(level, sides, place, ConsentAction.Off, "Recording is off at ${place.name}")
+        if (place?.noRecord ==
+            true
+        ) {
+            return Consent(level, sides, place, ConsentAction.Off, "Recording is off at ${place.name}")
+        }
         sides.firstOrNull { it.regionCode in RECORDING_OFF_REGIONS }?.let {
             val why = "Recording is off for calls involving ${Regions.name(it.regionCode)}"
             return Consent(level, sides, place, ConsentAction.Off, why)

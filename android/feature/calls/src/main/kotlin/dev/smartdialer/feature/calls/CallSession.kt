@@ -15,8 +15,8 @@ import dev.smartdialer.ui.data.ConsentAction
 import dev.smartdialer.ui.data.ConsentRule
 import dev.smartdialer.ui.data.LocalAppState
 import dev.smartdialer.ui.data.clock
-import java.util.WeakHashMap
 import kotlinx.coroutines.delay
+import java.util.WeakHashMap
 
 /** The invented caller used by the ringing and screening pages. */
 internal const val UNKNOWN_CALLER = "(707) 555-0190"
@@ -123,21 +123,30 @@ internal class Recording(
 
     // Recording without telling anyone is only ever possible when every side looks one-party.
     val action: ConsentAction =
-        if (decision.action == ConsentAction.Quiet && decision.level != ConsentRule.One) ConsentAction.Announce
-        else decision.action
+        if (decision.action == ConsentAction.Quiet && decision.level != ConsentRule.One) {
+            ConsentAction.Announce
+        } else {
+            decision.action
+        }
 
     // Moving, or learning another region, changes the key, so the notice is given again.
     val key = listOf(
-        name, app.places.hereId.orEmpty(), decision.sides.joinToString(",") { it.regionCode.orEmpty() }, action.name,
+        name,
+        app.places.hereId.orEmpty(),
+        decision.sides.joinToString(",") { it.regionCode.orEmpty() },
+        action.name,
     ).joinToString("|")
 
     val state: ConsentState get() = session.consent[key] ?: ConsentState()
+
     // The assistant has to speak to the caller, so it cannot work on a phone that can't.
     val allowed: Boolean get() = action != ConsentAction.Off && (!assistant || app.places.canSpeakNotice)
     private val needsNotice: Boolean get() = assistant || action == ConsentAction.Announce
+
     /** Nothing stands in the way: the notice has been given, or none is needed. */
     val consented: Boolean get() = allowed && (state.told || !needsNotice)
     val recording: Boolean get() = consented && !state.stopped
+
     /** The app is speaking the notice. Nothing is recorded yet. */
     val telling: Boolean get() = allowed && needsNotice && !state.told && !state.stopped
 

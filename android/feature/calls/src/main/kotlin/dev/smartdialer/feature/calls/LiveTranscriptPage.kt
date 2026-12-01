@@ -135,25 +135,33 @@ internal fun LiveTranscriptPage(navigator: Navigator, modifier: Modifier = Modif
                 record?.lines?.forEachIndexed { index, line ->
                     if (line.atSeconds < 200) {
                         TranscriptBubble(
-                            record.lineText(index), line.fromMe, Modifier.fillMaxWidth(),
+                            record.lineText(index),
+                            line.fromMe,
+                            Modifier.fillMaxWidth(),
                             label = "${record.speaker(line.fromMe)} · ${clock(line.atSeconds)}",
                         )
                     }
                 }
             } else {
                 Banner(
-                    if (recording.telling) "The transcript starts after the recording notice."
-                    else "No transcript while recording is off.",
+                    if (recording.telling) {
+                        "The transcript starts after the recording notice."
+                    } else {
+                        "No transcript while recording is off."
+                    },
                     Icons.Rounded.MicOff,
                 )
                 ActionButton(
-                    "Check recording on the call screen", { navigator.returnToCall() },
+                    "Check recording on the call screen",
+                    { navigator.returnToCall() },
                     icon = Icons.AutoMirrored.Rounded.ArrowBack,
                 )
             }
             typed.forEachIndexed { index, text ->
                 TranscriptBubble(
-                    text, fromMe = true, Modifier.fillMaxWidth(),
+                    text,
+                    fromMe = true,
+                    Modifier.fillMaxWidth(),
                     label = if (recording.recording) "You · ${clock(200 + index * 6)}" else null,
                 )
             }
@@ -200,7 +208,10 @@ internal fun LiveTranscriptPage(navigator: Navigator, modifier: Modifier = Modif
                     }
                 }
             } else {
-                Column(Modifier.fillMaxSize().padding(size.padding), verticalArrangement = Arrangement.spacedBy(size.gap)) {
+                Column(
+                    Modifier.fillMaxSize().padding(size.padding),
+                    verticalArrangement = Arrangement.spacedBy(size.gap),
+                ) {
                     header()
                     transcript(Modifier.weight(1f).fillMaxWidth())
                     speakBar()

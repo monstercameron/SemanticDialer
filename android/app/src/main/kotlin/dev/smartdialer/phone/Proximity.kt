@@ -12,10 +12,9 @@ import android.telecom.CallAudioState
  * Whether the screen should go dark when something is near it: a call is under way and heard through
  * the earpiece. Never while the user has a SIM to choose, and never before the audio route is known.
  */
-internal fun wantsScreenOffNearEar(states: List<Int>, route: Int?): Boolean =
-    route == CallAudioState.ROUTE_EARPIECE &&
-        Call.STATE_SELECT_PHONE_ACCOUNT !in states &&
-        states.any(::usesTheEar)
+internal fun wantsScreenOffNearEar(states: List<Int>, route: Int?): Boolean = route == CallAudioState.ROUTE_EARPIECE &&
+    Call.STATE_SELECT_PHONE_ACCOUNT !in states &&
+    states.any(::usesTheEar)
 
 private fun usesTheEar(state: Int): Boolean = state == Call.STATE_DIALING ||
     state == Call.STATE_CONNECTING || state == Call.STATE_ACTIVE || state == Call.STATE_HOLDING

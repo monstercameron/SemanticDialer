@@ -91,7 +91,12 @@ internal fun ScreeningSettingsPage(navigator: Navigator, modifier: Modifier) {
             )
         }
         SegmentedGroup(title = "Assistant") {
-            ListRow("Voice", supporting = state.voice, icon = Icons.Rounded.RecordVoiceOver, trailing = { Chevron() }, onClick = { dialog = AssistantDialog.Voice })
+            ListRow("Voice", supporting = state.voice, icon = Icons.Rounded.RecordVoiceOver, trailing = {
+                Chevron()
+            }, onClick = {
+                dialog =
+                    AssistantDialog.Voice
+            })
             ListRow(
                 "What it says",
                 supporting = "“${shorten(state.script)}”",
@@ -109,8 +114,12 @@ internal fun ScreeningSettingsPage(navigator: Navigator, modifier: Modifier) {
             )
         }
         SegmentedGroup(title = "Transcripts") {
-            SwitchRow("Show live transcript", state.liveTranscript, { state.liveTranscript = it }, icon = Icons.AutoMirrored.Rounded.Notes)
-            SwitchRow("Save screening audio", state.saveScreeningAudio, { state.saveScreeningAudio = it }, icon = Icons.Rounded.GraphicEq)
+            SwitchRow("Show live transcript", state.liveTranscript, {
+                state.liveTranscript = it
+            }, icon = Icons.AutoMirrored.Rounded.Notes)
+            SwitchRow("Save screening audio", state.saveScreeningAudio, {
+                state.saveScreeningAudio = it
+            }, icon = Icons.Rounded.GraphicEq)
         }
         ActionButton(
             "Try a sample call",
@@ -138,7 +147,9 @@ internal fun ScreeningSettingsPage(navigator: Navigator, modifier: Modifier) {
                 },
                 dismissLabel = "Cancel",
             ) {
-                OutlinedTextField(draft, { draft = it }, Modifier.fillMaxWidth(), label = { Text("Opening line") }, minLines = 3)
+                OutlinedTextField(draft, {
+                    draft = it
+                }, Modifier.fillMaxWidth(), label = { Text("Opening line") }, minLines = 3)
             }
         }
 
@@ -210,7 +221,9 @@ internal fun TakeMessagePage(navigator: Navigator, modifier: Modifier) {
                 supporting = "Answer after 25 seconds",
                 icon = Icons.AutoMirrored.Rounded.PhoneMissed,
             )
-            SwitchRow("Declined calls", state.messageOnDeclined, { state.messageOnDeclined = it }, icon = Icons.Rounded.CallEnd)
+            SwitchRow("Declined calls", state.messageOnDeclined, {
+                state.messageOnDeclined = it
+            }, icon = Icons.Rounded.CallEnd)
         }
         GreetingChoices(
             title = "Greeting",
@@ -303,7 +316,9 @@ private fun GreetingChoices(
         )
     }
     if (selected == Greeting.Spoken) {
-        OutlinedTextField(text, onText, Modifier.fillMaxWidth().padding(bottom = BlockGap), label = { Text("$title text") }, minLines = 2)
+        OutlinedTextField(text, onText, Modifier.fillMaxWidth().padding(bottom = BlockGap), label = {
+            Text("$title text")
+        }, minLines = 2)
     }
 }
 
@@ -356,8 +371,12 @@ internal fun RecordingSettingsPage(navigator: Navigator, modifier: Modifier) {
             kind = BannerKind.Warning,
         )
         SegmentedGroup(title = "Record automatically") {
-            SwitchRow("Numbers not in contacts", state.recordUnknown, { state.recordUnknown = it }, icon = Icons.Rounded.PersonSearch)
-            SwitchRow("All contacts", state.recordContacts, { state.recordContacts = it }, icon = Icons.Rounded.Contacts)
+            SwitchRow("Numbers not in contacts", state.recordUnknown, {
+                state.recordUnknown = it
+            }, icon = Icons.Rounded.PersonSearch)
+            SwitchRow("All contacts", state.recordContacts, {
+                state.recordContacts = it
+            }, icon = Icons.Rounded.Contacts)
             ListRow(
                 "Selected contacts",
                 supporting = "${state.recordSelected.size} chosen",
@@ -376,7 +395,9 @@ internal fun RecordingSettingsPage(navigator: Navigator, modifier: Modifier) {
             )
         }
         SegmentedGroup(title = "After the call") {
-            SwitchRow("Make a transcript", state.transcribe, { state.transcribe = it }, icon = Icons.AutoMirrored.Rounded.Notes)
+            SwitchRow("Make a transcript", state.transcribe, {
+                state.transcribe = it
+            }, icon = Icons.AutoMirrored.Rounded.Notes)
             SwitchRow("Summarize", state.summarize, { state.summarize = it }, icon = Icons.Rounded.AutoAwesome)
             ListRow(
                 "Delete recordings after",
@@ -401,7 +422,13 @@ internal fun RecordingSettingsPage(navigator: Navigator, modifier: Modifier) {
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
                         .toggleable(value = chosen, role = Role.Checkbox) { on ->
-                            if (on) state.recordSelected.add(contact.name) else state.recordSelected.remove(contact.name)
+                            if (on) {
+                                state.recordSelected.add(
+                                    contact.name,
+                                )
+                            } else {
+                                state.recordSelected.remove(contact.name)
+                            }
                         },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

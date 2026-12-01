@@ -28,14 +28,17 @@ internal class CallNotesState {
     var query by mutableStateOf("")
     var editing by mutableStateOf(false)
     var tab by mutableStateOf(NotesTab.Notes)
+
     /** The time a new note is being written for, or null when the form is closed. */
     var noteAt by mutableStateOf<Int?>(null)
     var noteDraft by mutableStateOf("")
     var stepDraft by mutableStateOf("")
     var tagDraft by mutableStateOf("")
+
     /** The next step last sent to the calendar. */
     var calendar by mutableStateOf("")
     var copyStatus by mutableStateOf(CopyStatus.None)
+
     /** A transcript line waiting to be scrolled to. */
     var jump by mutableStateOf<Int?>(null)
 

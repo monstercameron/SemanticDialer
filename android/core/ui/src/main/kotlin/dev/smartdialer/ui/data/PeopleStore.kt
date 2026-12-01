@@ -7,11 +7,14 @@ import androidx.compose.runtime.mutableStateMapOf
 class PeopleStore {
     /** Overrides a contact's favorite mark. */
     val favorites = mutableStateMapOf<String, Boolean>()
+
     /** Contact notes the user wrote or changed. */
     val notes = mutableStateMapOf<String, String>()
     val sims = mutableStateMapOf<String, Int>()
+
     /** People whose call history was deleted. */
     val deletedHistory = mutableStateMapOf<String, Boolean>()
+
     /** Senders whose message was deleted. */
     val deletedMessages = mutableStateListOf<String>()
 }

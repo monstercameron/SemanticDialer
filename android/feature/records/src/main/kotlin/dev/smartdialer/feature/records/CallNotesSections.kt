@@ -217,7 +217,12 @@ private fun SummarySection(call: CallRecord, ui: CallNotesState) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, Modifier.size(16.dp), tint = colors.onSurfaceVariant)
+            Icon(
+                Icons.Rounded.AutoAwesome,
+                contentDescription = null,
+                Modifier.size(16.dp),
+                tint = colors.onSurfaceVariant,
+            )
             Text(
                 "Sample summary. Check it against the transcript.",
                 style = MaterialTheme.typography.bodySmall,
@@ -440,7 +445,11 @@ private fun WhereAndConsentSection(call: CallRecord, ui: CallNotesState) {
                             label = { Text(tag) },
                             modifier = Modifier.semantics { contentDescription = "Remove tag $tag" },
                             trailingIcon = {
-                                Icon(Icons.Rounded.Close, contentDescription = null, Modifier.size(InputChipDefaults.IconSize))
+                                Icon(
+                                    Icons.Rounded.Close,
+                                    contentDescription = null,
+                                    Modifier.size(InputChipDefaults.IconSize),
+                                )
                             },
                         )
                     }
@@ -487,14 +496,7 @@ private fun WhereAndConsentSection(call: CallRecord, ui: CallNotesState) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun TranscriptRow(
-    call: CallRecord,
-    ui: CallNotesState,
-    index: Int,
-    now: Boolean,
-    position: Int,
-    count: Int,
-) {
+private fun TranscriptRow(call: CallRecord, ui: CallNotesState, index: Int, now: Boolean, position: Int, count: Int) {
     val colors = MaterialTheme.colorScheme
     val line = call.lines[index]
     val time = clock(line.atSeconds)

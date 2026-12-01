@@ -79,6 +79,8 @@ internal fun <A : Any> voicemailStep(default: A?, accounts: List<A>, numberOf: (
     when {
         default != null ->
             if (numberOf(default).isNullOrBlank()) VoicemailStep.SetUp(default) else VoicemailStep.Call
+
         accounts.isNotEmpty() && accounts.all { numberOf(it).isNullOrBlank() } -> VoicemailStep.SetUp(null)
+
         else -> VoicemailStep.Call
     }

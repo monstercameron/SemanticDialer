@@ -22,6 +22,7 @@ import kotlin.reflect.KMutableProperty0
  */
 internal interface PlainSettings {
     fun readAll(): Map<String, Any?>
+
     /** Returns only once the value is on disk. */
     fun write(key: String, value: Any)
 }
@@ -29,27 +30,22 @@ internal interface PlainSettings {
 /** One setting: its saved value, and how to put a saved one back. [decode] works as in [SavedPart]. */
 internal class Setting(val key: String, val read: () -> Any, val decode: (Any?) -> () -> Unit)
 
-private fun flag(key: String, property: KMutableProperty0<Boolean>) =
-    Setting(key, { property.get() }) { raw ->
-        val value = raw.flag()
-        ;{ property.set(value) }
-    }
+private fun flag(key: String, property: KMutableProperty0<Boolean>) = Setting(key, { property.get() }) { raw ->
+    val value = raw.flag()
+    ; { property.set(value) }
+}
 
-private fun text(key: String, property: KMutableProperty0<String>) =
-    Setting(key, { property.get() }) { raw ->
-        val value = raw.text()
-        ;{ property.set(value) }
-    }
+private fun text(key: String, property: KMutableProperty0<String>) = Setting(key, { property.get() }) { raw ->
+    val value = raw.text()
+    ; { property.set(value) }
+}
 
 /** Choices are saved by name, so their order can change. */
-private inline fun <reified E : Enum<E>> choice(
-    key: String,
-    noinline get: () -> E,
-    noinline set: (E) -> Unit,
-) = Setting(key, { get().name }) { raw ->
-    val value = raw.choice<E>()
-    ;{ set(value) }
-}
+private inline fun <reified E : Enum<E>> choice(key: String, noinline get: () -> E, noinline set: (E) -> Unit) =
+    Setting(key, { get().name }) { raw ->
+        val value = raw.choice<E>()
+        ; { set(value) }
+    }
 
 private inline fun <reified E : Enum<E>> choice(key: String, property: KMutableProperty0<E>) =
     choice(key, { property.get() }, { property.set(it) })
@@ -62,7 +58,9 @@ internal fun plainSettings(app: AppState): List<Setting> {
         choice<ThemeMode>("theme.mode", { app.theme.mode }, { app.theme = app.theme.copy(mode = it) }),
         choice<ColorSource>("theme.source", { app.theme.source }, { app.theme = app.theme.copy(source = it) }),
         choice<SeedColor>("theme.seed", { app.theme.seed }, { app.theme = app.theme.copy(seed = it) }),
-        choice<SeedColor>("theme.secondSeed", { app.theme.secondSeed }, { app.theme = app.theme.copy(secondSeed = it) }),
+        choice<SeedColor>("theme.secondSeed", {
+            app.theme.secondSeed
+        }, { app.theme = app.theme.copy(secondSeed = it) }),
         choice<ColorStyle>("theme.style", { app.theme.style }, { app.theme = app.theme.copy(style = it) }),
         choice<AnswerStyle>("layout.answer", app::answerStyle),
         choice<FavoritesLayout>("layout.favorites", app::favoritesLayout),
@@ -82,7 +80,7 @@ internal fun plainSettings(app: AppState): List<Setting> {
             { places.stricter.toMap().filterValues { it }.keys.toSet() },
         ) { raw ->
             val codes = (raw as Set<*>).map { it.text() }
-            ;{
+            ; {
                 places.stricter.clear()
                 codes.forEach { places.stricter[it] = true }
             }
@@ -104,7 +102,7 @@ internal fun plainSettings(app: AppState): List<Setting> {
         choice<Greeting>("message.greeting", chosen::greeting),
         Setting("message.greetingSeconds", { chosen.greetingSeconds }) { raw ->
             val value = raw.int()
-            ;{ chosen.greetingSeconds = value }
+            ; { chosen.greetingSeconds = value }
         },
         text("message.greetingText", chosen::greetingText),
         flag("message.contactsGreetingOn", chosen::contactsGreetingOn),
@@ -112,7 +110,7 @@ internal fun plainSettings(app: AppState): List<Setting> {
         // -1 stands for "not recorded yet".
         Setting("message.contactsGreetingSeconds", { chosen.contactsGreetingSeconds ?: -1 }) { raw ->
             val value = raw.int()
-            ;{ chosen.contactsGreetingSeconds = value.takeIf { it >= 0 } }
+            ; { chosen.contactsGreetingSeconds = value.takeIf { it >= 0 } }
         },
         text("message.contactsGreetingText", chosen::contactsGreetingText),
 

@@ -48,7 +48,11 @@ internal fun OfflineDataPage(navigator: Navigator, modifier: Modifier) {
     var dialog by remember { mutableStateOf<BackupDialog?>(null) }
 
     SettingsScaffold("Offline data", navigator, modifier) {
-        Banner("This app can’t go online. Import files you download yourself.", Icons.Rounded.WifiOff, Modifier.padding(bottom = BlockGap))
+        Banner(
+            "This app can’t go online. Import files you download yourself.",
+            Icons.Rounded.WifiOff,
+            Modifier.padding(bottom = BlockGap),
+        )
         SegmentedGroup(title = "Speech and summaries") {
             ImportRow(
                 "Speech-to-text model",

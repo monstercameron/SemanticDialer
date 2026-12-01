@@ -50,10 +50,16 @@ private fun Done() {
 internal fun SetupPage(navigator: Navigator, modifier: Modifier) {
     val state = rememberSettingsState()
     SettingsScaffold("Set up", navigator, modifier) {
-        Banner("No internet permission. Calls, recordings and transcripts stay on this phone.", Icons.Rounded.Shield, Modifier.padding(bottom = BlockGap))
+        Banner(
+            "No internet permission. Calls, recordings and transcripts stay on this phone.",
+            Icons.Rounded.Shield,
+            Modifier.padding(bottom = BlockGap),
+        )
         SegmentedGroup(title = "Needed to make calls") {
             ListRow("Default phone app", supporting = "Done", icon = Icons.Rounded.Call, trailing = { Done() })
-            ListRow("Contacts and call log", supporting = "Allowed", icon = Icons.Rounded.Contacts, trailing = { Done() })
+            ListRow("Contacts and call log", supporting = "Allowed", icon = Icons.Rounded.Contacts, trailing = {
+                Done()
+            })
             ListRow("Notifications", supporting = "Allowed", icon = Icons.Rounded.Notifications, trailing = { Done() })
         }
         SegmentedGroup(title = "Needed for the assistant") {
@@ -65,7 +71,11 @@ internal fun SetupPage(navigator: Navigator, modifier: Modifier) {
                     if (state.shizukuRunning) {
                         Done()
                     } else {
-                        Icon(Icons.Rounded.Error, contentDescription = "Needs attention", tint = MaterialTheme.colorScheme.error)
+                        Icon(
+                            Icons.Rounded.Error,
+                            contentDescription = "Needs attention",
+                            tint = MaterialTheme.colorScheme.error,
+                        )
                     }
                 },
             )
@@ -131,14 +141,32 @@ internal fun SettingsHomePage(navigator: Navigator, modifier: Modifier) {
             LinkRow(navigator, Page.ScreeningSettings, "Call screening", Icons.Rounded.SupportAgent, screening)
             LinkRow(navigator, Page.TakeMessage, "Take a message", Icons.Rounded.Voicemail, message)
             LinkRow(navigator, Page.RecordingSettings, "Call recording", Icons.Rounded.RadioButtonChecked, recording)
-            LinkRow(navigator, Page.RecordingRules, "Recording rules by location", Icons.Rounded.Gavel, "Notice and consent")
+            LinkRow(
+                navigator,
+                Page.RecordingRules,
+                "Recording rules by location",
+                Icons.Rounded.Gavel,
+                "Notice and consent",
+            )
             LinkRow(navigator, Page.Blocking, "Spam and blocking", Icons.Rounded.Block, "${state.ruleCount} rules")
         }
         SegmentedGroup(title = "Phone") {
             LinkRow(navigator, Page.Places, "Places and tags", Icons.Rounded.LocationOn, "Tag calls by where you were")
-            LinkRow(navigator, Page.Sounds, "Sounds and vibration", Icons.Rounded.NotificationsActive, "Ringtones, melodies, per person")
+            LinkRow(
+                navigator,
+                Page.Sounds,
+                "Sounds and vibration",
+                Icons.Rounded.NotificationsActive,
+                "Ringtones, melodies, per person",
+            )
             LinkRow(navigator, Page.Gestures, "Gestures", Icons.Rounded.ScreenRotation, "Flip to silence, answer style")
-            LinkRow(navigator, Page.Portraits, "Portraits", Icons.Rounded.PhotoLibrary, "Photos, GIFs and videos for people")
+            LinkRow(
+                navigator,
+                Page.Portraits,
+                "Portraits",
+                Icons.Rounded.PhotoLibrary,
+                "Photos, GIFs and videos for people",
+            )
             LinkRow(navigator, Page.Appearance, "Appearance", Icons.Rounded.Palette, "Theme and favorites")
         }
         SegmentedGroup(title = "System") {
@@ -149,12 +177,6 @@ internal fun SettingsHomePage(navigator: Navigator, modifier: Modifier) {
 }
 
 @Composable
-private fun LinkRow(
-    navigator: Navigator,
-    page: Page,
-    title: String,
-    icon: ImageVector,
-    supporting: String?,
-) {
+private fun LinkRow(navigator: Navigator, page: Page, title: String, icon: ImageVector, supporting: String?) {
     ListRow(title, supporting = supporting, icon = icon, trailing = { Chevron() }, onClick = { navigator.open(page) })
 }

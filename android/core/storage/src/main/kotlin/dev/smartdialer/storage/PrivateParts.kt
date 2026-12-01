@@ -49,7 +49,7 @@ internal fun privateParts(app: AppState): List<SavedPart> {
                 val saved = tree.obj()
                 val here = saved["here"]?.text()
                 val list = saved["list"].list().map(::decodePlace)
-                ;{
+                ; {
                     places.places.replaceWith(list)
                     places.hereId = here
                 }
@@ -61,7 +61,7 @@ internal fun privateParts(app: AppState): List<SavedPart> {
             read = { app.portraits.custom.map(::encodePortrait) },
             decode = { tree ->
                 val cards = tree.list().map(::decodePortrait)
-                ;{ app.portraits.restore(cards) }
+                ; { app.portraits.restore(cards) }
             },
         ),
         mapPart("personSounds", sounds.people, ::encodeSound, ::decodeSound),
@@ -85,7 +85,7 @@ private fun callPart(app: AppState, id: String) = SavedPart(
     decode = { tree ->
         require(tree.obj()["id"].text() == id)
         val build = decodeCall(tree)
-        ;{ app.calls.restore(build()) }
+        ; { app.calls.restore(build()) }
     },
 )
 
@@ -99,26 +99,22 @@ private fun <V : Any> mapPart(
     read = { map.toMap().mapValues { encode(it.value) } },
     decode = { tree ->
         val values = tree.obj().entries.associate { it.key.text() to decode(it.value) }
-        ;{
+        ; {
             map.clear()
             map.putAll(values)
         }
     },
 )
 
-private fun <V : Any> listPart(
-    section: String,
-    list: SnapshotStateList<V>,
-    encode: (V) -> Any,
-    decode: (Any?) -> V,
-) = SavedPart(
-    section,
-    read = { list.toList().map(encode) },
-    decode = { tree ->
-        val values = tree.list().map(decode)
-        ;{ list.replaceWith(values) }
-    },
-)
+private fun <V : Any> listPart(section: String, list: SnapshotStateList<V>, encode: (V) -> Any, decode: (Any?) -> V) =
+    SavedPart(
+        section,
+        read = { list.toList().map(encode) },
+        decode = { tree ->
+            val values = tree.list().map(decode)
+            ; { list.replaceWith(values) }
+        },
+    )
 
 private fun <T> SnapshotStateList<T>.replaceWith(values: List<T>) {
     clear()

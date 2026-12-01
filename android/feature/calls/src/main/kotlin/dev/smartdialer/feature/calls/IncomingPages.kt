@@ -148,7 +148,17 @@ internal fun IncomingPortraitPage(navigator: Navigator, modifier: Modifier = Mod
                     modifier = Modifier.safeDrawingPadding(),
                     placement = if (card.nameAtBottom && !typography) CallerPlacement.Bottom else CallerPlacement.Top,
                     caller = { size ->
-                        Spacer(Modifier.height(if (size.short) 4.dp else if (typography) 12.dp else 32.dp))
+                        Spacer(
+                            Modifier.height(
+                                if (size.short) {
+                                    4.dp
+                                } else if (typography) {
+                                    12.dp
+                                } else {
+                                    32.dp
+                                },
+                            ),
+                        )
                         if (typography) {
                             // The artwork already shows the name large, so the caption stays small.
                             OnArtwork {
@@ -275,7 +285,8 @@ private fun PreviewAnswerControls(navigator: Navigator, name: String, size: Call
         navigator.open(Page.AfterCall)
     }
     AnswerControls(
-        app.answerStyle, size,
+        app.answerStyle,
+        size,
         onAnswer = answer,
         onDecline = decline,
         onScreen = {
@@ -314,28 +325,45 @@ internal fun AnswerControls(
         val extraSize = if (size.short) ActionSize.Small else ActionSize.Medium
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ActionButton(
-                "Screen", onScreen, Modifier.weight(1f),
-                icon = Icons.Rounded.SupportAgent.takeIf { roomy }, size = extraSize,
+                "Screen",
+                onScreen,
+                Modifier.weight(1f),
+                icon = Icons.Rounded.SupportAgent.takeIf { roomy },
+                size = extraSize,
             )
             ActionButton(
-                "Take message", onTakeMessage, Modifier.weight(1f),
-                icon = Icons.Rounded.Voicemail.takeIf { roomy }, size = extraSize,
+                "Take message",
+                onTakeMessage,
+                Modifier.weight(1f),
+                icon = Icons.Rounded.Voicemail.takeIf { roomy },
+                size = extraSize,
             )
             ActionButton(
-                "Reply", onReply, Modifier.weight(1f),
-                icon = Icons.AutoMirrored.Rounded.Chat.takeIf { roomy }, size = extraSize,
+                "Reply",
+                onReply,
+                Modifier.weight(1f),
+                icon = Icons.AutoMirrored.Rounded.Chat.takeIf { roomy },
+                size = extraSize,
             )
         }
         if (style == AnswerStyle.Tap) {
             val buttonSize = if (size.short) ActionSize.Medium else ActionSize.Large
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionButton(
-                    "Decline", onDecline, Modifier.weight(1f),
-                    icon = Icons.Rounded.CallEnd, style = ActionStyle.End, size = buttonSize,
+                    "Decline",
+                    onDecline,
+                    Modifier.weight(1f),
+                    icon = Icons.Rounded.CallEnd,
+                    style = ActionStyle.End,
+                    size = buttonSize,
                 )
                 ActionButton(
-                    "Answer", onAnswer, Modifier.weight(1f),
-                    icon = Icons.Rounded.Call, style = ActionStyle.Call, size = buttonSize,
+                    "Answer",
+                    onAnswer,
+                    Modifier.weight(1f),
+                    icon = Icons.Rounded.Call,
+                    style = ActionStyle.Call,
+                    size = buttonSize,
                 )
             }
         } else {
@@ -439,8 +467,16 @@ private fun SwipeToAnswer(onAnswer: () -> Unit, onDecline: () -> Unit, short: Bo
                     .semantics {
                         contentDescription = "Swipe right to answer, left to decline"
                         role = Role.Button
-                        onClick(label = "Answer") { answer(); true }
-                        customActions = listOf(CustomAccessibilityAction("Decline") { decline(); true })
+                        onClick(label = "Answer") {
+                            answer()
+                            true
+                        }
+                        customActions = listOf(
+                            CustomAccessibilityAction("Decline") {
+                                decline()
+                                true
+                            },
+                        )
                     },
                 shape = RoundedCornerShape(corner),
                 color = call.call,

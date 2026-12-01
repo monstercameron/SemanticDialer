@@ -31,7 +31,10 @@ class ProximityTest {
     @Test
     fun onlyACallAtTheEarDarkensTheScreen() {
         val atEar = listOf(
-            Call.STATE_DIALING, Call.STATE_CONNECTING, Call.STATE_ACTIVE, Call.STATE_HOLDING,
+            Call.STATE_DIALING,
+            Call.STATE_CONNECTING,
+            Call.STATE_ACTIVE,
+            Call.STATE_HOLDING,
         )
         atEar.forEach { assertTrue(wantsScreenOffNearEar(listOf(it), earpiece)) }
         val notAtEar = listOf(Call.STATE_RINGING, Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED)
@@ -66,7 +69,9 @@ class ProximityTest {
     @Test
     fun everyEndOfACallGivesTheLockBack() {
         val endings = listOf(
-            emptyList(), listOf(Call.STATE_DISCONNECTING), listOf(Call.STATE_DISCONNECTED),
+            emptyList(),
+            listOf(Call.STATE_DISCONNECTING),
+            listOf(Call.STATE_DISCONNECTED),
         )
         for (ending in endings) {
             guard.update(listOf(Call.STATE_ACTIVE), earpiece)

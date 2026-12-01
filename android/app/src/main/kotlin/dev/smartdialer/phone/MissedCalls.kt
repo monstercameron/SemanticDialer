@@ -43,9 +43,11 @@ internal sealed interface MissedAlert {
 }
 
 /** Android sends the whole [count] each time, and zero once there is nothing left to show. */
-internal fun missedAlert(count: Int, number: String?): MissedAlert =
-    if (count <= 0) MissedAlert.Clear
-    else MissedAlert.Show(count, number?.takeIf { it.isNotBlank() })
+internal fun missedAlert(count: Int, number: String?): MissedAlert = if (count <= 0) {
+    MissedAlert.Clear
+} else {
+    MissedAlert.Show(count, number?.takeIf { it.isNotBlank() })
+}
 
 /** An unseen missed call in the call log. [number] is null when it is hidden or unknown. */
 internal data class MissedRow(val id: Long, val number: String?, val time: Long)
@@ -164,6 +166,7 @@ private class MissedCallNotifications(private val context: Context) {
         when (alert) {
             // Checked against the log: a call missed this very moment must stay up.
             MissedAlert.Clear -> finishedTags(shownTags(), unseen).forEach { manager.cancel(it, ID_MISSED) }
+
             is MissedAlert.Show -> {
                 if (!unseen.isNullOrEmpty()) {
                     finishedTags(shownTags(), unseen).forEach { manager.cancel(it, ID_MISSED) }
@@ -308,11 +311,13 @@ class MissedCallActivity : Activity() {
         if (intent.action == ACTION_CALL_BACK && number != null && safeToCallBack(number)) {
             when (val answer = AndroidDialer(this).call(number)) {
                 DialAnswer.Placed -> Unit
+
                 is DialAnswer.Stayed -> answer.message?.let {
                     Toast.makeText(applicationContext, it, Toast.LENGTH_LONG).show()
                     // The call did not go out, so the number stays in front of the user.
                     openKeypad(number)
                 }
+
                 // The keypad says why it cannot call.
                 is DialAnswer.Preview -> openKeypad(number)
             }
@@ -334,12 +339,11 @@ class MissedCallActivity : Activity() {
         const val ACTION_OPEN = "dev.smartdialer.action.OPEN_MISSED_CALL"
         const val ACTION_CALL_BACK = "dev.smartdialer.action.CALL_BACK"
 
-        fun intent(context: Context, action: String, caller: MissedCaller): PendingIntent =
-            PendingIntent.getActivity(
-                context,
-                0,
-                Intent(context, MissedCallActivity::class.java).setAction(action).about(caller),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
+        fun intent(context: Context, action: String, caller: MissedCaller): PendingIntent = PendingIntent.getActivity(
+            context,
+            0,
+            Intent(context, MissedCallActivity::class.java).setAction(action).about(caller),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
     }
 }

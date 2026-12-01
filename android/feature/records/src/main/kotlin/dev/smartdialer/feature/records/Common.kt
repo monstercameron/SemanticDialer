@@ -113,8 +113,11 @@ internal fun RecordsTabs(current: Page, navigator: Navigator, modifier: Modifier
             onClick = {
                 if (selected != 0) {
                     val entries = navigator.entries
-                    if (entries.getOrNull(entries.lastIndex - 1) == Page.Messages) navigator.back()
-                    else navigator.switchTab(Page.Messages)
+                    if (entries.getOrNull(entries.lastIndex - 1) == Page.Messages) {
+                        navigator.back()
+                    } else {
+                        navigator.switchTab(Page.Messages)
+                    }
                 }
             },
             text = { Text("Messages") },

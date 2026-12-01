@@ -129,7 +129,9 @@ fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: Str
         textStyle = MaterialTheme.typography.bodyLarge,
         placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-        trailingIcon = if (value.isEmpty()) null else {
+        trailingIcon = if (value.isEmpty()) {
+            null
+        } else {
             {
                 IconButton(onClick = { onValueChange("") }, shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.Rounded.Close, contentDescription = "Clear")

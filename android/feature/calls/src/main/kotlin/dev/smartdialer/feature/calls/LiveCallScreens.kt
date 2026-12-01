@@ -105,7 +105,8 @@ fun IncomingCallScreen(
             controls = {},
             pinned = { size ->
                 AnswerControls(
-                    answerStyle, size,
+                    answerStyle,
+                    size,
                     onAnswer = onAnswer,
                     onDecline = onDecline,
                     onScreen = notice::show,
@@ -206,8 +207,11 @@ fun SeveralCallsScreen(
             below = {
                 if (calls.muted) {
                     ActionButton(
-                        "Muted · Unmute", onUnmute, Modifier.fillMaxWidth(),
-                        icon = Icons.Rounded.MicOff, size = ActionSize.Small,
+                        "Muted · Unmute",
+                        onUnmute,
+                        Modifier.fillMaxWidth(),
+                        icon = Icons.Rounded.MicOff,
+                        size = ActionSize.Small,
                     )
                 }
             },

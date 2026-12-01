@@ -37,7 +37,14 @@ object SampleData {
 
     val recents = listOf(
         RecentCall("Today", "Ada Okafor", CallType.Incoming, "2:14 PM", "Recorded", placeId = "office"),
-        RecentCall("Today", "(707) 555-0190", CallType.Screened, "11:02 AM", "Screened: delivery driver", placeId = "home"),
+        RecentCall(
+            "Today",
+            "(707) 555-0190",
+            CallType.Screened,
+            "11:02 AM",
+            "Screened: delivery driver",
+            placeId = "home",
+        ),
         RecentCall("Today", "Likely spam", CallType.Blocked, "9:40 AM", "Blocked (212) 555-0199", placeId = "home"),
         RecentCall("Yesterday", "Mom", CallType.Outgoing, "6:31 PM", count = 2, placeId = "home"),
         RecentCall("Yesterday", "Clinic Front Desk", CallType.Missed, "3:05 PM", "Left a message", placeId = "gym"),
@@ -46,7 +53,13 @@ object SampleData {
     )
 
     val messages = listOf(
-        VoiceMessage("Clinic Front Desk", "Yesterday", "0:38", "Calling to confirm your visit on Monday at nine. Please call us back.", true),
+        VoiceMessage(
+            "Clinic Front Desk",
+            "Yesterday",
+            "0:38",
+            "Calling to confirm your visit on Monday at nine. Please call us back.",
+            true,
+        ),
         VoiceMessage("(707) 555-0190", "Today", "0:14", "I’m outside with a delivery, where should I leave it?", true),
         VoiceMessage("Gus Lindqvist", "Tue", "0:22", "No rush. Ring me when you get a minute.", false),
     )

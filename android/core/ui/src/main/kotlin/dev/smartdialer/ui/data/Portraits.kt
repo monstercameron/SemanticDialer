@@ -3,7 +3,15 @@ package dev.smartdialer.ui.data
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.mutableStateMapOf
 
-enum class TypeLayout(val label: String) { Initials("Initials"), Stack("Stack"), Poster("Poster"), Vertical("Vertical"), Flow("Flow") }
+enum class TypeLayout(val label: String) {
+    Initials(
+        "Initials",
+    ),
+    Stack("Stack"),
+    Poster("Poster"),
+    Vertical("Vertical"),
+    Flow("Flow"),
+}
 
 /** Built-in backgrounds; [colors] is a top-to-bottom gradient. */
 enum class PresetArt(val label: String, val colors: List<Long>, val moving: Boolean = false) {
@@ -47,12 +55,17 @@ class PortraitStore {
 
     fun cardFor(name: String): PortraitCard = saved[name] ?: defaultFor(name)
     fun isCustom(name: String): Boolean = name in saved
+
     /** The portraits the user chose. */
     val custom: List<PortraitCard> get() = saved.values.sortedBy { it.name }
-    fun save(card: PortraitCard) { saved[card.name] = card }
+    fun save(card: PortraitCard) {
+        saved[card.name] = card
+    }
     fun restore(cards: List<PortraitCard>) {
         saved.clear()
         cards.forEach(::save)
     }
-    fun reset(name: String) { saved.remove(name) }
+    fun reset(name: String) {
+        saved.remove(name)
+    }
 }

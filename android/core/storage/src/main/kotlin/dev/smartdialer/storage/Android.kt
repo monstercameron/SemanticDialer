@@ -8,13 +8,13 @@ import android.database.sqlite.SQLiteOpenHelper
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Log
+import org.json.JSONArray
+import org.json.JSONObject
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import org.json.JSONArray
-import org.json.JSONObject
 
 // The parts of storage that only exist on Android. Everything else is tested on the computer.
 
@@ -34,7 +34,8 @@ private val keepDamagedFile = DatabaseErrorHandler {
 }
 
 internal class SqliteRows(context: Context) :
-    SQLiteOpenHelper(context, SAMPLE_DATABASE, null, VERSION, keepDamagedFile), RowStore {
+    SQLiteOpenHelper(context, SAMPLE_DATABASE, null, VERSION, keepDamagedFile),
+    RowStore {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -127,11 +128,15 @@ internal object JsonFormat : TreeFormat {
 
     private fun toJson(value: Any?): Any = when (value) {
         null -> JSONObject.NULL
+
         is Map<*, *> -> JSONObject().also { json ->
             value.forEach { (key, item) -> json.put(key as String, toJson(item)) }
         }
+
         is List<*> -> JSONArray().also { json -> value.forEach { json.put(toJson(it)) } }
+
         is String, is Boolean, is Int, is Long -> value
+
         else -> error("Cannot save a ${value.javaClass.simpleName}")
     }
 

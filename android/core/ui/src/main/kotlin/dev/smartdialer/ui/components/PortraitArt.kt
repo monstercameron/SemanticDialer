@@ -21,8 +21,8 @@ import dev.smartdialer.ui.data.TypeLayout
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
-import kotlin.math.ceil
 import kotlin.math.cbrt
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
@@ -126,10 +126,11 @@ private object PortraitFonts {
     }
 }
 
-private fun inkPaint(weight: Int) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG).apply {
-    typeface = PortraitFonts.weight(weight)
-    textAlign = Paint.Align.CENTER
-}
+private fun inkPaint(weight: Int) =
+    Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG).apply {
+        typeface = PortraitFonts.weight(weight)
+        textAlign = Paint.Align.CENTER
+    }
 
 /** Height of a capital letter as a share of the text size, used to center lines optically. */
 private fun Paint.capRatio(): Float {
@@ -161,19 +162,29 @@ internal fun CacheDrawScope.typePortrait(card: PortraitCard, clock: FloatState):
     val height = size.height
     val words = card.name.uppercase().split(' ').filter { it.isNotBlank() }.ifEmpty { listOf("?") }
     // Letter style: wide, bold or light.
-    val weight = when (card.letterStyle) { 1 -> 900; 2 -> 200; else -> 800 }
-    val stretch = when (card.letterStyle) { 1 -> 0.65f; 2 -> 1f; else -> 1.25f }
+    val weight = when (card.letterStyle) {
+        1 -> 900
+        2 -> 200
+        else -> 800
+    }
+    val stretch = when (card.letterStyle) {
+        1 -> 0.65f
+        2 -> 1f
+        else -> 1.25f
+    }
     val paint = inkPaint(weight)
     val cap = paint.capRatio()
 
     val art: (Canvas) -> Unit = if (width < 1f || height < 1f) {
         { }
-    } else when (card.layout) {
-        TypeLayout.Initials -> initialsArt(words, width, height, stretch, cap, paint, inks)
-        TypeLayout.Stack -> stackArt(words.first(), width, height, cap, paint, inks)
-        TypeLayout.Poster -> posterArt(words.take(4), width, height, cap, paint, inks)
-        TypeLayout.Vertical -> verticalArt(words.first(), width, height, stretch, cap, paint, inks)
-        TypeLayout.Flow -> flowArt(words.first(), width, height, cap, paint, inks, clock)
+    } else {
+        when (card.layout) {
+            TypeLayout.Initials -> initialsArt(words, width, height, stretch, cap, paint, inks)
+            TypeLayout.Stack -> stackArt(words.first(), width, height, cap, paint, inks)
+            TypeLayout.Poster -> posterArt(words.take(4), width, height, cap, paint, inks)
+            TypeLayout.Vertical -> verticalArt(words.first(), width, height, stretch, cap, paint, inks)
+            TypeLayout.Flow -> flowArt(words.first(), width, height, cap, paint, inks, clock)
+        }
     }
     return onDrawBehind {
         drawRect(Color(inks.ground))
@@ -183,7 +194,13 @@ internal fun CacheDrawScope.typePortrait(card: PortraitCard, clock: FloatState):
 
 /** Two giant, overlapping initials. */
 private fun initialsArt(
-    words: List<String>, width: Float, height: Float, stretch: Float, cap: Float, paint: Paint, inks: Inks,
+    words: List<String>,
+    width: Float,
+    height: Float,
+    stretch: Float,
+    cap: Float,
+    paint: Paint,
+    inks: Inks,
 ): (Canvas) -> Unit {
     val letters = words.take(2).map { it.firstLetter() }
     val pair = letters.size == 2
@@ -210,7 +227,13 @@ private fun initialsArt(
 
 /** One line of [text] stretched across [lineWidth]; short words are stretched less. */
 private fun Canvas.drawSpread(
-    text: String, centerX: Float, middle: Float, lineWidth: Float, lineHeight: Float, cap: Float, paint: Paint,
+    text: String,
+    centerX: Float,
+    middle: Float,
+    lineWidth: Float,
+    lineHeight: Float,
+    cap: Float,
+    paint: Paint,
 ) {
     val span = min(0.96f, text.letterCount() * 0.22f) * lineWidth
     val natural = paint.widthOf(text, lineHeight, 1f)
@@ -221,7 +244,12 @@ private fun Canvas.drawSpread(
 
 /** The first name repeated down the screen. */
 private fun stackArt(
-    word: String, width: Float, height: Float, cap: Float, paint: Paint, inks: Inks,
+    word: String,
+    width: Float,
+    height: Float,
+    cap: Float,
+    paint: Paint,
+    inks: Inks,
 ): (Canvas) -> Unit {
     val columns = columnsFor(width, height)
     val columnWidth = width / columns
@@ -233,7 +261,13 @@ private fun stackArt(
             for (row in 0 until rows) {
                 paint.color = colors[(row + column) % colors.size]
                 canvas.drawSpread(
-                    word, columnWidth * (column + 0.5f), lineHeight * (row + 0.5f), columnWidth, lineHeight, cap, paint,
+                    word,
+                    columnWidth * (column + 0.5f),
+                    lineHeight * (row + 0.5f),
+                    columnWidth,
+                    lineHeight,
+                    cap,
+                    paint,
                 )
             }
         }
@@ -242,7 +276,12 @@ private fun stackArt(
 
 /** Each part of the name as wide as the screen. */
 private fun posterArt(
-    words: List<String>, width: Float, height: Float, cap: Float, paint: Paint, inks: Inks,
+    words: List<String>,
+    width: Float,
+    height: Float,
+    cap: Float,
+    paint: Paint,
+    inks: Inks,
 ): (Canvas) -> Unit {
     val fullWidth = width * 0.96f
     val gap = height * 0.01f
@@ -262,7 +301,13 @@ private fun posterArt(
 
 /** One word running up the screen. */
 private fun verticalArt(
-    word: String, width: Float, height: Float, stretch: Float, cap: Float, paint: Paint, inks: Inks,
+    word: String,
+    width: Float,
+    height: Float,
+    stretch: Float,
+    cap: Float,
+    paint: Paint,
+    inks: Inks,
 ): (Canvas) -> Unit {
     val textSize = min(width * 0.78f, height * 1.08f / word.letterCount())
     val length = paint.widthOf(word, textSize, stretch)
@@ -288,7 +333,13 @@ private const val FLOW_WIDE = 1.4f
 
 /** Rows whose width and weight breathe, each a little behind the one above. */
 private fun flowArt(
-    word: String, width: Float, height: Float, cap: Float, paint: Paint, inks: Inks, clock: FloatState,
+    word: String,
+    width: Float,
+    height: Float,
+    cap: Float,
+    paint: Paint,
+    inks: Inks,
+    clock: FloatState,
 ): (Canvas) -> Unit {
     val columns = columnsFor(width, height)
     val columnWidth = width / columns

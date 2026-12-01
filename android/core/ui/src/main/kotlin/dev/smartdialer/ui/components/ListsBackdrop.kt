@@ -62,7 +62,12 @@ internal class ListsBackdrop : Arrangement.Vertical {
                         abs(it.width - size.width) < 1f
                 }
                 if (slot.height > 0 && !isRow) {
-                    drawRoundRect(color, Offset(0f, slot.top.toFloat()), Size(size.width, slot.height.toFloat()), radius)
+                    drawRoundRect(
+                        color,
+                        Offset(0f, slot.top.toFloat()),
+                        Size(size.width, slot.height.toFloat()),
+                        radius,
+                    )
                 }
             }
         }

@@ -153,7 +153,10 @@ internal fun HomePage(navigator: Navigator, modifier: Modifier = Modifier) {
 @Composable
 private fun HomeSearchBar(navigator: Navigator, modifier: Modifier = Modifier) {
     Surface(modifier, color = MaterialTheme.colorScheme.surfaceBright, shape = RoundedCornerShape(28.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             IconButton(onClick = { navigator.open(Page.Contacts) }) {
                 Icon(Icons.Rounded.Menu, contentDescription = "Contacts and settings")
             }
@@ -206,7 +209,12 @@ private fun AssistantBanner(onClick: () -> Unit, onDismiss: () -> Unit, modifier
                 ) {
                     Icon(Icons.Rounded.Warning, contentDescription = null)
                     Spacer(Modifier.width(12.dp))
-                    Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Rounded.Close, contentDescription = "Dismiss until the next restart")
@@ -222,6 +230,7 @@ private fun Favorites(favorites: List<Contact>, layout: FavoritesLayout, onCall:
         FavoritesLayout.Row -> LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             items(favorites, key = { it.name }) { Favorite(it.name, 62.dp, onCall) }
         }
+
         FavoritesLayout.Grid -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             favorites.chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {

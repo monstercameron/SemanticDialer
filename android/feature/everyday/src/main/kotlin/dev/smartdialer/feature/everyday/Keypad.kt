@@ -63,7 +63,7 @@ import dev.smartdialer.ui.data.SampleData
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
 
-private const val MaxDigits = 32
+private const val MAX_DIGITS = 32
 
 /** Heights of the dialing controls, chosen so that all of them fit the page. */
 private data class DialSizes(val dialed: Dp, val key: Dp, val gap: Dp, val callGap: Dp, val call: ActionSize)
@@ -74,8 +74,10 @@ private fun dialSizes(height: Dp, wide: Boolean): DialSizes = when {
         val fixed = 40.dp + 56.dp + 6.dp + 16.dp + 6.dp * 3
         DialSizes(40.dp, ((height - fixed) / 4).coerceIn(36.dp, 48.dp), 6.dp, 6.dp, ActionSize.Medium)
     }
+
     // Narrow and not very tall: keep room for at least one match above the keys.
     !wide && height < 640.dp -> DialSizes(56.dp, 52.dp, 6.dp, 8.dp, ActionSize.Medium)
+
     else -> DialSizes(64.dp, 64.dp, 8.dp, 12.dp, ActionSize.Large)
 }
 
@@ -86,7 +88,7 @@ internal fun KeypadPage(navigator: Navigator, modifier: Modifier = Modifier) {
     val request = app.dialRequest
     LaunchedEffect(request) {
         if (request != null) {
-            store.dialed = request.take(MaxDigits)
+            store.dialed = request.take(MAX_DIGITS)
             app.dialRequest = null
         }
     }
@@ -105,7 +107,9 @@ internal fun KeypadPage(navigator: Navigator, modifier: Modifier = Modifier) {
         if (number.isNotEmpty()) {
             when (val answer = dialer.call(number)) {
                 DialAnswer.Placed -> store.dialed = ""
+
                 is DialAnswer.Stayed -> answer.message?.let(say)
+
                 is DialAnswer.Preview -> {
                     say(context.getString(R.string.keypad_preview, answer.reason.orEmpty()))
                     open(contactWithNumber(number, SampleData.contacts)?.name ?: number, Page.InCall)
@@ -116,7 +120,9 @@ internal fun KeypadPage(navigator: Navigator, modifier: Modifier = Modifier) {
     val voicemail: () -> Unit = {
         when (val answer = dialer.voicemail()) {
             DialAnswer.Placed -> Unit
+
             is DialAnswer.Stayed -> answer.message?.let(say)
+
             is DialAnswer.Preview ->
                 say(context.getString(R.string.keypad_no_voicemail, answer.reason.orEmpty()))
         }
@@ -130,7 +136,7 @@ internal fun KeypadPage(navigator: Navigator, modifier: Modifier = Modifier) {
             Dialed(typed, sizes.dialed, onDelete = { store.dialed = store.dialed.dropLast(1) })
             Keys(
                 sizes,
-                onType = { if (store.dialed.length < MaxDigits) store.dialed += it },
+                onType = { if (store.dialed.length < MAX_DIGITS) store.dialed += it },
                 // Holding 1 means voicemail only before a number has been started.
                 onVoicemail = voicemail.takeIf { typed.isEmpty() },
             )
@@ -207,7 +213,13 @@ private fun Dialed(typed: String, height: Dp, onDelete: () -> Unit) {
         Text(
             typed,
             Modifier.fillMaxWidth().padding(horizontal = 52.dp),
-            style = if (height < 56.dp) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displaySmall,
+            style = if (height <
+                56.dp
+            ) {
+                MaterialTheme.typography.headlineMedium
+            } else {
+                MaterialTheme.typography.displaySmall
+            },
             textAlign = TextAlign.Center,
             maxLines = 1,
             softWrap = false,

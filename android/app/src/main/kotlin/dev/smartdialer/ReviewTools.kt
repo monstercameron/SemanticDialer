@@ -171,6 +171,7 @@ internal fun PagePicker(current: Page, onPick: (Page) -> Unit, onDismiss: () -> 
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
+
                     is PickerEntry.Item -> PickerRow(entry.page, entry.page == current) { onPick(entry.page) }
                 }
             }

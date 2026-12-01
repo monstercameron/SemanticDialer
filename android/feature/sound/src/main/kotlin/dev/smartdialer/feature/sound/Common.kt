@@ -65,13 +65,21 @@ internal fun SoundStore.change(name: String, edit: (PersonSound) -> PersonSound)
 /** Gives a ringtone to the person the pickers are editing, or to everyone. */
 internal fun AppState.pickTone(id: String?) {
     val target = soundTarget
-    if (target != null) sounds.change(target) { it.copy(toneId = id) } else if (id != null) sounds.toneId = id
+    if (target != null) {
+        sounds.change(target) { it.copy(toneId = id) }
+    } else if (id != null) {
+        sounds.toneId = id
+    }
 }
 
 /** Gives a vibration melody to the person the pickers are editing, or to everyone. */
 internal fun AppState.pickPattern(id: String?) {
     val target = soundTarget
-    if (target != null) sounds.change(target) { it.copy(patternId = id) } else if (id != null) sounds.patternId = id
+    if (target != null) {
+        sounds.change(target) { it.copy(patternId = id) }
+    } else if (id != null) {
+        sounds.patternId = id
+    }
 }
 
 /**
@@ -131,7 +139,9 @@ internal fun SoundScaffold(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Column(Modifier.widthIn(max = 632.dp).fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+                Column(
+                    Modifier.widthIn(max = 632.dp).fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp),
+                ) {
                     content(short)
                 }
             }

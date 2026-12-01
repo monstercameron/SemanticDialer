@@ -43,8 +43,12 @@ internal class AndroidDialer(private val context: Context) : KeypadDialer {
         system.blocker()?.let { return DialAnswer.Preview(reason(it)) }
         return when (val step = system.voicemailStep()) {
             VoicemailStep.Call ->
-                if (system.placeVoicemail()) DialAnswer.Placed
-                else DialAnswer.Stayed(context.getString(R.string.voicemail_failed))
+                if (system.placeVoicemail()) {
+                    DialAnswer.Placed
+                } else {
+                    DialAnswer.Stayed(context.getString(R.string.voicemail_failed))
+                }
+
             is VoicemailStep.SetUp ->
                 if (system.openVoicemailSettings(step.account)) {
                     DialAnswer.Stayed(context.getString(R.string.voicemail_not_set))
@@ -68,8 +72,10 @@ internal class AndroidCallSystem(private val context: Context) : CallSystem {
 
     override fun blocker(): CallBlocker? = when {
         telecom?.defaultDialerPackage != context.packageName -> CallBlocker.NotDefaultDialer
+
         context.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED ->
             CallBlocker.NoPhonePermission
+
         else -> null
     }
 

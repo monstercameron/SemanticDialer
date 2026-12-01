@@ -67,8 +67,8 @@ import dev.smartdialer.ui.data.CallRecord
 import dev.smartdialer.ui.data.LocalAppState
 import dev.smartdialer.ui.data.clock
 import dev.smartdialer.ui.nav.Navigator
-import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /** Items above the first transcript line: the header and the section title. */
 private const val ITEMS_BEFORE_LINES = 2
@@ -102,8 +102,11 @@ internal fun CallNotesPage(navigator: Navigator, modifier: Modifier = Modifier) 
                         ui.editing = !ui.editing
                     },
                 ) {
-                    if (ui.editing) Icon(Icons.Rounded.Check, contentDescription = "Finish editing")
-                    else Icon(Icons.Rounded.Edit, contentDescription = "Edit")
+                    if (ui.editing) {
+                        Icon(Icons.Rounded.Check, contentDescription = "Finish editing")
+                    } else {
+                        Icon(Icons.Rounded.Edit, contentDescription = "Edit")
+                    }
                 }
                 IconButton(
                     onClick = {
@@ -174,14 +177,27 @@ private fun NarrowNotes(
                                     if (sticky) scope.launch { list.scrollToItem(0) }
                                 }
                             },
-                            text = { Text(if (tab == NotesTab.Transcript && call.edited) "Transcript · edited" else tab.label) },
+                            text = {
+                                Text(
+                                    if (tab == NotesTab.Transcript &&
+                                        call.edited
+                                    ) {
+                                        "Transcript · edited"
+                                    } else {
+                                        tab.label
+                                    },
+                                )
+                            },
                         )
                     }
                 }
             }
         }
-        if (ui.tab == NotesTab.Notes) notesItems(call, ui, navigator)
-        else transcriptItems(call, ui, matching, current)
+        if (ui.tab == NotesTab.Notes) {
+            notesItems(call, ui, navigator)
+        } else {
+            transcriptItems(call, ui, matching, current)
+        }
     }
 }
 
@@ -235,8 +251,11 @@ private fun WideNotes(
 }
 
 private fun LazyListScope.header(sticky: Boolean, content: @Composable () -> Unit) {
-    if (sticky) stickyHeader(key = "header") { content() }
-    else item(key = "header") { content() }
+    if (sticky) {
+        stickyHeader(key = "header") { content() }
+    } else {
+        item(key = "header") { content() }
+    }
 }
 
 /** Scrolls to the line asked for, once the full transcript is showing again. */
@@ -295,7 +314,11 @@ private fun PlayerBlock(call: CallRecord, ui: CallNotesState) {
                 },
                 label = { Text("Note at ${clock(now)}") },
                 leadingIcon = {
-                    Icon(Icons.Rounded.AddComment, contentDescription = null, Modifier.size(AssistChipDefaults.IconSize))
+                    Icon(
+                        Icons.Rounded.AddComment,
+                        contentDescription = null,
+                        Modifier.size(AssistChipDefaults.IconSize),
+                    )
                 },
             )
         }
@@ -339,7 +362,9 @@ private fun SearchBlock(call: CallRecord, ui: CallNotesState) {
     }
     when (ui.copyStatus) {
         CopyStatus.None -> Unit
+
         CopyStatus.Copied -> StatusLine("Copied the notes and transcript.")
+
         CopyStatus.Blocked -> {
             StatusLine("Copy was blocked. Select the text below.")
             NotesField(

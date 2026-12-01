@@ -106,8 +106,11 @@ internal fun AfterCallPage(navigator: Navigator, modifier: Modifier = Modifier) 
                         )
                         Actions {
                             ActionButton(
-                                "Recording rules", { navigator.open(Page.RecordingRules) }, Modifier.weight(1f),
-                                icon = Icons.Rounded.Gavel, size = ActionSize.Medium,
+                                "Recording rules",
+                                { navigator.open(Page.RecordingRules) },
+                                Modifier.weight(1f),
+                                icon = Icons.Rounded.Gavel,
+                                size = ActionSize.Medium,
                             )
                             DoneButton(done, Modifier.weight(1f))
                         }
@@ -146,11 +149,16 @@ internal fun AfterCallPage(navigator: Navigator, modifier: Modifier = Modifier) 
                                     app.callId = record.id
                                     navigator.open(Page.CallNotes)
                                 },
-                                Modifier.weight(1f), icon = Icons.Rounded.Description, size = ActionSize.Medium,
+                                Modifier.weight(1f),
+                                icon = Icons.Rounded.Description,
+                                size = ActionSize.Medium,
                             )
                             ActionButton(
-                                "Discard", done, Modifier.weight(1f),
-                                icon = Icons.Rounded.Delete, size = ActionSize.Medium,
+                                "Discard",
+                                done,
+                                Modifier.weight(1f),
+                                icon = Icons.Rounded.Delete,
+                                size = ActionSize.Medium,
                             )
                             DoneButton(done, Modifier.weight(1f))
                         }
@@ -195,8 +203,12 @@ private fun Actions(content: @Composable RowScope.() -> Unit) {
 @Composable
 private fun DoneButton(onClick: () -> Unit, modifier: Modifier) {
     ActionButton(
-        "Done", onClick, modifier,
-        icon = Icons.Rounded.Check, style = ActionStyle.Filled, size = ActionSize.Medium,
+        "Done",
+        onClick,
+        modifier,
+        icon = Icons.Rounded.Check,
+        style = ActionStyle.Filled,
+        size = ActionSize.Medium,
     )
 }
 
@@ -233,7 +245,7 @@ private fun NextSteps(record: CallRecord) {
                     step.text,
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = if (step.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    color = with(MaterialTheme.colorScheme) { if (step.done) onSurfaceVariant else onSurface },
                     textDecoration = if (step.done) TextDecoration.LineThrough else null,
                 )
                 IconButton({ calendar = step.text }) {
@@ -248,7 +260,8 @@ private fun NextSteps(record: CallRecord) {
         ) {
             Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             TextField(
-                draft, { draft = it },
+                draft,
+                { draft = it },
                 Modifier.weight(1f).semantics { contentDescription = "Add a next step" },
                 placeholder = { Text("Add a next step") },
                 singleLine = true,
@@ -275,7 +288,8 @@ private fun NextSteps(record: CallRecord) {
 @Composable
 private fun NoteArea(value: String, onValueChange: (String) -> Unit) {
     TextField(
-        value, onValueChange,
+        value,
+        onValueChange,
         Modifier.fillMaxWidth().semantics { contentDescription = "Your notes" },
         placeholder = { Text("Your notes. Saved as you type.") },
         minLines = 3,

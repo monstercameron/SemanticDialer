@@ -23,8 +23,8 @@ import dev.smartdialer.ui.data.SampleData
 import dev.smartdialer.ui.data.clock
 import dev.smartdialer.ui.nav.LocalPaneInfo
 import dev.smartdialer.ui.nav.Navigator
-import dev.smartdialer.ui.nav.PaneRole
 import dev.smartdialer.ui.nav.Page
+import dev.smartdialer.ui.nav.PaneRole
 
 /** One place where the search text appears in notes or transcripts. */
 private data class TextMatch(val name: String, val where: String, val text: String, val callId: String?)

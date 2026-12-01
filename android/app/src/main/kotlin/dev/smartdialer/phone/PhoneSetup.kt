@@ -86,7 +86,9 @@ internal class PhoneSetup(private val activity: ComponentActivity) {
                 asked.edit().putBoolean(ASKED_PERMISSIONS, true).apply()
                 request.launch(missing.toTypedArray())
             }
+
             SetupStep.ExplainFullScreen -> explaining = true
+
             null -> Unit
         }
     }

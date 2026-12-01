@@ -58,7 +58,9 @@ internal fun SettingsScaffold(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(
-                Modifier.widthIn(max = PageWidth).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 20.dp),
+                Modifier.widthIn(
+                    max = PageWidth,
+                ).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 20.dp),
                 content = content,
             )
         }

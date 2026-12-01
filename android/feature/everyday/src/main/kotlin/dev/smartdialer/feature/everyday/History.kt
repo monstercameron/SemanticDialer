@@ -91,13 +91,23 @@ private fun entriesFor(app: AppState, name: String): List<HistoryEntry> = buildL
     if (contactNamed(name) != null) {
         add(
             HistoryEntry(
-                "Earlier", CallType.Outgoing.icon, "Outgoing", "Outgoing · Nov 27", length(63), placeId = "home",
+                "Earlier",
+                CallType.Outgoing.icon,
+                "Outgoing",
+                "Outgoing · Nov 27",
+                length(63),
+                placeId = "home",
             ),
         )
         add(
             HistoryEntry(
-                "Earlier", CallType.Missed.icon, "Missed", "Missed · Nov 24", "Left a message",
-                placeId = "office", opensMessage = true,
+                "Earlier",
+                CallType.Missed.icon,
+                "Missed",
+                "Missed · Nov 24",
+                "Left a message",
+                placeId = "office",
+                opensMessage = true,
             ),
         )
     }
@@ -137,16 +147,26 @@ internal fun HistoryPage(navigator: Navigator, modifier: Modifier = Modifier) {
         item(key = "actions") {
             Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionButton(
-                    "Call", { navigator.open(Page.InCall) }, Modifier.weight(1f),
-                    icon = Icons.Rounded.Call, style = ActionStyle.Filled, size = ActionSize.Medium,
+                    "Call",
+                    { navigator.open(Page.InCall) },
+                    Modifier.weight(1f),
+                    icon = Icons.Rounded.Call,
+                    style = ActionStyle.Filled,
+                    size = ActionSize.Medium,
                 )
                 ActionButton(
-                    "Message", notYet, Modifier.weight(1f),
-                    icon = Icons.AutoMirrored.Rounded.Chat, size = ActionSize.Medium,
+                    "Message",
+                    notYet,
+                    Modifier.weight(1f),
+                    icon = Icons.AutoMirrored.Rounded.Chat,
+                    size = ActionSize.Medium,
                 )
                 ActionButton(
-                    "Contact", { navigator.open(Page.Contact) }, Modifier.weight(1f),
-                    icon = Icons.Rounded.Person, size = ActionSize.Medium,
+                    "Contact",
+                    { navigator.open(Page.Contact) },
+                    Modifier.weight(1f),
+                    icon = Icons.Rounded.Person,
+                    size = ActionSize.Medium,
                 )
             }
         }
@@ -157,11 +177,15 @@ internal fun HistoryPage(navigator: Navigator, modifier: Modifier = Modifier) {
                     SegmentedGroup(title = group) {
                         inGroup.forEach { entry ->
                             val onClick: (() -> Unit)? = when {
-                                entry.callId != null -> ({
-                                    app.callId = entry.callId
-                                    navigator.open(Page.CallNotes)
-                                })
+                                entry.callId != null -> (
+                                    {
+                                        app.callId = entry.callId
+                                        navigator.open(Page.CallNotes)
+                                    }
+                                    )
+
                                 entry.opensMessage -> ({ navigator.open(Page.Message) })
+
                                 else -> null
                             }
                             CallRow(
@@ -187,7 +211,10 @@ internal fun HistoryPage(navigator: Navigator, modifier: Modifier = Modifier) {
                 if (entries.isEmpty()) {
                     ListRow("No calls")
                 } else {
-                    ListRow("Delete history", icon = Icons.Rounded.Delete, danger = true, onClick = { confirmDelete = true })
+                    ListRow("Delete history", icon = Icons.Rounded.Delete, danger = true, onClick = {
+                        confirmDelete =
+                            true
+                    })
                 }
             }
         }

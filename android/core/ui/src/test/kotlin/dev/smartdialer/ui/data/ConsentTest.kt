@@ -42,14 +42,20 @@ class ConsentTest {
 
     @Test
     fun doNotRecordStaysAvailable() {
-        val store = at("US-TX").apply { everyone = ConsentAction.Off; unknown = ConsentAction.Off }
+        val store = at("US-TX").apply {
+            everyone = ConsentAction.Off
+            unknown = ConsentAction.Off
+        }
         assertEquals(ConsentAction.Off, store.evaluate("x", "(415) 555-0112").action)
         assertEquals(ConsentAction.Off, store.evaluate("x", "555").action)
     }
 
     @Test
     fun strictCallsNeverRecordSilently() {
-        val store = at("US-TX").apply { everyone = ConsentAction.Quiet; unknown = ConsentAction.Quiet }
+        val store = at("US-TX").apply {
+            everyone = ConsentAction.Quiet
+            unknown = ConsentAction.Quiet
+        }
         assertEquals(ConsentAction.Announce, store.evaluate("x", "(415) 555-0112").action)
         assertEquals(ConsentAction.Announce, store.evaluate("x", "555").action)
     }

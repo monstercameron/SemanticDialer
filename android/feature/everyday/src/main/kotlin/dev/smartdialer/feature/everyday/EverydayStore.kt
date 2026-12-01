@@ -16,9 +16,9 @@ import dev.smartdialer.ui.data.RecentCall
 import dev.smartdialer.ui.data.SampleData
 import java.util.WeakHashMap
 
-internal const val SpamName = "Likely spam"
-internal const val SampleNotePerson = "Ada Okafor"
-internal const val SampleNote = "Prefers afternoons"
+internal const val SPAM_NAME = "Likely spam"
+internal const val SAMPLE_NOTE_PERSON = "Ada Okafor"
+internal const val SAMPLE_NOTE = "Prefers afternoons"
 
 /**
  * What the everyday pages change. The fields held here are passing choices that last while the
@@ -40,7 +40,7 @@ internal class EverydayStore(private val people: PeopleStore) {
         people.favorites[name] = favorite
     }
 
-    fun noteFor(name: String): String = people.notes[name] ?: if (name == SampleNotePerson) SampleNote else ""
+    fun noteFor(name: String): String = people.notes[name] ?: if (name == SAMPLE_NOTE_PERSON) SAMPLE_NOTE else ""
     fun isNoteEdited(name: String): Boolean = name in people.notes
     fun setNote(name: String, text: String) {
         people.notes[name] = text
@@ -68,7 +68,7 @@ internal fun contactNamed(name: String): Contact? = SampleData.contacts.firstOrN
 
 /** The number to show for a person or a bare number. Blocked calls keep theirs in the note. */
 internal fun numberFor(name: String): String {
-    if (name != SpamName) return SampleData.numberOf(name)
+    if (name != SPAM_NAME) return SampleData.numberOf(name)
     val note = SampleData.recents.firstOrNull { it.name == name }?.note ?: return name
     return note.indexOf('(').takeIf { it >= 0 }?.let { note.substring(it) } ?: name
 }

@@ -35,16 +35,15 @@ import dev.smartdialer.ui.data.RECORDING_NOTICE
 
 /** What recording is doing on this call. There is nothing to tap: the app gives the notice itself. */
 @Composable
-internal fun ConsentCard(
-    recording: Recording,
-    size: CallSize,
-    onRules: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+internal fun ConsentCard(recording: Recording, size: CallSize, onRules: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     when {
         !recording.allowed -> ConsentStatus(
-            "Not recording", recording.decision.why, size, modifier, icon = Icons.Rounded.MicOff,
+            "Not recording",
+            recording.decision.why,
+            size,
+            modifier,
+            icon = Icons.Rounded.MicOff,
         ) { RulesButton(onRules) }
 
         recording.telling -> {
@@ -52,13 +51,20 @@ internal fun ConsentCard(
             ConsentStatus(
                 "Telling them",
                 if (size.tight) "Recording starts after the notice." else "“$RECORDING_NOTICE” Not recording yet.",
-                size, modifier, icon = Icons.Rounded.Campaign,
-                color = warn.warnContainer, contentColor = warn.onWarnContainer,
+                size,
+                modifier,
+                icon = Icons.Rounded.Campaign,
+                color = warn.warnContainer,
+                contentColor = warn.onWarnContainer,
             ) { RulesButton(onRules) }
         }
 
         !recording.consented -> ConsentStatus(
-            "Not recording", "Stopped before the notice finished", size, modifier, icon = Icons.Rounded.MicOff,
+            "Not recording",
+            "Stopped before the notice finished",
+            size,
+            modifier,
+            icon = Icons.Rounded.MicOff,
         ) { RulesButton(onRules) }
 
         else -> {
@@ -66,7 +72,8 @@ internal fun ConsentCard(
             ConsentStatus(
                 if (on) "Recording" else "Recording stopped",
                 if (recording.state.told) "notice given; they stayed on the line" else "no notice set for this call",
-                size, modifier,
+                size,
+                modifier,
                 icon = if (on) null else Icons.Rounded.PauseCircle,
                 color = if (on) colors.errorContainer else colors.surfaceBright,
                 contentColor = if (on) colors.onErrorContainer else colors.onSurface,
@@ -98,8 +105,11 @@ internal fun ConsentStatus(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (icon != null) Icon(icon, contentDescription = null)
-            else Box(Modifier.size(10.dp).background(contentColor, CircleShape))
+            if (icon != null) {
+                Icon(icon, contentDescription = null)
+            } else {
+                Box(Modifier.size(10.dp).background(contentColor, CircleShape))
+            }
             Column(
                 Modifier.weight(1f).padding(vertical = 6.dp)
                     .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },

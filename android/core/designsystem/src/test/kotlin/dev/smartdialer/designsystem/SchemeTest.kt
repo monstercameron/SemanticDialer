@@ -7,11 +7,15 @@ import org.junit.Test
 class SchemeTest {
     @Test
     fun everySettingHasAGeneratedScheme() {
-        for (style in ColorStyle.entries) for (seed in SeedColor.entries) for (second in SeedColor.entries) {
-            for (dark in listOf(false, true)) {
-                val key = schemeKey(style, seed, second, dark)
-                assertNotNull(key, GeneratedColors.schemes[key])
-                assertEquals(key, GeneratedColors.roles.size * 6, GeneratedColors.schemes[key]!!.length)
+        for (style in ColorStyle.entries) {
+            for (seed in SeedColor.entries) {
+                for (second in SeedColor.entries) {
+                    for (dark in listOf(false, true)) {
+                        val key = schemeKey(style, seed, second, dark)
+                        assertNotNull(key, GeneratedColors.schemes[key])
+                        assertEquals(key, GeneratedColors.roles.size * 6, GeneratedColors.schemes[key]!!.length)
+                    }
+                }
             }
         }
     }

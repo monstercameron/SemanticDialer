@@ -1,7 +1,6 @@
 package dev.smartdialer
 
 import android.content.pm.PackageManager
-import android.view.Surface as DisplaySurface
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -66,6 +65,7 @@ import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
 import dev.smartdialer.ui.nav.PaneInfo
 import dev.smartdialer.ui.nav.PaneRole
+import android.view.Surface as DisplaySurface
 
 /** The space between a list pane and its detail pane. */
 private val PaneGap = 24.dp
@@ -121,8 +121,11 @@ fun AppShell(navigator: Navigator) {
             var barHeight by remember { mutableIntStateOf(0) }
 
             val startInset = with(density) {
-                if (direction == LayoutDirection.Ltr) bars.getLeft(this, direction).toDp()
-                else bars.getRight(this, direction).toDp()
+                if (direction == LayoutDirection.Ltr) {
+                    bars.getLeft(this, direction).toDp()
+                } else {
+                    bars.getRight(this, direction).toDp()
+                }
             }
             val contentStart = startInset + if (layout.rail) RailWidth else 0.dp
             // The divide between two panes falls on the middle of the window.
@@ -137,7 +140,9 @@ fun AppShell(navigator: Navigator) {
                         onSelect = { navigator.switchTab(it.page) },
                     ) {
                         SampleDataLabel()
-                        AllPagesButton({ pickerOpen = true }, Modifier.padding(top = 4.dp, bottom = 16.dp), showText = false)
+                        AllPagesButton({
+                            pickerOpen = true
+                        }, Modifier.padding(top = 4.dp, bottom = 16.dp), showText = false)
                     }
                 }
                 Column(Modifier.weight(1f).fillMaxHeight()) {

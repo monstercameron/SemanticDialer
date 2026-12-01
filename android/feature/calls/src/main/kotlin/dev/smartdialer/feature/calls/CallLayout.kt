@@ -40,8 +40,10 @@ internal data class CallSize(val width: Dp, val height: Dp) {
     val gap: Dp get() = if (short) 8.dp else 12.dp
     val padding: PaddingValues
         get() = PaddingValues(
-            start = 16.dp, end = 16.dp,
-            top = if (short) 4.dp else 8.dp, bottom = if (short) 4.dp else 12.dp,
+            start = 16.dp,
+            end = 16.dp,
+            top = if (short) 4.dp else 8.dp,
+            bottom = if (short) 4.dp else 12.dp,
         )
 
     /**
@@ -64,7 +66,12 @@ internal fun CallSurface(
     color: Color = Color.Transparent,
     content: @Composable () -> Unit,
 ) {
-    Surface(modifier.fillMaxSize(), color = color, contentColor = MaterialTheme.colorScheme.onSurface, content = content)
+    Surface(
+        modifier.fillMaxSize(),
+        color = color,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        content = content,
+    )
 }
 
 internal enum class CallerPlacement { Top, Center, Bottom }
@@ -127,7 +134,13 @@ internal fun CallLayout(
                     Column(
                         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = viewport),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = if (placement == CallerPlacement.Bottom) Arrangement.Bottom else Arrangement.SpaceBetween,
+                        verticalArrangement = if (placement ==
+                            CallerPlacement.Bottom
+                        ) {
+                            Arrangement.Bottom
+                        } else {
+                            Arrangement.SpaceBetween
+                        },
                     ) {
                         // With equal gaps above and below, the caller sits in the middle of the free space.
                         if (placement == CallerPlacement.Center) Spacer(Modifier)

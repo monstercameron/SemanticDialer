@@ -91,7 +91,13 @@ internal fun generatedScheme(key: String, dark: Boolean): ColorScheme {
 internal fun callColors(key: String): CallColors {
     val c = lookup(key)
     return CallColors(
-        c("call"), c("on-call"), c("call-container"), c("on-call-container"),
-        c("warn"), c("on-warn"), c("warn-container"), c("on-warn-container"),
+        c("call"),
+        c("on-call"),
+        c("call-container"),
+        c("on-call-container"),
+        c("warn"),
+        c("on-warn"),
+        c("warn-container"),
+        c("on-warn-container"),
     )
 }

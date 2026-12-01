@@ -325,13 +325,7 @@ internal fun VibrationEditor(navigator: Navigator, modifier: Modifier) {
  * already has that strength), and dragging carries the same paint to other steps.
  */
 @Composable
-private fun StepGrid(
-    draft: Draft,
-    brush: () -> Int,
-    current: Int,
-    cellHeight: Dp,
-    modifier: Modifier = Modifier,
-) {
+private fun StepGrid(draft: Draft, brush: () -> Int, current: Int, cellHeight: Dp, modifier: Modifier = Modifier) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Column(
         modifier
@@ -339,6 +333,7 @@ private fun StepGrid(
             .pointerInput(draft, cellHeight, rtl) {
                 val gap = gridGap.toPx()
                 val tall = cellHeight.toPx()
+
                 // The step under a point, or null in a gap or outside the grid.
                 fun stepAt(x: Float, y: Float): Int? {
                     val wide = (size.width - gap * (COLUMNS - 1)) / COLUMNS

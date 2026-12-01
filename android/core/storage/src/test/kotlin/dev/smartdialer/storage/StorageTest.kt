@@ -62,7 +62,9 @@ private fun changeEverything(app: AppState) {
     app.places.hereId = null
     app.places.contactRegion["Ben Alvarez"] = "DE"
 
-    app.portraits.save(app.portraits.cardFor("Mom").copy(type = PortraitType.Preset, preset = PresetArt.Plum, letterStyle = 2))
+    app.portraits.save(
+        app.portraits.cardFor("Mom").copy(type = PortraitType.Preset, preset = PresetArt.Plum, letterStyle = 2),
+    )
 
     app.people.favorites["Ada Okafor"] = false
     app.people.notes["Ada Okafor"] = "$SECRET contact note"
@@ -113,9 +115,8 @@ private fun changeEverything(app: AppState) {
     call.consent = "$SECRET consent at 0:09"
 }
 
-private fun everything(app: AppState): Map<String, Any> =
-    plainSettings(app).associate { it.key to it.read() } +
-        privateParts(app).associate { "${it.section}/${it.id}" to it.read() }
+private fun everything(app: AppState): Map<String, Any> = plainSettings(app).associate { it.key to it.read() } +
+    privateParts(app).associate { "${it.section}/${it.id}" to it.read() }
 
 class StorageTest {
     private val disk = Disk()

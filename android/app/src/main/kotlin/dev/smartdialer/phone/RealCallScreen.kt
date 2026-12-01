@@ -53,9 +53,13 @@ internal fun RealCallScreen(
     when {
         // Keyed, so a half-swiped handle never carries over to another caller.
         ringing -> key(front) { Ringing(front, others.size, answerStyle, modifier) }
+
         front.state == Call.STATE_SELECT_PHONE_ACCOUNT -> key(front) { SimChoice(front, modifier) }
+
         keypad -> Keypad(front, { keypad = false }, modifier)
+
         others.isEmpty() -> Ongoing(front, inCallLayout, { keypad = true }, modifier)
+
         else -> Several(front, others, { keypad = true }, modifier)
     }
 }
