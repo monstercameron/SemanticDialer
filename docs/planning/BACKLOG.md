@@ -99,6 +99,14 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
       blocked calls and record and sound avatars are not marked.
 - [ ] The sample "cannot speak notice" switch still lives in `AppState`.
 
+## After the first wiring (open)
+
+- [ ] Recording, transcripts and summaries: audio platform and the summary engine are not wired.
+- [ ] Screening, Take a Message and type-to-speak have no real behaviour; their rules just ring.
+- [ ] No place tagging, background-location request, media encryption or third-party notices.
+- [ ] Built-in ringtones play the default sound.
+- [ ] Voicemail list (B22) and watch and car (B20) are not built.
+
 ## Third-party obligations
 
 - [ ] Show third-party notices: sherpa-onnx (Apache-2.0) and ONNX Runtime (MIT) ship no license
