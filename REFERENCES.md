@@ -74,4 +74,5 @@ The files in [licenses/](licenses/) are copies of files found on the build compu
 No file on the build computer gave these, so the app does not show them: Shizuku's copyright
 line; a KissFFT license; the notices for other code built into sherpa-onnx and Moonshine;
 ONNX Runtime's third-party notices for the shipped versions. The reuse terms of the sources
-behind the recording rules (RCFP guides, Wikipedia) have not been checked.
+behind the recording rules (RCFP guides, Wikipedia, official and news pages) and the numbering
+report have not been checked.

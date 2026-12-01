@@ -335,7 +335,7 @@ abstract class RestoreTests : DatabaseTest() {
     @Test
     fun mergingKeepsTheStricterRegionWhicheverPhoneHasIt() = runTest {
         val australia = RegionCode("AU")
-        val looser = listOf(RegionCode("US-NY"), RegionCode("US-CA"), RegionCode("FR"), null)
+        val looser = listOf(RegionCode("US-NY"), RegionCode("US-CA"), RegionCode("ES"), null)
         looser.forEachIndexed { index, other ->
             listOf(true, false).forEach { fileIsStricter ->
                 val old = phone("old-$index-$fileIsStricter")
@@ -367,7 +367,7 @@ abstract class RestoreTests : DatabaseTest() {
         old.repositories.settings.recordingRules.update { RecordingRuleSettings(stricterRegions = setOf(oregon)) }
         old.repositories.personPrefs.update(person) { it.copy(region = oregon) }
         // Not known, which restricts more than one party and less than Oregon as the file has it.
-        new.repositories.personPrefs.update(person) { it.copy(region = RegionCode("FR")) }
+        new.repositories.personPrefs.update(person) { it.copy(region = RegionCode("ES")) }
 
         new.import(old.done().first)
 

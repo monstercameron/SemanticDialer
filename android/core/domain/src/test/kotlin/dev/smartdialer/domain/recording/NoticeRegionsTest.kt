@@ -17,7 +17,9 @@ import org.junit.Test
 import java.io.File
 
 private val NOTICE_REGIONS =
-    listOf("US-CA", "US-FL", "US-IL", "US-MD", "US-NV", "US-NH", "US-DE", "US-MI", "US-HI", "DE")
+    listOf("US-CA", "US-FL", "US-IL", "US-MD", "US-NV", "US-NH", "US-DE", "US-MI", "US-HI", "DE") +
+        // Made stricter by the review of the sources.
+        listOf("US-ME", "FR", "IN")
 
 /** A number the area code table lists as one-party. */
 private const val ONE_PARTY = "(512) 555-0134"

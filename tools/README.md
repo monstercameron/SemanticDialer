@@ -14,7 +14,7 @@ Run these from the project folder in PowerShell.
 | `.\tools\test-all.ps1` | Runs every check on the computer; add `-Device` for the tests on the virtual phone |
 | `adb -s emulator-5584 install -r android\app\build\outputs\apk\debug\app-debug.apk` | Installs the build on the virtual OnePlus (run `android-env.ps1` first) |
 | `adb -s emulator-5584 shell cmd role add-role-holder android.app.role.DIALER dev.smartdialer` | Makes the app the virtual phone's default dialer; use `com.android.dialer` to switch back |
-| `node tools/generate-android-data.mjs` | Rebuilds the app's colors and recording-region table from the mockup, and the area-code table from `data\numbering.json`; add `--regions-only` for the two tables alone |
+| `node tools/generate-android-data.mjs` | Rebuilds the app's colors and recording-region table from the mockup, and the area-code table from `data\numbering.json` and `data\numbering-nanpa.json`; add `--regions-only` for the two tables alone |
 | `python -I tools\extract-numbering-data.py <system.img>` | Refreshes `data\numbering.json` from the phone number data inside an Android system image in the SDK; then run the generator and review the changes |
 | `python tools/build_inventory.py` | Rebuilds the feature research files |
 

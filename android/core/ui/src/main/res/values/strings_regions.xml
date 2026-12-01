@@ -82,11 +82,16 @@
     <string name="ui_region_note_all_participants_courts">All participants must consent. Courts may find consent when they knew of the recording.</string>
     <string name="ui_region_note_federal_rule">The guide found no state phone law; it cites the federal one-party rule.</string>
     <string name="ui_region_note_all_participants_announcement">All participants must consent. A recorded announcement can obtain it.</string>
-    <string name="ui_region_note_criminal_offence">Recording without everyone’s consent is described as a criminal offence.</string>
+    <string name="ui_region_note_criminal_offence">Recording another person’s non-public words without permission is a criminal offence.</string>
     <string name="ui_region_note_general_no_recording">The general rule given is that calls may not be recorded. State and territory laws also apply.</string>
     <string name="ui_region_note_own_use">England and Wales: a party may record for their own use. Sharing the recording is restricted.</string>
     <string name="ui_region_note_participant_may">A participant may record.</string>
-    <string name="ui_region_note_not_a_crime_claim">Described as not a crime for a participant, but the other person may bring a claim.</string>
-    <string name="ui_region_note_organizations_only">The section read only covered rules for organizations.</string>
+    <string name="ui_region_note_courts_differ_privacy">Courts differ on whether recording a call without the other person’s consent breaches privacy.</string>
+    <string name="ui_region_note_federal_one_participant">Federal criminal law accepts one participant’s consent. Other rules were not checked, so this stays unconfirmed.</string>
     <string name="ui_region_note_not_confirmed">Not confirmed.</string>
+    <string name="ui_region_note_private_place_devices">One-party for phone calls. A separate privacy law on recording devices in private places requires consent there.</string>
+    <string name="ui_region_note_consent_presumed">Recording private words needs the speaker’s consent. It is presumed if they knew, could object and did not.</string>
+    <string name="ui_region_note_secrecy_ruling">A court has said a participant’s recording does not break communications secrecy. Not otherwise confirmed.</string>
+    <string name="ui_region_note_particular_ruling">A court has allowed one party’s secret recording in particular circumstances. Not otherwise confirmed.</string>
+    <string name="ui_region_note_court_draft">Not confirmed. A published court draft says a participant’s hidden recording can breach privacy.</string>
 </resources>

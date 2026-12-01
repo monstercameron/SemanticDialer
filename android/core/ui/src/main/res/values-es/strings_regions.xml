@@ -100,18 +100,28 @@
     <string name="ui_region_note_federal_rule">La guía no encontró ninguna ley estatal sobre llamadas telefónicas; cita la norma federal del consentimiento de una parte.</string>
     <!-- en: All participants must consent. A recorded announcement can obtain it. -->
     <string name="ui_region_note_all_participants_announcement">Todos los participantes deben dar su consentimiento. Se puede obtener mediante un anuncio grabado.</string>
-    <!-- en: Recording without everyone’s consent is described as a criminal offence. -->
-    <string name="ui_region_note_criminal_offence">Se describe como delito grabar sin el consentimiento de todos.</string>
+    <!-- en: Recording another person’s non-public words without permission is a criminal offence. -->
+    <string name="ui_region_note_criminal_offence">Es delito grabar sin permiso las palabras no públicas de otra persona.</string>
     <!-- en: The general rule given is that calls may not be recorded. State and territory laws also apply. -->
     <string name="ui_region_note_general_no_recording">La norma general indicada es que las llamadas no se pueden grabar. También se aplican las leyes de los estados y territorios.</string>
     <!-- en: England and Wales: a party may record for their own use. Sharing the recording is restricted. -->
     <string name="ui_region_note_own_use">Inglaterra y Gales: una parte puede grabar para su propio uso. Compartir la grabación está restringido.</string>
     <!-- en: A participant may record. -->
     <string name="ui_region_note_participant_may">Un participante puede grabar.</string>
-    <!-- en: Described as not a crime for a participant, but the other person may bring a claim. -->
-    <string name="ui_region_note_not_a_crime_claim">Se describe como algo que no es delito para un participante, pero la otra persona puede presentar una demanda.</string>
-    <!-- en: The section read only covered rules for organizations. -->
-    <string name="ui_region_note_organizations_only">El apartado que se leyó solo trataba las normas para organizaciones.</string>
+    <!-- en: Courts differ on whether recording a call without the other person’s consent breaches privacy. -->
+    <string name="ui_region_note_courts_differ_privacy">Los tribunales difieren sobre si grabar una llamada sin el consentimiento de la otra persona vulnera la privacidad.</string>
+    <!-- en: Federal criminal law accepts one participant’s consent. Other rules were not checked, so this stays unconfirmed. -->
+    <string name="ui_region_note_federal_one_participant">La ley penal federal admite el consentimiento de un participante. No se revisaron otras normas, así que sigue sin confirmar.</string>
     <!-- en: Not confirmed. -->
     <string name="ui_region_note_not_confirmed">Sin confirmar.</string>
+    <!-- en: One-party for phone calls. A separate privacy law on recording devices in private places requires consent there. -->
+    <string name="ui_region_note_private_place_devices">En las llamadas telefónicas basta el consentimiento de una parte. Otra ley de privacidad, sobre los aparatos de grabación en lugares privados, exige consentimiento allí.</string>
+    <!-- en: Recording private words needs the speaker’s consent. It is presumed if they knew, could object and did not. -->
+    <string name="ui_region_note_consent_presumed">Grabar palabras privadas requiere el consentimiento de quien habla. Se presume si lo sabía, podía oponerse y no lo hizo.</string>
+    <!-- en: A court has said a participant’s recording does not break communications secrecy. Not otherwise confirmed. -->
+    <string name="ui_region_note_secrecy_ruling">Un tribunal ha dicho que la grabación hecha por un participante no vulnera el secreto de las comunicaciones. Lo demás no está confirmado.</string>
+    <!-- en: A court has allowed one party’s secret recording in particular circumstances. Not otherwise confirmed. -->
+    <string name="ui_region_note_particular_ruling">Un tribunal ha admitido la grabación secreta de una parte en circunstancias concretas. Lo demás no está confirmado.</string>
+    <!-- en: Not confirmed. A published court draft says a participant’s hidden recording can breach privacy. -->
+    <string name="ui_region_note_court_draft">Sin confirmar. Un proyecto de sentencia publicado dice que la grabación oculta de un participante puede vulnerar la privacidad.</string>
 </resources>

@@ -1,5 +1,6 @@
 package dev.smartdialer.domain.recording
 
+import dev.smartdialer.model.ConsentRule
 import dev.smartdialer.model.Region
 import dev.smartdialer.model.RegionCode
 
@@ -10,6 +11,9 @@ object RecordingRegions {
     private val byCode: Map<RegionCode, Region> by lazy { regionTable.associateBy { it.code } }
 
     fun byCode(code: RegionCode?): Region? = byCode[code]
+
+    /** What the entry for [code] was compared with. Every entry of [all] has one. */
+    fun reviewOf(code: RegionCode?): RegionReview? = regionReviews[code]
 
     /** The state, province, territory or country of each assigned area code of calling code 1. */
     internal val areaCodes: Map<String, String> by lazy {
@@ -45,14 +49,18 @@ object RecordingRegions {
      *
      * The guess is an entry of [all] where there is one: a state of the United States or a country,
      * so a Canadian number is `CA`. Otherwise it is a country or territory without an entry, which
-     * counts as unknown: for example `JM` or `PR`, and `US` for an area code whose state the data
-     * does not name. An area code that is not in the data gets no guess.
+     * counts as unknown: for example `JM` or `PR`. An area code that is not in the data, which
+     * includes one not yet in service, gets no guess.
+     *
+     * The area codes in [officiallyPlacedAreaCodes] were added or given a state after the owner's
+     * rule that a review may only make a call stricter. Where such a state is one-party the guess
+     * stays `US`, which is unknown, until the owner accepts the one-party rule for it.
      *
      * A British, Irish, Italian or Indian number is guessed only when it is a whole fixed or mobile
      * number there, so unassigned numbers are not taken for theirs, nor are those of Guernsey,
      * Jersey, the Isle of Man, San Marino and the Vatican. The numbering data is
-     * [areaCodesByRegion] and [sharedPlanNumbers]; tools/extract-numbering-data.py says where it is
-     * from.
+     * [areaCodesByRegion] and [sharedPlanNumbers]; tools/extract-numbering-data.py and
+     * data/numbering-nanpa.json say where it is from.
      *
      * [yourRegions] is where the user is; a null entry is a part that is not known. A number without
      * a country code is read as North American only if every entry is in the North American Numbering
@@ -106,7 +114,15 @@ object RecordingRegions {
 
     /** [national] is the ten digits after the calling code 1. */
     private fun fromAreaCode(national: String): String? =
-        exchangeRegions.entries.firstOrNull { national.startsWith(it.key) }?.value ?: areaCodes[national.take(3)]
+        exchangeRegions.entries.firstOrNull { national.startsWith(it.key) }?.value ?: placeOf(national.take(3))
+
+    /** The place of [areaCode], or only its country while a newly placed one-party state waits. */
+    private fun placeOf(areaCode: String): String? {
+        val region = areaCodes[areaCode] ?: return null
+        val awaitsOwner =
+            areaCode in officiallyPlacedAreaCodes && byCode[RegionCode(region)]?.rule == ConsentRule.One
+        return if (awaitsOwner) region.substringBefore('-') else region
+    }
 
     /** [digits] start with a calling code other than 1. */
     private fun fromCountryCode(digits: String): String? {

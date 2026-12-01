@@ -101,6 +101,26 @@ The region table is
 generated from the mockup by `tools/generate-android-data.mjs`. A test pins that the places
 [DECISIONS.md](../../DECISIONS.md) names get the notice.
 
+## Where the entries come from
+
+`CHECKS` in [regions.js](../../mockup/src/regions.js) gives each entry its citations, the day each
+was read, how directly it was read and a short note in the app's own words. This is a record of
+reading, not a legal review.
+
+| Status | Means |
+|---|---|
+| confirmed | A source that was read supports the listed rule |
+| held | A source that was read is looser; the app stays stricter |
+| unconfirmed | Nothing solid enough was read; such an entry is never listed as one-party |
+
+The generator and the tests refuse an entry without a dated source. When updating one, change a rule
+only toward stricter unless the owner decides otherwise.
+
+Area codes come from [numbering.json](../../data/numbering.json) and
+[numbering-nanpa.json](../../data/numbering-nanpa.json), which adds codes from the numbering
+administrator's report. A code that report placed in a one-party state is still judged unknown
+until the owner accepts it. Codes not in service are unknown.
+
 ## Notice and grant
 
 The notice counts only if it played completely, lasted at least one second, and afterwards the call

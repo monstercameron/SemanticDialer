@@ -125,8 +125,12 @@ Features: F079-F083, F124. Needs call capture from phase 0.
       apply the strictest of both ends, treat disputed and unknown cautiously, and where a notice is
       needed or chosen, start recording only after it.
 - [ ] Verify every entry in `mockup/src/regions.js` against current law, ideally with legal review.
-      The sources are summaries, many several years old, and several countries are unconfirmed.
-- [ ] Add a complete area-code dataset, and treat the number only as a guess (mobile numbers move).
+      Each entry now records the sources it was compared with on 2026-12-01 (`CHECKS` in that file).
+      That is not a legal review: many rest on summaries several years old, and Australia, India,
+      Mexico and Singapore are unconfirmed. DECISIONS.md lists where sources differ.
+- [x] Add a complete area-code dataset, and treat the number only as a guess (mobile numbers move).
+      Complete against the numbering administrator's report of 2026-12-01
+      (`data/numbering-nanpa.json`); new codes need a later refresh.
 - [ ] A region set on a contact can only make the rule stricter (decided). Judge both the region
       guessed from the number and the region you set, and keep the stricter result. An unknown
       guess stays cautious.

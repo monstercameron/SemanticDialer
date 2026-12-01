@@ -90,7 +90,7 @@ class MergeRulesTest {
         ).region?.value
 
         // Recording off, then everyone, then not known, then one party; each in both directions.
-        val strictestFirst = listOf("AU", "US-CA", "FR", "US-NY")
+        val strictestFirst = listOf("AU", "US-CA", "ES", "US-NY")
         strictestFirst.forEachIndexed { rank, stricter ->
             strictestFirst.drop(rank + 1).forEach { looser ->
                 assertEquals("$stricter, $looser", stricter, merged(stricter, looser))

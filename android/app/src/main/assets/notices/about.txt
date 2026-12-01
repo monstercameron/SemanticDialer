@@ -55,9 +55,9 @@ The two Creative Commons license texts shown were copied from the third-party no
 
 DATA IN THE APP
 
-Call recording rules by region are this app's own short summaries, not legal advice. Sources, read on 2026-12-01: the state guides of the Reporters Committee for Freedom of the Press (https://www.rcfp.org/reporters-recording-guide/) and the Wikipedia article https://en.wikipedia.org/wiki/Telephone_call_recording_laws. The terms those sources set for reuse have not been recorded or checked.
+Call recording rules by region are this app's own short summaries, not legal advice, and no lawyer has reviewed them. Some entries are unconfirmed. Sources, read on 2026-12-01: the state guides of the Reporters Committee for Freedom of the Press (https://www.rcfp.org/reporters-recording-guide/), statutes, court and government pages, the Wikipedia article https://en.wikipedia.org/wiki/Telephone_call_recording_laws and news or law articles. Each region on the recording rules page names a source. The terms those sources set for reuse have not been recorded or checked.
 
-The table the recording rules use to guess a region from a telephone number is taken from the metadata and offline geocoder of libphonenumber (Google), as built into an Android system image. License: Apache License 2.0, as recorded from that project; the data files hold no license text. The app's table is a rewritten selection of them. The sample preview's own short table of area codes has no recorded source.
+The table the recording rules use to guess a region from a telephone number is taken from the metadata and offline geocoder of libphonenumber (Google), as built into an Android system image. License: Apache License 2.0, as recorded from that project; the data files hold no license text. The app's table is a rewritten selection of them. Some area codes were added or placed from the North American Numbering Plan Administrator's report of 2026-12-01 (https://reports.nanpa.com/public/npa_report.csv). The sample preview's own short table of area codes has no recorded source.
 
 The theme colors were computed with Google's material-color-utilities (Apache License 2.0). The app holds the resulting values, not that code.
 

@@ -46,7 +46,7 @@ class MergedPeopleTest {
         val marked = combinedChoices(
             PersonId("m"),
             listOf(
-                PersonPrefs(PersonId("a"), region = RegionCode("FR")),
+                PersonPrefs(PersonId("a"), region = RegionCode("ES")),
                 PersonPrefs(PersonId("b"), region = oregon),
             ),
             choices = RecordingRuleSettings(stricterRegions = setOf(oregon)),

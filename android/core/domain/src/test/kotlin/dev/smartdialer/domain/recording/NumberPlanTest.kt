@@ -18,11 +18,11 @@ import java.io.File
 
 /** Each state's number of area codes, and one of them. */
 private val STATES = """
-    AK 1 907, AL 6 205, AR 4 501, AZ 5 602, CA 38 415, CO 6 303, CT 4 203, DC 2 202, DE 1 302, FL 22 305,
-    GA 10 404, HI 1 808, IA 5 515, ID 2 208, IL 16 312, IN 8 317, KS 4 316, KY 5 502, LA 5 504, MA 9 617,
-    MD 6 410, ME 1 207, MI 12 313, MN 7 612, MO 9 314, MS 4 601, MT 1 406, NC 10 919, ND 1 701, NE 3 402,
-    NH 1 603, NJ 10 973, NM 2 505, NV 3 702, NY 21 212, OH 14 614, OK 5 405, OR 4 503, PA 15 215, RI 1 401,
-    SC 6 803, SD 1 605, TN 7 615, TX 28 512, UT 3 801, VA 10 804, VT 1 802, WA 6 206, WI 8 414, WV 2 304,
+    AK 1 907, AL 7 205, AR 4 501, AZ 5 602, CA 41 415, CO 6 303, CT 4 203, DC 2 202, DE 1 302, FL 23 305,
+    GA 10 404, HI 1 808, IA 5 515, ID 2 208, IL 17 312, IN 8 317, KS 4 316, KY 5 502, LA 6 504, MA 9 617,
+    MD 6 410, ME 1 207, MI 13 313, MN 8 612, MO 9 314, MS 5 601, MT 1 406, NC 10 919, ND 1 701, NE 3 402,
+    NH 1 603, NJ 10 973, NM 2 505, NV 3 702, NY 23 212, OH 15 614, OK 5 405, OR 4 503, PA 15 215, RI 1 401,
+    SC 6 803, SD 1 605, TN 8 615, TX 29 512, UT 3 801, VA 10 804, VT 1 802, WA 6 206, WI 8 414, WV 2 304,
     WY 1 307
 """
 
@@ -39,6 +39,16 @@ private val ELSEWHERE = mapOf(
     "LC" to "758", "MP" to "670", "MS" to "664", "PR" to "787 939", "SX" to "721", "TC" to "649", "TT" to "868",
     "VC" to "784", "VG" to "284", "VI" to "340",
 )
+
+/** Placed by the official report in a one-party state, which waits for the owner. */
+private val AWAITING_OWNER = placed("436 OH, 457 LA, 465 NY, 471 MS, 483 AL, 621 TX, 624 NY, 729 TN, 924 MN")
+
+/** Placed by the official report in a state where more than one party's consent is asked. */
+private val STRICTLY_PLACED = placed("357 CA, 679 MI, 728 FL, 738 CA, 837 CA, 861 IL")
+
+/** Area codes with their states, as a map to region codes. */
+private fun placed(text: String): Map<String, String> =
+    text.split(", ").associate { it.substringBefore(' ') to "US-" + it.substringAfter(' ') }
 
 class NumberPlanTest {
     private data class Row(val region: String, val count: Int, val sample: String)
@@ -71,13 +81,13 @@ class NumberPlanTest {
     @Test
     fun theTableHasEveryAreaCodeOnce() {
         val listed = areaCodesByRegion.flatMap { (_, codes) -> codes.trim().split(' ') }
-        assertEquals(440, listed.size)
-        assertEquals(440, areaCodes.size)
+        assertEquals(454, listed.size)
+        assertEquals(454, areaCodes.size)
         assertTrue(areaCodes.keys.all { Regex("[2-9]\\d\\d").matches(it) })
         val byCountry = areaCodes.values.groupingBy { it.substringBefore('-') }.eachCount()
-        assertEquals(358, byCountry["US"])
+        assertEquals(372, byCountry["US"])
         assertEquals(55, byCountry["CA"])
-        assertEquals(27, areaCodes.size - 358 - 55)
+        assertEquals(27, areaCodes.size - 372 - 55)
         assertEquals(setOf("US", "CA") + ELSEWHERE.keys, RecordingRegions.northAmericanPlan)
     }
 
@@ -91,15 +101,19 @@ class NumberPlanTest {
             assertEquals(sample, region, guess("+1 $sample 555 0100", here = null))
             assertEquals(sample, region, guess("($sample) 555-0100"))
         }
-        // Every area code of the United States has a state, except the one the data does not name.
-        assertEquals(setOf("728"), areaCodes.filterValues { it == "US" }.keys)
-        assertEquals(357, states.sumOf { it.count })
+        // Every area code of the United States has a state.
+        assertEquals(emptySet<String>(), areaCodes.filterValues { it == "US" }.keys)
+        assertEquals(372, states.sumOf { it.count })
     }
 
     @Test
     fun everyAreaCodeIsJudgedAsItsOwnRegion() {
         for ((code, region) in areaCodes) {
-            val expected = if (region.startsWith("CA-")) "CA" else region
+            val expected = when {
+                region.startsWith("CA-") -> "CA"
+                code in AWAITING_OWNER -> "US"
+                else -> region
+            }
             assertEquals(code, expected, guess("+1${code}5550100"))
         }
     }
@@ -142,13 +156,51 @@ class NumberPlanTest {
         }
     }
 
-    // 728 is in the numbering patterns of the United States, but the data names no state for it.
     @Test
-    fun anAreaCodeWithoutAStateIsUnknown() {
-        assertEquals("US", guess("+1 728 555 0100"))
-        assertEquals(ConsentRule.Unknown, decide("+1 728 555 0100").level)
-        assertEquals(ConsentAction.Announce, decide("+1 728 555 0100").action)
+    fun theOfficialReportPlacesWhatTheAndroidDataDidNot() {
+        assertEquals(AWAITING_OWNER.keys + STRICTLY_PLACED.keys, officiallyPlacedAreaCodes)
+        for ((code, region) in AWAITING_OWNER + STRICTLY_PLACED) assertEquals(code, region, areaCodes[code])
+        // 728 shares Palm Beach County, Florida, with 561.
+        assertEquals("US-FL", guess("+1 728 555 0100"))
+        for ((code, region) in STRICTLY_PLACED) {
+            assertEquals(code, region, guess("+1 $code 555 0100"))
+            assertEquals(code, ConsentRule.All, decide("+1 $code 555 0100").level)
+            assertEquals(code, ConsentAction.Announce, decide("+1 $code 555 0100").action)
+        }
     }
+
+    // Before the report the app did not know these, so they still get the notice.
+    @Test
+    fun aNewlyPlacedOnePartyAreaCodeStaysUnknownForNow() {
+        for ((code, region) in AWAITING_OWNER) {
+            assertEquals(code, ConsentRule.One, RecordingRegions.byCode(RegionCode(region))?.rule)
+            assertEquals(code, "US", guess("+1 $code 555 0100"))
+            assertEquals(code, ConsentRule.Unknown, decide("+1 $code 555 0100").level)
+            assertEquals(code, ConsentAction.Announce, decide("+1 $code 555 0100").action)
+        }
+    }
+
+    @Test
+    fun anAreaCodeNotYetInServiceIsUnknown() {
+        val notYet = official().substringAfter("\"notYetInService\"")
+        val codes = Regex(""""(\d{3})":""").findAll(notYet).map { it.groupValues[1] }.toList()
+        assertEquals(listOf("273", "451", "565", "568", "761", "851"), codes)
+        for (code in codes) {
+            assertEquals(code, null, guess("+1 $code 555 0100"))
+            assertEquals(code, ConsentAction.Announce, decide("+1 $code 555 0100").action)
+        }
+    }
+
+    @Test
+    fun aNumberThatSaysNothingIsUnknown() {
+        val numbers = listOf("", "555", "555 0100", "+", "+1", "+1 512", "+1 512 555 010", "+999 123 4567")
+        for (number in numbers) {
+            assertEquals(number, null, guess(number))
+            assertEquals(number, ConsentRule.Unknown, decide(number).level)
+        }
+    }
+
+    private fun official() = File("../../../data/numbering-nanpa.json").readText()
 
     @Test
     fun anExchangeAcrossABorderIsItsOwnState() {
@@ -206,7 +258,10 @@ class NumberPlanTest {
         val data = File("../../../data/numbering.json").readText()
         val extracted = Regex(""""(\d{3})": "([A-Z]{2}(?:-[A-Z]{2})?)"""").findAll(data)
             .associate { it.groupValues[1] to it.groupValues[2] }
-        assertEquals(extracted, areaCodes)
+        val added = Regex(""""(\d{3})": \{ "region": "([A-Z]{2}(?:-[A-Z]{2})?)"""").findAll(official())
+            .associate { it.groupValues[1] to it.groupValues[2] }
+        assertEquals(officiallyPlacedAreaCodes, added.keys)
+        assertEquals(extracted + added, areaCodes)
         val patterns = Regex(""""region": "([A-Z]{2})",\s+"pattern": "([^"]+)"""").findAll(data)
             .map { it.groupValues[1] to it.groupValues[2].replace("\\\\", "\\") }.toList()
         val generated = sharedPlanNumbers.values.flatten().map { (region, numbers) -> region to numbers.pattern }

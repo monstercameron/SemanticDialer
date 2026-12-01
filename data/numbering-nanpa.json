@@ -1,0 +1,35 @@
+{
+  "source": {
+    "data": "North American Numbering Plan Administrator (NANPA), NPA report",
+    "url": "https://reports.nanpa.com/public/npa_report.csv",
+    "fileDate": "2026-12-01",
+    "read": "2026-12-01",
+    "sha256": "001d58758c1133540815097962eff2ad541b82cbfcf10cc85af78f430a32586c",
+    "note": "Compared with numbering.json: these geographic codes were in service and missing or without a state. Facts picked out of the report; the report itself is not kept here."
+  },
+  "areaCodes": {
+    "357": { "region": "US-CA", "inService": "2025-03-26", "planningLetter": "624" },
+    "436": { "region": "US-OH", "inService": "2024-03-01", "planningLetter": "610" },
+    "457": { "region": "US-LA", "inService": "2025-09-25", "planningLetter": "617" },
+    "465": { "region": "US-NY", "inService": "2026-06-18", "planningLetter": "630" },
+    "471": { "region": "US-MS", "inService": "2026-01-30", "planningLetter": "627_2" },
+    "483": { "region": "US-AL", "inService": "2026-02-23", "planningLetter": "626" },
+    "621": { "region": "US-TX", "inService": "2025-01-23", "planningLetter": "623" },
+    "624": { "region": "US-NY", "inService": "2023-11-16", "planningLetter": "607" },
+    "679": { "region": "US-MI", "inService": "2025-11-07", "planningLetter": "618" },
+    "728": { "region": "US-FL", "inService": "2023-03-10", "planningLetter": "582" },
+    "729": { "region": "US-TN", "inService": "2025-09-05", "planningLetter": "629" },
+    "738": { "region": "US-CA", "inService": "2024-11-01", "planningLetter": "614" },
+    "837": { "region": "US-CA", "inService": "2025-01-31", "planningLetter": "621" },
+    "861": { "region": "US-IL", "inService": "2023-02-24", "planningLetter": "577" },
+    "924": { "region": "US-MN", "inService": "2024-08-30", "planningLetter": "616" }
+  },
+  "notYetInService": {
+    "273": "2027-02-27",
+    "451": "2028-09-21",
+    "565": "2027-12-06",
+    "568": "2028-06-10",
+    "761": null,
+    "851": "2028-05-27"
+  }
+}

@@ -207,6 +207,32 @@ All **Claude's call**, taking the stricter or safer behavior. Information, not l
 | A number without a country code, with more than one possible place for you | Every region that one of those places alone would read it as also counts |
 | The assistant cannot save that a call is its own (the save fails, Android gives no creation time, or it takes more than 2 seconds) | The call is not answered and rings as usual; a call you declined is declined, as when the assistant cannot answer for any other reason. The save is made away from the screen's thread, and one that arrives late is removed again |
 
+## Claude's calls: checking the recording sources
+
+2026-12-01. Every region entry was compared with public sources, listed under `CHECKS` in
+`mockup/src/regions.js`. **Information, not legal advice. No lawyer has reviewed it.** Changes only
+made a rule stricter. Each row below is yours to change.
+
+| Where a source differs from the app | What the app does now |
+|---|---|
+| Maine: calls are one-party, but a law on recording devices in private places asks consent | Disputed, so a notice (was one-party), as for Hawaii |
+| India: courts differ on whether recording without consent breaches privacy | Disputed (was one-party). Unconfirmed: only news, search excerpts and Wikipedia |
+| France: the Penal Code asks the speaker's consent, presumed if they knew and did not object | Everyone (was not known) |
+| Canada: federal criminal law accepts one participant's consent | Stays not known |
+| Spain: a court says a participant's recording does not break communications secrecy | Stays not known |
+| Japan: a court allowed one party's secret recording in one set of circumstances | Stays not known |
+| Mexico: a published court draft says a participant's hidden recording can breach privacy | Stays not known. Unconfirmed: the final ruling was not checked |
+| Singapore: one 2017 article says an individual may record | Stays not known. Unconfirmed |
+| Australia: Queensland, and by a search excerpt Victoria and the Northern Territory, let a participant record | Stays off. Unconfirmed: the Act's interception sections were not read |
+| New Mexico and North Dakota: the guide doubts that wireless calls need any consent | Stays one-party |
+| Area codes 436, 457, 465, 471, 483, 621, 624, 729 and 924: officially in service in one-party states, but new to the app | Listed with their state; still judged not known, so a notice |
+
+| Also | |
+|---|---|
+| US entries resting on the Reporters Committee guide alone (the state's own text was not read) | AL, AK, AR, CA, CO, CT, GA, HI, IL, IN, KY, LA, MS, NJ, NM, ND, OK, PA, TN, WY. Vermont rests on the guide and a copy of the federal law. Many guide pages are years old |
+| Area codes 357, 679, 728, 738, 837, 861 | Placed in California, Michigan, Florida, California, California and Illinois |
+| A stricter entry follows your choice for its new level | If you chose "Do not record" for one-party or unknown calls but a notice where everyone must consent, Maine, India, France and the codes in the row above now get the notice |
+
 ## Still to be checked, not decided
 
 Also unchecked: whether the language model loads and keeps up beside live captions during a call

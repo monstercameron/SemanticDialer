@@ -54,10 +54,10 @@ class LocationConsentPolicyTest {
         val counts = RecordingRegions.all.groupingBy { it.rule }.eachCount()
         assertEquals(63, RecordingRegions.all.size)
         assertEquals(63, RecordingRegions.all.map { it.code }.toSet().size)
-        assertEquals(41, counts[ConsentRule.One])
-        assertEquals(11, counts[ConsentRule.All])
-        assertEquals(5, counts[ConsentRule.Mixed])
-        assertEquals(6, counts[ConsentRule.Unknown])
+        assertEquals(39, counts[ConsentRule.One])
+        assertEquals(12, counts[ConsentRule.All])
+        assertEquals(7, counts[ConsentRule.Mixed])
+        assertEquals(5, counts[ConsentRule.Unknown])
     }
 
     @Test
@@ -244,7 +244,9 @@ class LocationConsentPolicyTest {
         for (home in listOf("GB", "IE", "IT", "IN", null)) {
             val decision = evaluate(input(home, OREGON))
             assertEquals(home, ConsentAction.Announce, decision.action)
-            assertEquals(home, ConsentRule.Unknown, decision.level)
+            // India's own entry is disputed, which outranks the number that says nothing there.
+            val level = if (home == "IN") ConsentRule.All else ConsentRule.Unknown
+            assertEquals(home, level, decision.level)
         }
     }
 

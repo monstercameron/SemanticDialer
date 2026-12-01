@@ -5,6 +5,7 @@ package dev.smartdialer.domain.recording
 import dev.smartdialer.model.ConsentRule
 import dev.smartdialer.model.Region
 import dev.smartdialer.model.RegionCode
+import java.time.LocalDate
 import java.time.YearMonth
 
 internal val regionTable: List<Region> by lazy {
@@ -28,7 +29,7 @@ internal val regionTable: List<Region> by lazy {
         Region(RegionCode("US-KS"), "Kansas", ConsentRule.One, "The guide says one participant’s consent is enough for a phone call.", "https://www.rcfp.org/reporters-recording-guide/kansas/", YearMonth.of(2022, 7)),
         Region(RegionCode("US-KY"), "Kentucky", ConsentRule.One, "The guide says one participant’s consent is enough for a phone call.", "https://www.rcfp.org/reporters-recording-guide/kentucky/", YearMonth.of(2020, 5)),
         Region(RegionCode("US-LA"), "Louisiana", ConsentRule.One, "The guide says one participant’s consent is enough for a phone call.", "https://www.rcfp.org/reporters-recording-guide/louisiana/", YearMonth.of(2020, 5)),
-        Region(RegionCode("US-ME"), "Maine", ConsentRule.One, "The guide says one participant’s consent is enough for a phone call.", "https://www.rcfp.org/reporters-recording-guide/maine/", YearMonth.of(2020, 5)),
+        Region(RegionCode("US-ME"), "Maine", ConsentRule.Mixed, "One-party for phone calls. A separate privacy law on recording devices in private places requires consent there.", "https://www.rcfp.org/reporters-recording-guide/maine/", YearMonth.of(2020, 5)),
         Region(RegionCode("US-MD"), "Maryland", ConsentRule.All, "All other parties must consent.", "https://www.rcfp.org/reporters-recording-guide/maryland/", YearMonth.of(2020, 5)),
         Region(RegionCode("US-MA"), "Massachusetts", ConsentRule.All, "Recording without everyone knowing is a felony. A court has said consent is not needed when all are aware.", "https://www.rcfp.org/reporters-recording-guide/massachusetts/", YearMonth.of(2021, 8)),
         Region(RegionCode("US-MI"), "Michigan", ConsentRule.Mixed, "Courts disagree on whether a participant may record without the others’ permission.", "https://www.rcfp.org/reporters-recording-guide/michigan/", YearMonth.of(2020, 5)),
@@ -60,17 +61,439 @@ internal val regionTable: List<Region> by lazy {
         Region(RegionCode("US-WV"), "West Virginia", ConsentRule.One, "The guide says one participant’s consent is enough for a phone call.", "https://www.rcfp.org/reporters-recording-guide/west-virginia/", YearMonth.of(2021, 12)),
         Region(RegionCode("US-WI"), "Wisconsin", ConsentRule.One, "The guide says one participant’s consent is enough for a phone call.", "https://www.rcfp.org/reporters-recording-guide/wisconsin/", YearMonth.of(2020, 6)),
         Region(RegionCode("US-WY"), "Wyoming", ConsentRule.One, "The guide says one participant’s consent is enough for a phone call.", "https://www.rcfp.org/reporters-recording-guide/wyoming/", YearMonth.of(2022, 7)),
-        Region(RegionCode("DE"), "Germany", ConsentRule.All, "Recording without everyone’s consent is described as a criminal offence.", "https://en.wikipedia.org/wiki/Telephone_call_recording_laws", null),
+        Region(RegionCode("DE"), "Germany", ConsentRule.All, "Recording another person’s non-public words without permission is a criminal offence.", "https://www.gesetze-im-internet.de/stgb/__201.html", null),
         Region(RegionCode("AU"), "Australia", ConsentRule.Mixed, "The general rule given is that calls may not be recorded. State and territory laws also apply.", "https://en.wikipedia.org/wiki/Telephone_call_recording_laws", null),
         Region(RegionCode("GB"), "United Kingdom", ConsentRule.One, "England and Wales: a party may record for their own use. Sharing the recording is restricted.", "https://en.wikipedia.org/wiki/Telephone_call_recording_laws", null),
-        Region(RegionCode("IE"), "Ireland", ConsentRule.One, "A participant may record.", "https://en.wikipedia.org/wiki/Telephone_call_recording_laws", null),
-        Region(RegionCode("IT"), "Italy", ConsentRule.One, "A participant may record.", "https://en.wikipedia.org/wiki/Telephone_call_recording_laws", null),
-        Region(RegionCode("IN"), "India", ConsentRule.One, "Described as not a crime for a participant, but the other person may bring a claim.", "https://en.wikipedia.org/wiki/Telephone_call_recording_laws", null),
-        Region(RegionCode("CA"), "Canada", ConsentRule.Unknown, "The section read only covered rules for organizations.", "https://en.wikipedia.org/wiki/Telephone_call_recording_laws", null),
-        Region(RegionCode("FR"), "France", ConsentRule.Unknown, "Not confirmed.", "https://en.wikipedia.org/wiki/Telephone_call_recording_laws", null),
-        Region(RegionCode("ES"), "Spain", ConsentRule.Unknown, "Not confirmed.", "https://en.wikipedia.org/wiki/Telephone_call_recording_laws", null),
-        Region(RegionCode("JP"), "Japan", ConsentRule.Unknown, "Not confirmed.", "https://en.wikipedia.org/wiki/Telephone_call_recording_laws", null),
-        Region(RegionCode("MX"), "Mexico", ConsentRule.Unknown, "Not confirmed.", "https://en.wikipedia.org/wiki/Telephone_call_recording_laws", null),
-        Region(RegionCode("SG"), "Singapore", ConsentRule.Unknown, "Not confirmed.", "https://en.wikipedia.org/wiki/Telephone_call_recording_laws", null),
+        Region(RegionCode("IE"), "Ireland", ConsentRule.One, "A participant may record.", "https://revisedacts.lawreform.ie/eli/1983/act/24/section/98/revised/en/html", null),
+        Region(RegionCode("IT"), "Italy", ConsentRule.One, "A participant may record.", "https://giurcost.org/decisioni/2009/0320s-09.html", null),
+        Region(RegionCode("IN"), "India", ConsentRule.Mixed, "Courts differ on whether recording a call without the other person’s consent breaches privacy.", "https://www.verdictum.in/telangana-high-court/recording-calls-without-consent-spouse-breach-privacy-article-21-1617565", YearMonth.of(2026, 7)),
+        Region(RegionCode("CA"), "Canada", ConsentRule.Unknown, "Federal criminal law accepts one participant’s consent. Other rules were not checked, so this stays unconfirmed.", "https://laws-lois.justice.gc.ca/eng/acts/C-46/section-184.html", YearMonth.of(2026, 11)),
+        Region(RegionCode("FR"), "France", ConsentRule.All, "Recording private words needs the speaker’s consent. It is presumed if they knew, could object and did not.", "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049312755", YearMonth.of(2024, 3)),
+        Region(RegionCode("ES"), "Spain", ConsentRule.Unknown, "A court has said a participant’s recording does not break communications secrecy. Not otherwise confirmed.", "https://hj.tribunalconstitucional.es/es/Resolucion/Show/367", YearMonth.of(1984, 11)),
+        Region(RegionCode("JP"), "Japan", ConsentRule.Unknown, "A court has allowed one party’s secret recording in particular circumstances. Not otherwise confirmed.", "https://www.courts.go.jp/assets/hanrei/hanrei-pdf-51220.pdf", null),
+        Region(RegionCode("MX"), "Mexico", ConsentRule.Unknown, "Not confirmed. A published court draft says a participant’s hidden recording can breach privacy.", "https://www.scjn.gob.mx/sites/default/files/listas/documento_dos/2020-03/ADR-5823-2018-200304.pdf", null),
+        Region(RegionCode("SG"), "Singapore", ConsentRule.Unknown, "Not confirmed.", "https://singaporelegaladvice.com/can-i-record-a-conversation-without-consent/", YearMonth.of(2017, 1)),
+    )
+}
+
+/** What each entry of [regionTable] was compared with. A record of reading, not a legal review. */
+internal val regionReviews: Map<RegionCode, RegionReview> by lazy {
+    mapOf(
+        RegionCode("US-AL") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Alabama (page dated October 2025), citing Ala. Code § 13A-11-31", "https://www.rcfp.org/reporters-recording-guide/alabama/", "One participant’s consent is enough."),
+            ),
+        ),
+        RegionCode("US-AK") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Alaska (page dated September 2019), citing Alaska Stat. § 42.20.310", "https://www.rcfp.org/reporters-recording-guide/alaska/", "One participant’s consent is enough; a state case limits the ban to outsiders."),
+            ),
+        ),
+        RegionCode("US-AZ") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Ariz. Rev. Stat. § 13-3005", "https://www.azleg.gov/ars/13/03005.htm", "A participant is outside the ban; an outsider needs a sender’s or receiver’s consent."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Arizona (page dated September 2022), citing § 13-3005", "https://www.rcfp.org/reporters-recording-guide/arizona/", "A participant may record."),
+            ),
+        ),
+        RegionCode("US-AR") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Arkansas (page dated September 2019), citing Ark. Code § 5-60-120", "https://www.rcfp.org/reporters-recording-guide/arkansas/", "One participant’s consent is enough."),
+            ),
+        ),
+        RegionCode("US-CA") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: California (page dated August 2021), citing Cal. Penal Code §§ 632, 632.7", "https://www.rcfp.org/reporters-recording-guide/california/", "Confidential calls, and mobile or cordless calls, need everyone’s consent."),
+            ),
+        ),
+        RegionCode("US-CO") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Colorado (page dated July 2022), citing Colo. Rev. Stat. § 18-9-303", "https://www.rcfp.org/reporters-recording-guide/colorado/", "One participant’s consent is enough."),
+            ),
+        ),
+        RegionCode("US-CT") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Connecticut (page dated October 2019), citing Conn. Gen. Stat. §§ 53a-187, -189, 52-570d", "https://www.rcfp.org/reporters-recording-guide/connecticut/", "One party for the crime; civil liability without everyone’s consent or a warning."),
+            ),
+        ),
+        RegionCode("US-DE") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Del. Code tit. 11, § 1335(a)(4)", "https://delcode.delaware.gov/title11/c005/sc07/index.html", "The privacy law requires every party’s consent."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Delaware (page dated October 2019), citing tit. 11, §§ 1335(a)(4), 2402(c)(4)", "https://www.rcfp.org/reporters-recording-guide/delaware/", "The wiretap law accepts one party, so the two conflict."),
+            ),
+        ),
+        RegionCode("US-DC") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "D.C. Code § 23-542(b)(3)", "https://code.dccouncil.gov/us/dc/council/code/sections/23-542", "A party, or someone with one party’s consent, may record, unless for a wrongful purpose."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: District of Columbia (page dated October 2019), citing § 23-542", "https://www.rcfp.org/reporters-recording-guide/district-of-columbia/", "One party is enough."),
+            ),
+        ),
+        RegionCode("US-FL") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Fla. Stat. § 934.03(2)(d)", "https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0900-0999/0934/Sections/0934.03.html", "A private person needs every party’s prior consent."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Florida (page dated October 2019), citing § 934.03", "https://www.rcfp.org/reporters-recording-guide/florida/", "Everyone must consent."),
+            ),
+        ),
+        RegionCode("US-GA") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Georgia (page dated May 2020), citing Ga. Code §§ 16-11-62, -66", "https://www.rcfp.org/reporters-recording-guide/georgia/", "One participant’s consent is enough for calls."),
+            ),
+        ),
+        RegionCode("US-HI") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Hawaii (page dated May 2020), citing Haw. Rev. Stat. § 803-42", "https://www.rcfp.org/reporters-recording-guide/hawaii/", "One party for calls; a separate private-place law generally needs everyone’s consent."),
+            ),
+        ),
+        RegionCode("US-ID") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Idaho Code § 18-6702(2)(d)", "https://legislature.idaho.gov/statutesrules/idstat/title18/t18ch67/sect18-6702/", "One party’s prior consent is enough, unless for a crime."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Idaho (page dated May 2020), citing § 18-6702", "https://www.rcfp.org/reporters-recording-guide/idaho/", "One party is enough."),
+            ),
+        ),
+        RegionCode("US-IL") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Illinois (page dated May 2020), citing 720 ILCS 5/14-2", "https://www.rcfp.org/reporters-recording-guide/illinois/", "Private calls need everyone’s consent."),
+            ),
+        ),
+        RegionCode("US-IN") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Indiana (page dated August 2021), citing Ind. Code §§ 35-31.5-2-176, 35-33.5-5-5", "https://www.rcfp.org/reporters-recording-guide/indiana/", "One participant’s consent is enough."),
+            ),
+        ),
+        RegionCode("US-IA") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Iowa Code 2026 § 808B.2(2)(c)", "https://www.legis.iowa.gov/docs/code/808B.2.pdf", "A party, or someone with one party’s consent, may record, unless for a wrongful purpose."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Iowa (page dated October 2021), citing §§ 808B.2, 727.8", "https://www.rcfp.org/reporters-recording-guide/iowa/", "One party is enough."),
+            ),
+        ),
+        RegionCode("US-KS") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Kan. Stat. § 21-6101(a)(1)", "https://www.ksrevisor.gov/statutes/chapters/ch21/021_061_0001.html", "The offence needs the lack of a sender’s or receiver’s consent."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Kansas (page dated July 2022), citing § 21-6101", "https://www.rcfp.org/reporters-recording-guide/kansas/", "One party is enough."),
+            ),
+        ),
+        RegionCode("US-KY") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Kentucky (page dated May 2020), citing Ky. Rev. Stat. § 526.010", "https://www.rcfp.org/reporters-recording-guide/kentucky/", "One participant’s consent is enough."),
+            ),
+        ),
+        RegionCode("US-LA") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Louisiana (page dated May 2020), citing La. Rev. Stat. §§ 15:1302, 15:1303", "https://www.rcfp.org/reporters-recording-guide/louisiana/", "One participant’s consent is enough."),
+            ),
+        ),
+        RegionCode("US-ME") to RegionReview(
+            ReviewStatus.HeldStricter,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Me. Rev. Stat. tit. 15, § 709(4)", "https://legislature.maine.gov/statutes/15/title15sec709.html", "The sender, the receiver and anyone they authorize do not intercept a call."),
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Me. Rev. Stat. tit. 17-A, § 511(1)", "https://legislature.maine.gov/statutes/17-A/title17-Asec511.html", "Recording devices in a private place need consent; no exception for participants is stated."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Maine (page dated May 2020), citing tit. 15, § 710; tit. 17-A, § 511", "https://www.rcfp.org/reporters-recording-guide/maine/", "One party for calls. Listed as disputed here, as Hawaii is, because of the private-place law."),
+            ),
+        ),
+        RegionCode("US-MD") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Md. Code, Cts. & Jud. Proc. § 10-402(c)(3)", "https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=gcj&section=10-402&enactments=false", "Every party must have consented."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Maryland (page dated May 2020), citing § 10-402", "https://www.rcfp.org/reporters-recording-guide/maryland/", "All other parties must consent."),
+            ),
+        ),
+        RegionCode("US-MA") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Mass. Gen. Laws ch. 272, § 99(B)(4)", "https://malegislature.gov/Laws/GeneralLaws/PartIV/TitleI/Chapter272/Section99", "Secret recording is interception unless every party authorized it."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Massachusetts (page dated August 2021), citing ch. 272, § 99", "https://www.rcfp.org/reporters-recording-guide/massachusetts/", "A court has said the law reaches only secret recording."),
+            ),
+        ),
+        RegionCode("US-MI") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Mich. Comp. Laws § 750.539c", "https://www.legislature.mi.gov/Laws/MCL?objectName=mcl-750-539c", "Eavesdropping on a private conversation needs every party’s consent."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Michigan (page dated May 2020), citing § 750.539c", "https://www.rcfp.org/reporters-recording-guide/michigan/", "Some courts let a participant record; the question is not settled."),
+            ),
+        ),
+        RegionCode("US-MN") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Minn. Stat. § 626A.02(2)(d)", "https://www.revisor.mn.gov/statutes/cite/626A.02", "A party, or one party’s consent, is enough, unless for a wrongful purpose."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Minnesota (page dated May 2020), citing § 626A.02", "https://www.rcfp.org/reporters-recording-guide/minnesota/", "One party is enough."),
+            ),
+        ),
+        RegionCode("US-MS") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Mississippi (page dated May 2020), citing Miss. Code § 41-29-531", "https://www.rcfp.org/reporters-recording-guide/mississippi/", "One participant’s consent is enough."),
+            ),
+        ),
+        RegionCode("US-MO") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Mo. Rev. Stat. § 542.402.2(3)", "https://revisor.mo.gov/main/OneSection.aspx?section=542.402", "For wire calls a party, or one party’s consent, is enough, unless for a wrongful purpose."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Missouri (page dated May 2020), citing § 542.402", "https://www.rcfp.org/reporters-recording-guide/missouri/", "Courts have not settled calls between two wireless devices."),
+            ),
+        ),
+        RegionCode("US-MT") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Mont. Code § 45-8-213", "https://mca.legmt.gov/bills/mca/title_0450/chapter_0080/part_0020/section_0130/0450-0080-0020-0130.html", "Hidden recording needs everyone’s knowledge; warned people are an exception."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Montana (page dated May 2020), citing § 45-8-213", "https://www.rcfp.org/reporters-recording-guide/montana/", "All parties must know."),
+            ),
+        ),
+        RegionCode("US-NE") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Neb. Rev. Stat. § 86-290(2)(c)", "https://nebraskalegislature.gov/laws/statutes.php?statute=86-290", "One party’s prior consent is enough, unless for a wrongful purpose."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Nebraska (page dated May 2020), citing § 86-290", "https://www.rcfp.org/reporters-recording-guide/nebraska/", "One party is enough."),
+            ),
+        ),
+        RegionCode("US-NV") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Nev. Rev. Stat. § 200.620(1)", "https://www.leg.state.nv.us/NRS/NRS-200.html", "One party’s consent counts only together with an emergency."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Nevada (page dated May 2020), citing § 200.620", "https://www.rcfp.org/reporters-recording-guide/nevada/", "Everyone on a phone call must consent."),
+            ),
+        ),
+        RegionCode("US-NH") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "N.H. Rev. Stat. § 570-A:2", "https://gc.nh.gov/rsa/html/LVIII/570-A/570-A-2.htm", "Interception needs every party’s consent."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: New Hampshire (page dated May 2020), citing § 570-A:2", "https://www.rcfp.org/reporters-recording-guide/new-hampshire/", "Consent can be implied from knowing."),
+            ),
+        ),
+        RegionCode("US-NJ") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: New Jersey (page dated May 2020), citing N.J. Stat. §§ 2A:156A-3, -4", "https://www.rcfp.org/reporters-recording-guide/new-jersey/", "One participant’s consent is enough."),
+            ),
+        ),
+        RegionCode("US-NM") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: New Mexico (page dated April 2020), citing N.M. Stat. § 30-12-1", "https://www.rcfp.org/reporters-recording-guide/new-mexico/", "One party for landlines; the guide doubts that wireless calls are covered at all."),
+            ),
+        ),
+        RegionCode("US-NY") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "N.Y. Penal Law § 250.00", "https://www.nysenate.gov/legislation/laws/PEN/250.00", "Wiretapping means recording without the consent of either the sender or the receiver."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: New York (page dated May 2020), citing §§ 250.00, 250.05", "https://www.rcfp.org/reporters-recording-guide/new-york/", "One party is enough."),
+            ),
+        ),
+        RegionCode("US-NC") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "N.C. Gen. Stat. § 15A-287(a)", "https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_15A/GS_15A-287.html", "The offence needs the lack of at least one party’s consent."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: North Carolina (page dated April 2020), citing § 15A-287", "https://www.rcfp.org/reporters-recording-guide/north-carolina/", "One party is enough."),
+            ),
+        ),
+        RegionCode("US-ND") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: North Dakota (page dated April 2020), citing N.D. Cent. Code §§ 12.1-15-02, -04", "https://www.rcfp.org/reporters-recording-guide/north-dakota/", "One party is enough; the guide doubts that wireless calls are covered at all."),
+            ),
+        ),
+        RegionCode("US-OH") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Ohio Rev. Code § 2933.52(B)(4)", "https://codes.ohio.gov/ohio-revised-code/section-2933.52", "A party, or one party’s consent, is enough, unless for a wrongful purpose."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Ohio (page dated April 2020), citing § 2933.52", "https://www.rcfp.org/reporters-recording-guide/ohio/", "One party is enough."),
+            ),
+        ),
+        RegionCode("US-OK") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Oklahoma (page dated July 2022), citing Okla. Stat. tit. 13, § 176.4", "https://www.rcfp.org/reporters-recording-guide/oklahoma/", "One participant’s consent is enough."),
+            ),
+        ),
+        RegionCode("US-OR") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Or. Rev. Stat. § 165.540(1)(a)", "https://www.oregonlegislature.gov/bills_laws/ors/ors165.html", "For telecommunications one participant’s consent is enough."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Oregon (page dated October 2023), citing § 165.540", "https://www.rcfp.org/reporters-recording-guide/oregon/", "One party for phone calls."),
+            ),
+        ),
+        RegionCode("US-PA") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Pennsylvania (page dated August 2020), citing 18 Pa. Cons. Stat. §§ 5703, 5704(4)", "https://www.rcfp.org/reporters-recording-guide/pennsylvania/", "Everyone must consent; courts may find it where they knew."),
+            ),
+        ),
+        RegionCode("US-RI") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "R.I. Gen. Laws § 11-35-21", "https://webserver.rilegislature.gov/Statutes/TITLE11/11-35/11-35-21.htm", "A party, or one party’s consent, is enough, unless for a wrongful purpose."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Rhode Island (page dated April 2020), citing § 11-35-21", "https://www.rcfp.org/reporters-recording-guide/rhode-island/", "One party is enough."),
+            ),
+        ),
+        RegionCode("US-SC") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "S.C. Code § 17-30-30(C)", "https://www.scstatehouse.gov/code/t17c030.php", "One party’s prior consent is enough for a private person."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: South Carolina (page dated April 2020), citing § 17-30-30", "https://www.rcfp.org/reporters-recording-guide/south-carolina/", "One party is enough."),
+            ),
+        ),
+        RegionCode("US-SD") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "S.D. Codified Laws § 23A-35A-20", "https://sdlegislature.gov/api/Statutes/23A-35A-20.html", "The offence needs the lack of a sender’s or receiver’s consent."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: South Dakota (page dated April 2020), citing § 23A-35A-20", "https://www.rcfp.org/reporters-recording-guide/south-dakota/", "One party is enough."),
+            ),
+        ),
+        RegionCode("US-TN") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Tennessee (page dated June 2020), citing Tenn. Code §§ 39-13-601, 40-6-303", "https://www.rcfp.org/reporters-recording-guide/tennessee/", "One participant’s consent is enough."),
+            ),
+        ),
+        RegionCode("US-TX") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Tex. Penal Code § 16.02(c)(4)", "https://tcss.legis.texas.gov/resources/PE/htm/PE.16.htm", "One party’s prior consent is enough, unless for an unlawful act."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Texas (page dated June 2020), citing § 16.02", "https://www.rcfp.org/reporters-recording-guide/texas/", "One party is enough."),
+            ),
+        ),
+        RegionCode("US-UT") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Utah Code § 77-23a-4(7)(b)", "https://le.utah.gov/xcode/Title77/Chapter23A/C77-23a-S4_1800010118000101.html", "A party, or one party’s consent, is enough, unless for a wrongful purpose."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Utah (page dated July 2022), citing § 77-23a-4", "https://www.rcfp.org/reporters-recording-guide/utah/", "One party is enough."),
+            ),
+        ),
+        RegionCode("US-VT") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Copy, LocalDate.of(2026, 12, 1), "18 U.S.C. § 2511(2)(d), read at Cornell’s Legal Information Institute", "https://www.law.cornell.edu/uscode/text/18/2511", "Federal law accepts one party’s consent, unless for a crime or tort."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Vermont (page dated June 2020), citing 18 U.S.C. § 2511", "https://www.rcfp.org/reporters-recording-guide/vermont/", "The guide cites no state statute on calls."),
+            ),
+        ),
+        RegionCode("US-VA") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Va. Code § 19.2-62(B)(2)", "https://law.lis.virginia.gov/vacode/title19.2/chapter6/section19.2-62/", "A party, or one party’s consent, is enough."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Virginia (page dated June 2020), citing § 19.2-62", "https://www.rcfp.org/reporters-recording-guide/virginia/", "One party is enough."),
+            ),
+        ),
+        RegionCode("US-WA") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Wash. Rev. Code § 9.73.030(1)(a)", "https://app.leg.wa.gov/RCW/default.aspx?cite=9.73.030", "A private call needs every participant’s consent."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Washington (page dated June 2020), citing § 9.73.030", "https://www.rcfp.org/reporters-recording-guide/washington/", "An announcement to everyone can obtain it."),
+            ),
+        ),
+        RegionCode("US-WV") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "W. Va. Code § 62-1D-3(e)", "https://code.wvlegislature.gov/62-1D-3/", "One party’s prior consent is enough, unless for a wrongful purpose."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: West Virginia (page dated December 2021), citing § 62-1D-3", "https://www.rcfp.org/reporters-recording-guide/west-virginia/", "One party is enough."),
+            ),
+        ),
+        RegionCode("US-WI") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Wis. Stat. § 968.31(2)(c)", "https://docs.legis.wisconsin.gov/statutes/statutes/968/31", "A party, or one party’s consent, is enough, unless for a wrongful purpose."),
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Wisconsin (page dated June 2020), citing § 968.31", "https://www.rcfp.org/reporters-recording-guide/wisconsin/", "One party is enough."),
+            ),
+        ),
+        RegionCode("US-WY") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Guide, LocalDate.of(2026, 12, 1), "Reporters Committee, Reporter’s Recording Guide: Wyoming (page dated July 2022), citing Wyo. Stat. § 7-3-702", "https://www.rcfp.org/reporters-recording-guide/wyoming/", "One participant’s consent is enough."),
+            ),
+        ),
+        RegionCode("DE") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Strafgesetzbuch § 201", "https://www.gesetze-im-internet.de/stgb/__201.html", "Recording another’s non-public words without authority is an offence."),
+            ),
+        ),
+        RegionCode("AU") to RegionReview(
+            ReviewStatus.Unconfirmed,
+            listOf(
+                SourceCheck(SourceKind.Secondary, LocalDate.of(2026, 12, 1), "Wikipedia, “Telephone call recording laws”", "https://en.wikipedia.org/wiki/Telephone_call_recording_laws", "Gives a general rule against recording, with Queensland letting a party record."),
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Telecommunications (Interception and Access) Act 1979", "https://www.legislation.gov.au/C2004A02124/latest/text", "Only the contents list was read, not the sections on interception."),
+                SourceCheck(SourceKind.SearchExcerpt, LocalDate.of(2026, 12, 1), "ALRC Report 123, surveillance devices", "https://www.alrc.gov.au/wp-content/uploads/2019/08/fr123_14._surveillance_devices.pdf", "Queensland, Victoria and the Northern Territory let a participant record; others do not."),
+            ),
+        ),
+        RegionCode("GB") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Investigatory Powers Act 2016, s. 4", "https://www.legislation.gov.uk/ukpga/2016/25/section/4", "Interception means making content available to someone other than the sender or recipient."),
+                SourceCheck(SourceKind.Secondary, LocalDate.of(2026, 12, 1), "Wikipedia, “Telephone call recording laws”", "https://en.wikipedia.org/wiki/Telephone_call_recording_laws", "A party may record for their own use; sharing is restricted. It cites the earlier 2000 Act."),
+            ),
+        ),
+        RegionCode("IE") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Postal and Telecommunications Services Act 1983, s. 98 (revised)", "https://revisedacts.lawreform.ie/eli/1983/act/24/section/98/revised/en/html", "Recording is not interception where the sender or the recipient consents."),
+            ),
+        ),
+        RegionCode("IT") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Copy, LocalDate.of(2026, 12, 1), "Corte costituzionale 320/2009, recounting Cass. Sez. Un. 36747/2003", "https://giurcost.org/decisioni/2009/0320s-09.html", "A participant’s recording is evidence, not interception."),
+                SourceCheck(SourceKind.Secondary, LocalDate.of(2026, 12, 1), "Wikipedia, “Telephone call recording laws”", "https://en.wikipedia.org/wiki/Telephone_call_recording_laws", "The Court of Cassation accepts a participant’s recording as evidence."),
+            ),
+        ),
+        RegionCode("IN") to RegionReview(
+            ReviewStatus.Unconfirmed,
+            listOf(
+                SourceCheck(SourceKind.Secondary, LocalDate.of(2026, 12, 1), "Verdictum on H v. W, Telangana High Court (reported 12 July 2026)", "https://www.verdictum.in/telangana-high-court/recording-calls-without-consent-spouse-breach-privacy-article-21-1617565", "Recording a spouse’s calls without consent was held to breach privacy."),
+                SourceCheck(SourceKind.SearchExcerpt, LocalDate.of(2026, 12, 1), "Vibhor Garg v. Neha, 2025 INSC 829", "https://www.mondaq.com/india/divorce/1735032/secretly-recorded-phone-calls-between-spouses-are-admissible-as-evidence-in-divorce-proceedings-supreme-court", "The Supreme Court admitted such recordings as evidence between spouses."),
+                SourceCheck(SourceKind.Secondary, LocalDate.of(2026, 12, 1), "Wikipedia, “Telephone call recording laws”", "https://en.wikipedia.org/wiki/Telephone_call_recording_laws", "No specific law; a participant may record, but a privacy claim is possible."),
+            ),
+        ),
+        RegionCode("CA") to RegionReview(
+            ReviewStatus.HeldStricter,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Criminal Code, ss. 183.1 and 184(2)(a)", "https://laws-lois.justice.gc.ca/eng/acts/C-46/section-184.html", "The consent of any one sender or intended recipient is enough. Looser than listed here."),
+            ),
+        ),
+        RegionCode("FR") to RegionReview(
+            ReviewStatus.Confirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Code pénal, art. 226-1", "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049312755", "Recording private words without consent is an offence; consent is presumed if informed and unopposed."),
+            ),
+        ),
+        RegionCode("ES") to RegionReview(
+            ReviewStatus.HeldStricter,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Tribunal Constitucional, STC 114/1984", "https://hj.tribunalconstitucional.es/es/Resolucion/Show/367", "A participant’s recording does not breach communications secrecy; spreading it may breach privacy. Looser than listed here."),
+            ),
+        ),
+        RegionCode("JP") to RegionReview(
+            ReviewStatus.HeldStricter,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "Supreme Court of Japan, decision in courts.go.jp file 51220", "https://www.courts.go.jp/assets/hanrei/hanrei-pdf-51220.pdf", "One party’s unannounced recording, kept as evidence of suspected fraud, was not unlawful. Looser than listed here."),
+            ),
+        ),
+        RegionCode("MX") to RegionReview(
+            ReviewStatus.Unconfirmed,
+            listOf(
+                SourceCheck(SourceKind.Official, LocalDate.of(2026, 12, 1), "SCJN, published draft in amparo directo en revisión 5823/2018", "https://www.scjn.gob.mx/sites/default/files/listas/documento_dos/2020-03/ADR-5823-2018-200304.pdf", "The constitution’s ban is aimed at outsiders, but a participant’s hidden recording can breach privacy. A draft, not checked against the final ruling."),
+            ),
+        ),
+        RegionCode("SG") to RegionReview(
+            ReviewStatus.Unconfirmed,
+            listOf(
+                SourceCheck(SourceKind.Secondary, LocalDate.of(2026, 12, 1), "SingaporeLegalAdvice, “Can I record a conversation without consent?” (2017)", "https://singaporelegaladvice.com/can-i-record-a-conversation-without-consent/", "An individual may record, with a risk of a confidence claim. No statute or official page was read."),
+            ),
+        ),
     )
 }
