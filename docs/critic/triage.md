@@ -6,14 +6,16 @@ had 47 findings. "Fixed" means code and computer tests; the next round judges it
 
 | Round 2 findings | Area | State on 2026-12-01 |
 |---|---|---|
-| C-001, C-008, C-009, C-023 | Consent commit, place tags, history backup | In progress |
-| C-002, C-003 | Strictest "Do not record", assistant recovery marker | In progress |
-| C-006, C-007, C-010 | Large contact stores, missed-call SIM, old spam labels | In progress |
-| C-012, C-013, C-015 | Voicemail switch and transcription, starting a text call | In progress |
-| C-011 | Source for every recording region and area code | In progress |
-| C-014 | Live translation, with the language model already on this computer | In progress |
+| C-001, C-008, C-009, C-023 | Consent commit, place tags, history backup | Fixed (1097f9d); not run on a device |
+| C-002, C-003 | Strictest "Do not record", assistant recovery marker | Fixed (87e5c0b) |
+| C-006, C-007, C-010 | Large contact stores, missed-call SIM, old spam labels | Fixed (7f4ba2e); not run on a device |
+| C-012, C-013, C-015 | Voicemail switch and transcription, starting a text call | Fixed (142897d); real voicemail audio untested |
+| C-011 | Source for every recording region and area code | Sources recorded for every entry (21042ee); unconfirmed entries listed in DECISIONS.md; no legal review |
+| C-014 | Live translation, with the language model already on this computer | Fixed for English and Spanish speech (e566496, 471b293); never run with the real model on a phone |
 | C-005 | Video sound as ringtone, portrait as contact picture | Fixed (cacbc19); other portrait mockup gaps in progress |
 | C-022 | Recording rule explanations in other languages | In progress |
-| C-004 | Watch and car controls | Next wave; the final check needs the owner's watch and car |
-| C-016 to C-021 | Installed-app tests and model assertions | Next wave |
+| C-004 | Watch and car controls | Wired as far as the platform allows (05d4921); needs the owner's watch and car; a watch screen would need a companion app |
+| C-016 to C-021 | Installed-app tests and model assertions | In progress: tests being written |
 | C-024 | Documents match the code | Last |
+
+Found on the virtual phone after round 2 and being fixed: bottom bar showing only Home, calls wrongly treated as emergency callbacks, quiet-mode fallback ringing.
