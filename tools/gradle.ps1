@@ -4,7 +4,8 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'android-env.ps1')
 $mutex = [Threading.Mutex]::new($false, 'Local\SmartDialerGradle')
 try {
-    try { $held = $mutex.WaitOne([TimeSpan]::FromMinutes(20)) }
+    # Several people or agents may be queued, so wait generously.
+    try { $held = $mutex.WaitOne([TimeSpan]::FromMinutes(60)) }
     catch [Threading.AbandonedMutexException] { $held = $true }
     if (-not $held) { throw 'Timed out waiting for another build.' }
     try {
