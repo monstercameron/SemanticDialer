@@ -1,0 +1,70 @@
+// What a resolution is used for: the tag on a call, and the input of the recording rules.
+
+package dev.smartdialer.domain.location
+
+import dev.smartdialer.domain.recording.ConsentInput
+import dev.smartdialer.domain.recording.Reading
+import dev.smartdialer.domain.recording.RecordingRegions
+import dev.smartdialer.domain.recording.Whereabouts
+import dev.smartdialer.model.ConsentAction
+import dev.smartdialer.model.Place
+import dev.smartdialer.model.PlaceId
+import dev.smartdialer.model.PlaceSettings
+import dev.smartdialer.model.PlaceTag
+import dev.smartdialer.model.RecordingRuleSettings
+
+/** The tag for a call made now: the place's name and id, never a position. Null when tagging is off. */
+fun placeTag(resolution: PlaceResolution, settings: PlaceSettings): PlaceTag? =
+    resolution.tagged?.takeIf { settings.tagging }?.let { PlaceTag(it.id, it.name) }
+
+/**
+ * Stands in the recording rules for "somewhere whose state or country is not known". It is not a
+ * saved place: never save it or tag a call with it.
+ */
+val UNKNOWN_WHEREABOUTS = Place(PlaceId("location:unknown"), "Location not known")
+
+/**
+ * This input with the user's whereabouts taken from [resolution] and, if there is one, [guess].
+ *
+ * Only a position that puts the user for certain inside saved places, each with a state or country,
+ * is taken as it is. Anything else adds an unknown region to every place that cannot be ruled out,
+ * and holds the user to the strictest of their recording choices. The second part is needed because
+ * an unknown whereabouts also stops the area code of a number being read, which could otherwise swap
+ * a stricter choice for a looser one. So not knowing never loosens the outcome.
+ *
+ * A guessed country that none of the certain places is in is added in the same cautious way.
+ * Whereabouts that were already unreadable stay so.
+ */
+fun ConsentInput.located(resolution: PlaceResolution, guess: RegionGuess? = null): ConsentInput {
+    if (whereabouts is Reading.Unreadable) return this
+    val places = when (resolution) {
+        is PlaceResolution.Certain -> resolution.places
+
+        is PlaceResolution.Uncertain -> resolution.inside + resolution.possible
+
+        is PlaceResolution.Unavailable -> {
+            if (resolution.problem == LocationProblem.PlacesUnreadable) return copy(whereabouts = Reading.Unreadable)
+            resolution.saved
+        }
+    }
+    val known = resolution is PlaceResolution.Certain && places.isNotEmpty() && places.all { it.region != null }
+    val guessFits = guess == null ||
+        places.any { RecordingRegions.countryOf(it.region) == RecordingRegions.countryOf(guess.country) }
+    if (known && guessFits) return copy(whereabouts = Reading.Value(Whereabouts(places)))
+
+    val judged = if (known) places else places + UNKNOWN_WHEREABOUTS
+    return copy(
+        whereabouts = Reading.Value(Whereabouts(judged, guess?.country)),
+        settings = when (val saved = settings) {
+            is Reading.Value -> Reading.Value(saved.value.strictest())
+            Reading.Unreadable -> saved
+        },
+    )
+}
+
+/** The choices with the strictest of them used wherever a notice is the least that is needed. */
+private fun RecordingRuleSettings.strictest(): RecordingRuleSettings {
+    val off = ConsentAction.Off in listOf(oneParty, everyone, unknown)
+    val action = if (off) ConsentAction.Off else ConsentAction.Announce
+    return copy(everyone = action, unknown = action)
+}

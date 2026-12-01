@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Never add INTERNET. All of these are runtime permissions that come with the default phone
-         app role, and every one may be missing. -->
+    <!-- Never add INTERNET. All of these are runtime permissions, and every one may be missing.
+         The location ones are not part of the default phone app role and are asked for apart. -->
     <!-- Contacts: names, numbers, photos and favorites. Writing is only for the favorite star. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
@@ -10,4 +10,9 @@
     <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
     <!-- The SIMs and other accounts that can place calls. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- Place tags and recording rules. Fine and coarse are asked for together. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- For a call that arrives with no screen of the app showing. Asked for last, on its own. -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 </manifest>
