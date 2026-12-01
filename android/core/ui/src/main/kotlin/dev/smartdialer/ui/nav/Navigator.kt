@@ -48,10 +48,17 @@ class Navigator(
 
     /** The route in front. */
     val route: Route get() = stack.last()
+
+    /** The whole stack, oldest first. */
     val routes: List<Route> get() = stack.toList()
 
+    /** The page in front. */
     val current: Page get() = route.page
+
+    /** The pages of the stack, oldest first. */
     val entries: List<Page> get() = stack.map { it.page }
+
+    /** Whether there is a page to go back to. */
     val canGoBack: Boolean get() = stack.size > 1
 
     /** Opens a page by name. Prefer the form that takes a [Destination]. */
@@ -69,6 +76,7 @@ class Navigator(
     /** Switches to a top-level tab, dropping what was above it and keeping the origin. */
     fun switchTab(page: Page) = reset(byName(page, route.origin))
 
+    /** [switchTab] with arguments. */
     fun switchTab(destination: Destination) = reset(withArguments(destination, route.origin))
 
     /**
@@ -77,6 +85,7 @@ class Navigator(
      */
     fun showTab(page: Page) = reset(byName(page, homeOrigin))
 
+    /** [showTab] with arguments. */
     fun showTab(destination: Destination) = reset(withArguments(destination, homeOrigin))
 
     /**
@@ -89,6 +98,7 @@ class Navigator(
         if (index >= 0) stack[index] = withArguments(destination, stack[index].origin)
     }
 
+    /** Closes the page in front. Does nothing on the last page. */
     fun back() {
         if (canGoBack) stack.removeAt(stack.lastIndex)
     }

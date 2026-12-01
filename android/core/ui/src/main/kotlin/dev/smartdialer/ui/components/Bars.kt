@@ -31,12 +31,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.smartdialer.ui.R
 import dev.smartdialer.ui.nav.LocalPaneInfo
 import dev.smartdialer.ui.nav.PaneRole
 
@@ -45,7 +48,8 @@ private val BarMaxWidth = 620.dp
 
 /**
  * Page top bar. [onBack] shows a back arrow, which is hidden automatically in a detail pane
- * (LocalPaneInfo). [large] uses the large flexible app bar with a big title.
+ * (LocalPaneInfo). [large] uses the large flexible app bar with a big title. The title is a heading
+ * for screen readers; at large font sizes it may take two lines.
  */
 @Composable
 fun DialerTopBar(
@@ -62,7 +66,10 @@ fun DialerTopBar(
     val navigationIcon: @Composable () -> Unit = {
         if (showBack && onBack != null) {
             IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                Icon(
+                    Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(R.string.ui_back_description),
+                )
             }
         }
     }
@@ -78,17 +85,31 @@ fun DialerTopBar(
         scrolledContainerColor = Color.Transparent,
     )
     val noInsets = WindowInsets(0, 0, 0, 0)
+    val titleStyle = when {
+        !large -> MaterialTheme.typography.titleLarge
+        short -> MaterialTheme.typography.headlineSmall
+        else -> MaterialTheme.typography.displaySmall
+    }
+    val density = LocalDensity.current
+    // The bars have set heights, so they grow with the title when the font is large.
+    val sizes = barSizes(
+        usualCollapsed = if (short) 52.dp else TopAppBarDefaults.LargeAppBarCollapsedHeight,
+        usualExpanded = when {
+            large && short -> 88.dp
+            large -> TopAppBarDefaults.LargeFlexibleAppBarWithoutSubtitleExpandedHeight
+            short -> 52.dp
+            else -> TopAppBarDefaults.TopAppBarExpandedHeight
+        },
+        titleLine = with(density) { if (titleStyle.lineHeight.isSp) titleStyle.lineHeight.toDp() else 0.dp },
+        fontScale = density.fontScale,
+        large = large,
+    )
     val titleText: @Composable () -> Unit = {
-        val style = when {
-            !large -> MaterialTheme.typography.titleLarge
-            short -> MaterialTheme.typography.headlineSmall
-            else -> MaterialTheme.typography.displaySmall
-        }
         Text(
             title,
             modifier = if (title.isEmpty()) Modifier else Modifier.semantics { heading() },
-            style = style,
-            maxLines = 1,
+            style = titleStyle,
+            maxLines = sizes.titleLines,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -99,8 +120,8 @@ fun DialerTopBar(
             modifier = barModifier,
             navigationIcon = navigationIcon,
             actions = actions,
-            collapsedHeight = if (short) 52.dp else TopAppBarDefaults.LargeAppBarCollapsedHeight,
-            expandedHeight = if (short) 88.dp else TopAppBarDefaults.LargeFlexibleAppBarWithoutSubtitleExpandedHeight,
+            collapsedHeight = sizes.collapsed,
+            expandedHeight = sizes.expanded,
             windowInsets = noInsets,
             colors = colors,
         )
@@ -110,7 +131,7 @@ fun DialerTopBar(
             modifier = barModifier,
             navigationIcon = navigationIcon,
             actions = actions,
-            expandedHeight = if (short) 52.dp else TopAppBarDefaults.TopAppBarExpandedHeight,
+            expandedHeight = sizes.expanded,
             windowInsets = noInsets,
             colors = colors,
         )
@@ -127,14 +148,17 @@ fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: Str
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
         textStyle = MaterialTheme.typography.bodyLarge,
-        placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        placeholder = { Text(placeholder, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
         trailingIcon = if (value.isEmpty()) {
             null
         } else {
             {
                 IconButton(onClick = { onValueChange("") }, shapes = IconButtonDefaults.shapes()) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Clear")
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.ui_search_clear_description),
+                    )
                 }
             }
         },

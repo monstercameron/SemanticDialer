@@ -41,6 +41,20 @@
         <item quantity="other">%1$d to do</item>
     </plurals>
 
+    <!-- Shared components -->
+    <string name="ui_back_description">Back</string>
+    <string name="ui_search_clear_description">Clear</string>
+    <string name="ui_player_play_description">Play</string>
+    <string name="ui_player_pause_description">Pause</string>
+    <string name="ui_player_position_description">Position in the recording</string>
+    <!-- Read by a screen reader. %1$s is the length already played, %2$s the whole length, such as
+         "12 seconds" and "4 minutes, 12 seconds". -->
+    <string name="ui_player_position_state_description">%1$s of %2$s</string>
+    <string name="ui_avatar_spam_description">Likely spam</string>
+    <!-- Whose line a transcript bubble is, when it shows no speaker. -->
+    <string name="ui_transcript_own_side_description">Your side</string>
+    <string name="ui_transcript_other_side_description">Their side</string>
+
     <!-- Capability notice: titles. %1$s is a feature name from below. The colon form needs no
          agreement between the name and the words around it. -->
     <string name="ui_capability_paused_title">Paused: %1$s</string>
@@ -95,4 +109,44 @@
     <string name="ui_feature_caller_names">Caller names</string>
     <string name="ui_feature_visual_voicemail">Visual voicemail</string>
     <string name="ui_feature_translation">Translation</string>
+
+    <!-- Page titles, in the order of nav/Page.kt -->
+    <string name="ui_page_home_title">Home</string>
+    <string name="ui_page_keypad_title">Keypad</string>
+    <string name="ui_page_search_title">Search</string>
+    <string name="ui_page_contacts_title">Contacts</string>
+    <string name="ui_page_contact_title">Contact</string>
+    <string name="ui_page_history_title">Call history</string>
+    <string name="ui_page_portraits_title">Portraits</string>
+    <string name="ui_page_portrait_editor_title">Portrait editor</string>
+    <string name="ui_page_sounds_title">Sounds and vibration</string>
+    <string name="ui_page_contact_sound_title">Sound for one person</string>
+    <string name="ui_page_ringtones_title">Ringtone picker</string>
+    <string name="ui_page_vibration_title">Vibration melodies</string>
+    <string name="ui_page_vibration_editor_title">Melody editor</string>
+    <string name="ui_page_places_title">Places and tags</string>
+    <string name="ui_page_place_editor_title">Place editor</string>
+    <string name="ui_page_recording_rules_title">Recording rules</string>
+    <string name="ui_page_incoming_title">Incoming call</string>
+    <string name="ui_page_incoming_portrait_title">Incoming with portrait</string>
+    <string name="ui_page_screening_title">Screening</string>
+    <string name="ui_page_in_call_title">In call</string>
+    <string name="ui_page_in_call_keypad_title">In-call keypad and audio</string>
+    <string name="ui_page_live_transcript_title">Live transcript</string>
+    <string name="ui_page_two_calls_title">Two calls</string>
+    <string name="ui_page_after_call_title">After the call</string>
+    <string name="ui_page_messages_title">Messages</string>
+    <string name="ui_page_message_title">Message</string>
+    <string name="ui_page_recordings_title">Recordings</string>
+    <string name="ui_page_call_notes_title">Call notes</string>
+    <string name="ui_page_setup_title">Setup</string>
+    <string name="ui_page_settings_title">Settings</string>
+    <string name="ui_page_blocking_title">Spam and blocking</string>
+    <string name="ui_page_rule_title">Rule editor</string>
+    <string name="ui_page_screening_settings_title">Call screening</string>
+    <string name="ui_page_take_message_title">Take a message</string>
+    <string name="ui_page_recording_settings_title">Call recording</string>
+    <string name="ui_page_offline_data_title">Offline data</string>
+    <string name="ui_page_gestures_title">Gestures</string>
+    <string name="ui_page_appearance_title">Appearance</string>
 </resources>

@@ -12,6 +12,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    // Resource names are shared by the whole app, so this module's names carry a prefix.
+    resourcePrefix = "designsystem_"
 }
 
 dependencies {

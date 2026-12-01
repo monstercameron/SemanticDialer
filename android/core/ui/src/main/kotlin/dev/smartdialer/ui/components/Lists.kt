@@ -42,23 +42,30 @@ import androidx.compose.ui.unit.dp
 
 private val RowMinHeight = 72.dp
 
-/** A titled group of rows drawn as a Material 3 Expressive segmented list (2dp gaps, round ends). */
+/** The small colored heading above a group. */
+@Composable
+internal fun GroupTitle(title: String) {
+    Text(
+        title,
+        modifier = Modifier
+            .padding(start = 8.dp, top = 4.dp, end = 8.dp, bottom = 8.dp)
+            .semantics { heading() },
+        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.primary,
+    )
+}
+
+/**
+ * A titled group of rows drawn as a Material 3 Expressive segmented list (2dp gaps, round ends).
+ * All rows are composed at once: use [segmentedListItems] in a lazy list for long lists.
+ */
 @Composable
 fun SegmentedGroup(modifier: Modifier = Modifier, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
     val backdrop = remember { ListsBackdrop() }
     val arrangement: Arrangement.Vertical = backdrop
     // The gap below separates one group from whatever follows; the page supplies the side padding.
-    Column(modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-        if (title != null) {
-            Text(
-                title,
-                modifier = Modifier
-                    .padding(start = 8.dp, top = 4.dp, end = 8.dp, bottom = 8.dp)
-                    .semantics { heading() },
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
+    Column(modifier.fillMaxWidth().padding(bottom = ListGroupSpacing)) {
+        if (title != null) GroupTitle(title)
         CompositionLocalProvider(LocalListsBackdrop provides backdrop) {
             Column(
                 modifier = Modifier
@@ -72,7 +79,11 @@ fun SegmentedGroup(modifier: Modifier = Modifier, title: String? = null, content
     }
 }
 
-/** One row of a segmented group. */
+/**
+ * One row of a segmented group. With [onClick] it is announced as a button, unless [modifier] sets
+ * another role, such as a radio button. Without, its words are read as one item. [danger] colors a
+ * destructive row, so its words must say what it destroys.
+ */
 @Composable
 fun ListRow(
     title: String,
@@ -115,7 +126,8 @@ fun ListRow(
         SegmentedListItem(
             onClick = onClick,
             shapes = shapes,
-            modifier = rowModifier,
+            // Of two roles the outer one counts, so a role in the caller's modifier wins.
+            modifier = rowModifier.semantics { role = Role.Button },
             leadingContent = leadingContent,
             trailingContent = trailing,
             supportingContent = supportingContent,
@@ -137,7 +149,7 @@ fun ListRow(
     }
 }
 
-/** A row with a switch; the whole row toggles. */
+/** A row with a switch; the whole row toggles and is announced as one switch. */
 @Composable
 fun SwitchRow(
     title: String,

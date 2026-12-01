@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Names of the theme choices. Every name starts with designsystem_. See docs/i18n-and-a11y.md. -->
+<resources>
+    <!-- Light or dark -->
+    <string name="designsystem_mode_system">System</string>
+    <string name="designsystem_mode_light">Light</string>
+    <string name="designsystem_mode_dark">Dark</string>
+
+    <!-- Where the colors come from -->
+    <string name="designsystem_source_wallpaper">Wallpaper</string>
+    <string name="designsystem_source_seed">Chosen color</string>
+
+    <!-- Seed colors -->
+    <string name="designsystem_color_blue">Blue</string>
+    <string name="designsystem_color_green">Green</string>
+    <string name="designsystem_color_violet">Violet</string>
+    <string name="designsystem_color_orange">Orange</string>
+    <string name="designsystem_color_rose">Rose</string>
+
+    <!-- Palette styles -->
+    <string name="designsystem_style_tonal">Tonal</string>
+    <string name="designsystem_style_expressive">Expressive</string>
+    <string name="designsystem_style_vibrant">Vibrant</string>
+    <string name="designsystem_style_neutral">Neutral</string>
+    <string name="designsystem_style_cmf" translatable="false">CMF</string>
+</resources>

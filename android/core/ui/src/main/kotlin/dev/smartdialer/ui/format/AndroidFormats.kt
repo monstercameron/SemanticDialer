@@ -79,11 +79,13 @@ fun callTimeFormat(context: Context, zone: ZoneId = ZoneId.systemDefault()): Cal
     )
 }
 
+/** Lengths worded in the phone's language. */
 fun durationFormat(context: Context): DurationFormat {
     val locale = context.firstLocale()
     return DurationFormat(locale, IcuDurationWords(locale))
 }
 
+/** Phone numbers grouped as is usual in the phone's country. */
 fun phoneNumberFormat(context: Context): PhoneNumberFormat =
     PhoneNumberFormat(context.numberCountry(), PhoneNumberUtils::formatNumber)
 

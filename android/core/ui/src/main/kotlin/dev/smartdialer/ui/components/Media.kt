@@ -53,6 +53,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -64,16 +65,21 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.smartdialer.ui.R
+import dev.smartdialer.ui.a11y.orSnap
+import dev.smartdialer.ui.a11y.rememberAnimationsRemoved
 import dev.smartdialer.ui.data.PortraitCard
 import dev.smartdialer.ui.data.PortraitType
 import dev.smartdialer.ui.data.TypeLayout
+import dev.smartdialer.ui.format.rememberDurationFormat
+import java.time.Duration
 
 private val WaveLength = 40.dp
 
 /** Wavy progress (40dp wavelength, 3dp amplitude, 4dp track) that moves while [playing]. */
 @Composable
 fun WavyProgress(progress: Float, playing: Boolean, modifier: Modifier = Modifier) {
-    val moving = playing && !rememberMediaAnimationsRemoved()
+    val moving = playing && !rememberAnimationsRemoved()
     // The Material defaults give the 4dp strokes and, in their 10dp height, the 3dp amplitude.
     LinearWavyProgressIndicator(
         progress = { progress.coerceIn(0f, 1f) },
@@ -85,7 +91,10 @@ fun WavyProgress(progress: Float, playing: Boolean, modifier: Modifier = Modifie
     )
 }
 
-/** Player card: play or pause button, wavy position bar you can seek, and times. */
+/**
+ * Player card: play or pause button, wavy position bar you can seek, and times. [markers] are
+ * seconds marked on the bar; list what they mark elsewhere too, as the marks are only drawn.
+ */
 @Composable
 fun AudioPlayer(
     playing: Boolean,
@@ -108,10 +117,20 @@ fun AudioPlayer(
     // The caller owns the position; the slider follows it.
     SideEffect { slider.value = position }
     // Round while paused, squarer while playing, squarest under the finger.
+    val animationsRemoved = rememberAnimationsRemoved()
     val corner by animateDpAsState(
         targetValue = if (playing) 16.dp else 28.dp,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>().orSnap(animationsRemoved),
         label = "play button corner",
+    )
+    val format = rememberDurationFormat()
+    val elapsed = Duration.ofSeconds(position.toLong())
+    val total = Duration.ofSeconds(duration.toLong())
+    val positionName = stringResource(R.string.ui_player_position_description)
+    val positionState = stringResource(
+        R.string.ui_player_position_state_description,
+        format.spoken(elapsed),
+        format.spoken(total),
     )
 
     Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(48.dp), color = colors.surfaceBright) {
@@ -127,7 +146,9 @@ fun AudioPlayer(
             ) {
                 Icon(
                     imageVector = if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = if (playing) "Pause" else "Play",
+                    contentDescription = stringResource(
+                        if (playing) R.string.ui_player_pause_description else R.string.ui_player_play_description,
+                    ),
                 )
             }
             Column(Modifier.weight(1f)) {
@@ -135,8 +156,8 @@ fun AudioPlayer(
                     state = slider,
                     onValueChange = onSeek,
                     modifier = Modifier.fillMaxWidth().semantics {
-                        contentDescription = "Position in the recording"
-                        stateDescription = "${mediaTime(position.toInt())} of ${mediaTime(duration)}"
+                        contentDescription = positionName
+                        stateDescription = positionState
                     },
                     enabled = duration > 0,
                     interactionSource = interaction,
@@ -179,28 +200,26 @@ fun AudioPlayer(
                     },
                 )
                 val timeStyle = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(mediaTime(position.toInt()), style = timeStyle, color = colors.onSurfaceVariant)
-                    Text(mediaTime(duration), style = timeStyle, color = colors.onSurfaceVariant)
+                // The position bar already says both lengths in words.
+                Row(
+                    Modifier.fillMaxWidth().clearAndSetSemantics {},
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(format.clock(elapsed), style = timeStyle, color = colors.onSurfaceVariant)
+                    Text(format.clock(total), style = timeStyle, color = colors.onSurfaceVariant)
                 }
             }
         }
     }
 }
 
-private fun mediaTime(seconds: Int): String {
-    val rest = (seconds % 60).toString().padStart(2, '0')
-    return if (seconds < 3600) {
-        "${seconds / 60}:$rest"
-    } else {
-        "${seconds / 3600}:${(seconds / 60 % 60).toString().padStart(2, '0')}:$rest"
-    }
-}
-
-/** The shape-morphing Material 3 Expressive loading indicator. */
+/**
+ * The shape-morphing Material 3 Expressive loading indicator. It stands still when animations are
+ * removed. It has no words: show what is loading beside it.
+ */
 @Composable
 fun LoadingShape(modifier: Modifier = Modifier, size: Dp = 48.dp) {
-    if (rememberMediaAnimationsRemoved()) {
+    if (rememberAnimationsRemoved()) {
         // The same container and first shape, standing still.
         Box(
             modifier = modifier
@@ -220,7 +239,10 @@ fun LoadingShape(modifier: Modifier = Modifier, size: Dp = 48.dp) {
     }
 }
 
-/** A chat bubble for transcripts; [label] is a small speaker and time line. */
+/**
+ * A chat bubble for transcripts; [label] is a small speaker and time line. Without a label, a
+ * screen reader is told whose side the line is on, which is otherwise shown only by its place.
+ */
 @Composable
 fun TranscriptBubble(text: String, fromMe: Boolean, modifier: Modifier = Modifier, label: String? = null) {
     val colors = MaterialTheme.colorScheme
@@ -232,11 +254,20 @@ fun TranscriptBubble(text: String, fromMe: Boolean, modifier: Modifier = Modifie
         bottomEnd = if (fromMe) 4.dp else 20.dp,
         bottomStart = if (fromMe) 20.dp else 4.dp,
     )
+    val ownSide = stringResource(R.string.ui_transcript_own_side_description)
+    val otherSide = stringResource(R.string.ui_transcript_other_side_description)
+    val unlabeledSide = when {
+        label != null -> null
+        fromMe -> ownSide
+        else -> otherSide
+    }
     Box(modifier.fillMaxWidth(), contentAlignment = side) {
         // A bubble takes at most 82% of the line.
         Box(Modifier.fillMaxWidth(0.82f), contentAlignment = side) {
             Surface(
-                modifier = Modifier.semantics(mergeDescendants = true) {},
+                modifier = Modifier.semantics(mergeDescendants = true) {
+                    if (unlabeledSide != null) stateDescription = unlabeledSide
+                },
                 shape = shape,
                 color = if (fromMe) colors.primaryContainer else colors.surfaceBright,
                 contentColor = if (fromMe) colors.onPrimaryContainer else colors.onSurface,
@@ -256,17 +287,29 @@ fun TranscriptBubble(text: String, fromMe: Boolean, modifier: Modifier = Modifie
     }
 }
 
-/** A round avatar with initials (a person icon for bare numbers). Large sizes may use scalloped shapes. */
+/**
+ * A round avatar with initials, or a person icon for bare numbers and empty names. Large sizes may
+ * use scalloped shapes ([shaped]).
+ *
+ * [spam] draws the warning picture and says "Likely spam" to screen readers. Take it from typed
+ * data, such as a spam list match: the [name] is never read to decide it. Otherwise the avatar is
+ * silent, as the name is shown beside it.
+ */
 @Composable
-fun Avatar(name: String, modifier: Modifier = Modifier, size: Dp = 40.dp, shaped: Boolean = false) {
+fun Avatar(
+    name: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 40.dp,
+    shaped: Boolean = false,
+    spam: Boolean = false,
+) {
     val colors = MaterialTheme.colorScheme
-    val spam = name == "Likely spam"
-    val unnamed = name.isBlank() || name.first().let { it == '(' || it == '+' || it.isDigit() }
+    val face = avatarFace(name, spam)
     // Each name keeps one of the dynamic color pairs.
-    val (container, content) = if (spam) {
+    val (container, content) = if (face == AvatarFace.Spam) {
         colors.errorContainer to colors.onErrorContainer
     } else {
-        when (name.sumOf { it.code } % 5) {
+        when (avatarColorIndex(name)) {
             0 -> colors.primaryContainer to colors.onPrimaryContainer
             1 -> colors.tertiaryContainer to colors.onTertiaryContainer
             2 -> colors.secondaryContainer to colors.onSecondaryContainer
@@ -279,17 +322,22 @@ fun Avatar(name: String, modifier: Modifier = Modifier, size: Dp = 40.dp, shaped
         modifier = modifier.size(size).clip(shape).background(container),
         contentAlignment = Alignment.Center,
     ) {
-        when {
-            spam -> Icon(Icons.Outlined.Report, contentDescription = null, Modifier.size(size * 0.55f), tint = content)
+        when (face) {
+            AvatarFace.Spam -> Icon(
+                Icons.Outlined.Report,
+                contentDescription = stringResource(R.string.ui_avatar_spam_description),
+                modifier = Modifier.size(size * 0.55f),
+                tint = content,
+            )
 
-            unnamed -> Icon(Icons.Filled.Person, contentDescription = null, Modifier.size(size * 0.6f), tint = content)
+            AvatarFace.Unnamed ->
+                Icon(Icons.Filled.Person, contentDescription = null, Modifier.size(size * 0.6f), tint = content)
 
-            else -> {
+            AvatarFace.Initials -> {
                 // Sized from the circle, so large font settings cannot push the initials outside it.
                 val textSize = with(LocalDensity.current) { (size * 0.38f).toSp() }
                 Text(
-                    text = name.split(' ').filter { it.isNotBlank() }.take(2)
-                        .joinToString("") { it.substring(0, it.offsetByCodePoints(0, 1)) },
+                    text = avatarInitials(name),
                     // The name is shown beside the avatar, so the initials are not read out.
                     modifier = Modifier.clearAndSetSemantics {},
                     color = content,
@@ -309,7 +357,8 @@ fun Avatar(name: String, modifier: Modifier = Modifier, size: Dp = 40.dp, shaped
 
 /**
  * A person's portrait filling its bounds: typography built from the name, or a preset
- * gradient. [paused] stops movement.
+ * gradient. [paused] stops movement, and so does the "remove animations" setting. It is artwork
+ * with no words for screen readers: show the name beside it.
  */
 @Composable
 fun PortraitView(card: PortraitCard, modifier: Modifier = Modifier, paused: Boolean = false) {
@@ -317,7 +366,7 @@ fun PortraitView(card: PortraitCard, modifier: Modifier = Modifier, paused: Bool
         PortraitType.Typography -> card.layout == TypeLayout.Flow
         PortraitType.Preset -> card.preset.moving
     }
-    val running = moves && !paused && !rememberMediaAnimationsRemoved()
+    val running = moves && !paused && !rememberAnimationsRemoved()
     val clock = rememberMediaClock(running)
     Spacer(
         modifier

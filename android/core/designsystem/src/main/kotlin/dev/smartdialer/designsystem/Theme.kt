@@ -12,8 +12,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 
+/** The call and warning colors that go with the current theme. Provided by [SmartDialerTheme]. */
 val LocalCallColors = staticCompositionLocalOf<CallColors> { error("SmartDialerTheme is missing") }
 
+/** Whether these settings draw dark right now. */
 @Composable
 fun ThemeSettings.isDark(): Boolean = when (mode) {
     ThemeMode.System -> isSystemInDarkTheme()

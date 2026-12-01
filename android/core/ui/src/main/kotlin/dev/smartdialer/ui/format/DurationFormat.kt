@@ -3,8 +3,10 @@ package dev.smartdialer.ui.format
 import java.time.Duration
 import java.util.Locale
 
+/** The units a length is worded in. */
 enum class DurationField { Hours, Minutes, Seconds }
 
+/** An [amount] of one unit, such as 4 minutes. */
 data class DurationPart(val field: DurationField, val amount: Long)
 
 /**

@@ -30,6 +30,7 @@ private val duringCallPages = setOf(
  */
 @Immutable
 sealed interface Destination {
+    /** The page this leads to. */
     val page: Page
 
     /** A page that takes no arguments. */
@@ -47,6 +48,7 @@ sealed interface Destination {
         override val page get() = Page.Keypad
     }
 
+    /** The page of one person. */
     data class Contact(val person: PersonId? = null) : Destination {
         override val page get() = Page.Contact
     }
@@ -56,10 +58,12 @@ sealed interface Destination {
         override val page get() = Page.History
     }
 
+    /** The editor of the portrait of [person]. */
     data class PortraitEditor(val person: PersonId? = null) : Destination {
         override val page get() = Page.PortraitEditor
     }
 
+    /** The ringtone and vibration of [person]. */
     data class ContactSound(val person: PersonId? = null) : Destination {
         override val page get() = Page.ContactSound
     }
@@ -94,10 +98,12 @@ sealed interface Destination {
         override val page get() = Page.Rule
     }
 
+    /** One voice message. */
     data class Message(val message: MessageId? = null) : Destination {
         override val page get() = Page.Message
     }
 
+    /** The notes, transcript and recording of one call. */
     data class CallNotes(val call: CallId? = null) : Destination {
         override val page get() = Page.CallNotes
     }
@@ -173,6 +179,7 @@ sealed interface Destination {
 /** One entry of the back stack: a [destination] and whose data it shows. */
 @Immutable
 data class Route(val destination: Destination, val origin: DataOrigin) {
+    /** The page of [destination]. */
     val page: Page get() = destination.page
 
     /**

@@ -9,7 +9,7 @@ private const val FIRST_STRONG_ISOLATE = '⁨'
 private const val POP_ISOLATE = '⁩'
 
 /** Marks, embeddings, overrides and isolates. */
-private fun isDirectionControl(char: Char): Boolean =
+internal fun isDirectionControl(char: Char): Boolean =
     char == '؜' || char in '‎'..'‏' || char in '‪'..'‮' || char in '⁦'..'⁩'
 
 /**
