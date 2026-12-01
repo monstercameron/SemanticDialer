@@ -94,6 +94,9 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
 - [ ] Shared components: pass `Avatar(spam = true)` where a caller is spam (everyday and call
       screens lost the spam styling); `ToggleControl(toggles = false)` for Keypad, Add call and Type to
       speak; use `Page.titleRes` on the places page.
+- [ ] Spam styling: the app provides `LocalSpamNumbers` (everyday) and `LiveCallScreen(spam = ...)`
+      from `InCallSession.signals.likelySpam`; repositories and sample data carry no spam flag;
+      blocked calls and record and sound avatars are not marked.
 - [ ] The sample "cannot speak notice" switch still lives in `AppState`.
 
 ## Third-party obligations
