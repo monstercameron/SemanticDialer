@@ -228,6 +228,14 @@ class MainActivity : ComponentActivity() {
 
     private fun isDial(intent: Intent) = isDialRequest(intent.action, intent.data?.scheme)
 
+    /** Opens a real page directly for installed tests of the page's production wiring. */
+    internal fun openRealPageForTest(page: Page) {
+        check(BuildConfig.DEBUG)
+        setup.stepAside()
+        model.navigator.showTab(Page.Home)
+        model.navigator.open(page)
+    }
+
     /** A dial request is shown at once; anything else waits for the saved data. */
     private fun follow(intent: Intent) {
         val notes = intent.getStringExtra(EXTRA_NOTES_CALL).takeIf { intent.action == ACTION_OPEN_NOTES }

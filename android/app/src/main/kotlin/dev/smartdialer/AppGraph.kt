@@ -392,6 +392,9 @@ internal class AppGraph(private val app: Application) {
         ForegroundModelStore(store, ImportKeepAlive(app))
     }
 
+    /** Installed picker tests supply the real importer pointed at an isolated catalog and folder. */
+    internal var settingsModelStoreForTest: ModelStore? = null
+
     private val voice by lazy { deviceVoice(app, modelCoordinator, dispatchers) }
 
     private val backups by lazy {
@@ -412,8 +415,13 @@ internal class AppGraph(private val app: Application) {
     }
 
     /** The settings pages' services, with [sample]'s stand-ins for the sample pages. */
-    fun settingsPorts(sample: SettingsPorts): SettingsPorts =
-        AppSettingsPorts(sample, { modelStore }, { backups }, importedVoices { voice }, { greetings })
+    fun settingsPorts(sample: SettingsPorts): SettingsPorts = AppSettingsPorts(
+        sample,
+        { if (BuildConfig.DEBUG) settingsModelStoreForTest ?: modelStore else modelStore },
+        { backups },
+        importedVoices { voice },
+        { greetings },
+    )
 
     /** Plays the encrypted recordings and the voicemail of real pages. */
     fun sealedAudio(): SealedAudio =
@@ -520,7 +528,8 @@ internal class AppGraph(private val app: Application) {
         )
     }
 
-    private fun stamp(call: CallId): CallStamp? {
+    /** The production Telecom timestamp mapping, also used by the isolated installed tagger test. */
+    internal fun stamp(call: CallId): CallStamp? {
         val details = LiveCalls.calls.firstOrNull { callId(it.key) == call }?.details ?: return null
         return CallStamp(
             number = details.handle?.schemeSpecificPart.orEmpty(),

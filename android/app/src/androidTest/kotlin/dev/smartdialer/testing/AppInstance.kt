@@ -1,6 +1,7 @@
 package dev.smartdialer.testing
 
 import android.content.Context
+import dev.smartdialer.androiddata.AndroidData
 import dev.smartdialer.data.AppFiles
 import dev.smartdialer.data.AppMedia
 import dev.smartdialer.data.storageParts
@@ -83,6 +84,10 @@ internal class AppInstance private constructor(
     private val contacts = FakeContactRepository()
 
     val repositories: Repositories = storage.repositories(contacts, FakeCallLogRepository(contacts))
+
+    val callPlaces get() = storage.callPlaces
+
+    fun repositories(phone: AndroidData): Repositories = storage.repositories(phone.contacts, phone.callLog)
 
     val transfer: DataTransfer = storage.dataTransfer(media, SystemTimeSource(), EmptyPhone.stores)
 

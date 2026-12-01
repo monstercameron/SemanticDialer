@@ -101,6 +101,18 @@ private const val SWEEP_MILLIS = 6 * 60 * 60 * 1000L
 private const val WAV_HEADER = 44L
 private const val TAG_LOCATE_MILLIS = 12_000L
 
+/** Resolves a call's history tag. Also used with isolated storage in the installed test. */
+internal suspend fun findCallTag(
+    current: CurrentPlace,
+    saved: Reading<List<Place>>,
+    settings: PlaceSettings,
+): PlaceTag? {
+    val places = (saved as? Reading.Value)?.value.orEmpty()
+    if (!settings.tagging || places.isEmpty()) return null
+    val finding = withTimeoutOrNull(TAG_LOCATE_MILLIS) { current.find(saved) } ?: notFound(saved)
+    return callTag(finding.resolution, settings, places)
+}
+
 /** What the hub takes from the app. */
 internal class RecordingParts(
     val app: Application,
@@ -465,11 +477,8 @@ internal class RecordingHub(private val parts: RecordingParts) {
 
     private suspend fun tagNow(): PlaceTag? {
         val saved = savedFacts.filterNotNull().first()
-        val places = (saved.places as? Reading.Value)?.value.orEmpty()
-        if (!saved.usable || !saved.tagging || places.isEmpty()) return null
-        val finding = withTimeoutOrNull(TAG_LOCATE_MILLIS) { parts.place.find(saved.places) }
-            ?: notFound(saved.places)
-        return callTag(finding.resolution, PlaceSettings(saved.tagging, saved.chosen), places)
+        if (!saved.usable) return null
+        return findCallTag(parts.place, saved.places, PlaceSettings(saved.tagging, saved.chosen))
     }
 
     private suspend fun partyFacts(number: PhoneNumber): PartyFacts {

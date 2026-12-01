@@ -31,20 +31,23 @@ fun installedModels(context: Context): InstalledModels = InstalledModels(modelsD
  * `ACTION_OPEN_DOCUMENT_TREE` for a folder. [inUse] is `ModelCoordinator.loaded`.
  *
  * Importing takes minutes for a large model, so run it where Android will not stop it, such as a
- * foreground service.
+ * foreground service. Installed tests can supply an isolated [root] and a small [catalog].
  */
 fun androidModelStore(
     context: Context,
     time: TimeSource,
     dispatchers: AppDispatchers,
+    root: File = modelsDirectory(context),
+    catalog: ModelCatalog = ModelCatalog.builtIn,
     inUse: () -> Set<ModelKind>,
 ): FileModelStore = FileModelStore(
-    root = modelsDirectory(context),
+    root = root,
     picked = ContentPickedFiles(context.applicationContext.contentResolver),
     space = AndroidStorageSpace(context.getSystemService(StorageManager::class.java)),
     time = time,
     dispatchers = dispatchers,
     inUse = inUse,
+    catalog = catalog,
 )
 
 private class AndroidStorageSpace(private val storage: StorageManager) : StorageSpace {

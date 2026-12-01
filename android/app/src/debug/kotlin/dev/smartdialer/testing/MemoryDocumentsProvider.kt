@@ -9,6 +9,7 @@ import android.provider.DocumentsContract.Root
 import android.provider.DocumentsProvider
 import java.io.File
 import java.io.FileNotFoundException
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * A real Android document provider (a [DocumentsProvider] reached through the framework, as the
@@ -41,7 +42,14 @@ class MemoryDocumentsProvider : DocumentsProvider() {
             .add(Document.COLUMN_DISPLAY_NAME, if (id == ROOT) "Test documents" else file.name)
             .add(Document.COLUMN_SIZE, if (file.isFile) file.length() else null)
             .add(Document.COLUMN_LAST_MODIFIED, file.lastModified())
-            .add(Document.COLUMN_MIME_TYPE, if (id == ROOT) Document.MIME_TYPE_DIR else MIME)
+            .add(
+                Document.COLUMN_MIME_TYPE,
+                when {
+                    id == ROOT -> Document.MIME_TYPE_DIR
+                    file.extension == "vcf" -> "text/x-vcard"
+                    else -> MIME
+                },
+            )
             .add(
                 Document.COLUMN_FLAGS,
                 if (id == ROOT) {
@@ -82,6 +90,7 @@ class MemoryDocumentsProvider : DocumentsProvider() {
         val writing = mode.any { it == 'w' }
         if (writing && file.name.startsWith(UNWRITABLE)) throw FileNotFoundException("Read only: ${file.name}")
         if (!writing && file.name.startsWith(UNREADABLE)) throw FileNotFoundException("Unreadable: ${file.name}")
+        if (!writing) blockedReads.remove(documentId)?.let { return it }
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(mode))
     }
 
@@ -89,6 +98,10 @@ class MemoryDocumentsProvider : DocumentsProvider() {
         const val AUTHORITY = "dev.smartdialer.test.documents"
         const val UNWRITABLE = "unwritable-"
         const val UNREADABLE = "unreadable-"
+
+        /** A picker result whose first read waits until the test closes the other end of its pipe. */
+        val blockedReads = ConcurrentHashMap<String, ParcelFileDescriptor>()
+
         private const val ROOT = "root"
         private const val MIME = "application/octet-stream"
         private val ROOT_COLUMNS = arrayOf(

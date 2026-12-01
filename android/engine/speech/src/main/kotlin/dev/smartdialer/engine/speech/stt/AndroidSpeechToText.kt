@@ -29,8 +29,9 @@ fun androidSpeechToText(
     dispatchers: AppDispatchers,
     recordings: RecordingOpener,
     modelsRoot: File = modelsDirectory(context),
+    // Installed tests use an isolated catalog to exercise discovery without shipping a model.
+    catalog: ModelCatalog = ModelCatalog.builtIn,
 ): SpeechToText {
-    val catalog = ModelCatalog.builtIn
     val installed = InstalledModels(modelsRoot, catalog)
     val activity = context.getSystemService(ActivityManager::class.java)
 

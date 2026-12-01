@@ -2,14 +2,17 @@
 
 package dev.smartdialer
 
+import android.Manifest
 import android.app.role.RoleManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.UserManager
+import android.provider.CallLog.Calls
 import android.telecom.PhoneAccount
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
@@ -23,9 +26,12 @@ import dev.smartdialer.model.Party
 import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.phone.LiveCalls
 import dev.smartdialer.testing.EXTRA_TEST_NUMBER
+import dev.smartdialer.testing.EXTRA_TEST_RTT
 import dev.smartdialer.testing.TestCall
 import dev.smartdialer.testing.TestCallService
 import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeTrue
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 /** The numbers of these tests come from the range kept for fiction (555-0100 to 555-0199). */
@@ -50,6 +56,20 @@ internal object PhoneDevice {
 
     fun roleHeld(): Boolean =
         context.getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_DIALER) == true
+
+    fun requireDialer(vararg permissions: String) {
+        assumeTrue("Smart Dialer must hold the default phone role.", isDefaultDialer())
+        permissions.forEach { permission ->
+            val granted = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+            assumeTrue("$permission is required.", granted)
+        }
+    }
+
+    fun requireTestCalls(vararg permissions: String) {
+        requireDialer(Manifest.permission.READ_CALL_LOG, Manifest.permission.WRITE_CALL_LOG, *permissions)
+        val telecom = checkNotNull(context.getSystemService(TelecomManager::class.java))
+        assumeTrue("The phone is already in a call.", !telecom.isInCall && calls().isEmpty())
+    }
 
     /** A string of the app's own resources, by name, whichever library it comes from. */
     fun string(name: String): String {
@@ -108,35 +128,54 @@ private fun PhoneCall.hasNumber(number: String): Boolean =
  * received through it reach the app's real in-call service, as a carrier's would. It needs the app to
  * be the default phone app, and removes everything when closed.
  */
-internal class TestNetwork(video: Boolean = false) : AutoCloseable {
+internal class TestNetwork(video: Boolean = false, private val rtt: Boolean = false, isolated: Boolean = false) :
+    AutoCloseable {
     private val context = PhoneDevice.context
     private val telecom = checkNotNull(context.getSystemService(TelecomManager::class.java))
     private val component = ComponentName(context, TestCallService::class.java)
-    val account = PhoneAccountHandle(component, ACCOUNT)
+    private val owned = mutableListOf<PhoneAccountHandle>()
+    private val cleanHistory = isolated
+    val account: PhoneAccountHandle
 
     init {
         TestCallService.reset()
+        account = register(if (isolated) "test-${UUID.randomUUID()}" else ACCOUNT, video)
+    }
+
+    fun anotherAccount(): PhoneAccountHandle = register("test-${UUID.randomUUID()}", video = false)
+
+    private fun register(id: String, video: Boolean): PhoneAccountHandle {
+        val handle = PhoneAccountHandle(component, id)
         val capabilities = PhoneAccount.CAPABILITY_CALL_PROVIDER or
-            (if (video) PhoneAccount.CAPABILITY_VIDEO_CALLING else 0)
+            (if (video) PhoneAccount.CAPABILITY_VIDEO_CALLING else 0) or
+            (if (rtt) PhoneAccount.CAPABILITY_RTT else 0)
         telecom.registerPhoneAccount(
-            PhoneAccount.builder(account, "Installed test calls")
+            PhoneAccount.builder(handle, "Installed test calls")
                 .setCapabilities(capabilities)
                 .setSupportedUriSchemes(listOf(PhoneAccount.SCHEME_TEL))
                 .build(),
         )
+        owned += handle
         val users = checkNotNull(context.getSystemService(UserManager::class.java))
         val user = users.getSerialNumberForUser(Process.myUserHandle())
-        PhoneDevice.shell("telecom set-phone-account-enabled ${component.flattenToString()} $ACCOUNT $user")
+        PhoneDevice.shell("telecom set-phone-account-enabled ${component.flattenToString()} $id $user")
+        return handle
     }
 
     /** [number] calls the phone, and rings. */
     fun ring(number: String): TestCall {
+        if (cleanHistory) {
+            assumeTrue("Telecom did not enable the fixture account.", account in telecom.callCapablePhoneAccounts)
+        }
         val extras = Bundle().apply {
             putParcelable(
                 TelecomManager.EXTRA_INCOMING_CALL_ADDRESS,
                 Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null),
             )
-            val details = Bundle().apply { putString(EXTRA_TEST_NUMBER, number) }
+            val details = Bundle().apply {
+                putString(EXTRA_TEST_NUMBER, number)
+                putBoolean(EXTRA_TEST_RTT, rtt)
+            }
             putBundle(TelecomManager.EXTRA_INCOMING_CALL_EXTRAS, details)
         }
         telecom.addNewIncomingCall(account, extras)
@@ -153,7 +192,7 @@ internal class TestNetwork(video: Boolean = false) : AutoCloseable {
         return connection(number)
     }
 
-    private fun connection(number: String): TestCall {
+    fun connection(number: String): TestCall {
         PhoneDevice.waitUntil("Android to make the call with $number") {
             TestCallService.made.any { PhoneDevice.digits(it.number) == PhoneDevice.digits(number) }
         }
@@ -161,13 +200,39 @@ internal class TestNetwork(video: Boolean = false) : AutoCloseable {
     }
 
     override fun close() {
-        TestCallService.reset()
-        runCatching { telecom.unregisterPhoneAccount(account) }
+        val expectedRows = if (cleanHistory) TestCallService.made.groupingBy { it.account }.eachCount() else emptyMap()
+        PhoneDevice.onMain { TestCallService.reset() }
         // The app lets go of its calls and its in-call service a moment after Android ends them.
         runCatching {
             PhoneDevice.waitUntil("the app to hold no call", seconds = 10) { PhoneDevice.calls().isEmpty() }
         }
+        try {
+            if (cleanHistory) {
+                // Telecom writes the log asynchronously when a connection ends.
+                if (expectedRows.isNotEmpty()) {
+                    runCatching {
+                        PhoneDevice.waitUntil("Telecom to write the fixture call log", seconds = 3) {
+                            owned.all { historyIds(it).size >= expectedRows.getOrDefault(it, 0) }
+                        }
+                    }
+                }
+                val resolver = context.contentResolver
+                owned.flatMap(::historyIds).forEach {
+                    resolver.delete(Calls.CONTENT_URI, "${Calls._ID} = ?", arrayOf(it.toString()))
+                }
+            }
+        } finally {
+            owned.forEach(telecom::unregisterPhoneAccount)
+        }
     }
+
+    private fun historyIds(handle: PhoneAccountHandle): List<Long> = context.contentResolver.query(
+        Calls.CONTENT_URI,
+        arrayOf(Calls._ID),
+        "${Calls.PHONE_ACCOUNT_ID} = ? AND ${Calls.PHONE_ACCOUNT_COMPONENT_NAME} = ?",
+        arrayOf(handle.id, component.flattenToString()),
+        null,
+    )?.use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getLong(0)) } }.orEmpty()
 
     private companion object {
         const val ACCOUNT = "installed-test"

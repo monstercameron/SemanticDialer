@@ -5,6 +5,7 @@ package dev.smartdialer.testing
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.telecom.CallAudioState
 import android.telecom.Conference
 import android.telecom.Connection
 import android.telecom.ConnectionRequest
@@ -20,12 +21,24 @@ import java.util.concurrent.CopyOnWriteArrayList
 /** The extra of an invented call that carries its number. */
 const val EXTRA_TEST_NUMBER = "dev.smartdialer.testing.NUMBER"
 
+const val EXTRA_TEST_RTT = "dev.smartdialer.testing.RTT"
+
 private const val HOLDING = Connection.CAPABILITY_SUPPORT_HOLD or Connection.CAPABILITY_HOLD or
     Connection.CAPABILITY_MUTE
 
 /** What one invented call was asked to do, in order, for the tests to read. */
-class TestCall(val number: String?, val account: PhoneAccountHandle?) : Connection() {
+class TestCall(val number: String?, val account: PhoneAccountHandle?, val outgoing: Boolean = false) : Connection() {
     val events = CopyOnWriteArrayList<String>()
+
+    @Volatile
+    var rttStream: Connection.RttTextStream? = null
+        private set
+
+    @Volatile
+    var muted: Boolean? = null
+        private set
+
+    var refuseRtt = false
 
     /** The video side, for a call that has video. */
     @Volatile
@@ -61,6 +74,50 @@ class TestCall(val number: String?, val account: PhoneAccountHandle?) : Connecti
     override fun onReject() {
         events += "reject"
         end(DisconnectCause.REJECTED)
+    }
+
+    override fun onReject(replyMessage: String?) {
+        events += "reply:$replyMessage"
+        end(DisconnectCause.REJECTED)
+    }
+
+    override fun onPlayDtmfTone(c: Char) {
+        events += "tone:$c"
+    }
+
+    override fun onStopDtmfTone() {
+        events += "stopTone"
+    }
+
+    override fun onPostDialContinue(proceed: Boolean) {
+        events += "postDial:$proceed"
+    }
+
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun onCallAudioStateChanged(state: CallAudioState) {
+        muted = state.isMuted
+    }
+
+    override fun onMuteStateChanged(isMuted: Boolean) {
+        muted = isMuted
+    }
+
+    override fun onStartRtt(rttTextStream: Connection.RttTextStream) {
+        events += "startRtt"
+        if (refuseRtt) {
+            sendRttInitiationFailure(Connection.RttModifyStatus.SESSION_MODIFY_REQUEST_REJECTED_BY_REMOTE)
+        } else {
+            rttStream = rttTextStream
+            sendRttInitiationSuccess()
+        }
+    }
+
+    override fun handleRttUpgradeResponse(rttTextStream: Connection.RttTextStream?) {
+        events += "respondRtt:${rttTextStream != null}"
+        if (rttTextStream != null) {
+            rttStream = rttTextStream
+            sendRttInitiationSuccess()
+        }
     }
 
     override fun onDisconnect() {
@@ -161,7 +218,10 @@ class TestCallService : ConnectionService() {
     override fun onCreateIncomingConnection(account: PhoneAccountHandle?, request: ConnectionRequest): Connection {
         // Some Android versions hand the call's extras over still nested in their own bundle.
         val extras = request.extras.getBundle(TelecomManager.EXTRA_INCOMING_CALL_EXTRAS) ?: request.extras
-        val call = TestCall(extras.getString(EXTRA_TEST_NUMBER), account)
+        val call = TestCall(extras.getString(EXTRA_TEST_NUMBER), request.accountHandle ?: account)
+        if (extras.getBoolean(EXTRA_TEST_RTT)) {
+            call.connectionCapabilities = call.connectionCapabilities or Connection.CAPABILITY_REMOTE_PARTY_SUPPORTS_RTT
+        }
         call.videoState = request.videoState
         call.setRinging()
         made += call
@@ -169,7 +229,7 @@ class TestCallService : ConnectionService() {
     }
 
     override fun onCreateOutgoingConnection(account: PhoneAccountHandle?, request: ConnectionRequest): Connection {
-        val call = TestCall(request.address?.schemeSpecificPart, account)
+        val call = TestCall(request.address?.schemeSpecificPart, request.accountHandle ?: account, outgoing = true)
         call.videoState = request.videoState
         if (VideoProfile.isVideo(request.videoState)) {
             val provider = TestVideo()

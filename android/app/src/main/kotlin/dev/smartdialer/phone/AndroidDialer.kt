@@ -16,6 +16,7 @@ import android.telecom.TelecomManager
 import android.telecom.VideoProfile
 import android.telephony.TelephonyManager
 import android.util.Log
+import dev.smartdialer.BuildConfig
 import dev.smartdialer.MainActivity
 import dev.smartdialer.R
 import dev.smartdialer.model.PhoneNumber
@@ -48,6 +49,12 @@ internal class AndroidCallSystem(
     /** Takes each call in place of Telecom. Only tests give one. */
     private val instead: ((Uri, Bundle) -> Unit)? = null,
 ) {
+    companion object {
+        /** Installed tests guard or refuse a request at the last boundary before real Telecom. */
+        @Volatile
+        internal var beforePlaceForTest: ((Uri, Bundle) -> Unit)? = null
+    }
+
     private val telecom = context.getSystemService(TelecomManager::class.java)
 
     fun blocker(): CallBlocker? = when {
@@ -92,6 +99,7 @@ internal class AndroidCallSystem(
         rtt: Boolean = false,
     ): Boolean = try {
         val extras = bundleOf(callExtras(account, video, rtt))
+        if (BuildConfig.DEBUG) beforePlaceForTest?.invoke(address, extras)
         if (instead != null) instead.invoke(address, extras) else checkNotNull(telecom).placeCall(address, extras)
         true
     } catch (refused: RuntimeException) {
