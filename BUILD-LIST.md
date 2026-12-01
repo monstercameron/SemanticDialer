@@ -8,9 +8,8 @@ An installable app showing the designed screens with sample data. It asks for no
 never includes the internet permission (F102). Where the mockup and [DECISIONS.md](DECISIONS.md)
 differ, the decisions win.
 
-It can be set as the default phone app, which brought part of B1 forward. Do this on the virtual
-phone only: it cannot place calls from its own keypad and shows no call notification, so it is
-not ready for a real phone.
+It is the default phone app on the virtual phone, places calls from its own keypad and shows call
+notifications. It has not been used on a real phone, so keep the stock dialer installed there.
 
 Status on 2026-12-01. "Checked" means on the virtual phone only; nothing has run on a real one.
 
@@ -19,12 +18,12 @@ Status on 2026-12-01. "Checked" means on the virtual phone only; nothing has run
 | A0 | Build tools on the PC (see tools/README.md) | The app installs on a phone | Virtual phone only |
 | A1 | Theme: colors, type, shapes, motion | Light, dark and wallpaper colors work | Checked. Uses the system font |
 | A2 | Shared components | Lists, buttons, switches, chips, players match the mockup | Checked by eye |
-| A3 | Adaptive frame: bottom bar, side rail, two panes | Correct on phone, Fold closed and Fold open | Checked at each screen size; the hinge is untested |
-| A4 | Everyday screens: Home, Keypad, Search, Contacts, Contact, History | Navigation works end to end | Checked. Edit, New contact, Message, Video and More say "Not enabled yet" |
-| A5 | Call screens: incoming, screening, in call, keypad, transcript, two calls, after the call | Every call state can be previewed | Checked. The spoken recording notice is simulated; its states are not yet checked on a device |
-| A6 | Messages, recordings, call notes | Playback controls and tabs behave | Built; playback is simulated. Call voicemail does nothing yet |
-| A7 | Portraits, sounds, vibration, places, recording rules | Editors work on sample data | Built. Own pictures, sound files and real vibration come in Stage B |
-| A8 | Settings and setup screens | Every setting has a screen | Built |
+| A3 | Adaptive frame: bottom bar, side rail, two panes | Correct on phone, Fold closed and Fold open | Checked at each screen size. The hinge layout is tested with injected hinge bounds; no folding phone has been used |
+| A4 | Everyday screens: Home, Keypad, Search, Contacts, Contact, History | Navigation works end to end | Checked. Edit, New contact, Message and Video work where the phone allows them |
+| A5 | Call screens: incoming, screening, in call, keypad, transcript, two calls, after the call | Every call state can be previewed | Checked on the virtual phone, with the real voice for the spoken notice. No real call has been made |
+| A6 | Messages, recordings, call notes | Playback controls and tabs behave | Built and checked on the virtual phone: playback, the voicemail list, Discard and call notes |
+| A7 | Portraits, sounds, vibration, places, recording rules | Editors work on sample data | Built with real picture and sound files and real vibration; checked on the virtual phone, not by ear or hand on a real one |
+| A8 | Settings and setup screens | Every setting has a screen | Built and checked on the virtual phone |
 | A9 | Pass on your phones | You approve the look on the devices you have | Waiting for you |
 
 Watch and car screens are left to B20. Notifications are drawn by Android and arrive with calls.
@@ -41,8 +40,8 @@ Storage). Checked on the virtual phone for a sample of these; the rest by tests 
   transcript fixes, summary edits, tags and consent records.
 - Not saved: the current page, filters, search text, typed digits, simulated calls and simulated
   statuses (Shizuku, audio test, imports, export results), and the dismissed Home banner.
-- Not there yet: recording audio files, the export and import file, and reading your contacts or
-  call log. Everything saved is still invented sample data, in its own database.
+- Real data: recordings, the export and import file, your contacts and the call log are real in the app.
+  The sample preview keeps its own invented data, in its own database.
 
 ## Stage B: enable features
 
