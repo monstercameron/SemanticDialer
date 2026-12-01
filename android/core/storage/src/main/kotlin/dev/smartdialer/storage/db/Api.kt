@@ -20,6 +20,7 @@ import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.Place
 import dev.smartdialer.model.PlaceId
+import dev.smartdialer.model.PlaceTag
 import dev.smartdialer.model.Recording
 import dev.smartdialer.model.RecordingId
 import dev.smartdialer.model.RecordingRuleSettings
@@ -80,6 +81,18 @@ interface RecordingWriter {
      * when there is no such recording.
      */
     suspend fun interruptRecording(id: RecordingId, duration: Duration): Boolean
+}
+
+/** The place each call in the history was tagged with, which Android's call log has no room for. */
+interface CallPlaceStore {
+    /** The tags now and after each change, by the call log's call id. */
+    fun tags(): Flow<Map<CallId, PlaceTag>>
+
+    /**
+     * Tags a call that began at [startedAt] under each of the ids the call log may give it. Only the
+     * newest tags are kept.
+     */
+    suspend fun tag(calls: Set<CallId>, startedAt: Instant, place: PlaceTag)
 }
 
 /** Saves voice messages. */

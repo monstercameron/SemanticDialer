@@ -46,6 +46,7 @@ internal class PlacesActions(
     val checkLocation: () -> Unit,
     val allowLocation: () -> Unit,
     val edit: (PlaceId?) -> Unit,
+    val allowBackground: (BackgroundNeed) -> Unit = {},
 )
 
 /** The saved places. [state] is null while they are being read. */
@@ -79,6 +80,11 @@ internal fun PlacesList(
         } else {
             Here(state.here.resolution, actions)
         }
+        // A refused permission already has its own row above.
+        BackgroundLocation(
+            state.background.takeUnless { it == BackgroundNeed.LocationFirst },
+            actions.allowBackground,
+        )
 
         SegmentedGroup(title = stringResource(R.string.places_list_saved)) {
             places?.forEach { place ->

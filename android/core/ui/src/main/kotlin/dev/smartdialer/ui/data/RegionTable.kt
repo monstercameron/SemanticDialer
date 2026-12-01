@@ -15,7 +15,7 @@ internal val regionTable: List<Region> by lazy {
         Region("US-DC", "District of Columbia", ConsentRule.One, "The guide says one participant’s consent is enough for a phone call.", "https://www.rcfp.org/reporters-recording-guide/district-of-columbia/", "October 2019"),
         Region("US-FL", "Florida", ConsentRule.All, "Everyone on the call must consent.", "https://www.rcfp.org/reporters-recording-guide/florida/", "October 2019"),
         Region("US-GA", "Georgia", ConsentRule.One, "The guide says one participant’s consent is enough for a phone call.", "https://www.rcfp.org/reporters-recording-guide/georgia/", "May 2020"),
-        Region("US-HI", "Hawaii", ConsentRule.One, "One-party for phone calls. A separate privacy law about recording in private places requires everyone’s consent.", "https://www.rcfp.org/reporters-recording-guide/hawaii/", "May 2020"),
+        Region("US-HI", "Hawaii", ConsentRule.Mixed, "One-party for phone calls. A separate privacy law about recording in private places requires everyone’s consent.", "https://www.rcfp.org/reporters-recording-guide/hawaii/", "May 2020"),
         Region("US-ID", "Idaho", ConsentRule.One, "The guide says one participant’s consent is enough for a phone call.", "https://www.rcfp.org/reporters-recording-guide/idaho/", "May 2020"),
         Region("US-IL", "Illinois", ConsentRule.All, "Everyone must consent to recording a private call.", "https://www.rcfp.org/reporters-recording-guide/illinois/", "May 2020"),
         Region("US-IN", "Indiana", ConsentRule.One, "The guide says one participant’s consent is enough for a phone call.", "https://www.rcfp.org/reporters-recording-guide/indiana/", "August 2021"),

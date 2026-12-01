@@ -107,7 +107,14 @@ class LiveRecordingTest {
             )
         }
 
-        override suspend fun locate(places: Reading<List<Place>>) = PlaceFinding(resolution)
+        var locateFails = false
+        var located = 0
+
+        override suspend fun locate(places: Reading<List<Place>>): PlaceFinding {
+            located++
+            if (locateFails) error("No position.")
+            return PlaceFinding(resolution)
+        }
     }
 
     /** Captures until the grant is withdrawn, or until told how it failed. */
@@ -534,6 +541,58 @@ class LiveRecordingTest {
         phone.show(call(ONE_PARTY_NUMBER))
         runCurrent()
         assertEquals(RecordingUi.Blocked(ConsentReason.Unreadable), phone.ui)
+    }
+
+    @Test
+    fun aFailedRefreshDropsTheOldPositionAndAsksAgainWithANotice() = runTest {
+        val phone = phone()
+        phone.show(call(ONE_PARTY_NUMBER))
+        runCurrent()
+        assertEquals(RecordingUi.On(noticeGiven = false), phone.ui)
+
+        phone.world.locateFails = true
+        advanceTimeBy(120_001)
+        runCurrent()
+        assertFalse(phone.recorder.grants.single().isActive)
+        assertEquals(RecordingUi.Telling, phone.ui)
+        assertEquals(1, phone.injector.playbacks.size)
+    }
+
+    @Test
+    fun aRefreshWithNoPositionKeepsANeverRecordPlaceInForce() = runTest {
+        val phone = phone()
+        val clinic = Place(PlaceId("clinic"), "Clinic", region = RegionCode("US-TX"), neverRecord = true)
+        phone.world.saved.value = facts.copy(places = Reading.Value(listOf(HOME, clinic)))
+        phone.show(call(ONE_PARTY_NUMBER))
+        runCurrent()
+        assertEquals(RecordingUi.On(noticeGiven = false), phone.ui)
+
+        phone.world.resolution = PlaceResolution.Unavailable(
+            dev.smartdialer.domain.location.LocationProblem.NoFix,
+            listOf(HOME, clinic),
+        )
+        advanceTimeBy(120_001)
+        runCurrent()
+        assertEquals(RecordingUi.Blocked(ConsentReason.NeverRecordPlace(clinic)), phone.ui)
+        assertFalse(phone.recorder.grants.single().isActive)
+    }
+
+    @Test
+    fun anOldPositionIsAskedAgainBeforeItIsUsed() = runTest {
+        val phone = phone()
+        phone.world.contacts = setOf(PhoneNumber(ONE_PARTY_NUMBER))
+        phone.show(call(ONE_PARTY_NUMBER))
+        runCurrent()
+        assertEquals(1, phone.world.located)
+
+        phone.world.locateFails = true
+        advanceTimeBy(180_000)
+        phone.recording.toggle(ID)
+        runCurrent()
+        assertEquals(2, phone.world.located)
+        // Where the user is, is not known now: a notice comes first.
+        assertEquals(RecordingUi.Telling, phone.ui)
+        assertTrue(phone.recorder.grants.isEmpty())
     }
 
     @Test

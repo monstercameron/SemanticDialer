@@ -4,6 +4,7 @@ import dev.smartdialer.domain.data.CallLogRepository
 import dev.smartdialer.domain.data.ContactRepository
 import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.export.DataTransfer
+import dev.smartdialer.storage.db.CallPlaceStore
 import dev.smartdialer.storage.db.ConsentReadings
 import dev.smartdialer.storage.db.MessageWriter
 import dev.smartdialer.storage.db.RecordingWriter
@@ -31,6 +32,8 @@ internal class RealBundle(
     val writer: RecordingWriter? = null,
     /** Saves voice messages, or null while the saved data cannot be used. */
     val messageWriter: MessageWriter? = null,
+    /** The place tags of the call history, or null while the saved data cannot be used. */
+    val callPlaces: CallPlaceStore? = null,
 )
 
 /** The bundle for saved data that cannot be used: contacts and call history still work. */

@@ -126,4 +126,7 @@
     <string name="sound_editor_delete">Eliminar melodía</string>
     <string name="sound_backup_channel">Tono de llamada de respaldo</string>
     <string name="sound_backup_title">Llamada entrante</string>
+
+    <!-- Un archivo añadido en una vista de ejemplo, que no copia nada. -->
+    <string name="sound_preview_file">Archivo de sonido de ejemplo (no copiado)</string>
 </resources>

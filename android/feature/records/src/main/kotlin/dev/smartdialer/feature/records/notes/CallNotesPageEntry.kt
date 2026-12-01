@@ -45,6 +45,7 @@ internal fun CallNotesPageEntry(navigator: Navigator, modifier: Modifier = Modif
             source = source,
             notes = repositories.notes,
             transcripts = repositories.transcripts,
+            recordings = repositories.recordings,
             ids = ids,
             actions = systemActions(context, route.origin),
             capability = combine(summaries, words, ::NotesCapability),

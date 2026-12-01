@@ -9,6 +9,7 @@ import dev.smartdialer.model.ConsentBasis
 import dev.smartdialer.model.ConsentRule
 import dev.smartdialer.model.ConsentSide
 import dev.smartdialer.model.Recording
+import dev.smartdialer.model.RecordingId
 import dev.smartdialer.model.RegionCode
 import dev.smartdialer.model.TranscriptLine
 import java.time.Duration
@@ -28,15 +29,28 @@ internal sealed interface NotesShown {
         val notes: CallNotes,
         val who: Who,
         val lines: List<TranscriptLine>,
-        /** The saved audio, or null when there is none. */
-        val recording: Recording?,
+        /** The saved audio of the call, the earliest first. */
+        val recordings: List<Recording>,
         /** There is something to play: saved audio, or the pretend audio of a sample call. */
         val playable: Boolean,
         val tagging: Boolean,
         /** The regions to show under "Where and consent", worked out when notes have none. */
         val sides: List<ConsentSide>,
+        /** The recording chosen for playing, or null for the first. */
+        val selected: RecordingId? = null,
     ) : NotesShown {
         val id: CallId get() = notes.id
+
+        /** The recording being played, or null when there is none. */
+        val recording: Recording? get() = recordings.firstOrNull { it.id == selected } ?: recordings.firstOrNull()
+
+        /** The time in the call at which [audio] begins. */
+        fun startOf(audio: Recording): Duration =
+            Duration.between(notes.call.startedAt, audio.startedAt).takeUnless { it.isNegative } ?: Duration.ZERO
+
+        /** The recording that holds the moment [at] in the call, or the nearest one before it. */
+        fun recordingAt(at: Duration): Recording? =
+            recordings.lastOrNull { startOf(it) <= at } ?: recordings.firstOrNull()
 
         /** The summary or the transcript differs from how it was first made. */
         val edited: Boolean get() = notes.summaryEdited || lines.any { it.correction != null }
@@ -45,9 +59,7 @@ internal sealed interface NotesShown {
         val recorded: Boolean get() = recording != null || notes.consent.isNotEmpty()
 
         /** The time in the call at which the audio begins. */
-        val audioStart: Duration
-            get() = recording?.let { Duration.between(notes.call.startedAt, it.startedAt) }
-                ?.takeUnless { it.isNegative } ?: Duration.ZERO
+        val audioStart: Duration get() = recording?.let(::startOf) ?: Duration.ZERO
 
         val audioLength: Duration get() = recording?.duration ?: notes.call.duration
 

@@ -55,6 +55,17 @@ internal sealed interface Notice {
     data class VoicemailNotSetUp(val settingsOpened: Boolean) : Notice
 
     data object SaveFailed : Notice
+
+    /** A voicemail's sound has been asked for from the app that provides it. */
+    data object VoicemailFetching : Notice
+
+    data object VoicemailNotDownloaded : Notice
+
+    data object VoicemailGone : Notice
+
+    data object VoicemailUnavailable : Notice
+
+    data object VoicemailNotDeleted : Notice
 }
 
 /** The notice for a call that was not made, or null when it was. */

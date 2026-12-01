@@ -470,7 +470,7 @@ All of F070-F086 depend on X08 audio test results. R1-R9 apply. Real call audio 
 
 ### F124 Location recording rules (partial)
 - Accept: R3-R5, R8, R9, R11; real current region and full numbering plan; per-region "require everyone"; rules screen with sources and "not legal advice"; saved rule that cannot be read means do not record.
-- Now: `core/ui` Places.kt `evaluate`, RegionTable.kt (63 rows: 42 one, 11 all, 4 mixed, 6 unknown), ConsentTest. 15 area codes only; place chosen by hand.
+- Now: `core/ui` Places.kt `evaluate`, RegionTable.kt (63 rows: 41 one, 11 all, 5 mixed, 6 unknown), ConsentTest. 15 area codes only; place chosen by hand.
 - **Bug seen:** `guessFromNumber` ignores `+` and country code, so a foreign number starting like an area code (for example +503) is guessed as a US one-party state, which can allow recording with no notice. The mockup handles `+`; `regionGuess` in CallText.kt guards only the call-screen label. For the same reason a +61 number is
   "unknown" (notice, then record) instead of Australia (never record).
 - U: full table, foreign and malformed numbers, unreadable settings. I: mock location + fake call. M: verify each region entry against current law (PLAN).

@@ -98,6 +98,8 @@ internal class AssistantParts(
     val judge: suspend (CallId) -> CallJudgement?,
     /** Which calls the app's ringing leaves out may have changed. */
     val ringingChanged: () -> Unit,
+    /** Kept told which call the assistant has, in case this process ends during it. */
+    val stranded: StrandedCalls,
 )
 
 /** Make it and use it on the main thread. Making it starts nothing: [start] does. */
@@ -160,9 +162,9 @@ internal class AssistantHub(private val parts: AssistantParts) {
 
     private val emergencyNumbers = EmergencyNumbers { parts.isEmergencyNumber(it) }
 
-    private val assistant = CallAssistant(
+    private val assistant: CallAssistant = CallAssistant(
         AssistantPorts(
-            telecom = parts.phone,
+            telecom = MarkingPhone(parts.phone, ::answering),
             recorder = parts.recording.controller,
             voice = parts.voice(),
             speechToText = parts.recording.speech,
@@ -242,7 +244,13 @@ internal class AssistantHub(private val parts: AssistantParts) {
         // Asked early, so that the checks have answered before a call needs them.
         ASSISTANT_FEATURES.forEach { parts.features().state(it) }
         coordinator.start()
+        main.launch { assistant.state.collect { if (it?.isOver == true) parts.stranded.released() } }
         main.launch { quietly("repair messages") { archive.recover(parts.recording::storedSound) } }
+    }
+
+    /** A call is about to be answered. One the assistant does not have is the user taking over. */
+    private fun answering(call: CallId) {
+        if (assistant.owns(call)) parts.stranded.mark(call)
     }
 
     /** The calls are gone: nothing may go on ringing. */

@@ -19,6 +19,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.FeatureId
@@ -60,6 +62,8 @@ internal fun MessagesScreen(
     val removal by deletions.state.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     OnPageHidden(viewModel, viewModel::hidden)
+    val voicemail by viewModel.voicemailState.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.shown() }
 
     Column(modifier.fillMaxSize()) {
         DialerTopBar(stringResource(R.string.records_messages_title), large = true) {
@@ -91,7 +95,7 @@ internal fun MessagesScreen(
                 SegmentedGroup(title = stringResource(R.string.records_voicemail_section)) {
                     ListRow(
                         stringResource(R.string.records_voicemail_call),
-                        supporting = stringResource(R.string.records_voicemail_unconfirmed),
+                        supporting = stringResource(voicemailLine(voicemail)),
                         icon = Icons.Rounded.Voicemail,
                         onClick = viewModel::callVoicemail,
                     )

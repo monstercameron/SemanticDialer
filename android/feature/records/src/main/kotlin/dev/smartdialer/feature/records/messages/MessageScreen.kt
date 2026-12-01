@@ -5,11 +5,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Inbox
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.res.stringResource
@@ -51,6 +57,19 @@ internal fun MessageScreen(
     val shown = state.load.valueOrNull
     val accessibility = LocalAccessibilityManager.current
 
+    // The voicemail whose deletion is being asked about.
+    var asked by rememberSaveable { mutableStateOf<String?>(null) }
+    val voicemail = (shown as? Shown.One)?.takeIf { it.voicemail }?.item?.message?.id
+    if (voicemail != null && asked == voicemail.value) {
+        ConfirmVoicemailDelete(
+            onConfirm = {
+                asked = null
+                viewModel.deleteVoicemail(voicemail) { navigator.back() }
+            },
+            onDismiss = { asked = null },
+        )
+    }
+
     Column(modifier.fillMaxSize()) {
         DialerTopBar(
             stringResource(R.string.records_message_title),
@@ -59,6 +78,10 @@ internal fun MessageScreen(
             if (shown is Shown.One) {
                 IconButton(
                     onClick = {
+                        if (shown.voicemail) {
+                            asked = shown.item.message.id.value
+                            return@IconButton
+                        }
                         // People who read or act slowly can ask the system for more time.
                         val wait = accessibility?.calculateRecommendedTimeoutMillis(
                             UNDO_MILLIS,
@@ -102,6 +125,22 @@ internal fun MessageScreen(
             }
         }
     }
+}
+
+/** Voicemail cannot be brought back, so it is asked about first. */
+@Composable
+private fun ConfirmVoicemailDelete(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.records_voicemail_delete_title)) },
+        text = { Text(stringResource(R.string.records_voicemail_delete_text)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text(stringResource(R.string.records_message_delete_description)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.records_voicemail_delete_keep)) }
+        },
+    )
 }
 
 @Composable

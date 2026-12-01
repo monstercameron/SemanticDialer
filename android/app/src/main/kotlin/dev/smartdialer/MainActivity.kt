@@ -188,8 +188,12 @@ class MainActivity : ComponentActivity() {
         } else if (isDial(intent)) {
             setup.stepAside()
             openKeypad(intent)
-        } else if (BuildConfig.DEBUG) {
-            storage.whenReady { applyScreenshotExtras(intent) }
+        } else {
+            screenshotRequest(
+                BuildConfig.DEBUG,
+                page = { intent.getStringExtra(EXTRA_PAGE) },
+                dark = { if (intent.hasExtra(EXTRA_DARK)) intent.getBooleanExtra(EXTRA_DARK, false) else null },
+            )?.let { storage.whenReady { apply(it) } }
         }
     }
 
@@ -207,13 +211,9 @@ class MainActivity : ComponentActivity() {
      * opens as a sample preview:
      * `adb shell am start -n dev.smartdialer/.MainActivity --es page InCall --ez dark true`
      */
-    private fun applyScreenshotExtras(intent: Intent) {
-        val name = intent.getStringExtra(EXTRA_PAGE)
-        Page.entries.firstOrNull { it.name == name }?.let { model.preview(it) }
-        if (intent.hasExtra(EXTRA_DARK)) {
-            val mode = if (intent.getBooleanExtra(EXTRA_DARK, false)) ThemeMode.Dark else ThemeMode.Light
-            storage.state.previewMode = mode
-        }
+    private fun apply(wanted: ScreenshotRequest) {
+        wanted.page?.let { model.preview(it) }
+        wanted.dark?.let { storage.state.previewMode = if (it) ThemeMode.Dark else ThemeMode.Light }
     }
 
     private companion object {

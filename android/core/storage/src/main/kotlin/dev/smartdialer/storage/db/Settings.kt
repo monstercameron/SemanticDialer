@@ -290,6 +290,12 @@ private val backupLayout = Layout<BackupSettings>(
 /** What recording choices show while they cannot be read: nothing is recorded. */
 internal val NOTHING_RECORDED = RecordingRuleSettings(ConsentAction.Off, ConsentAction.Off, ConsentAction.Off)
 
+// On the user's own data the app records nothing and takes no message by itself until the user
+// switches that on, so that passing the phone's audio test never starts anything. Screening is
+// already only offered ("Ask me"). The sample preview shows the design's own choices.
+private val UNSET_TAKE_MESSAGE = TakeMessageSettings(onMissed = false, onDeclined = false)
+private val UNSET_RECORDING = RecordingSettings(unknownNumbers = false)
+
 /** Every group of settings. */
 internal class RealSettings(core: Core) {
     private val appearance = SettingStore(core, "appearance", appearanceLayout, AppearanceSettings())
@@ -307,8 +313,7 @@ internal class RealSettings(core: Core) {
         core,
         "takeMessage",
         takeMessageLayout,
-        TakeMessageSettings(),
-        fallback = TakeMessageSettings(onMissed = false, onDeclined = false),
+        UNSET_TAKE_MESSAGE,
         sealed = true,
     )
     private val replies = SettingStore(core, "replies", replyLayout, ReplySettings(), sealed = true)
@@ -316,8 +321,8 @@ internal class RealSettings(core: Core) {
         core,
         "recording",
         recordingLayoutOfSettings,
-        RecordingSettings(),
-        fallback = RecordingSettings(unknownNumbers = false, transcribe = false, summarize = false),
+        UNSET_RECORDING,
+        fallback = UNSET_RECORDING.copy(transcribe = false, summarize = false),
         sealed = true,
         area = GuardedArea.RecordingChoices,
     )

@@ -64,8 +64,12 @@ internal class RecordingRulesViewModel(
                 canPreviewSpeech = speech.preview != null,
             )
         }
-        combine(facts, handle.getStateFlow(QUERY, ""), saveFailed) { now, query, failed ->
-            now.copy(query = query, saveFailed = failed)
+        // Read again whenever the position is, as when the user returns from Android's settings.
+        val background = combine(places, asks) { saved, _ ->
+            backgroundNeed(origin, saved, device?.location?.access())
+        }
+        combine(facts, handle.getStateFlow(QUERY, ""), saveFailed, background) { now, query, failed, need ->
+            now.copy(query = query, saveFailed = failed, background = need)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
     }
 

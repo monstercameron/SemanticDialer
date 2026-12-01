@@ -8,9 +8,12 @@ import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.data.MessageFilter
 import dev.smartdialer.domain.data.MessageRepository
 import dev.smartdialer.domain.telecom.TelecomGateway
+import dev.smartdialer.domain.voicemail.VoicemailRepository
+import dev.smartdialer.domain.voicemail.VoicemailState
 import dev.smartdialer.feature.records.common.Load
 import dev.smartdialer.feature.records.common.Notice
 import dev.smartdialer.feature.records.common.Retry
+import dev.smartdialer.feature.records.common.attempt
 import dev.smartdialer.feature.records.common.named
 import dev.smartdialer.feature.records.common.notice
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -19,8 +22,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -45,6 +50,7 @@ internal class MessagesViewModel(
     private val deletions: MessageDeletions,
     capability: Flow<CapabilityState>,
     private val origin: DataOrigin,
+    private val voicemail: VoicemailRepository? = null,
 ) : ViewModel() {
     private data class Asked(val choice: MessageChoice = MessageChoice.All, val limit: Int = MESSAGE_PAGE)
 
@@ -71,6 +77,28 @@ internal class MessagesViewModel(
 
     private val said = MutableStateFlow<Notice?>(null)
     val notice: StateFlow<Notice?> = said.asStateFlow()
+
+    /** What can be said about the phone's voicemail, or null when nothing is known of it. */
+    val voicemailState: StateFlow<VoicemailState?> = states()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
+
+    private fun states(): Flow<VoicemailState?> {
+        val source = voicemail ?: return flowOf(null)
+        return source.inbox(limit = 0)
+            .map<_, VoicemailState?> { it.state }
+            .catch { emit(null) }
+    }
+
+    /** The page is in front again: what Android allows may have changed, and new voicemail may wait. */
+    fun shown() {
+        val source = voicemail ?: return
+        viewModelScope.launch {
+            attempt {
+                source.refresh()
+                source.requestSync()
+            }
+        }
+    }
 
     fun choose(choice: MessageChoice) = asked.update { Asked(choice) }
 

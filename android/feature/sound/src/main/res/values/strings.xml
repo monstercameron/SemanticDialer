@@ -154,4 +154,7 @@
     <!-- Notification shown only when the app cannot play its ringtone itself -->
     <string name="sound_backup_channel">Backup ringtone</string>
     <string name="sound_backup_title">Incoming call</string>
+
+    <!-- A file added in a sample preview, which copies nothing. -->
+    <string name="sound_preview_file">Sample sound file (not copied)</string>
 </resources>

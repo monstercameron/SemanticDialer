@@ -1,0 +1,19 @@
+Where these notices come from
+
+The list of libraries is every library of the released app. Each license named there is the one the library's own package description (POM) declares. A build check fails when a library is added or changed and this list is not.
+
+The license texts are copied when the app is built: the Apache License 2.0 from the file licenses/Apache-2.0.txt in this app's source, the LiteRT and LiteRT-LM licenses and third-party notices from inside those libraries' own files.
+
+Shizuku (dev.rikka.shizuku: api, provider, aidl, shared; version 13.1.5)
+License: MIT License. This was read from the POM files of the downloaded libraries, which name it with the address https://github.com/RikkaApps/Shizuku-API/blob/master/LICENSE and name the developer Rikka (https://github.com/RikkaW). The downloaded files hold no license text and no copyright line, so none is shown. The terms of the MIT License are shown here as they stand in this app's own license file.
+
+sherpa-onnx (version 2.0.3)
+License: Apache License 2.0, as recorded from the publisher's repository (https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.3/LICENSE). The downloaded file holds no license text and has no POM. It contains ONNX Runtime, recorded as MIT License; the file holds no license text or copyright line for it.
+
+Moonshine Voice (version 0.1.6)
+License: MIT License, read from its POM (https://opensource.org/licenses/MIT). The downloaded file holds no license text and no copyright line. The publisher's repository lists further code built into it, among it ONNX Runtime (MIT License), Eigen (Mozilla Public License 2.0) and KissFFT, under https://github.com/moonshine-ai/moonshine/tree/v0.1.6/core/third-party. Their texts are not in the downloaded file and are not shown here.
+
+Models
+No model comes with the app. The models listed on the notices page are the ones the app accepts when you import them. Their names, licenses and credits are those recorded when they were downloaded for this app. The text of the Creative Commons Attribution 4.0 license is at https://creativecommons.org/licenses/by/4.0/ and is not included here.
+
+This is a reading of license labels, not legal advice.

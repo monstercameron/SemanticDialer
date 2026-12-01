@@ -53,6 +53,7 @@ internal class RulesActions(
     val openYourSide: () -> Unit,
     /** Null when there is no person to open. */
     val openTheirSide: (() -> Unit)?,
+    val allowBackground: (BackgroundNeed) -> Unit = {},
 )
 
 /** The rules by location. Information, not legal advice. [state] is null while it is being read. */
@@ -77,6 +78,8 @@ internal fun RecordingRules(
         SaveFailed(state.saveFailed)
 
         CurrentCall(state.call, actions)
+
+        BackgroundLocation(state.background, actions.allowBackground)
 
         SegmentedGroup(title = stringResource(R.string.places_rules_choices)) {
             Situation.entries.forEach { situation ->

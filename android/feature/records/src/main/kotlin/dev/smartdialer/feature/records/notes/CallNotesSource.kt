@@ -76,15 +76,14 @@ internal class CallNotesSource(
             region,
         ) { known, lines, audio, tags, yourRegion ->
             val who = party.who(own.call.name ?: known[party.personId]?.name)
-            val recording = audio.firstOrNull()
             val recordedSides = own.consent.flatMap { it.sides }.distinct()
             val sample = origin == DataOrigin.Sample
             NotesShown.Call(
                 notes = own,
                 who = who,
                 lines = lines,
-                recording = recording,
-                playable = recording != null || (sample && own.call.duration > Duration.ZERO),
+                recordings = audio,
+                playable = audio.isNotEmpty() || (sample && own.call.duration > Duration.ZERO),
                 tagging = tags,
                 sides = when {
                     recordedSides.isNotEmpty() -> recordedSides

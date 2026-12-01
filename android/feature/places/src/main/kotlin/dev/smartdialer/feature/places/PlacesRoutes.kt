@@ -33,6 +33,12 @@ private val locationPermissions = setOf(
     Manifest.permission.ACCESS_COARSE_LOCATION,
 )
 
+/** Android has "all the time" asked on its own, after the others. */
+private fun permissionsFor(need: BackgroundNeed) = when (need) {
+    BackgroundNeed.LocationFirst -> locationPermissions
+    BackgroundNeed.AllTheTime -> setOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+}
+
 @Composable
 internal fun PlacesRoute(navigator: Navigator, back: (() -> Unit)?, above: @Composable () -> Unit, modifier: Modifier) {
     val route = LocalRoute.current
@@ -55,6 +61,7 @@ internal fun PlacesRoute(navigator: Navigator, back: (() -> Unit)?, above: @Comp
         checkLocation = viewModel::askAgain,
         allowLocation = { onFix(Fix.GrantPermissions(locationPermissions)) },
         edit = { navigator.open(Destination.PlaceEditor(it)) },
+        allowBackground = { onFix(Fix.GrantPermissions(permissionsFor(it))) },
     )
     PlacesList(state, actions, modifier, above)
 }
@@ -123,6 +130,7 @@ internal fun RecordingRulesRoute(
     val route = LocalRoute.current
     val repositories = LocalRepositories.current
     val device = LocalPlacesDevice.current
+    val onFix = LocalFix.current
     val speech = noticeSpeech(route.origin, device)
     val person = (route.destination as? Destination.RecordingRules)?.person
     val viewModel = viewModel(key = route.key) {
@@ -141,6 +149,7 @@ internal fun RecordingRulesRoute(
         previewSpeech = viewModel::previewSpeech,
         openYourSide = { navigator.open(Destination.Plain(Page.Places)) },
         openTheirSide = person?.let { { navigator.open(Destination.Contact(it)) } },
+        allowBackground = { onFix(Fix.GrantPermissions(permissionsFor(it))) },
     )
     RecordingRules(state, actions, modifier, above)
 }

@@ -17,6 +17,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
     <!-- Recording the user's own greeting, on the Take a message page. Call audio does not use it. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- The daily deleting of old recordings stays asked for through a restart. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Screen off while the phone is at the ear. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Placing calls from the keypad and calling voicemail. -->
@@ -100,6 +102,10 @@
             android:name=".audiotest.AudioTestActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <!-- Third-party notices. Opened from Setup only. -->
+        <activity
+            android:name=".notices.NoticesActivity"
+            android:exported="false" />
         <!-- Runs while the app uses a call's audio. -->
         <service
             android:name=".recording.CallAudioService"
@@ -110,6 +116,11 @@
             android:name=".aftercall.AfterCallService"
             android:exported="false"
             android:foregroundServiceType="dataSync|mediaProcessing" />
+        <!-- Deletes old recordings once a day. Only the system can bind it. -->
+        <service
+            android:name=".recording.RetentionJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- Keeps the process alive while a model is imported. -->
         <service
             android:name=".models.ModelImportService"

@@ -2,6 +2,7 @@ package dev.smartdialer.storage.db
 
 import dev.smartdialer.domain.data.NotesEdit
 import dev.smartdialer.domain.data.NumberListImport
+import dev.smartdialer.domain.data.SampleIdException
 import dev.smartdialer.model.AnswerStyle
 import dev.smartdialer.model.AppearanceSettings
 import dev.smartdialer.model.BackupSettings
@@ -50,6 +51,7 @@ import dev.smartdialer.model.RuleAction
 import dev.smartdialer.model.RuleId
 import dev.smartdialer.model.RuleMatch
 import dev.smartdialer.model.RuleSchedule
+import dev.smartdialer.model.SAMPLE_ID_PREFIX
 import dev.smartdialer.model.SavedCall
 import dev.smartdialer.model.ScreenShape
 import dev.smartdialer.model.ScreeningSettings
@@ -492,6 +494,29 @@ abstract class SavingTests : DatabaseTest() {
         assertEquals(OpenResult.Unavailable(UnavailableReason.DatabaseUnreadable), rig.tryOpen())
         rig.open(upgraded)
         assertEquals(2, rig.repositories.notes.list(limit = 5).first().size)
+    }
+
+    @Test
+    fun callPlaceTagsAreSealedAndSurviveReopening() = runTest {
+        val rig = openRig()
+        val home = PlaceTag(PlaceId("home"), "Secret home")
+        val tags = rig.storage.callPlaces
+        tags.tag(setOf(CallId("log:1:a"), CallId("log:2:a")), Instant.ofEpochMilli(1), home)
+        // Tagging a call again changes it and adds nothing.
+        tags.tag(setOf(CallId("log:1:a")), Instant.ofEpochMilli(1), home.copy(name = "Home"))
+        assertEquals(
+            mapOf(CallId("log:1:a") to home.copy(name = "Home"), CallId("log:2:a") to home),
+            tags.tags().first(),
+        )
+        val stored = rig.environment.storedBytes()
+        assertFalse(stored.any { it.holds("Secret home".toByteArray()) })
+
+        rig.reopen()
+        assertEquals(2, rig.storage.callPlaces.tags().first().size)
+        val sample = runCatching {
+            rig.storage.callPlaces.tag(setOf(CallId(SAMPLE_ID_PREFIX + "call")), Instant.EPOCH, home)
+        }
+        assertTrue(sample.exceptionOrNull() is SampleIdException)
     }
 
     @Test

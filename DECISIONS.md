@@ -105,6 +105,15 @@ Rows marked **You** are your own choices. Everything else is **Claude's call**: 
 | Oldest Android supported | Android 13, where the call-audio features begin |
 | Watch | Not known. Decide when watch support is reached |
 
+## Claude's calls: voicemail, recordings and history
+
+| Topic | Decision |
+|---|---|
+| Visual voicemail | Shown only when another app has put voicemail on the phone. "Call voicemail" stays in every case. Deleting one asks first, as it cannot be undone |
+| Deleting a recording | Asks first. With the call's last recording its transcript goes too; notes and summary stay |
+| Place tags | Every call made at a saved place is tagged while tagging is on. Kept encrypted, the newest 2,000, not exported |
+| Location "all the time" | Asked for on the places and recording rules pages, with the reason, only when a saved place has a position |
+
 ## Storage
 
 All **Claude's call**.
@@ -140,7 +149,10 @@ All **Claude's call**.
 
 | Situation | Decision |
 |---|---|
+| Before you switch anything on | On your own data, automatic recording (unknown numbers, contacts and selected people) and taking messages (missed and declined calls) are off, and screening is only offered ("Ask me"). Passing the phone's audio test never starts anything by itself. The sample preview keeps the choices as drawn |
+| The app stops during a call the assistant has | When Android hands the call back, your phone rings with the microphone off and the call is shown. If nobody comes, the call is ended. An emergency call gets the microphone and is never ended. Not tried on a phone |
 | You take over | Recording stops |
+| A location check fails during a recording | The old position is dropped and the rules go on as for an unknown place, which can bring a new notice or stop the recording |
 | An unknown caller says nothing | Your phone rings; a likely-spam caller is hung up on |
 | Screening gets no answer from you | It takes a message, if messages for missed calls are on |
 

@@ -13,6 +13,7 @@ import dev.smartdialer.aftercall.JobStore
 import dev.smartdialer.aftercall.WorkData
 import dev.smartdialer.aftercall.announceWork
 import dev.smartdialer.aftercall.recordingSides
+import dev.smartdialer.androiddata.calllog.callIdOf
 import dev.smartdialer.data.RealData
 import dev.smartdialer.domain.assistant.AssistantNoticeAudio
 import dev.smartdialer.domain.assistant.CallOpenings
@@ -20,6 +21,7 @@ import dev.smartdialer.domain.assistant.GreetingRecordings
 import dev.smartdialer.domain.assistant.SpeechTurns
 import dev.smartdialer.domain.location.CurrentPlace
 import dev.smartdialer.domain.location.PlaceFinding
+import dev.smartdialer.domain.location.callTag
 import dev.smartdialer.domain.platform.AppDispatchers
 import dev.smartdialer.domain.platform.RandomIds
 import dev.smartdialer.domain.platform.TimeSource
@@ -46,9 +48,14 @@ import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.Place
+import dev.smartdialer.model.PlaceSettings
+import dev.smartdialer.model.PlaceTag
 import dev.smartdialer.model.Recording
 import dev.smartdialer.model.RecordingSettings
 import dev.smartdialer.model.TranscriptLine
+import dev.smartdialer.places.CallStamp
+import dev.smartdialer.places.CallTagger
+import dev.smartdialer.places.TagWorld
 import dev.smartdialer.platform.audio.CallAudioSystem
 import dev.smartdialer.platform.audio.CallOutput
 import dev.smartdialer.platform.audio.probe.ProbeState
@@ -66,11 +73,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.IOException
 import java.time.Duration
@@ -79,6 +88,7 @@ private const val TAG = "SmartDialerRecording"
 private const val JOBS_FILE = "after-call-work.txt"
 private const val SWEEP_MILLIS = 6 * 60 * 60 * 1000L
 private const val WAV_HEADER = 44L
+private const val TAG_LOCATE_MILLIS = 12_000L
 
 /** What the hub takes from the app. */
 internal class RecordingParts(
@@ -103,6 +113,8 @@ internal class RecordingParts(
     val greetings: GreetingRecordings,
     /** What the assistant has, so that recording leaves it alone. */
     val assistant: AssistantOnCalls,
+    /** What names a live call in the call history, or null when the call is not there. */
+    val stamp: (CallId) -> CallStamp?,
 )
 
 /** What recording asks about the assistant. Asked on the main thread. */
@@ -310,6 +322,7 @@ internal class RecordingHub(private val parts: RecordingParts) {
         }
         started = true
         attempt { recording }
+        attempt { tagger.start() }
         attempt {
             main.launch { readSavedFacts() }
             parts.processScope.launch {
@@ -363,6 +376,29 @@ internal class RecordingHub(private val parts: RecordingParts) {
         }.collect { savedFacts.value = it }
     }
 
+    /** Where each real call was made, for the call history. */
+    private val tagger by lazy {
+        CallTagger(
+            gateway.calls,
+            TagWorld(
+                stamp = parts.stamp,
+                tagNow = ::tagNow,
+                logId = ::callIdOf,
+                save = { ids, at, tag -> parts.data.await().callPlaces?.tag(ids, at, tag) },
+            ),
+            main,
+        )
+    }
+
+    private suspend fun tagNow(): PlaceTag? {
+        val saved = savedFacts.filterNotNull().first()
+        val places = (saved.places as? Reading.Value)?.value.orEmpty()
+        if (!saved.usable || !saved.tagging || places.isEmpty()) return null
+        val finding = withTimeoutOrNull(TAG_LOCATE_MILLIS) { parts.place.find(saved.places) }
+            ?: notFound(saved.places)
+        return callTag(finding.resolution, PlaceSettings(saved.tagging, saved.chosen), places)
+    }
+
     private suspend fun partyFacts(number: PhoneNumber): PartyFacts {
         val bundle = parts.data.await()
         val person = bundle.repositories.contacts.lookup(number)
@@ -384,6 +420,9 @@ internal class RecordingHub(private val parts: RecordingParts) {
         quietly("delete old recordings") { upkeep.deleteOld() }
         afterCall.kick()
     }
+
+    /** Deletes the recordings older than the user keeps them. It never fails. */
+    suspend fun deleteOldRecordings() = quietly("delete old recordings") { upkeep.deleteOld() }
 
     /** What an encrypted sound file holds. */
     suspend fun storedSound(file: FileRef): StoredSound = withContext(dispatchers.io) {

@@ -14,10 +14,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.platform.AppDispatchers
 import dev.smartdialer.feature.sound.device.AndroidDeviceTones
+import dev.smartdialer.feature.sound.device.DeviceTone
+import dev.smartdialer.feature.sound.device.PreviewDeviceTones
 import dev.smartdialer.feature.sound.device.SoundDevices
 import dev.smartdialer.feature.sound.device.androidPlayback
 import dev.smartdialer.feature.sound.editor.VibrationEditorPage
@@ -67,13 +71,20 @@ fun SoundPage(page: Page, navigator: Navigator, modifier: Modifier = Modifier) {
     }
 }
 
-/** The phone's sounds, player and vibrator. */
+/** The pretend files of sample previews, kept while the app runs. */
+private val previewFiles = mutableListOf<DeviceTone>()
+
+/** The phone's sounds, player and vibrator. A sample preview gets no way to the app's files. */
 @Composable
 internal fun rememberSoundDevices(): SoundDevices {
     val context = LocalContext.current.applicationContext
-    return remember(context) {
+    val sample = LocalRoute.current.origin == DataOrigin.Sample
+    val previewName = stringResource(R.string.sound_preview_file)
+    return remember(context, sample, previewName) {
         val dispatchers = AppDispatchers(Dispatchers.Main.immediate, Dispatchers.IO, Dispatchers.Default)
-        SoundDevices(AndroidDeviceTones(context, dispatchers), androidPlayback(context, dispatchers))
+        val real = AndroidDeviceTones(context, dispatchers)
+        val tones = if (sample) PreviewDeviceTones(real, previewFiles, previewName) else real
+        SoundDevices(tones, androidPlayback(context, dispatchers))
     }
 }
 

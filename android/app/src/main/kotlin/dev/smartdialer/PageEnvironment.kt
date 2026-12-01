@@ -11,6 +11,8 @@ import dev.smartdialer.feature.everyday.LocalSpamNumbers
 import dev.smartdialer.feature.portraits.LocalPortraitMedia
 import dev.smartdialer.feature.records.LocalCallWork
 import dev.smartdialer.feature.records.LocalSealedAudio
+import dev.smartdialer.feature.records.LocalVoicemail
+import dev.smartdialer.feature.settings.setup.LocalSetupExtras
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.ui.nav.Area
@@ -41,7 +43,12 @@ internal fun PageEnvironment(graph: AppGraph, route: Route, content: @Composable
     val real = route.origin == DataOrigin.Real && route.page.area == Area.Records
     val sealed = if (real) remember(graph) { graph.sealedAudio() } else null
     val work = if (real) remember(graph) { callWork(graph) } else null
+    val voicemail = if (route.origin == DataOrigin.Real && route.page.area == Area.Records) graph.voicemail else null
+    // What the app adds to Setup acts on the real phone, so a sample preview does not get it.
+    val setupExtras = LocalSetupExtras.current.takeIf { route.origin == DataOrigin.Real }
     CompositionLocalProvider(
+        LocalVoicemail provides voicemail,
+        LocalSetupExtras provides setupExtras,
         LocalSealedAudio provides sealed,
         LocalCallWork provides work,
         LocalRoute provides route,

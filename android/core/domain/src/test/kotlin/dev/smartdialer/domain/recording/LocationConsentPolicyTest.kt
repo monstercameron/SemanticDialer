@@ -54,9 +54,9 @@ class LocationConsentPolicyTest {
         val counts = RecordingRegions.all.groupingBy { it.rule }.eachCount()
         assertEquals(63, RecordingRegions.all.size)
         assertEquals(63, RecordingRegions.all.map { it.code }.toSet().size)
-        assertEquals(42, counts[ConsentRule.One])
+        assertEquals(41, counts[ConsentRule.One])
         assertEquals(11, counts[ConsentRule.All])
-        assertEquals(4, counts[ConsentRule.Mixed])
+        assertEquals(5, counts[ConsentRule.Mixed])
         assertEquals(6, counts[ConsentRule.Unknown])
     }
 

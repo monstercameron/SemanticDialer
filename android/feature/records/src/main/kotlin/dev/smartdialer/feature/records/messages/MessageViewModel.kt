@@ -9,6 +9,10 @@ import dev.smartdialer.domain.data.MessageFilter
 import dev.smartdialer.domain.data.MessageRepository
 import dev.smartdialer.domain.telecom.PlaceResult
 import dev.smartdialer.domain.telecom.TelecomGateway
+import dev.smartdialer.domain.voicemail.VoicemailAudio
+import dev.smartdialer.domain.voicemail.VoicemailChange
+import dev.smartdialer.domain.voicemail.VoicemailRepository
+import dev.smartdialer.domain.voicemail.voicemailRow
 import dev.smartdialer.feature.records.common.ActionOutcome
 import dev.smartdialer.feature.records.common.Load
 import dev.smartdialer.feature.records.common.Notice
@@ -24,6 +28,7 @@ import dev.smartdialer.feature.records.player.togglePlay
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.MessageId
 import dev.smartdialer.model.VoiceMessage
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -45,8 +50,12 @@ internal sealed interface Shown {
     /** The message asked for is not there. Another one is never shown in its place. */
     data object Gone : Shown
 
-    /** [hasAudio] is false when nothing was saved to play. */
-    data class One(val item: MessageItem, val hasAudio: Boolean) : Shown
+    /**
+     * [hasAudio] is false when nothing was saved to play. [voicemail] says the message is the
+     * phone's voicemail, whose sound may still have to be fetched, and whose deletion cannot be
+     * undone.
+     */
+    data class One(val item: MessageItem, val hasAudio: Boolean, val voicemail: Boolean = false) : Shown
 }
 
 internal data class MessageState(
@@ -68,6 +77,7 @@ internal class MessageViewModel(
     capability: Flow<CapabilityState>,
     private val origin: DataOrigin,
     players: PlayerFactory,
+    private val voicemail: VoicemailRepository? = null,
 ) : ViewModel() {
     private val player: Player = players.create(viewModelScope)
     val playback: StateFlow<PlayerState> = player.state
@@ -75,6 +85,11 @@ internal class MessageViewModel(
     private val front = MutableStateFlow(false)
     private val retry = Retry()
     private val markedRead = mutableSetOf<MessageId>()
+
+    /** Where the sound of a voicemail was found when it was asked for. */
+    private val fetched = mutableMapOf<MessageId, FileRef>()
+    private var fetching: Job? = null
+    private var deleting: Job? = null
 
     private val read = retry.load {
         val asked = id?.let { messages.message(it) } ?: flowOf(null)
@@ -108,15 +123,27 @@ internal class MessageViewModel(
             id != null && inFront -> return Shown.Gone
             else -> left.maxByOrNull { it.message.receivedAt }
         }
-        return if (item == null) Shown.Empty else Shown.One(item, hasAudio(item.message))
+        return if (item == null) {
+            Shown.Empty
+        } else {
+            Shown.One(item, hasAudio(item.message), isVoicemail(item.message))
+        }
     }
 
-    private fun hasAudio(message: VoiceMessage) = origin == DataOrigin.Sample || message.audio != null
+    private fun isVoicemail(message: VoiceMessage) = voicemail != null && message.id.voicemailRow != null
+
+    private fun hasAudio(message: VoiceMessage) =
+        origin == DataOrigin.Sample || message.audio != null || isVoicemail(message)
 
     /** Readies the player for what is shown, and marks a message the user opened as read. */
     private fun follow(load: Load<Shown>, inFront: Boolean) {
         val shown = (load as? Load.Ready)?.value as? Shown.One ?: return
         val message = shown.item.message
+        if (shown.voicemail) {
+            // Its sound may not be on the phone yet. It counts as read only once it is played.
+            player.load(message.audio ?: fetched[message.id], message.duration)
+            return
+        }
         // A sample message has no file, so its id stands in to tell one from another.
         if (shown.hasAudio) player.load(message.audio ?: FileRef(message.id.value), message.duration)
         if (inFront) markRead(message)
@@ -136,15 +163,71 @@ internal class MessageViewModel(
 
     fun playPause() {
         val shown = current ?: return
-        player.togglePlay()
-        markRead(shown.item.message)
+        if (shown.voicemail && !playback.value.playing) {
+            playVoicemail(shown.item.message)
+        } else {
+            player.togglePlay()
+            markRead(shown.item.message)
+        }
+    }
+
+    /** Asks for the sound first: its app may still have to fetch it, or it may be gone. */
+    private fun playVoicemail(message: VoiceMessage) {
+        val source = voicemail ?: return
+        if (fetching?.isActive == true) return
+        said.value = Notice.VoicemailFetching.takeIf { message.audio == null && message.id !in fetched }
+        fetching = viewModelScope.launch {
+            var found: VoicemailAudio? = null
+            attempt { found = source.audio(message.id) }
+            // Another message may be shown by now.
+            if (current?.item?.message?.id != message.id) return@launch
+            when (val audio = found) {
+                is VoicemailAudio.Ready -> {
+                    said.value = null
+                    fetched[message.id] = audio.audio
+                    player.load(audio.audio, message.duration)
+                    player.togglePlay()
+                    markRead(message)
+                }
+
+                VoicemailAudio.NotDownloaded -> said.value = Notice.VoicemailNotDownloaded
+
+                VoicemailAudio.Gone -> said.value = Notice.VoicemailGone
+
+                is VoicemailAudio.Unavailable, null -> said.value = Notice.VoicemailUnavailable
+            }
+        }
+    }
+
+    /**
+     * Deletes the voicemail [id], once the user has confirmed it: it cannot be undone, and the app
+     * that provides it may delete it from the carrier too. Nothing happens unless it is the one
+     * shown. [done] runs if it is gone.
+     */
+    fun deleteVoicemail(id: MessageId, done: () -> Unit) {
+        val source = voicemail ?: return
+        val shown = current?.takeIf { it.voicemail && it.item.message.id == id } ?: return
+        if (deleting?.isActive == true) return
+        fetching?.cancel()
+        player.release()
+        deleting = viewModelScope.launch {
+            var change: VoicemailChange? = null
+            attempt { change = source.tryDelete(shown.item.message.id) }
+            when (change) {
+                VoicemailChange.Done, VoicemailChange.Gone -> done()
+                is VoicemailChange.Unavailable, null -> said.value = Notice.VoicemailNotDeleted
+            }
+        }
     }
 
     fun seekTo(position: Duration) = player.seekTo(position)
 
-    /** Deletes the message shown, which can be undone for [undoFor]. False when none is shown. */
+    /**
+     * Deletes the message shown, which can be undone for [undoFor]. False when none is shown, and
+     * for voicemail, which goes only through [deleteVoicemail].
+     */
     fun delete(undoFor: Duration): Boolean {
-        val shown = current ?: return false
+        val shown = current?.takeUnless { it.voicemail } ?: return false
         player.release()
         deletions.delete(shown.item.message.id, undoFor)
         return true
@@ -175,6 +258,8 @@ internal class MessageViewModel(
     fun retry() = retry.again()
 
     fun hidden() {
+        // Nothing starts playing on a page that has been left.
+        fetching?.cancel()
         player.release()
         said.value = null
     }

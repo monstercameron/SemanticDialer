@@ -151,4 +151,11 @@
     <string name="places_rules_region_english">Resumen en inglés, tal como está en la fuente.</string>
     <string name="places_rules_source_dated">Fuente: %1$s · %2$s</string>
     <string name="places_rules_source_undated">Fuente: %1$s · página leída %2$s</string>
+
+    <!-- Pedir la ubicación "todo el tiempo", donde las reglas de grabación la necesitan. -->
+    <string name="places_background_title">Ubicación durante las llamadas</string>
+    <string name="places_background_why">Las llamadas suelen llegar con la pantalla apagada. Para saber entonces si estás en un lugar guardado, la aplicación necesita permiso de ubicación todo el tiempo. Tu posición se compara con tus lugares en este teléfono. No se guarda ni se envía a ningún sitio.</string>
+    <string name="places_background_first">Sin él, a menudo la aplicación no puede saber dónde estás, y las reglas de grabación usan entonces tus opciones más estrictas. Primero permite la ubicación mientras usas la aplicación.</string>
+    <string name="places_background_how">Sin él, a menudo la aplicación no puede saber dónde estás, y las reglas de grabación usan entonces tus opciones más estrictas. Android abre una página de ajustes: elige «Permitir todo el tiempo».</string>
+    <string name="places_background_allow">Permitir todo el tiempo</string>
 </resources>

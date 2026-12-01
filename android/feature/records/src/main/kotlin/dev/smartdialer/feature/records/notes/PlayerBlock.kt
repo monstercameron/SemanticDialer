@@ -62,6 +62,7 @@ internal fun PlayerBlock(page: NotesPage) {
         playback.problem?.let { ProblemLine(it) }
         PlayerTools(page, playback)
         page.view.noteAt?.let { at -> NoteForm(page, at) }
+        RecordingList(page)
     }
 }
 

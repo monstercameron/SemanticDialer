@@ -36,7 +36,7 @@ class ExportTextTest {
         notes = notes,
         who = Who("Ada", null, null),
         lines = listOf(line("one", 2, "Hello").copy(correction = "Hallo")),
-        recording = null,
+        recordings = emptyList(),
         playable = false,
         tagging = tagging,
         sides = emptyList(),

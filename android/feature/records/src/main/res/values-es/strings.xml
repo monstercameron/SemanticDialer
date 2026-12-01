@@ -45,6 +45,39 @@
     <string name="records_voicemail_section">Buzón de voz del operador</string>
     <string name="records_voicemail_call">Llamar al buzón de voz</string>
     <string name="records_voicemail_unconfirmed">Buzón de voz visual aún no confirmado</string>
+    <!-- Bajo "Llamar al buzón de voz": lo que se sabe del buzón de voz en la aplicación. -->
+    <string name="records_voicemail_not_default">Android solo muestra el buzón de voz a la aplicación de teléfono predeterminada.</string>
+    <string name="records_voicemail_no_permission">El permiso para leer el buzón de voz está desactivado.</string>
+    <string name="records_voicemail_unavailable">El buzón de voz no está disponible ahora.</string>
+    <string name="records_voicemail_no_source">Aquí no hay buzón de voz visual. Llama al buzón de voz.</string>
+    <string name="records_voicemail_setting_up">El buzón de voz visual se está configurando.</string>
+    <string name="records_voicemail_not_set_up">El buzón de voz visual no está configurado. Puede que la aplicación de tu operador lo ofrezca.</string>
+    <string name="records_voicemail_setup_failed">No se pudo configurar el buzón de voz visual.</string>
+    <string name="records_voicemail_off">El buzón de voz visual está desactivado.</string>
+    <string name="records_voicemail_unclear">No se sabe si el buzón de voz visual funciona.</string>
+    <string name="records_voicemail_ready">El buzón de voz de este teléfono aparece arriba.</string>
+    <string name="records_voicemail_may_miss">Puede que los mensajes de voz nuevos no aparezcan aquí.</string>
+    <string name="records_voicemail_no_connection">El buzón de voz no tiene conexión. Pueden faltar mensajes nuevos.</string>
+    <string name="records_voicemail_mobile_data">Tu operador necesita datos móviles para entregar el buzón de voz.</string>
+    <string name="records_voicemail_server_error">No se puede contactar con el servidor del buzón de voz.</string>
+    <string name="records_voicemail_bad_settings">Los ajustes o el inicio de sesión del buzón de voz son incorrectos.</string>
+    <string name="records_voicemail_unannounced">Puede que no se avise de los mensajes de voz nuevos.</string>
+    <string name="records_voicemail_waiting">Hay mensajes de voz en espera que no aparecen.</string>
+    <string name="records_voicemail_full">Tu buzón de voz está lleno.</string>
+    <string name="records_voicemail_fetching">Obteniendo el audio del mensaje de voz…</string>
+    <string name="records_voicemail_not_downloaded">El audio no ha llegado. Vuelve a intentarlo o llama al buzón de voz.</string>
+    <string name="records_voicemail_delete_title">¿Eliminar este mensaje de voz?</string>
+    <string name="records_voicemail_delete_text">No se puede deshacer. Es posible que tu operador también lo elimine.</string>
+    <string name="records_voicemail_delete_keep">Conservar</string>
+
+    <!-- Las grabaciones de una llamada. %1$d cuenta desde 1 y %2$s es una duración, por ejemplo "1:05". -->
+    <string name="records_recording_title">Grabación %1$d · %2$s</string>
+    <!-- %1$s es un momento de la llamada. -->
+    <string name="records_recording_from">Desde el %1$s de la llamada</string>
+    <string name="records_recording_delete_description">Eliminar la grabación %1$d</string>
+    <string name="records_recording_delete_title">¿Eliminar esta grabación?</string>
+    <string name="records_recording_delete_last">El audio y la transcripción se eliminan para siempre. Tus notas y el resumen se conservan.</string>
+    <string name="records_recording_delete_one">Este audio se elimina para siempre. La transcripción y las demás grabaciones se conservan.</string>
 
     <!-- Un mensaje -->
     <string name="records_message_title">Mensaje</string>

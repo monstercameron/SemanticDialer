@@ -15,7 +15,7 @@ const ROWS = [
   ["US-DC", "District of Columbia", "one", "The guide says one participant’s consent is enough for a phone call.", "https://www.rcfp.org/reporters-recording-guide/district-of-columbia/", "October 2019"],
   ["US-FL", "Florida", "all", "Everyone on the call must consent.", "https://www.rcfp.org/reporters-recording-guide/florida/", "October 2019"],
   ["US-GA", "Georgia", "one", "The guide says one participant’s consent is enough for a phone call.", "https://www.rcfp.org/reporters-recording-guide/georgia/", "May 2020"],
-  ["US-HI", "Hawaii", "one", "One-party for phone calls. A separate privacy law about recording in private places requires everyone’s consent.", "https://www.rcfp.org/reporters-recording-guide/hawaii/", "May 2020"],
+  ["US-HI", "Hawaii", "mixed", "One-party for phone calls. A separate privacy law about recording in private places requires everyone’s consent.", "https://www.rcfp.org/reporters-recording-guide/hawaii/", "May 2020"],
   ["US-ID", "Idaho", "one", "The guide says one participant’s consent is enough for a phone call.", "https://www.rcfp.org/reporters-recording-guide/idaho/", "May 2020"],
   ["US-IL", "Illinois", "all", "Everyone must consent to recording a private call.", "https://www.rcfp.org/reporters-recording-guide/illinois/", "May 2020"],
   ["US-IN", "Indiana", "one", "The guide says one participant’s consent is enough for a phone call.", "https://www.rcfp.org/reporters-recording-guide/indiana/", "August 2021"],

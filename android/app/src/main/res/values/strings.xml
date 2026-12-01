@@ -185,4 +185,18 @@
     <string name="full_screen_text">Android is not letting Smart Dialer open a ringing call over the locked screen. Allow full-screen notifications in the next screen.</string>
     <string name="full_screen_open">Open settings</string>
     <string name="full_screen_later">Not now</string>
+
+    <!-- Third-party notices -->
+    <string name="notices_about">About these notices</string>
+    <string name="notices_apache">Apache License 2.0</string>
+    <string name="notices_mit">MIT License terms</string>
+    <string name="notices_litert_license">LiteRT license</string>
+    <string name="notices_litert_others">LiteRT third-party notices</string>
+    <string name="notices_litertlm_license">LiteRT-LM license</string>
+    <string name="notices_litertlm_others">LiteRT-LM third-party notices</string>
+    <string name="notices_models">Models you can import</string>
+    <string name="notices_libraries">Libraries in the app</string>
+    <!-- %1$s is a license and %2$s where it was read. -->
+    <string name="notices_declared">%1$s\nRead from: %2$s</string>
+    <string name="notices_missing">This text is missing from this build.</string>
 </resources>

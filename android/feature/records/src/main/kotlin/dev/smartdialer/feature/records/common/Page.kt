@@ -53,6 +53,16 @@ internal fun noticeText(notice: Notice): String = when (notice) {
     )
 
     Notice.SaveFailed -> stringResource(R.string.records_save_failed)
+
+    Notice.VoicemailFetching -> stringResource(R.string.records_voicemail_fetching)
+
+    Notice.VoicemailNotDownloaded -> stringResource(R.string.records_voicemail_not_downloaded)
+
+    Notice.VoicemailGone -> stringResource(R.string.records_message_gone)
+
+    Notice.VoicemailUnavailable -> stringResource(R.string.records_voicemail_unavailable)
+
+    Notice.VoicemailNotDeleted -> stringResource(R.string.records_messages_delete_failed)
 }
 
 /** The time now, renewed when the page is resumed and after midnight, so "Today" stays right. */

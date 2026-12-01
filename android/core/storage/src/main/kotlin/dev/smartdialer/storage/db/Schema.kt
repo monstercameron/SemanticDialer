@@ -29,6 +29,7 @@ internal object Tables {
     const val TONE = "tone"
     const val PATTERN = "pattern"
     const val FILE_DELETE = "file_delete"
+    const val CALL_PLACE = "call_place"
 }
 
 private fun integer(name: String) = Column(name, ColumnType.Integer)
@@ -104,8 +105,12 @@ private val version1: List<SchemaStep> = buildList {
     addAll(items(Tables.FILE_DELETE))
 }
 
+/** The place each call in the history was tagged with. `time` is when the call began. */
+private val version2: List<SchemaStep> =
+    items(Tables.CALL_PLACE, integer("time")) + index(Tables.CALL_PLACE, "live", "time")
+
 /**
  * Every version of the database, oldest first. A released version is never edited: a later one is
  * added after it.
  */
-internal val MIGRATIONS: List<Migration> = listOf(Migration(1, version1))
+internal val MIGRATIONS: List<Migration> = listOf(Migration(1, version1), Migration(2, version2))

@@ -42,6 +42,7 @@ internal class NotesModelFixture(val data: FakeRepositories = FakeRepositories()
             source = source,
             notes = notes,
             transcripts = data.transcripts,
+            recordings = data.recordings,
             ids = SequentialIds(),
             actions = actions,
             capability = flowOf(NotesCapability()),

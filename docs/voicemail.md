@@ -1,7 +1,7 @@
 # Visual voicemail (B22: F090, F091)
 
-2026-12-01. The data layer is built and tested on the computer against a pretend phone. Nothing
-has run on a virtual or real phone, no screen uses it yet, and no real voicemail has been seen.
+2026-12-01. The data layer and the message pages are built and tested on the computer against a
+pretend phone. Nothing has run on a virtual or real phone, and no real voicemail has been seen.
 
 ## The network question
 
@@ -104,7 +104,7 @@ size and expiry; cost (some plans charge).
 
 ## Not built
 
-- The screen, and "Call voicemail" in it (the app can already call voicemail from the keypad).
+- A link to a source's own settings page, though a status may give its address.
 - Notifications for new voicemail. As phone app this may become our job [open]; test it.
 - F091 transcription on the phone for voicemails without a transcript. It needs the speech engine
   (B13) to read the sound from its address. The result would be kept by this app, which has to be
@@ -114,15 +114,16 @@ size and expiry; cost (some plans charge).
 
 ## Wiring
 
-1. `AndroidVoicemailRepository.create(context, androidData.contacts, dispatchers)`; call
-   `refresh()` with `AndroidData.refresh()` and `close()` with it.
-2. For the real data's messages, use `CombinedMessages(storedMessages, voicemail)`. Keep export
-   and import on the stored messages alone.
-3. Messages screen: show `inbox()`'s state, call `audio(id)` before playing, `markRead` when
-   playing starts, confirm before deleting.
-4. `feature/records` player: open a voicemail reference with `voicemailAudioUri` and
-   `MediaPlayer.setDataSource(context, uri)`. Today it opens only files inside the app.
-5. Switch on `FeatureId.VisualVoicemail` only after the phone checks.
+- The app keeps one `AndroidVoicemailRepository` and refreshes it when permissions or the phone
+  app role may have changed.
+- Real pages see `CombinedMessages(storedMessages, voicemail)`. Export reads the stored messages
+  alone.
+- The Messages page shows the inbox's state under "Call voicemail". A voicemail's sound is asked
+  for with `audio(id)` before playing, it is marked read when playing starts, and deleting it is
+  confirmed first.
+- The records player reads the sound through `voicemailAudioUri` without copying it.
+- There is no switch: voicemail appears only when Android's store has something. `FeatureId.
+  VisualVoicemail` stays unused.
 
 ## Tests
 

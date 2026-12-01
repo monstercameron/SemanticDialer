@@ -28,10 +28,12 @@ import dev.smartdialer.model.RecordingSettings
 import dev.smartdialer.model.RegionCode
 import dev.smartdialer.model.SAMPLE_ID_PREFIX
 import dev.smartdialer.model.SavedCall
+import dev.smartdialer.model.SpamCallerAction
 import dev.smartdialer.model.Speaker
 import dev.smartdialer.model.Tone
 import dev.smartdialer.model.ToneId
 import dev.smartdialer.model.TranscriptLine
+import dev.smartdialer.model.UnknownCallerAction
 import dev.smartdialer.model.VoiceMessage
 import dev.smartdialer.testing.recording.ONE_PARTY_NUMBER
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -418,6 +420,27 @@ abstract class ConsentTests : DatabaseTest() {
             Reading.Value(NOTHING_RECORDED.copy(oneParty = ConsentAction.Quiet)),
             rig.storage.consent.recordingRules().first(),
         )
+    }
+
+    @Test
+    fun nothingIsRecordedOrAnsweredByItselfUntilSwitchedOn() = runTest {
+        val rig = openRig()
+        val settings = rig.repositories.settings
+        val recording = settings.recording.value.value
+        assertFalse(recording.unknownNumbers || recording.allContacts)
+        assertTrue(recording.selectedPeople.isEmpty())
+        val messages = settings.takeMessage.value.value
+        assertFalse(messages.onMissed || messages.onDeclined)
+        val screening = settings.screening.value.value
+        assertFalse(screening.unknownCallers == UnknownCallerAction.Screen)
+        assertFalse(screening.spamCallers == SpamCallerAction.Screen)
+        assertTrue(settings.recordingRules.value.value.stricterRegions.isEmpty())
+
+        // Changing something else switches nothing on.
+        settings.recording.update { it.copy(summarize = false) }
+        settings.takeMessage.update { it.copy(contactsGreetingOn = true) }
+        assertFalse(settings.recording.value.value.unknownNumbers)
+        assertFalse(settings.takeMessage.value.value.onMissed || settings.takeMessage.value.value.onDeclined)
     }
 
     @Test

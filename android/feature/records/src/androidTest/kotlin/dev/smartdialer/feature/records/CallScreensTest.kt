@@ -59,6 +59,7 @@ class CallScreensTest : RecordsScreenTestBase() {
             source = source,
             notes = data.notes,
             transcripts = data.transcripts,
+            recordings = data.recordings,
             ids = SequentialIds(),
             actions = QuietActions,
             capability = flowOf(NotesCapability()),

@@ -100,6 +100,8 @@ internal data class RulesState(
     val canPreviewSpeech: Boolean,
     val query: String = "",
     val saveFailed: Boolean = false,
+    /** What to ask for so that the place is known during calls, if anything. */
+    val background: BackgroundNeed? = null,
 ) {
     val regions: List<Region> get() = searchRegions(query)
 

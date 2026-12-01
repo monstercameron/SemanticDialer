@@ -3,6 +3,7 @@ package dev.smartdialer.data
 import android.content.Context
 import dev.smartdialer.androiddata.AndroidData
 import dev.smartdialer.domain.data.DataOrigin
+import dev.smartdialer.domain.data.MessageRepository
 import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.data.RuleRepository
 import dev.smartdialer.domain.lists.NumberListRepository
@@ -10,6 +11,7 @@ import dev.smartdialer.domain.platform.AppDispatchers
 import dev.smartdialer.domain.platform.RandomIds
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.domain.rules.DiallingPlan
+import dev.smartdialer.domain.voicemail.CombinedMessages
 import dev.smartdialer.feature.sound.pattern.builtInSoundCatalog
 import dev.smartdialer.storage.db.OpenResult
 import dev.smartdialer.storage.db.StorageParts
@@ -27,6 +29,7 @@ internal suspend fun openRealData(
     time: TimeSource,
     files: AppMedia<AppFiles>,
     lists: suspend () -> NumberListRepository?,
+    voicemail: MessageRepository,
     home: () -> DiallingPlan?,
 ): RealBundle {
     val parts = StorageParts(
@@ -42,11 +45,12 @@ internal suspend fun openRealData(
             val storage = result.storage
             val saved = storage.repositories(phone.contacts, phone.callLog)
             RealBundle(
-                repositories = saved.withRules(ListedRules(saved.rules, lists, home)),
+                repositories = saved.shown(ListedRules(saved.rules, lists, home), voicemail),
                 consent = storage.consent,
                 transfer = storage.dataTransfer(files, time),
                 writer = storage.recordingWriter,
                 messageWriter = storage.messageWriter,
+                callPlaces = storage.callPlaces,
             )
         }
 
@@ -54,7 +58,10 @@ internal suspend fun openRealData(
             val empty = unavailableBundle(result.reason, phone.contacts, phone.callLog)
             // The number lists have their own database and key.
             RealBundle(
-                repositories = empty.repositories.withRules(ListedRules(empty.repositories.rules, lists, home)),
+                repositories = empty.repositories.shown(
+                    ListedRules(empty.repositories.rules, lists, home),
+                    voicemail,
+                ),
                 consent = empty.consent,
                 unavailable = result.reason,
             )
@@ -62,15 +69,18 @@ internal suspend fun openRealData(
     }
 }
 
-/** This real bundle with other [rules]. */
-private fun Repositories.withRules(rules: RuleRepository) = Repositories(
+/**
+ * What pages see of real data: this with other [rules], and the phone's [voicemail] among the
+ * messages. Voicemail needs no saved data. Export reads the saved data itself, without it.
+ */
+internal fun Repositories.shown(rules: RuleRepository, voicemail: MessageRepository) = Repositories(
     origin = DataOrigin.Real,
     contacts = contacts,
     callLog = callLog,
     notes = notes,
     transcripts = transcripts,
     recordings = recordings,
-    messages = messages,
+    messages = CombinedMessages(messages, voicemail),
     personPrefs = personPrefs,
     rules = rules,
     places = places,

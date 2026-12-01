@@ -73,6 +73,7 @@ class RealStorage private constructor(
     val recordingWriter: RecordingWriter = recordings
     val messageWriter: MessageWriter = messages
     val toneWriter: ToneWriter = sounds
+    val callPlaces: CallPlaceStore = RealCallPlaces(core)
     val numbers: NumberLookup = rules
     val consent: ConsentReadings = RealConsentReadings(core, choiceTables, settings)
 

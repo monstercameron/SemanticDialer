@@ -5,11 +5,12 @@ package dev.smartdialer.feature.records
 import android.media.MediaDataSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
+import dev.smartdialer.domain.voicemail.VoicemailRepository
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.FileRef
 import java.io.File
 
-/** Sound the app keeps encrypted, which only the app can open. */
+/** Sound only the app can open: its encrypted files and the phone's voicemail. */
 interface SealedAudio {
     /** The stored file of [audio], or null when it is not one the app keeps encrypted. */
     fun find(audio: FileRef): File?
@@ -20,6 +21,12 @@ interface SealedAudio {
 
 /** Provided by the app for real pages. Without it, only plain files of the app can be played. */
 val LocalSealedAudio = staticCompositionLocalOf<SealedAudio?> { null }
+
+/**
+ * The phone's voicemail, provided by the app for real pages. Its messages are among the page's
+ * messages; this is for what only voicemail needs.
+ */
+val LocalVoicemail = staticCompositionLocalOf<VoicemailRepository?> { null }
 
 /** What the app says on a call's notes about work still to be done on its recording, if anything. */
 val LocalCallWork = staticCompositionLocalOf<(@Composable (CallId) -> Unit)?> { null }

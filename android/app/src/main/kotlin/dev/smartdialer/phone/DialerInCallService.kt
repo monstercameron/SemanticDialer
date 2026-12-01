@@ -56,6 +56,8 @@ class DialerInCallService : InCallService() {
         LiveCalls.service = this
         LiveCalls.onChanged = ::refresh
         val added = LiveCalls.add(call)
+        // A call the assistant had when an earlier process ended rings the user again.
+        appGraph.recoverStrandedCall()
         // Before screening sets up the sensors, which a possible emergency callback keeps off.
         noteCallbacks()
         screening.callAdded(call)

@@ -10,10 +10,13 @@ import android.telecom.TelecomManager
 import android.telephony.TelephonyManager
 import android.util.Log
 import dev.smartdialer.androiddata.AndroidData
+import dev.smartdialer.androiddata.calllog.CallPlaces
 import dev.smartdialer.androiddata.location.AndroidLocationSource
 import dev.smartdialer.androiddata.location.NetworkCountryGuesser
 import dev.smartdialer.androiddata.media.AndroidPortraitMedia
 import dev.smartdialer.androiddata.valueOrNull
+import dev.smartdialer.androiddata.voicemail.AndroidVoicemailRepository
+import dev.smartdialer.assistant.AndroidAlertDevice
 import dev.smartdialer.assistant.AndroidGreetingStudio
 import dev.smartdialer.assistant.AppGreetingRecordings
 import dev.smartdialer.assistant.AssistantControls
@@ -21,9 +24,15 @@ import dev.smartdialer.assistant.AssistantCoordinator
 import dev.smartdialer.assistant.AssistantGateway
 import dev.smartdialer.assistant.AssistantHub
 import dev.smartdialer.assistant.AssistantParts
+import dev.smartdialer.assistant.ControlsInTurn
+import dev.smartdialer.assistant.PreferenceOwnedCallMarker
+import dev.smartdialer.assistant.RingingAlert
+import dev.smartdialer.assistant.StrandedCalls
+import dev.smartdialer.assistant.StrandedWorld
 import dev.smartdialer.callscreen.CallScreenViewModel
 import dev.smartdialer.data.AppFiles
 import dev.smartdialer.data.AppMedia
+import dev.smartdialer.data.AppVoicemailAudio
 import dev.smartdialer.data.PickedFileSource
 import dev.smartdialer.data.RealData
 import dev.smartdialer.data.openRealData
@@ -74,6 +83,7 @@ import dev.smartdialer.models.ImportKeepAlive
 import dev.smartdialer.phone.DialerInCallService
 import dev.smartdialer.phone.LiveCalls
 import dev.smartdialer.phone.callId
+import dev.smartdialer.places.CallStamp
 import dev.smartdialer.platform.audio.store.recordingFiles
 import dev.smartdialer.platform.telecom.CallJudgement
 import dev.smartdialer.platform.telecom.CallModule
@@ -84,7 +94,9 @@ import dev.smartdialer.recording.AssistantOnCalls
 import dev.smartdialer.recording.RecordingHub
 import dev.smartdialer.recording.RecordingParts
 import dev.smartdialer.recording.SealedRecordings
+import dev.smartdialer.recording.scheduleRetention
 import dev.smartdialer.ringing.CallRinging
+import dev.smartdialer.ringing.SystemRinger
 import dev.smartdialer.ringing.androidCallRinging
 import dev.smartdialer.sample.SampleIds
 import dev.smartdialer.sample.SampleRepositories
@@ -108,6 +120,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -124,6 +137,11 @@ class SmartDialerApp :
     internal val graph by lazy { AppGraph(this) }
 
     override val callModule by lazy { CallModule(this, graph.callData) }
+
+    override fun onCreate() {
+        super.onCreate()
+        scheduleRetention(this)
+    }
 }
 
 /** The app's graph, for an activity or service. */
@@ -156,10 +174,27 @@ internal class AppGraph(private val app: Application) {
     /** The saved state of the sample preview. It holds nothing real. */
     val storage by lazy { AppStorage.get(app) }
 
-    private val lazyAndroidData = lazy { AndroidData(app, dispatchers) }
+    private val lazyAndroidData = lazy {
+        // Collected only once the log is read, when both this and the saved data exist.
+        val places = CallPlaces {
+            flow {
+                // The history does not wait for the saved data to open.
+                emit(emptyMap())
+                realData.await().callPlaces?.let { emitAll(it.tags()) }
+            }
+        }
+        AndroidData(app, dispatchers, places)
+    }
 
     /** The phone's own contacts, call log and SIMs. */
     val androidData: AndroidData by lazyAndroidData
+
+    private val lazyVoicemail = lazy {
+        AndroidVoicemailRepository.create(app, androidData.contacts, dispatchers)
+    }
+
+    /** The voicemail other apps keep on the phone. */
+    val voicemail: AndroidVoicemailRepository by lazyVoicemail
 
     private val files by lazy { AppFiles(app.filesDir) }
 
@@ -178,7 +213,7 @@ internal class AppGraph(private val app: Application) {
     /** The user's own data. */
     val realData by lazy {
         RealData(appScope, androidData.contacts, androidData.callLog) {
-            openRealData(app, androidData, dispatchers, time, media, ::lists) { simDiallingPlan(app) }
+            openRealData(app, androidData, dispatchers, time, media, ::lists, voicemail) { simDiallingPlan(app) }
         }
     }
 
@@ -231,8 +266,9 @@ internal class AppGraph(private val app: Application) {
     fun settingsPorts(sample: SettingsPorts): SettingsPorts =
         AppSettingsPorts(sample, { modelStore }, { backups }, importedVoices { voice }, { greetings })
 
-    /** Plays the encrypted recordings of real pages. */
-    fun sealedAudio(): SealedAudio = SealedRecordings(app.filesDir, recordingFiles(app))
+    /** Plays the encrypted recordings and the voicemail of real pages. */
+    fun sealedAudio(): SealedAudio =
+        AppVoicemailAudio(app.contentResolver, SealedRecordings(app.filesDir, recordingFiles(app)))
 
     private val realPortraits by lazy { AppPortraitMedia(AndroidPortraitMedia(app, dispatchers)) }
 
@@ -275,7 +311,17 @@ internal class AppGraph(private val app: Application) {
                 openings = callOpenings,
                 greetings = greetingRecordings,
                 assistant = assistantOnCalls,
+                stamp = ::stamp,
             ),
+        )
+    }
+
+    private fun stamp(call: CallId): CallStamp? {
+        val details = LiveCalls.calls.firstOrNull { callId(it.key) == call }?.details ?: return null
+        return CallStamp(
+            number = details.handle?.schemeSpecificPart.orEmpty(),
+            createdAt = details.creationTimeMillis,
+            connectedAt = details.connectTimeMillis,
         )
     }
 
@@ -290,9 +336,43 @@ internal class AppGraph(private val app: Application) {
     private val greetingRecordings by lazy { AppGreetingRecordings(files, dispatchers.io) }
 
     private val assistantOnCalls = object : AssistantOnCalls {
-        override fun owns(call: CallId): Boolean = madeAssistant?.owns(call) == true
+        override fun owns(call: CallId): Boolean =
+            madeStranded?.holds(call) == true || madeAssistant?.owns(call) == true
 
-        override fun holdsMicrophone(): Boolean = madeAssistant?.holdsMicrophone() == true
+        override fun holdsMicrophone(): Boolean =
+            madeStranded?.pending == true || madeAssistant?.holdsMicrophone() == true
+    }
+
+    private val lazyStranded: Lazy<StrandedCalls> = lazy {
+        StrandedCalls(
+            PreferenceOwnedCallMarker(app),
+            StrandedWorld(
+                phone = phone,
+                alert = RingingAlert(AndroidAlertDevice(app, SystemRinger(app))),
+                createdAt = { call ->
+                    LiveCalls.calls.firstOrNull { callId(it.key) == call }?.details?.creationTimeMillis
+                },
+                emergency = ::isEmergency,
+                changed = { if (lazyRecording.isInitialized()) recording.recording.refresh() },
+            ),
+            CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+        )
+    }
+
+    private val madeStranded: StrandedCalls?
+        get() = if (lazyStranded.isInitialized()) lazyStranded.value else null
+
+    /**
+     * Takes up a call the assistant had when an earlier process ended. Call it as each call is
+     * added, before anything else may act on the call. It never fails.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    fun recoverStrandedCall() {
+        try {
+            lazyStranded.value.start()
+        } catch (failed: RuntimeException) {
+            Log.w("SmartDialerAssistant", "A stranded call could not be looked after: ${failed.javaClass.simpleName}")
+        }
     }
 
     private val lazyAssistant: Lazy<AssistantHub> = lazy {
@@ -322,6 +402,7 @@ internal class AppGraph(private val app: Application) {
                 judge = ::judge,
                 // Posted, so that the call service never hears of it in the middle of a change.
                 ringingChanged = { mainHandler.post { LiveCalls.changed() } },
+                stranded = lazyStranded.value,
             ),
         )
     }
@@ -334,8 +415,9 @@ internal class AppGraph(private val app: Application) {
     private val madeAssistant: AssistantCoordinator?
         get() = if (lazyAssistant.isInitialized()) lazyAssistant.value.coordinator else null
 
-    /** What the call controls ask first, or null while there is no assistant. */
-    val assistantControls: AssistantControls? get() = madeAssistant
+    /** What the call controls ask first, or null while there is nothing to ask. */
+    val assistantControls: AssistantControls?
+        get() = listOfNotNull(madeStranded, madeAssistant).takeIf { it.isNotEmpty() }?.let(::ControlsInTurn)
 
     /** Whether the app's ringing leaves [call] out for now. In doubt, it rings. */
     @Suppress("TooGenericExceptionCaught")
@@ -496,6 +578,8 @@ internal class AppGraph(private val app: Application) {
         val granted = (DATA_READ_PERMISSIONS + DATA_WRITE_PERMISSIONS).filter(::isGranted).toSet()
         // Lists already on screen read again only when a permission differs.
         if (granted != dataPermissions && lazyAndroidData.isInitialized()) androidData.refresh()
+        // Becoming the phone app is what lets voicemail be read, and changes no permission above.
+        if (lazyVoicemail.isInitialized()) voicemail.refresh()
         dataPermissions = granted
         if (lazyTelecom.isInitialized()) lazyTelecom.value.refresh()
     }

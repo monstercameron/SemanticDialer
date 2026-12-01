@@ -118,9 +118,10 @@ private const val HASH_BYTES = 8
 /**
  * Our id for a call: when it started and a digest of its number. It does not use Android's row id,
  * which may change when the log is trimmed, restored or copied after the first unlock, nor the
- * account, which Android has rewritten in an upgrade.
+ * account, which Android has rewritten in an upgrade. [date] is the call log's, in milliseconds,
+ * and [number] is empty for a hidden one.
  */
-internal fun callIdOf(date: Long, number: String): CallId {
+fun callIdOf(date: Long, number: String): CallId {
     val digest = MessageDigest.getInstance("SHA-256")
         .digest(PhoneNumber(number).normalized().raw.toByteArray())
     val hash = digest.take(HASH_BYTES).joinToString("") { "%02x".format(it.toInt() and 0xFF) }

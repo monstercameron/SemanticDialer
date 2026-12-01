@@ -18,6 +18,15 @@ fun placeTag(resolution: PlaceResolution, settings: PlaceSettings): PlaceTag? =
     resolution.tagged?.takeIf { settings.tagging }?.let { PlaceTag(it.id, it.name) }
 
 /**
+ * The tag for a call made now: where the phone is, or, when that cannot be told, the place the user
+ * says they are at. Null when tagging is off or neither names a place. [places] are the saved ones.
+ */
+fun callTag(resolution: PlaceResolution, settings: PlaceSettings, places: List<Place>): PlaceTag? =
+    placeTag(resolution, settings) ?: places.firstOrNull { it.id == settings.chosenPlace }
+        ?.takeIf { settings.tagging && resolution is PlaceResolution.Unavailable }
+        ?.let { PlaceTag(it.id, it.name) }
+
+/**
  * Stands in the recording rules for "somewhere whose state or country is not known". It is not a
  * saved place: never save it or tag a call with it.
  */

@@ -2,6 +2,7 @@
 
 package dev.smartdialer.feature.everyday
 
+import dev.smartdialer.domain.data.linkRecords
 import dev.smartdialer.model.CallEntry
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallKind
@@ -67,29 +68,41 @@ private val CallNotes.written: Boolean
 internal fun historyRows(records: PersonRecords, zone: ZoneId): List<HistoryRow> {
     val recorded = records.recordings.groupBy { it.call }
     val notes = records.notes.associateBy { it.id }
+    // What was saved while a call was live, under the id the history has for that call.
+    val links = linkRecords(records.calls, records.notes.associate { it.id to it.call })
+    val savedFor = links.entries.groupBy({ it.value }, { it.key })
 
     fun recordingOf(call: CallId): RecordingNote? = recorded[call]?.let { found ->
         val length = found.fold(Duration.ZERO) { sum, recording -> sum + recording.duration }
         RecordingNote(call, length, notes[call]?.summary?.isNotEmpty() == true)
     }
 
+    /** The saved ids of one entry of the history: its own, and any linked to it. */
+    fun idsOf(entry: CallId): List<CallId> = (listOf(entry) + savedFor[entry].orEmpty()).distinct()
+
+    val messages = records.messages.map { message ->
+        val entry = message.call?.let { links[it] }
+        if (entry == null) message else message.copy(call = entry)
+    }
+
     val rows = mutableListOf<HistoryRow>()
     callRuns(records.calls, zone).forEach { run ->
-        val recording = run.calls.firstNotNullOfOrNull { recordingOf(it.id) }
-        val written = run.calls.firstOrNull { notes[it.id]?.written == true }
+        val ids = run.calls.flatMap { idsOf(it.id) }
+        val recording = ids.firstNotNullOfOrNull { recordingOf(it) }
+        val written = ids.firstOrNull { notes[it]?.written == true }
         rows += HistoryRow.Calls(
             id = run.latest.id,
             kind = run.latest.kind,
             count = run.count,
             at = run.latest.startedAt,
             recording = recording,
-            notes = recording?.call ?: written?.id,
-            message = run.calls.firstNotNullOfOrNull { messageFor(it, records.messages) },
+            notes = recording?.call ?: written,
+            message = run.calls.firstNotNullOfOrNull { messageFor(it, messages) },
             place = run.latest.place?.let { records.places[it.place] },
         )
     }
     val listed = records.calls.map { it.id }.toSet()
-    records.notes.filter { it.id !in listed }.forEach { kept ->
+    records.notes.filter { it.id !in listed && it.id !in links }.forEach { kept ->
         val recording = recordingOf(kept.id) ?: return@forEach
         rows += HistoryRow.OnlyRecording(
             recording,

@@ -45,6 +45,30 @@
     <string name="records_voicemail_section">Carrier voicemail</string>
     <string name="records_voicemail_call">Call voicemail</string>
     <string name="records_voicemail_unconfirmed">Visual voicemail not yet confirmed</string>
+    <!-- Under "Call voicemail": what is known about voicemail shown in the app. -->
+    <string name="records_voicemail_not_default">Android shows voicemail only to the default phone app.</string>
+    <string name="records_voicemail_no_permission">Permission to read voicemail is off.</string>
+    <string name="records_voicemail_unavailable">Voicemail is not available right now.</string>
+    <string name="records_voicemail_no_source">Visual voicemail is not available here. Call voicemail instead.</string>
+    <string name="records_voicemail_setting_up">Visual voicemail is being set up.</string>
+    <string name="records_voicemail_not_set_up">Visual voicemail is not set up. Your carrier’s app may offer it.</string>
+    <string name="records_voicemail_setup_failed">Setting up visual voicemail failed.</string>
+    <string name="records_voicemail_off">Visual voicemail is turned off.</string>
+    <string name="records_voicemail_unclear">It is not known whether visual voicemail works.</string>
+    <string name="records_voicemail_ready">Voicemail on this phone is listed above.</string>
+    <string name="records_voicemail_may_miss">New voicemail may not appear here.</string>
+    <string name="records_voicemail_no_connection">Voicemail has no connection. New messages may be missing.</string>
+    <string name="records_voicemail_mobile_data">Your carrier needs mobile data to deliver voicemail.</string>
+    <string name="records_voicemail_server_error">The voicemail server cannot be reached.</string>
+    <string name="records_voicemail_bad_settings">Voicemail settings or sign-in are wrong.</string>
+    <string name="records_voicemail_unannounced">New voicemail may not be announced.</string>
+    <string name="records_voicemail_waiting">Some voicemail is waiting and not listed.</string>
+    <string name="records_voicemail_full">Your voicemail box is full.</string>
+    <string name="records_voicemail_fetching">Getting the voicemail’s sound…</string>
+    <string name="records_voicemail_not_downloaded">The sound has not arrived. Try again, or call voicemail.</string>
+    <string name="records_voicemail_delete_title">Delete this voicemail?</string>
+    <string name="records_voicemail_delete_text">This cannot be undone. Your carrier may delete it too.</string>
+    <string name="records_voicemail_delete_keep">Keep</string>
 
     <!-- One message -->
     <string name="records_message_title">Message</string>
@@ -82,6 +106,15 @@
     <string name="records_player_speed_action">Change speed</string>
     <string name="records_player_failed">This recording cannot be played.</string>
     <string name="records_player_busy">Sound is in use by something else. Try again.</string>
+
+    <!-- The recordings of one call. %1$d counts from 1 and %2$s is a length, for example "1:05". -->
+    <string name="records_recording_title">Recording %1$d · %2$s</string>
+    <!-- %1$s is a time in the call. -->
+    <string name="records_recording_from">From %1$s in the call</string>
+    <string name="records_recording_delete_description">Delete recording %1$d</string>
+    <string name="records_recording_delete_title">Delete this recording?</string>
+    <string name="records_recording_delete_last">The sound and the transcript are removed for good. Your notes and summary stay.</string>
+    <string name="records_recording_delete_one">This sound is removed for good. The transcript and the other recordings stay.</string>
 
     <!-- Recordings -->
     <string name="records_recordings_title">Recordings</string>

@@ -5,7 +5,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.smartdialer.domain.capability.FeatureId
+import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.feature.records.LocalSealedAudio
+import dev.smartdialer.feature.records.LocalVoicemail
 import dev.smartdialer.feature.records.common.capabilityOf
 import dev.smartdialer.feature.records.common.modelKey
 import dev.smartdialer.feature.records.common.rememberPageOptions
@@ -31,8 +33,17 @@ internal fun MessagesPageEntry(navigator: Navigator, modifier: Modifier = Modifi
     val origin = LocalRoute.current.origin
     val capability = capabilityOf(FeatureId.TakeMessage)
     val deletions = messageDeletions()
+    val voicemail = LocalVoicemail.current.takeIf { origin == DataOrigin.Real }
     val model = viewModel(key = modelKey("messages")) {
-        MessagesViewModel(repositories.messages, repositories.contacts, telecom, deletions, capability, origin)
+        MessagesViewModel(
+            repositories.messages,
+            repositories.contacts,
+            telecom,
+            deletions,
+            capability,
+            origin,
+            voicemail,
+        )
     }
     MessagesScreen(model, deletions, navigator, rememberPageOptions(navigator), modifier)
 }
@@ -48,6 +59,7 @@ internal fun MessagePageEntry(navigator: Navigator, modifier: Modifier = Modifie
     val context = LocalContext.current.applicationContext
     // Messages taken here are encrypted, as recordings are.
     val sealed = LocalSealedAudio.current
+    val voicemail = LocalVoicemail.current.takeIf { route.origin == DataOrigin.Real }
     val model = viewModel(key = modelKey("message")) {
         MessageViewModel(
             id = (route.destination as? Destination.Message)?.message,
@@ -59,6 +71,7 @@ internal fun MessagePageEntry(navigator: Navigator, modifier: Modifier = Modifie
             capability = capability,
             origin = route.origin,
             players = playerFactory(context, route.origin, sealed),
+            voicemail = voicemail,
         )
     }
     MessageScreen(model, navigator, rememberPageOptions(navigator), modifier)

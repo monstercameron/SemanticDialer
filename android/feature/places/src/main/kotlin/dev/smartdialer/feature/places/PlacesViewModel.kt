@@ -32,6 +32,8 @@ internal data class PlacesState(
     val settings: Reading<PlaceSettings>,
     val here: PlaceFinding,
     val saveFailed: Boolean = false,
+    /** What to ask for so that the place is known during calls, if anything. */
+    val background: BackgroundNeed? = null,
 ) {
     val tagging: Boolean get() = settings.valueOrNull?.tagging == true
 
@@ -56,12 +58,17 @@ internal class PlacesViewModel(
     val state: StateFlow<PlacesState?> = run {
         val places = repository.places().asReading()
         val choices = settings.value.asReading()
+        // Read again whenever the position is, as when the user returns from Android's settings.
+        val background = combine(places, asks) { saved, _ ->
+            backgroundNeed(origin, saved, device?.location?.access())
+        }
         combine(
             places,
             choices,
             whereabouts(origin, places, choices, device, asks),
             saveFailed,
-        ) { saved, chosen, here, failed -> PlacesState(origin, saved, chosen, here, failed) }
+            background,
+        ) { saved, chosen, here, failed, need -> PlacesState(origin, saved, chosen, here, failed, need) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MILLIS), null)
     }
 

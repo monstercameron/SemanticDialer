@@ -5,9 +5,8 @@
 package dev.smartdialer.recording
 
 import dev.smartdialer.domain.location.PlaceFinding
-import dev.smartdialer.domain.location.PlaceResolution
+import dev.smartdialer.domain.location.callTag
 import dev.smartdialer.domain.location.located
-import dev.smartdialer.domain.location.placeTag
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.domain.recording.CallAudioChunk
 import dev.smartdialer.domain.recording.CallConditions
@@ -178,8 +177,6 @@ internal class LiveRecording(
             state.stoppedByUser = false
             state.cutShort = null
             state.asked = true
-            // An old position is not relied on for a new start.
-            if (time.elapsed() - foundAt > PLACE_AGE) finding = null
             refresh()
         }
         publish(state)
@@ -203,6 +200,8 @@ internal class LiveRecording(
         if (saved != null) {
             lookUp(all, again = factsOf != null && factsOf != saved)
             factsOf = saved
+            // An old position is not relied on: nothing new is decided until it is asked again.
+            if (finding != null && time.elapsed() - foundAt > PLACE_AGE) finding = null
             if (finding == null || findingFor != saved.places) locate(saved.places)
         }
         val heard = audio.value
@@ -384,9 +383,9 @@ internal class LiveRecording(
     }
 
     /**
-     * While something is recorded, the position is asked for again. A new position counts at once.
-     * Android may give none while the screen is off, and then the one the recording started under
-     * is kept.
+     * While something is recorded, the position is asked for again, and the answer counts at once.
+     * Android may give none while the screen is off. The old position is then dropped, and the rules
+     * go on as for a user whose place is not known, which is never looser.
      */
     private fun keepPlaceFresh() {
         if (relocating?.isActive == true) return
@@ -395,8 +394,8 @@ internal class LiveRecording(
                 delay(PLACE_AGE.toMillis())
                 if (busy.isEmpty()) continue
                 val places = findingFor ?: continue
-                val place = position(places) ?: continue
-                if (place.resolution is PlaceResolution.Unavailable || places != findingFor) continue
+                val place = position(places) ?: notFound(places)
+                if (places != findingFor) continue
                 found(places, place)
                 refresh()
             }
@@ -496,14 +495,11 @@ internal class LiveRecording(
         val facts = (party as? Party.Known)?.let { parties[it.number] }
         val saved = world.saved.value
         val resolution = finding?.resolution
-        val chosen = (saved?.places as? Reading.Value)?.value?.firstOrNull { it.id == saved.chosen }
         val tag = if (saved == null || resolution == null) {
             null
         } else {
-            val settings = PlaceSettings(saved.tagging, saved.chosen)
-            placeTag(resolution, settings) ?: chosen
-                ?.takeIf { saved.tagging && resolution is PlaceResolution.Unavailable }
-                ?.let { dev.smartdialer.model.PlaceTag(it.id, it.name) }
+            val places = (saved.places as? Reading.Value)?.value.orEmpty()
+            callTag(resolution, PlaceSettings(saved.tagging, saved.chosen), places)
         }
         return SavedCall(
             party = if (party is Party.Known) party.copy(person = facts?.person) else party,

@@ -9,6 +9,7 @@ import dev.smartdialer.model.VoiceMessage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -53,6 +54,15 @@ class CombinedMessagesTest {
         assertEquals(listOf(newer, taken), all.messages(MessageFilter(), 2).first())
         val filter = MessageFilter(origins = setOf(MessageOrigin.TakenHere))
         assertEquals(listOf(taken), all.messages(filter, 10).first())
+    }
+
+    @Test
+    fun voicemailThatCannotBeReadLeavesOurOwnMessages() = runTest {
+        val failing = object : MessageRepository by system {
+            override fun messages(filter: MessageFilter, limit: Int): Flow<List<VoiceMessage>> =
+                flow { error("Android did not answer.") }
+        }
+        assertEquals(listOf(taken), CombinedMessages(own, failing).messages(MessageFilter(), 10).first())
     }
 
     @Test

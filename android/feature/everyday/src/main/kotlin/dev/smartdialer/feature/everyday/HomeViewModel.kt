@@ -8,7 +8,9 @@ import dev.smartdialer.domain.capability.Fix
 import dev.smartdialer.domain.capability.PauseReason
 import dev.smartdialer.domain.data.CallFilter
 import dev.smartdialer.domain.data.DataOrigin
+import dev.smartdialer.domain.data.NotesFilter
 import dev.smartdialer.domain.data.Repositories
+import dev.smartdialer.domain.data.linkRecords
 import dev.smartdialer.domain.data.personId
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.domain.telecom.TelecomGateway
@@ -100,15 +102,22 @@ internal class HomeViewModel(
         } else {
             val (asked, list) = load.value
             val ids = list.mapNotNull { it.party.personId }.toSet()
+            // The calls that were recorded, by the ids the history has for them.
+            val recorded = combine(
+                data.recordings.recordings(asked.limit).orElse(emptyList()),
+                data.notes.list(NotesFilter(), asked.limit).orElse(emptyList()),
+            ) { recordings, notes ->
+                val links = linkRecords(list, notes.associate { it.id to it.call })
+                recordings.map { links[it.call] ?: it.call }.toSet()
+            }
             val details = combine(
                 data.contacts.people(ids).orElse(emptyMap()),
-                data.recordings.recordings(asked.limit).orElse(emptyList()),
+                recorded,
                 data.messages.messages(limit = asked.limit).orElse(emptyList()),
                 data.personPrefs.changed().orElse(emptyMap()),
                 spam,
-            ) { people, recordings, messages, prefs, marked ->
-                Details(people, recordings.map { it.call }.toSet(), messages, prefs, marked)
-            }
+                ::Details,
+            )
             combine(details, places, clock.now) { detail, known, now ->
                 val shown = homeSections(
                     list,

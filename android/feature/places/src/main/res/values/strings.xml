@@ -180,4 +180,11 @@
     <string name="places_rules_source_dated">Source: %1$s · %2$s</string>
     <!-- %1$s is a web address; %2$s is the month the page was read, such as December 2026. -->
     <string name="places_rules_source_undated">Source: %1$s · page read %2$s</string>
+
+    <!-- Asking for location "all the time", where the recording rules need it. -->
+    <string name="places_background_title">Location during calls</string>
+    <string name="places_background_why">Calls often arrive with the screen off. To tell then whether you are at a saved place, the app needs location allowed all the time. Your position is compared with your places on this phone. It is not saved or sent anywhere.</string>
+    <string name="places_background_first">Without it, the app often cannot tell where you are, and the recording rules then use your strictest choices. First allow location while using the app.</string>
+    <string name="places_background_how">Without it, the app often cannot tell where you are, and the recording rules then use your strictest choices. Android opens a settings page: choose “Allow all the time”.</string>
+    <string name="places_background_allow">Allow all the time</string>
 </resources>

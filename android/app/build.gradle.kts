@@ -1,7 +1,9 @@
 import com.android.build.api.artifact.SingleArtifact
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.gradle.api.artifacts.result.UnresolvedDependencyResult
+import java.util.zip.ZipFile
 
 plugins {
     alias(libs.plugins.android.application)
@@ -174,6 +176,103 @@ abstract class ForbidPlayDependencies : DefaultTask() {
     }
 }
 
+// The notices screen lists every library the released app ships (assets/notices/libraries.txt,
+// written by tools/generate-notices.py). This fails when the build ships something else.
+abstract class CheckNotices : DefaultTask() {
+    @get:Input
+    abstract val shipped: SetProperty<String>
+
+    @get:InputFile
+    abstract val listed: RegularFileProperty
+
+    @TaskAction
+    fun check() {
+        val known = listed.get().asFile.readLines().filter { it.isNotBlank() }.map { it.substringBefore('\t') }.toSet()
+        val missing = (shipped.get() - known).sorted()
+        val gone = (known - shipped.get()).sorted()
+        if (missing.isNotEmpty() || gone.isNotEmpty()) {
+            throw GradleException(
+                "The third-party notices are out of date. Run tools/generate-notices.py.\n" +
+                    "Shipped but not listed:\n" + missing.joinToString("\n") { "  $it" } +
+                    "\nListed but not shipped:\n" + gone.joinToString("\n") { "  $it" },
+            )
+        }
+    }
+
+    companion object {
+        /** Every library in the graph below [root], but not the lists of versions ("-bom"). */
+        fun search(root: ResolvedComponentResult): List<String> {
+            val seen = mutableSetOf(root)
+            val waiting = ArrayDeque(listOf(root))
+            while (waiting.isNotEmpty()) {
+                for (dependency in waiting.removeFirst().dependencies) {
+                    if (dependency is ResolvedDependencyResult && !dependency.isConstraint) {
+                        if (seen.add(dependency.selected)) waiting.add(dependency.selected)
+                    }
+                }
+            }
+            return seen.mapNotNull { it.id as? ModuleComponentIdentifier }
+                .filterNot { it.module.endsWith("-bom") }
+                .map { it.displayName }
+        }
+    }
+}
+
+// License texts are copied from files, never typed: the Apache text and the MIT terms from this
+// repository, LiteRT's own license and third-party notices from inside the downloaded libraries.
+abstract class CopyLicenseTexts : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val libraries: ConfigurableFileCollection
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val apache: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val ownLicense: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val folder = output.get().asFile.resolve("notices")
+        folder.deleteRecursively()
+        folder.mkdirs()
+        apache.get().asFile.copyTo(folder.resolve("Apache-2.0.txt"))
+        // The terms alone: the copyright line above them is this app's, not another library's.
+        val own = ownLicense.get().asFile.readText()
+        val terms = own.indexOf("Permission is hereby granted")
+        if (terms < 0) throw GradleException("The LICENSE file no longer holds the MIT terms.")
+        folder.resolve("MIT-terms.txt").writeText(own.substring(terms))
+        for (library in libraries.files) {
+            val name = library.name.substringBeforeLast('-')
+            ZipFile(library).use { zip ->
+                for (file in listOf("LICENSE", "THIRD_PARTY_NOTICE.txt")) {
+                    val entry = zip.getEntry(file) ?: throw GradleException("$file is not in ${library.name}.")
+                    val target = folder.resolve("$name-" + file.removeSuffix(".txt") + ".txt")
+                    zip.getInputStream(entry).use { from -> target.outputStream().use(from::copyTo) }
+                }
+            }
+        }
+    }
+}
+
+/** The listed version of the library [module], whose files hold license texts. */
+fun listedVersion(module: String): String =
+    providers.fileContents(layout.projectDirectory.file("src/main/assets/notices/libraries.txt")).asText.get()
+        .lineSequence().first { it.startsWith("$module:") }.substringBefore('\t').substringAfterLast(':')
+
+// The files themselves, as downloaded and checksum-verified for the build.
+val licensedLibraries = configurations.detachedConfiguration(
+    *listOf(
+        "com.google.ai.edge.litert:litert",
+        "com.google.ai.edge.litertlm:litertlm-android",
+    ).map { dependencies.create("$it:${listedVersion(it)}@aar") }.toTypedArray(),
+)
+
 androidComponents {
     onVariants { variant ->
         val name = variant.name.replaceFirstChar { it.uppercase() }
@@ -196,5 +295,22 @@ androidComponents {
             .wiredWithFiles(ForbidInternetPermission::manifest, ForbidInternetPermission::checkedManifest)
             .toTransform(SingleArtifact.MERGED_MANIFEST)
         tasks.matching { it.name == "check" }.configureEach { dependsOn(internet) }
+        val texts = tasks.register<CopyLicenseTexts>("copyLicenseTexts$name") {
+            libraries.from(licensedLibraries)
+            apache.set(rootProject.layout.projectDirectory.file("../licenses/Apache-2.0.txt"))
+            ownLicense.set(rootProject.layout.projectDirectory.file("../LICENSE"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(texts, CopyLicenseTexts::output)
+        // Debug builds add tools that are never released, so only the release is compared.
+        if (variant.buildType == "release") {
+            val notices = tasks.register<CheckNotices>("checkNotices$name") {
+                shipped.addAll(
+                    variant.runtimeConfiguration.incoming.resolutionResult.rootComponent.map(CheckNotices::search),
+                )
+                listed.set(layout.projectDirectory.file("src/main/assets/notices/libraries.txt"))
+            }
+            texts.configure { dependsOn(notices) }
+            tasks.matching { it.name == "check" }.configureEach { dependsOn(notices) }
+        }
     }
 }
