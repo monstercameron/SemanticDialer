@@ -65,6 +65,7 @@ import dev.smartdialer.ui.components.DialerTopBar
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SegmentedGroup
 import dev.smartdialer.ui.components.SwitchRow
+import dev.smartdialer.ui.format.listText
 import kotlinx.coroutines.launch
 
 /** Not exported: only the app's own Setup page opens it. */
@@ -223,7 +224,7 @@ private fun ThisCall(call: AudioCall, qualification: CallQualification) {
     }
     if (qualification.unknown.isNotEmpty()) {
         val parts = qualification.unknown.map { stringResource(setupPartText(it)) }
-        Text(stringResource(R.string.audio_test_unknown_parts, parts.joinToString()))
+        Text(stringResource(R.string.audio_test_unknown_parts, listText(parts)))
     }
 }
 

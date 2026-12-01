@@ -14,6 +14,7 @@ import dev.smartdialer.platform.audio.capability.SetupPart
 import dev.smartdialer.platform.audio.probe.AudioAbility
 import dev.smartdialer.platform.audio.probe.SetupReport
 import dev.smartdialer.platform.audio.shizuku.ShizukuState
+import dev.smartdialer.ui.format.listText
 
 internal fun shizukuText(state: ShizukuState): Int = when (state) {
     ShizukuState.NotInstalled -> R.string.shizuku_not_installed
@@ -112,7 +113,7 @@ internal fun kindsOfCall(setups: List<CallSetup>): String {
     val kinds = setups.map {
         stringResource(R.string.audio_kind_of_call, stringResource(outputText(it.output)), bearerName(it.bearer))
     }
-    return kinds.distinct().joinToString().ifEmpty { stringResource(R.string.setup_audio_none) }
+    return listText(kinds.distinct()).ifEmpty { stringResource(R.string.setup_audio_none) }
 }
 
 @Composable
@@ -127,7 +128,7 @@ internal fun setupText(report: SetupReport): String {
     val permissions = if (missing.isEmpty()) {
         stringResource(R.string.audio_setup_permissions_ok)
     } else {
-        stringResource(R.string.audio_setup_permissions_missing, missing.joinToString())
+        stringResource(R.string.audio_setup_permissions_missing, listText(missing))
     }
     val devices = stringResource(
         if (report.telephonyInput == true && report.telephonyOutput == true) {
