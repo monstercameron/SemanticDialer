@@ -38,7 +38,7 @@ internal fun readNumberList(source: ImportSource, file: FileRef): ParsedList? {
     if ('\u0000' in text) return null
     val entries = LinkedHashMap<String, String?>()
     var rejected = 0
-    text.removePrefix("﻿").lineSequence().filter { it.isNotBlank() }.forEach { line ->
+    text.removePrefix("\uFEFF").lineSequence().filter { it.isNotBlank() }.forEach { line ->
         val end = line.indexOfAny(separators).takeIf { it >= 0 } ?: line.length
         val number = PhoneNumber(unquoted(line.substring(0, end))).normalized().raw
         // Emergency numbers and short codes are never listed.

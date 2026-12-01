@@ -186,7 +186,7 @@ class ListImportTest {
 
     @Test
     fun namesLoseHiddenCharactersAndAreCut() {
-        assertEquals("knaB", cleanLabel("‮kn​a\u0007B﻿"))
+        assertEquals("knaB", cleanLabel("‮kn​a\u0007B\uFEFF"))
         assertEquals("a b", cleanLabel("  a    b  "))
         assertEquals("می‌خواهم", cleanLabel("می‌خواهم"))
         assertEquals("x".repeat(LONGEST_LIST_LABEL), cleanLabel("x".repeat(500)))
@@ -274,7 +274,7 @@ class ListImportTest {
     @Test
     fun readsTextWithAByteOrderMark() {
         val text = "4155550112,Zoë\r\n2125550100,山田\r\n"
-        val marked = "﻿" + text
+        val marked = "\uFEFF" + text
         listOf(
             text.toByteArray(),
             marked.toByteArray(),
@@ -309,7 +309,7 @@ class ListImportTest {
 
     @Test
     fun filesWithoutNumbersAreRefused() {
-        listOf("", "\n\n", "# only a comment", "number,name\n", "no numbers here", "911\n112\n", "﻿").forEach {
+        listOf("", "\n\n", "# only a comment", "number,name\n", "no numbers here", "911\n112\n", "\uFEFF").forEach {
             assertEquals(it, ImportFailure.NoNumbers, failure(read(it)))
         }
     }
