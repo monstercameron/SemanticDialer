@@ -85,7 +85,12 @@ internal class AppBackupFiles(
             val data = saved() ?: return BackupResult.Failed
             return withContext(io) {
                 val result = documents.openOutput(destination)?.use {
-                    data.export(it, passphrase, ExportOptions(includeRecordings = includeRecordings))
+                    // One box leaves out the recordings and the full transcripts together (PLAN.md).
+                    data.export(
+                        it,
+                        passphrase,
+                        ExportOptions(includeRecordings = includeRecordings, includeTranscripts = includeRecordings),
+                    )
                 }
                 // The file is closed here, so what the provider holds is complete.
                 written = result is ExportResult.Done

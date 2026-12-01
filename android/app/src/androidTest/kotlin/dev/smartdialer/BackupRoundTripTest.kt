@@ -115,7 +115,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun aBackupWithoutRecordingsKeepsTheWordsAndLeavesTheSoundOut() = test {
+    fun aBackupWithoutRecordingsLeavesBothTheSoundAndTheFullTranscriptOut() = test {
         val old = instance("old").also { it.fill("a", audio) }
         val fresh = instance("fresh")
         val with = newDocument("with.backup")
@@ -129,8 +129,15 @@ class BackupRoundTripTest {
 
         val restored = fresh.snapshot("a")
         assertEquals("note a", restored.note)
-        assertEquals(listOf("words of a", "answer of a"), restored.lines)
+        assertEquals(emptyList<String>(), restored.lines)
         assertEquals(emptyList<ByteArray>(), restored.audio)
+
+        // Replacing what a phone has with a file that leaves them out leaves that phone's own sound and words.
+        val target = instance("target").also { it.fill("b", audio.reversedArray()) }
+        assertRestored(backupOf(target).import(without, passphrase, BackupImportMode.Replace))
+        val kept = target.snapshot("b")
+        assertEquals(listOf("words of b", "answer of b"), kept.lines)
+        assertEquals(1, kept.audio.size)
     }
 
     @Test
