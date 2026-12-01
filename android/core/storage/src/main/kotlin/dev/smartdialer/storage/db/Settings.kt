@@ -49,8 +49,8 @@ import java.time.Duration
  */
 internal class SettingStore<T : Any>(
     private val core: Core,
-    name: String,
-    layout: Layout<T>,
+    val name: String,
+    private val layout: Layout<T>,
     private val default: T,
     private val fallback: T = default,
     sealed: Boolean = false,
@@ -96,6 +96,28 @@ internal class SettingStore<T : Any>(
         if (!locked()) return
         table.accept(where)
         if (table.find(item) == null) table.put(fallback)
+    }
+
+    // For export and import. All but write and read belong inside a transaction.
+
+    /** Whether anything was ever saved, readable or not. */
+    fun everSaved(): Boolean = core.db.select(Tables.SETTING, where, limit = 1).isNotEmpty()
+
+    /** The saved settings, or null when none were saved or they cannot be read. */
+    fun readable(): T? = table.find(item)
+
+    fun write(value: T): Fields = layout.write(value)
+
+    /** Throws when [fields] do not fit these settings. */
+    fun read(fields: Fields): T = layout.read(fields)
+
+    fun put(value: T) {
+        table.put(value)
+    }
+
+    /** As if never saved, except that rows which cannot be read are kept, out of use. */
+    fun reset() {
+        table.clear(where)
     }
 }
 
@@ -281,7 +303,7 @@ internal class RealSettings(core: Core) {
         fallback = ScreeningSettings(liveTranscript = false),
         sealed = true,
     )
-    private val takeMessage = SettingStore(
+    val takeMessage = SettingStore(
         core,
         "takeMessage",
         takeMessageLayout,
@@ -319,7 +341,7 @@ internal class RealSettings(core: Core) {
     )
     private val backup = SettingStore(core, "backup", backupLayout, BackupSettings())
 
-    private val all: List<SettingStore<*>> = listOf(
+    val all: List<SettingStore<*>> = listOf(
         appearance,
         ring,
         gestures,

@@ -91,9 +91,20 @@ internal class Core(
         }
     }
 
+    /**
+     * Files marked for removal that an import is still filling. [removeFiles] leaves them; after
+     * the app is stopped nothing holds them, so they are removed when the database is next opened.
+     */
+    val heldFiles: MutableSet<FileRef> = ConcurrentHashMap.newKeySet()
+
     /** Inside a write: marks a file to be removed once the write is saved. */
     fun deleteLater(file: FileRef) {
         files.put(file)
+    }
+
+    /** Inside a write: takes the removal mark off a file that now has an owner. */
+    fun keepFile(file: FileRef) {
+        files.erase(mapOf("item" to cipher.hash("file", file.value)))
     }
 
     /**
@@ -102,7 +113,8 @@ internal class Core(
      */
     suspend fun removeFiles() {
         withContext(NonCancellable + dispatchers.io) {
-            val waiting = db.transaction { files.list() }
+            // Looked at inside the transaction, so that a file cannot be given an owner and let go in between.
+            val waiting = db.transaction { files.list().filterNot { it in heldFiles } }
             val gone = waiting.filter { file -> runCatching { media.delete(file) }.getOrDefault(false) }
             if (gone.isNotEmpty()) {
                 write { gone.forEach { files.erase(mapOf("item" to cipher.hash("file", it.value))) } }

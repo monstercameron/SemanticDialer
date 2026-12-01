@@ -8,6 +8,7 @@ import dev.smartdialer.domain.platform.AppDispatchers
 import dev.smartdialer.domain.platform.IdSource
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.model.SoundCatalog
+import dev.smartdialer.storage.export.TransferSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
@@ -97,6 +98,9 @@ class RealStorage private constructor(
 
     /** Builds the search index ahead of the first search. */
     suspend fun warmSearch() = index.warm()
+
+    /** What export and import work on. */
+    internal fun transferSource() = TransferSource(core, settings, choiceTables, recordTables, index)
 
     override fun close() = database.close()
 
