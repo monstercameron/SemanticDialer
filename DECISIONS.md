@@ -126,6 +126,16 @@ All **Claude's call**.
 | Not saved | Current page, filters, search text, typed digits, simulated call state and statuses, and the dismissed Home banner |
 | To settle before real recording | If a saved recording rule, place or region cannot be read, its default may be looser than your choice. Recording must then stay off |
 
+## Claude's calls: export and import
+
+| Question | Decision |
+|---|---|
+| Imported number lists | Not exported; import the list files again |
+| Greeting recordings | Always included |
+| Unreadable rules, places or choices not yet acknowledged | Export and import wait until they are |
+| Merge | This phone's version wins, except stricter recording restrictions are taken from the file |
+| Replace | Local recordings and transcripts stay when the file leaves them out |
+
 ## Still to be checked, not decided
 
 Whether each phone allows call capture and speech into calls, whether the app can tell that the
