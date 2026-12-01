@@ -66,6 +66,10 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
       channel, ring on ringing, silence on request, stop on leave; foreground first on Android 17);
       enable Ringtones and Vibration. Built-in tones have no audio yet; picked files are not copied;
       ring-through-silent and contact system ringtones are missing.
+- [ ] Portraits: implement `PortraitMediaStore` over `AndroidPortraitMedia` per origin and provide
+      `LocalPortraitMedia`; move `CallPortrait.kt` to `core:ui` and draw it full-bleed on calls (name
+      for pictures, motion with pause, `matchColors`, `nameAtBottom`, `fullScreen`, `keepDuringCall`).
+      No video sound, contact-picture option or per-screen framing; media files are not encrypted.
 - [ ] The sample "cannot speak notice" switch still lives in `AppState`.
 
 ## Third-party obligations
