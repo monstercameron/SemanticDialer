@@ -2,12 +2,15 @@ package dev.smartdialer.androiddata
 
 import android.provider.CallLog.Calls
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.provider.ContactsContract.CommonDataKinds.Photo
 import android.provider.ContactsContract.Contacts
 import android.provider.ContactsContract.Data
 import android.provider.ContactsContract.PhoneLookup
 import android.provider.ContactsContract.RawContacts
 import dev.smartdialer.androiddata.calllog.olderThanCursor
 import dev.smartdialer.androiddata.provider.ContactChange
+import dev.smartdialer.androiddata.provider.PORTRAIT_PHOTO_VERSION
+import dev.smartdialer.androiddata.provider.PortraitPhotoKey
 import dev.smartdialer.androiddata.provider.ProviderGateway
 import dev.smartdialer.androiddata.provider.ProviderQuery
 import dev.smartdialer.androiddata.provider.Row
@@ -36,6 +39,7 @@ internal class FakeProvider : ProviderGateway {
 
     /** Every change to the contacts, oldest first. */
     val applied = mutableListOf<ContactChange>()
+    var beforeContactBatch: () -> Unit = {}
 
     /** Whether joining raw contacts has no effect, as when Android keeps them apart. */
     var keepsApart = false
@@ -206,6 +210,11 @@ internal class FakeProvider : ProviderGateway {
     override fun apply(changes: List<ContactChange>): DataResult<Long?> {
         blocker(Table.Data, write = true)?.let { return DataResult.Unavailable(it) }
         if (failing) return DataResult.Unavailable(UnavailableReason.ProviderFailed)
+        beforeContactBatch()
+        val removals = changes.filterIsInstance<ContactChange.RemovePortraitPhoto>()
+        if (removals.any { change -> fields.none { it[Data._ID] == change.rowId && it.matches(change.key) } }) {
+            return DataResult.Unavailable(UnavailableReason.ProviderFailed)
+        }
         applied += changes
         var added: Long? = null
         for (change in changes) {
@@ -227,12 +236,31 @@ internal class FakeProvider : ProviderGateway {
 
                 is ContactChange.RemoveData -> fields.removeAll { it[Data._ID] == change.rowId }
 
+                is ContactChange.AddPortraitPhoto -> {
+                    val id = addField(change.key.rawContact, Photo.CONTENT_ITEM_TYPE, null)
+                    fields.single { it[Data._ID] == id }.apply {
+                        put(Data.DATA13, id.toString())
+                        put(Data.DATA14, change.key.tag)
+                        put(Data.DATA_VERSION, PORTRAIT_PHOTO_VERSION)
+                        put(Data.IS_SUPER_PRIMARY, 1)
+                        put(Photo.PHOTO, change.picture)
+                    }
+                }
+
+                is ContactChange.RemovePortraitPhoto -> fields.removeAll { it[Data._ID] == change.rowId }
+
                 is ContactChange.Join -> if (!keepsApart) join(change.first, change.second)
             }
         }
         announce(calls = false)
         return DataResult.Ready(added)
     }
+
+    private fun Columns.matches(key: PortraitPhotoKey) =
+        this[Data.CONTACT_ID] == key.contact && this[Data.RAW_CONTACT_ID] == key.rawContact &&
+            this[Data.MIMETYPE] == Photo.CONTENT_ITEM_TYPE && this[Data.DATA13] == this[Data._ID].toString() &&
+            this[Data.DATA14] == key.tag &&
+            this[Data.DATA_VERSION] == PORTRAIT_PHOTO_VERSION
 
     private fun join(first: Long, second: Long) {
         val into = contactOf(first)

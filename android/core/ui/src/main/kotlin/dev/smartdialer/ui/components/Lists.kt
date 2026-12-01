@@ -158,6 +158,7 @@ fun SwitchRow(
     modifier: Modifier = Modifier,
     supporting: String? = null,
     icon: ImageVector? = null,
+    enabled: Boolean = true,
 ) {
     // Shared with the switch, so that its thumb grows while the row is pressed.
     val interactions = remember { MutableInteractionSource() }
@@ -166,6 +167,7 @@ fun SwitchRow(
     }
     SegmentedListItem(
         onClick = { onCheckedChange(!checked) },
+        enabled = enabled,
         shapes = rowShapes(),
         modifier = modifier.rowFrame().semantics {
             role = Role.Switch
@@ -176,6 +178,7 @@ fun SwitchRow(
             Switch(
                 checked = checked,
                 onCheckedChange = null,
+                enabled = enabled,
                 interactionSource = interactions,
                 thumbContent = if (!checked) {
                     null

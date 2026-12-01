@@ -145,6 +145,7 @@ abstract class SavingTests : DatabaseTest() {
             matchColors = false,
             keepDuringCall = false,
             fullScreen = false,
+            useAsContactPicture = true,
         )
         rig.repositories.portraits.save(portrait)
         val place = Place(
@@ -522,6 +523,26 @@ abstract class SavingTests : DatabaseTest() {
         assertEquals(OpenResult.Unavailable(UnavailableReason.DatabaseUnreadable), rig.tryOpen())
         rig.open(upgraded)
         assertEquals(2, rig.repositories.notes.list(limit = 5).first().size)
+    }
+
+    @Test
+    fun addingContactPictureOwnershipPreservesExistingPortraits() = runTest {
+        val rig = Rig(this, environment()).open(MIGRATIONS.filter { it.version <= 3 })
+        val portrait = Portrait(PersonId("ada"), PortraitType.Preset, preset = PresetArt.Aurora)
+        rig.repositories.portraits.save(portrait)
+        val oldBody = rig.rows(Tables.PORTRAIT).single().blob("body")
+
+        rig.reopen()
+
+        assertTrue(oldBody.contentEquals(rig.rows(Tables.PORTRAIT).single().blob("body")))
+        assertEquals(portrait, rig.repositories.portraits.portrait(portrait.person).first())
+        assertFalse(rig.repositories.portraits.portrait(portrait.person).first().useAsContactPicture)
+        assertNull(rig.storage.contactPictureOwner(42L, create = false))
+        val tag = rig.storage.contactPictureOwner(42L, create = true)
+        assertNotNull(tag)
+        rig.reopen()
+        assertEquals(tag, rig.storage.contactPictureOwner(42L, create = false))
+        assertEquals(tag, rig.storage.contactPictureOwner(42L, create = true))
     }
 
     @Test

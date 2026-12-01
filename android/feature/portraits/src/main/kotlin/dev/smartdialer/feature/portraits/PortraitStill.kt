@@ -88,8 +88,12 @@ suspend fun contactPictureFile(
 ): ByteArray? {
     val picture = portraitStill(portrait, name, pictures, CONTACT_PICTURE_SIDE, drawing) ?: return null
     return withContext(drawing) {
-        val bytes = ByteArrayOutputStream()
-        val written = picture.compress(Bitmap.CompressFormat.JPEG, CONTACT_PICTURE_QUALITY, bytes)
-        if (written) bytes.toByteArray() else null
+        try {
+            val bytes = ByteArrayOutputStream()
+            val written = picture.compress(Bitmap.CompressFormat.JPEG, CONTACT_PICTURE_QUALITY, bytes)
+            if (written) bytes.toByteArray() else null
+        } catch (_: OutOfMemoryError) {
+            null
+        }
     }
 }

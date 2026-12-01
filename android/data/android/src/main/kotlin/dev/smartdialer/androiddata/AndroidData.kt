@@ -15,13 +15,18 @@ import dev.smartdialer.domain.platform.AppDispatchers
  * The phone's own data. The app makes one and keeps it. Making it reads nothing and needs no
  * permission.
  */
-class AndroidData(context: Context, dispatchers: AppDispatchers, callPlaces: CallPlaces = CallPlaces.None) :
-    AutoCloseable {
+class AndroidData(
+    context: Context,
+    dispatchers: AppDispatchers,
+    callPlaces: CallPlaces = CallPlaces.None,
+    /** Looks up a device-local photo tag for a raw contact, creating it if requested. */
+    pictureOwner: suspend (rawContact: Long, create: Boolean) -> String? = { _, _ -> null },
+) : AutoCloseable {
     private val app = context.applicationContext
 
     private val gateway = AndroidProviderGateway(app)
 
-    val contacts = AndroidContactRepository(gateway, dispatchers)
+    val contacts = AndroidContactRepository(gateway, dispatchers, pictureOwner)
 
     val callLog = AndroidCallLogRepository(gateway, contacts.matching, callPlaces, dispatchers)
 

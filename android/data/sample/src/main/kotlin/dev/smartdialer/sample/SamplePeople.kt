@@ -208,6 +208,7 @@ internal class SamplePortraits(private val context: SampleContext) : PortraitRep
             matchColors = card.matchColors,
             keepDuringCall = card.keepDuringCall,
             fullScreen = card.fullScreen,
+            useAsContactPicture = card.useAsContactPicture,
         )
     }
 
@@ -233,6 +234,7 @@ internal class SamplePortraits(private val context: SampleContext) : PortraitRep
             matchColors = portrait.matchColors,
             keepDuringCall = portrait.keepDuringCall,
             fullScreen = portrait.fullScreen,
+            useAsContactPicture = portrait.useAsContactPicture,
         )
         store.save(card)
         beyond.remember(name, card, portrait)

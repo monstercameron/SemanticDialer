@@ -13,6 +13,8 @@ import android.net.Uri
 import android.os.RemoteException
 import android.provider.CallLog
 import android.provider.ContactsContract
+import android.provider.ContactsContract.CommonDataKinds.Photo
+import android.provider.ContactsContract.Data
 import dev.smartdialer.androiddata.DataResult
 import dev.smartdialer.androiddata.UnavailableReason
 import dev.smartdialer.androiddata.WriteResult
@@ -133,8 +135,13 @@ internal class AndroidProviderGateway(private val context: Context) : ProviderGa
             val operations = ArrayList<ContentProviderOperation>()
             var added: Int? = null
             for (change in changes) {
-                if (change == ContactChange.NewRawContact) added = operations.size
+                val position = operations.size
+                if (change == ContactChange.NewRawContact) added = position
                 operations.add(operation(change, added))
+                if (change is ContactChange.AddPortraitPhoto) {
+                    operations.add(bindPortraitPhoto(position))
+                    operations.add(checkPortraitPhoto(position, change.key))
+                }
             }
             val results = resolver.applyBatch(ContactsContract.AUTHORITY, operations)
             DataResult.Ready(added?.let { ContentUris.parseId(checkNotNull(results[it].uri)) })
@@ -175,6 +182,21 @@ internal class AndroidProviderGateway(private val context: Context) : ProviderGa
 
         is ContactChange.RemoveData -> ContentProviderOperation.newDelete(dataRow(change.rowId)).build()
 
+        is ContactChange.AddPortraitPhoto -> ContentProviderOperation.newInsert(Data.CONTENT_URI)
+            .withValue(Data.RAW_CONTACT_ID, change.key.rawContact)
+            .withValue(Data.MIMETYPE, Photo.CONTENT_ITEM_TYPE)
+            .withValue(Data.DATA14, change.key.tag)
+            .withValue(Photo.PHOTO, change.picture)
+            .withValue(Data.IS_PRIMARY, 1)
+            .withValue(Data.IS_SUPER_PRIMARY, 1)
+            .build()
+
+        // The item URI's delete path can ignore the caller's selection. Use the collection URI.
+        is ContactChange.RemovePortraitPhoto -> ContentProviderOperation.newDelete(Data.CONTENT_URI)
+            .withSelection(portraitPhotoSelection, portraitPhotoArgs(change.key, change.rowId))
+            .withExpectedCount(1)
+            .build()
+
         is ContactChange.Join ->
             ContentProviderOperation.newUpdate(ContactsContract.AggregationExceptions.CONTENT_URI)
                 .withValue(
@@ -185,6 +207,40 @@ internal class AndroidProviderGateway(private val context: Context) : ProviderGa
                 .withValue(ContactsContract.AggregationExceptions.RAW_CONTACT_ID2, change.second)
                 .build()
     }
+
+    // Binding the tag to the assigned id keeps a photo another app copies into a new row safe.
+    private fun bindPortraitPhoto(insert: Int) = ContentProviderOperation.newUpdate(Data.CONTENT_URI)
+        .withSelection("${Data._ID} = ?", arrayOf("0"))
+        .withSelectionBackReference(0, insert)
+        .withValueBackReference(Data.DATA13, insert)
+        .withExpectedCount(1)
+        .build()
+
+    private fun checkPortraitPhoto(insert: Int, key: PortraitPhotoKey) =
+        ContentProviderOperation.newAssertQuery(Data.CONTENT_URI)
+            .withSelection(
+                "$portraitPhotoSelection AND ${Photo.PHOTO} IS NOT NULL AND ${Data.IS_SUPER_PRIMARY} = 1",
+                portraitPhotoArgs(key, 0L),
+            )
+            .withSelectionBackReference(0, insert)
+            .withSelectionBackReference(1, insert)
+            .withExpectedCount(1)
+            .build()
+
+    private val portraitPhotoSelection =
+        "${Data._ID} = ? AND ${Data.DATA13} = ? AND ${Data.CONTACT_ID} = ? " +
+            "AND ${Data.RAW_CONTACT_ID} = ? AND ${Data.MIMETYPE} = ? " +
+            "AND ${Data.DATA14} = ? AND ${Data.DATA_VERSION} = ?"
+
+    private fun portraitPhotoArgs(key: PortraitPhotoKey, rowId: Long) = arrayOf(
+        rowId.toString(),
+        rowId.toString(),
+        key.contact.toString(),
+        key.rawContact.toString(),
+        Photo.CONTENT_ITEM_TYPE,
+        key.tag,
+        PORTRAIT_PHOTO_VERSION.toString(),
+    )
 
     private fun dataRow(rowId: Long): Uri = ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, rowId)
 

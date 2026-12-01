@@ -74,11 +74,12 @@ interface ContactManager {
     suspend fun exportVcard(destination: String): VcardExport
 
     /**
-     * Makes [picture], the bytes of an image file, the contact's picture, in place of the one shown
-     * before. It changes the contact for every app, so call it only when the user asked for exactly
-     * that. Refused where contacts cannot hold pictures.
+     * Shows [picture], the bytes of an image file, as the contact's picture without discarding
+     * other photos. Pass null to remove only the unchanged photo this app wrote. Use [onlyIfOwned]
+     * when refreshing an opted-in portrait so an external photo change takes precedence.
+     * A new write requires the user's confirmation because other apps can see the result.
      */
-    suspend fun setPicture(id: PersonId, picture: ByteArray): ContactChangeResult =
+    suspend fun setPicture(id: PersonId, picture: ByteArray?, onlyIfOwned: Boolean = false): ContactChangeResult =
         ContactChangeResult.Refused(ContactProblem.Failed)
 }
 

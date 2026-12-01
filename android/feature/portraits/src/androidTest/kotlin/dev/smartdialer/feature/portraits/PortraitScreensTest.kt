@@ -102,8 +102,8 @@ private class RecordingActions : EditorActions {
         calls += "pause"
     }
 
-    override fun setContactPicture() {
-        calls += "contact picture"
+    override fun setContactPicture(enabled: Boolean) {
+        calls += "contact picture $enabled"
     }
 
     override fun contactAccessRefused() {
@@ -159,7 +159,16 @@ class PortraitScreensTest {
         compose.runOnIdle { assertEquals(emptyList<String>(), actions.calls) }
         compose.onNodeWithText(text(R.string.portraits_contact_confirm)).performClick()
 
-        compose.runOnIdle { assertEquals(listOf("contact picture"), actions.calls) }
+        compose.runOnIdle { assertEquals(listOf("contact picture true"), actions.calls) }
+    }
+
+    @Test
+    fun theSavedContactPictureSwitchCanBeTurnedOff() {
+        val portrait = pictured(photo).copy(useAsContactPicture = true)
+        showEditor(editorOf(portrait, PictureStatus.Ready(photo)).copy(offersContactPicture = true))
+
+        compose.onNodeWithText(text(R.string.portraits_contact_use_action)).performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(listOf("contact picture false"), actions.calls) }
     }
 
     @Test

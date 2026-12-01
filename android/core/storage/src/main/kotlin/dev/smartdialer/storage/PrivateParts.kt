@@ -178,6 +178,7 @@ private fun encodePortrait(card: PortraitCard) = mapOf(
     "matchColors" to card.matchColors,
     "keepDuringCall" to card.keepDuringCall,
     "fullScreen" to card.fullScreen,
+    "useAsContactPicture" to card.useAsContactPicture,
 )
 
 private fun decodePortrait(tree: Any?): PortraitCard {
@@ -193,6 +194,7 @@ private fun decodePortrait(tree: Any?): PortraitCard {
         matchColors = saved["matchColors"].flag(),
         keepDuringCall = saved["keepDuringCall"].flag(),
         fullScreen = saved["fullScreen"].flag(),
+        useAsContactPicture = saved["useAsContactPicture"]?.flag() ?: false,
     )
 }
 

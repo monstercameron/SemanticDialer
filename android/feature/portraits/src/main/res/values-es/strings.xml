@@ -124,10 +124,11 @@
     <!-- Writing the portrait to the phone's contact -->
     <string name="portraits_contact_use_action">Usar como foto del contacto</string>
     <string name="portraits_contact_title">¿Cambiar la foto del contacto?</string>
-    <string name="portraits_contact_note">Una imagen fija de este retrato sustituye a la foto de este contacto en tu teléfono. Otras aplicaciones, y las cuentas con las que se sincronice el contacto, pueden verla. Cambiar o restablecer el retrato más tarde no la cambia.</string>
+    <string name="portraits_contact_note">Tu teléfono mostrará una imagen fija de este retrato como foto del contacto. Otras aplicaciones y las cuentas sincronizadas pueden verla. Mientras esta opción esté activada, los cambios en el retrato pueden actualizar la foto. Desactívala o restablece el retrato para quitar la foto añadida aquí.</string>
     <string name="portraits_contact_confirm">Cambiar foto</string>
     <string name="portraits_contact_saving">Guardando la foto del contacto…</string>
     <string name="portraits_contact_saved">Se cambió la foto del contacto.</string>
+    <string name="portraits_contact_disabled">La opción de foto del contacto está desactivada.</string>
     <string name="portraits_contact_no_permission">No se cambió la foto del contacto, porque esta aplicación no puede modificar contactos. Puedes permitir Contactos en los ajustes de Android de esta aplicación.</string>
     <string name="portraits_contact_not_found">No se cambió la foto del contacto, porque no se encontró el contacto.</string>
     <string name="portraits_contact_read_only">No se cambió la foto del contacto, porque este contacto no admite cambios.</string>

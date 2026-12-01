@@ -37,6 +37,8 @@ internal class RealBundle(
     val callPlaces: CallPlaceStore? = null,
     /** The words written down for voicemail, or null while the saved data cannot be used. */
     val voicemailTexts: VoicemailTextStore? = null,
+    /** Looks up or saves the private tag for a photo this install writes in Contacts. */
+    val contactPictureOwner: (suspend (Long, Boolean) -> String?)? = null,
 )
 
 /** The bundle for saved data that cannot be used: contacts and call history still work. */

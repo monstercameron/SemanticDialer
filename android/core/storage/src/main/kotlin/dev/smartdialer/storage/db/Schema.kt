@@ -31,6 +31,7 @@ internal object Tables {
     const val FILE_DELETE = "file_delete"
     const val CALL_PLACE = "call_place"
     const val VOICEMAIL_TEXT = "voicemail_text"
+    const val CONTACT_PICTURE = "contact_picture"
 }
 
 private fun integer(name: String) = Column(name, ColumnType.Integer)
@@ -113,9 +114,12 @@ private val version2: List<SchemaStep> =
 /** The words written down on this phone for voicemail that came without any. */
 private val version3: List<SchemaStep> = items(Tables.VOICEMAIL_TEXT)
 
+/** Device-local ownership of portrait photos in the Android contacts provider. */
+private val version4: List<SchemaStep> = items(Tables.CONTACT_PICTURE)
+
 /**
  * Every version of the database, oldest first. A released version is never edited: a later one is
  * added after it.
  */
 internal val MIGRATIONS: List<Migration> =
-    listOf(Migration(1, version1), Migration(2, version2), Migration(3, version3))
+    listOf(Migration(1, version1), Migration(2, version2), Migration(3, version3), Migration(4, version4))

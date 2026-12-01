@@ -221,7 +221,9 @@ internal class AppGraph(private val app: Application) {
                 realData.await().callPlaces?.let { emitAll(it.tags()) }
             }
         }
-        AndroidData(app, dispatchers, places)
+        AndroidData(app, dispatchers, places) { rawContact, create ->
+            realData.await().contactPictureOwner?.invoke(rawContact, create)
+        }
     }
 
     /** The phone's own contacts, call log and SIMs. */

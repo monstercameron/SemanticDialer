@@ -71,7 +71,7 @@ internal sealed interface ContactPictureStatus {
 
     data object Saving : ContactPictureStatus
 
-    data object Saved : ContactPictureStatus
+    data class Saved(val enabled: Boolean) : ContactPictureStatus
 
     data class Failed(val problem: ContactPictureProblem) : ContactPictureStatus
 }
@@ -128,10 +128,10 @@ internal interface EditorActions {
     fun togglePause()
 
     /**
-     * Writes a still of the portrait to the phone's contact. Call it only after the user confirmed
-     * it, and once contacts may be changed.
+     * Saves the choice and updates the phone's contact. Enable only after confirmation, and
+     * request permission to change contacts before calling either way.
      */
-    fun setContactPicture()
+    fun setContactPicture(enabled: Boolean)
 
     /** The user did not allow contacts to be changed. */
     fun contactAccessRefused()

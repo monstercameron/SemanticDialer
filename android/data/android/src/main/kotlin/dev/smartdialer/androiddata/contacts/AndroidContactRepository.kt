@@ -45,13 +45,14 @@ import java.util.concurrent.ConcurrentHashMap
 class AndroidContactRepository internal constructor(
     private val gateway: ProviderGateway,
     private val dispatchers: AppDispatchers,
+    pictureOwner: suspend (Long, Boolean) -> String? = { _, _ -> null },
 ) : ContactRepository,
     AutoCloseable {
     private val signal = ChangeSignal(gateway, Table.Contacts, dispatchers.io)
     private val loading = Mutex()
     private var cached: Directory? = null
 
-    override val manager: ContactManager = AndroidContactManager(this, gateway, dispatchers)
+    override val manager: ContactManager = AndroidContactManager(this, gateway, dispatchers, pictureOwner)
 
     /** The row [id] points to now. Blocks. */
     internal fun rowNow(id: PersonId): DataResult<ContactRow?> = rowOf(id)

@@ -409,6 +409,7 @@ internal val portraitLayout = Layout<Portrait>(
             "matchColors" to portrait.matchColors,
             "keepDuringCall" to portrait.keepDuringCall,
             "fullScreen" to portrait.fullScreen,
+            "useAsContactPicture" to portrait.useAsContactPicture,
         )
     },
     {
@@ -424,6 +425,7 @@ internal val portraitLayout = Layout<Portrait>(
             matchColors = it.flag("matchColors"),
             keepDuringCall = it.flag("keepDuringCall"),
             fullScreen = it.flag("fullScreen"),
+            useAsContactPicture = "useAsContactPicture" in it && it.flag("useAsContactPicture"),
         )
     },
 )

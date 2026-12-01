@@ -19,7 +19,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -99,20 +102,27 @@ private fun EditorRoute(navigator: Navigator, modifier: Modifier) {
     }
     val repositories = LocalRepositories.current
     val media = LocalPortraitMedia.current
+    val sample = route.origin == DataOrigin.Sample
     val viewModel = viewModel(key = route.key) {
         PortraitEditorViewModel(
             person,
             repositories.contacts,
             repositories.portraits,
             media,
+            sample = sample,
             callColor = media?.let { store -> { file, at -> pictureColor(store, file, at, Dispatchers.Default) } },
         ) { portrait, name -> contactPictureFile(portrait, name, media, Dispatchers.Default) }
     }
     val state by viewModel.state.collectAsState()
-    // Contacts are asked for only here, once the user has confirmed the change to one.
+    // Ask after confirmation to enable, or when the user turns the switch off.
     val context = LocalContext.current
+    var pendingContactPicture by rememberSaveable(route.key) { mutableStateOf<Boolean?>(null) }
     val askToWrite = rememberLauncherForActivityResult(RequestPermission()) { granted ->
-        if (granted) viewModel.setContactPicture() else viewModel.contactAccessRefused()
+        val enabled = pendingContactPicture
+        pendingContactPicture = null
+        if (enabled != null) {
+            if (granted) viewModel.setContactPicture(enabled) else viewModel.contactAccessRefused()
+        }
     }
     // The system's picker: it needs no storage permission and gives only what the user picks.
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { picked ->
@@ -131,14 +141,17 @@ private fun EditorRoute(navigator: Navigator, modifier: Modifier) {
         onPreviewCall = { navigator.open(Destination.DuringCall(Page.IncomingPortrait, person)) },
         onContact = { navigator.open(Destination.Contact(person)) },
         modifier = modifier,
-        onContactPicture = {
+        onContactPicture = { enabled ->
             val permission = Manifest.permission.WRITE_CONTACTS
-            if (context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
-                viewModel.setContactPicture()
+            if (sample || context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+                viewModel.setContactPicture(enabled)
             } else {
+                pendingContactPicture = enabled
                 askToWrite.launch(permission)
             }
         },
+        sample = sample,
+        contactPermissionPending = pendingContactPicture != null,
     )
 }
 

@@ -83,6 +83,8 @@ data class Portrait(
     val keepDuringCall: Boolean = true,
     /** Fills the screen while the phone is in use, instead of showing a banner. */
     val fullScreen: Boolean = true,
+    /** The user chose to show this portrait's still in Contacts. */
+    val useAsContactPicture: Boolean = false,
 ) {
     init {
         require(!type.usesFile || media != null) { "A $type portrait needs a file." }

@@ -14,6 +14,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import java.security.SecureRandom
+import java.util.UUID
 
 /** What the database needs from the rest of the app. */
 class StorageParts(
@@ -57,6 +58,7 @@ class RealStorage private constructor(
     private val core = Core(database, cipher, problemLog, parts.dispatchers, parts.ids, parts.media)
     private val settings = RealSettings(core)
     private val choiceTables = ChoiceTables(core)
+    private val pictureOwners = Table(core, Tables.CONTACT_PICTURE, pictureOwnerLayout, { pictureOwnerKey(it.raw) })
     private val recordTables = RecordTables(core)
     private val search = TextSearch(core, recordTables.notes, recordTables.lines, choiceTables.prefs)
 
@@ -80,6 +82,28 @@ class RealStorage private constructor(
 
     /** The rows found unreadable so far, for the app to tell the user about. */
     val problems: StateFlow<Set<StorageProblem>> = problemLog.all
+
+    /**
+     * The private tag for a raw contact's portrait photo on this phone. When [create] is true,
+     * saves a tag before Contacts can use it, so it survives an interruption during the write.
+     */
+    suspend fun contactPictureOwner(rawContact: Long, create: Boolean): String? {
+        if (!create) return core.read { readPictureOwner(rawContact)?.tag }
+        return core.write {
+            readPictureOwner(rawContact)?.tag ?: UUID.randomUUID().toString().also {
+                pictureOwners.put(PictureOwner(rawContact, it))
+            }
+        }
+    }
+
+    private fun readPictureOwner(rawContact: Long): PictureOwner? {
+        val key = pictureOwnerKey(rawContact)
+        val row = core.db.select(Tables.CONTACT_PICTURE, mapOf("item" to key, "live" to 1L)).singleOrNull()
+            ?: return null
+        return checkNotNull(pictureOwners.read(row)) { "Could not read the contact picture's ownership." }
+    }
+
+    private fun pictureOwnerKey(rawContact: Long) = core.cipher.hash(Tables.CONTACT_PICTURE, rawContact.toString())
 
     /** The real bundle, which refuses sample ids. Contacts and the call log come from the phone. */
     fun repositories(contacts: ContactRepository, callLog: CallLogRepository) = Repositories(
@@ -117,7 +141,7 @@ class RealStorage private constructor(
             try {
                 val opened = opener.open(migrations).also { database = it }
                 reason = UnavailableReason.KeyUnavailable
-                val cipher = opened.transaction { ColumnCipher(dataKey(opened, wrapper)) }
+                val cipher = opened.transaction { ColumnCipher(dataKey(opened, wrapper, migrations)) }
                 reason = UnavailableReason.DatabaseUnreadable
                 val storage = RealStorage(opened, cipher, Problems(log), parts)
                 storage.settings.refresh()
@@ -137,10 +161,11 @@ class RealStorage private constructor(
          * The data key: unwrapped, or made and wrapped when the database holds nothing yet. A saved
          * key is never replaced.
          */
-        private fun dataKey(database: Database, wrapper: KeyWrapper): ByteArray {
+        private fun dataKey(database: Database, wrapper: KeyWrapper, migrations: List<Migration>): ByteArray {
             val saved = database.select(Tables.DATA_KEY)
             if (saved.isNotEmpty()) return wrapper.unwrap(saved.single().blob("wrapped"))
-            val used = sealedTables.any { database.select(it, limit = 1).isNotEmpty() }
+            val used = migrations.flatMap { it.steps }.filterIsInstance<SchemaStep.CreateTable>()
+                .any { it.table != Tables.DATA_KEY && database.select(it.table, limit = 1).isNotEmpty() }
             check(!used) { "The saved data key is missing." }
             val key = ByteArray(DATA_KEY_BYTES).also(SecureRandom()::nextBytes)
             val wrapped = wrapper.wrap(key)
@@ -149,11 +174,12 @@ class RealStorage private constructor(
             database.insert(Tables.DATA_KEY, mapOf("wrapped" to wrapped))
             return key
         }
-
-        private val sealedTables: List<String>
-            get() = MIGRATIONS.flatMap { it.steps }
-                .filterIsInstance<SchemaStep.CreateTable>()
-                .map { it.table }
-                .filter { it != Tables.DATA_KEY }
     }
 }
+
+private data class PictureOwner(val raw: Long, val tag: String)
+
+private val pictureOwnerLayout = Layout<PictureOwner>(
+    { mapOf("rawContact" to it.raw, "tag" to it.tag) },
+    { PictureOwner(it.long("rawContact"), it.text("tag")) },
+)

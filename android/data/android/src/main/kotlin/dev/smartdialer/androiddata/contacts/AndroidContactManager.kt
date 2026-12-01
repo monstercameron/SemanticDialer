@@ -12,6 +12,8 @@ import dev.smartdialer.androiddata.DataResult
 import dev.smartdialer.androiddata.UnavailableReason
 import dev.smartdialer.androiddata.provider.ContactChange
 import dev.smartdialer.androiddata.provider.PAGE_ROWS
+import dev.smartdialer.androiddata.provider.PORTRAIT_PHOTO_VERSION
+import dev.smartdialer.androiddata.provider.PortraitPhotoKey
 import dev.smartdialer.androiddata.provider.ProviderGateway
 import dev.smartdialer.androiddata.provider.ProviderQuery
 import dev.smartdialer.androiddata.provider.Row
@@ -28,6 +30,8 @@ import dev.smartdialer.domain.platform.AppDispatchers
 import dev.smartdialer.model.NumberKind
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PhoneNumber
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 private val rawColumns = listOf(RawContacts._ID, RawContacts.CONTACT_ID, RawContacts.RAW_CONTACT_IS_READ_ONLY)
@@ -58,6 +62,10 @@ internal fun fieldsOf(contact: Long) = ProviderQuery(
         Data.DATA1,
         Data.DATA2,
         Data.DATA3,
+        Data.DATA13,
+        Data.DATA14,
+        Data.DATA_VERSION,
+        Data.IS_SUPER_PRIMARY,
         Data.IS_READ_ONLY,
     ),
     limit = PAGE_ROWS,
@@ -81,17 +89,29 @@ private data class Field(
     val type: Int?,
     val label: String?,
     val readOnly: Boolean,
+    val pictureRow: Long?,
+    val pictureTag: String?,
+    val version: Long?,
+    val superPrimary: Boolean,
 )
 
-private fun field(row: Row): Field? = Field(
-    id = row.number(Data._ID) ?: return null,
-    rawContact = row.number(Data.RAW_CONTACT_ID) ?: return null,
-    mimeType = row.text(Data.MIMETYPE) ?: return null,
-    value = row.text(Data.DATA1),
-    type = row.number(Data.DATA2)?.toInt(),
-    label = row.text(Data.DATA3),
-    readOnly = row.number(Data.IS_READ_ONLY) == 1L,
-)
+private fun field(row: Row): Field? {
+    val mime = row.text(Data.MIMETYPE) ?: return null
+    val photo = mime == Photo.CONTENT_ITEM_TYPE
+    return Field(
+        id = row.number(Data._ID) ?: return null,
+        rawContact = row.number(Data.RAW_CONTACT_ID) ?: return null,
+        mimeType = mime,
+        value = row.text(Data.DATA1),
+        type = row.number(Data.DATA2)?.toInt(),
+        label = row.text(Data.DATA3),
+        readOnly = row.number(Data.IS_READ_ONLY) == 1L,
+        pictureRow = if (photo) row.text(Data.DATA13)?.toLongOrNull() else null,
+        pictureTag = if (photo) row.text(Data.DATA14) else null,
+        version = row.number(Data.DATA_VERSION),
+        superPrimary = row.number(Data.IS_SUPER_PRIMARY) == 1L,
+    )
+}
 
 private fun phoneType(kind: NumberKind) = when (kind) {
     NumberKind.Mobile -> Phone.TYPE_MOBILE
@@ -133,7 +153,10 @@ internal class AndroidContactManager(
     private val contacts: AndroidContactRepository,
     private val gateway: ProviderGateway,
     private val dispatchers: AppDispatchers,
+    private val pictureOwner: suspend (Long, Boolean) -> String?,
 ) : ContactManager {
+    private val changingPicture = Mutex()
+
     /** A contact as stored: its row, its raw contacts and their fields. */
     private class Stored(val row: ContactRow, val raws: List<RawRow>, val fields: List<Field>) {
         private val fixed = raws.filter { it.readOnly }.map { it.id }.toSet()
@@ -272,32 +295,42 @@ internal class AndroidContactManager(
         }
     }
 
-    override suspend fun setPicture(id: PersonId, picture: ByteArray): ContactChangeResult = change {
-        if (picture.isEmpty()) throw Stop(ContactProblem.Empty)
-        gateway.blocker(Table.Contacts, write = true)?.let { throw Stop(problemOf(it)) }
-        val stored = stored(id)
-        val target = stored.target ?: throw Stop(ContactProblem.ReadOnly)
-        // Marked as the first choice, so that it is shown over another account's picture.
-        val values = mapOf<String, Any?>(
-            Photo.PHOTO to picture,
-            Data.IS_PRIMARY to 1,
-            Data.IS_SUPER_PRIMARY to 1,
-        )
-        // A raw contact holds one picture: the one it has is replaced.
-        val old = stored.editable(Photo.CONTENT_ITEM_TYPE).firstOrNull { it.rawContact == target }
-        apply(
-            listOf(
-                if (old == null) {
-                    ContactChange.AddData(target, Photo.CONTENT_ITEM_TYPE, values)
-                } else {
-                    ContactChange.ChangeData(old.id, values)
-                },
-            ),
-        )
-        personOf(target)
+    override suspend fun setPicture(id: PersonId, picture: ByteArray?, onlyIfOwned: Boolean): ContactChangeResult =
+        changingPicture.withLock {
+            change {
+                if (picture?.isEmpty() == true) throw Stop(ContactProblem.Empty)
+                gateway.blocker(Table.Contacts, write = true)?.let { throw Stop(problemOf(it)) }
+                val stored = stored(id)
+                changePicture(stored, picture, onlyIfOwned)
+                PersonId(stored.row.lookupKey)
+            }
+        }
+
+    private suspend fun changePicture(stored: Stored, picture: ByteArray?, onlyIfOwned: Boolean) {
+        val fields = stored.fields.filter { it.mimeType == Photo.CONTENT_ITEM_TYPE }
+        val owned = fields.filter { field ->
+            field.pictureRow == field.id && field.pictureTag != null && field.version == PORTRAIT_PHOTO_VERSION &&
+                field.pictureTag == pictureOwner(field.rawContact, false)
+        }
+        val contact = stored.row.rowId
+        val changes = owned.mapTo(mutableListOf<ContactChange>()) {
+            ContactChange.RemovePortraitPhoto(
+                it.id,
+                PortraitPhotoKey(contact, it.rawContact, checkNotNull(it.pictureTag)),
+            )
+        }
+        if (picture != null) {
+            val visible = owned.firstOrNull { it.superPrimary }
+            if (onlyIfOwned && visible == null) throw Stop(ContactProblem.Failed)
+            val target = visible?.rawContact ?: stored.target ?: throw Stop(ContactProblem.ReadOnly)
+            val tag = pictureOwner(target, true) ?: throw Stop(ContactProblem.Failed)
+            // Keep the previous photo row and let Contacts choose it again when our row goes away.
+            changes += ContactChange.AddPortraitPhoto(PortraitPhotoKey(contact, target, tag), picture)
+        }
+        if (changes.isNotEmpty()) apply(changes)
     }
 
-    private suspend fun change(work: () -> PersonId?): ContactChangeResult = withContext(dispatchers.io) {
+    private suspend fun change(work: suspend () -> PersonId?): ContactChangeResult = withContext(dispatchers.io) {
         try {
             ContactChangeResult.Done(work())
         } catch (stop: Stop) {

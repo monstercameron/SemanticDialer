@@ -38,6 +38,7 @@ data class PortraitCard(
     val matchColors: Boolean = true,
     val keepDuringCall: Boolean = true,
     val fullScreen: Boolean = true,
+    val useAsContactPicture: Boolean = false,
 )
 
 class PortraitStore {

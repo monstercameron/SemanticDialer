@@ -41,6 +41,7 @@ import dev.smartdialer.storage.db.Rig
 import dev.smartdialer.storage.db.SavedConsent
 import dev.smartdialer.storage.db.SavedLine
 import dev.smartdialer.storage.db.Tables
+import dev.smartdialer.storage.db.portraitLayout
 import dev.smartdialer.testing.SequentialIds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -52,6 +53,8 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -119,6 +122,23 @@ abstract class TransferTests : DatabaseTest() {
         // Nothing on the first phone changed.
         assertEquals(expected, old.shown(listOf("one", "two")))
         assertTrue(old.rig.deleted.isEmpty())
+    }
+
+    @Test
+    fun theContactPictureChoiceTravelsWithThePortrait() = runTest {
+        val old = filled("one")
+        val before = old.repositories.portraits.saved().first().values.single()
+        val chosen = before.copy(useAsContactPicture = true)
+        old.repositories.portraits.save(chosen)
+        assertNotNull(old.rig.storage.contactPictureOwner(7L, create = true))
+        val new = phone("new")
+
+        new.import(old.export(), ImportMode.Replace)
+
+        assertTrue(new.repositories.portraits.saved().first().values.single().useAsContactPicture)
+        assertNull(new.rig.storage.contactPictureOwner(7L, create = false))
+        val olderFileFields = portraitLayout.write(chosen) - "useAsContactPicture"
+        assertEquals(before, portraitLayout.read(olderFileFields))
     }
 
     @Test
@@ -864,7 +884,7 @@ abstract class TransferTests : DatabaseTest() {
                 "message" to "id party receivedAt duration origin unread transcript audio call consent",
                 "person" to "person note sim region mode tone pattern ringThroughSilent screening speedDial",
                 "portrait" to "person type layout seedColor preset media letterStyle nameAtBottom matchColors " +
-                    "keepDuringCall fullScreen",
+                    "keepDuringCall fullScreen useAsContactPicture",
                 "place" to "id name kind region center radius neverRecord tag",
                 "blocking" to "rules blockedNumbers blockHidden warnSpam blockSpam",
                 "tone" to "id name file startAt",

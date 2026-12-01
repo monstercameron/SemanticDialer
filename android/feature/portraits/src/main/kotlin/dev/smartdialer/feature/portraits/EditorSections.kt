@@ -165,11 +165,15 @@ internal fun EditorButtons(canReset: Boolean, onPreviewCall: () -> Unit, onConta
 }
 
 /**
- * The contact picture. Where [state] offers it, [onUse] asks to write the portrait to the phone's
- * contact; what came of that is said below.
+ * The contact picture and the saved choice to use the portrait for it.
  */
 @Composable
-internal fun ContactPicture(name: String, state: EditorState, onUse: () -> Unit) {
+internal fun ContactPicture(
+    name: String,
+    state: EditorState,
+    permissionPending: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().padding(top = 16.dp).semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
@@ -183,13 +187,13 @@ internal fun ContactPicture(name: String, state: EditorState, onUse: () -> Unit)
         )
     }
     if (state.offersContactPicture) {
-        ActionButton(
-            text = stringResource(R.string.portraits_contact_use_action),
-            onClick = onUse,
+        SwitchRow(
+            title = stringResource(R.string.portraits_contact_use_action),
+            checked = state.portrait?.useAsContactPicture == true,
+            onCheckedChange = onChange,
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             icon = Icons.Rounded.AccountCircle,
-            size = ActionSize.Medium,
-            enabled = state.contactPicture != ContactPictureStatus.Saving,
+            enabled = !permissionPending && !state.importing && state.contactPicture != ContactPictureStatus.Saving,
         )
     }
     when (val status = state.contactPicture) {
@@ -197,8 +201,8 @@ internal fun ContactPicture(name: String, state: EditorState, onUse: () -> Unit)
 
         ContactPictureStatus.Saving -> Footnote(stringResource(R.string.portraits_contact_saving))
 
-        ContactPictureStatus.Saved -> Banner(
-            stringResource(R.string.portraits_contact_saved),
+        is ContactPictureStatus.Saved -> Banner(
+            stringResource(status.message),
             Icons.Rounded.CheckCircle,
             Modifier.padding(top = 12.dp),
         )

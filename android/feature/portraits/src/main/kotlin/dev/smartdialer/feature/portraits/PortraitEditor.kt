@@ -49,8 +49,10 @@ internal fun PortraitEditor(
     onPreviewCall: () -> Unit,
     onContact: () -> Unit,
     modifier: Modifier = Modifier,
-    /** The user confirmed that the portrait is to become the contact's picture. */
-    onContactPicture: () -> Unit = {},
+    /** Changes the choice. For real contacts, enabling has already been confirmed. */
+    onContactPicture: (Boolean) -> Unit = {},
+    sample: Boolean = false,
+    contactPermissionPending: Boolean = false,
 ) {
     val person = state.person
     val portrait = state.portrait
@@ -68,7 +70,7 @@ internal fun PortraitEditor(
         state.importing -> stringResource(R.string.portraits_copying)
         state.problem != null -> stringResource(state.problem.message)
         contact is ContactPictureStatus.Failed -> stringResource(contact.problem.message)
-        contact == ContactPictureStatus.Saved -> stringResource(R.string.portraits_contact_saved)
+        contact is ContactPictureStatus.Saved -> stringResource(contact.message)
         state.picture == PictureStatus.Missing -> stringResource(R.string.portraits_file_missing)
         else -> ""
     }
@@ -106,6 +108,8 @@ internal fun PortraitEditor(
                         onPreviewCall,
                         onContact,
                         onContactPicture,
+                        sample,
+                        contactPermissionPending,
                     )
                 }
             }
@@ -131,7 +135,9 @@ private fun EditorContent(
     onChoose: (() -> Unit)?,
     onPreviewCall: () -> Unit,
     onContact: () -> Unit,
-    onContactPicture: () -> Unit,
+    onContactPicture: (Boolean) -> Unit,
+    sample: Boolean,
+    contactPermissionPending: Boolean,
 ) {
     var confirming by rememberSaveable { mutableStateOf<Confirm?>(null) }
     Column(
@@ -161,7 +167,9 @@ private fun EditorContent(
             // Only a reset that deletes a picture needs a yes.
             onReset = { if (portrait.media == null) actions.reset() else confirming = Confirm.Reset },
         )
-        ContactPicture(name, state, onUse = { confirming = Confirm.ContactPicture })
+        ContactPicture(name, state, contactPermissionPending) { enabled ->
+            if (enabled && !sample) confirming = Confirm.ContactPicture else onContactPicture(enabled)
+        }
     }
     when (confirming) {
         Confirm.Remove -> ConfirmDialog(
@@ -181,7 +189,7 @@ private fun EditorContent(
         Confirm.ContactPicture -> ConfirmDialog(
             title = R.string.portraits_contact_title,
             confirm = R.string.portraits_contact_confirm,
-            onConfirm = onContactPicture,
+            onConfirm = { onContactPicture(true) },
             onDismiss = { confirming = null },
             note = R.string.portraits_contact_note,
         )

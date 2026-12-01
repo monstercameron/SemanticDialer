@@ -127,6 +127,10 @@ internal val ContactPictureProblem.message: Int
     }
 
 @get:StringRes
+internal val ContactPictureStatus.Saved.message: Int
+    get() = if (enabled) R.string.portraits_contact_saved else R.string.portraits_contact_disabled
+
+@get:StringRes
 internal val EditorProblem.message: Int
     get() = when (this) {
         EditorProblem.Unsupported -> R.string.portraits_problem_unsupported

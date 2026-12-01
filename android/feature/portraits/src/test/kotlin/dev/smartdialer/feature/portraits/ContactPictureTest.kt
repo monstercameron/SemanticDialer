@@ -8,6 +8,7 @@ import dev.smartdialer.domain.data.ContactManager
 import dev.smartdialer.domain.data.ContactProblem
 import dev.smartdialer.domain.data.ContactRepository
 import dev.smartdialer.domain.data.VcardExport
+import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.Portrait
 import dev.smartdialer.model.PortraitType
@@ -17,7 +18,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Using a portrait as the contact's picture. */
@@ -29,15 +32,17 @@ class ContactPictureTest : EditorHarness() {
     private var made: ByteArray? = still
 
     private class Book : ContactManager {
-        val written = mutableListOf<Pair<PersonId, ByteArray>>()
+        val written = mutableListOf<Pair<PersonId, ByteArray?>>()
+        val refreshes = mutableListOf<Boolean>()
         var result: ContactChangeResult? = null
         var broken = false
         var gate: CompletableDeferred<Unit>? = null
 
-        override suspend fun setPicture(id: PersonId, picture: ByteArray): ContactChangeResult {
+        override suspend fun setPicture(id: PersonId, picture: ByteArray?, onlyIfOwned: Boolean): ContactChangeResult {
             gate?.await()
             check(!broken)
             written += id to picture
+            refreshes += onlyIfOwned
             return result ?: ContactChangeResult.Done(id)
         }
 
@@ -52,7 +57,7 @@ class ContactPictureTest : EditorHarness() {
 
     private val book = Book()
 
-    private fun TestScope.model(changeable: Boolean = true): PortraitEditorViewModel {
+    private fun TestScope.model(changeable: Boolean = true, sample: Boolean = false): PortraitEditorViewModel {
         val contacts = if (changeable) {
             object : ContactRepository by repositories.contacts {
                 override val manager: ContactManager = book
@@ -60,7 +65,7 @@ class ContactPictureTest : EditorHarness() {
         } else {
             repositories.contacts
         }
-        val model = PortraitEditorViewModel(ada.id, contacts, portraits, files) { portrait, name ->
+        val model = PortraitEditorViewModel(ada.id, contacts, portraits, files, sample = sample) { portrait, name ->
             drawn += portrait to name
             made
         }
@@ -87,12 +92,13 @@ class ContactPictureTest : EditorHarness() {
         val portrait = withPicture()
         val model = model()
 
-        model.setContactPicture()
+        model.setContactPicture(true)
 
         assertEquals(listOf(portrait to ada.name), drawn)
         assertEquals(ada.id, book.written.single().first)
         assertSame(still, book.written.single().second)
-        assertEquals(ContactPictureStatus.Saved, model.state.value.contactPicture)
+        assertEquals(ContactPictureStatus.Saved(true), model.state.value.contactPicture)
+        assertTrue(saved().useAsContactPicture)
 
         model.change { it.copy(nameAtBottom = true) }
 
@@ -101,18 +107,79 @@ class ContactPictureTest : EditorHarness() {
     }
 
     @Test
+    fun changingMediaUpdatesTheStillAndTheChoiceCanBeDisabledAfterRestart() = test {
+        withPicture()
+        val first = model()
+        first.setContactPicture(true)
+        first.importPicture("content://picked/new")
+
+        assertEquals(FileRef("portrait/1"), drawn.last().first.media?.file)
+        assertEquals(listOf(false, true), book.refreshes)
+        assertTrue(saved().useAsContactPicture)
+
+        files.kept.clear()
+        val reopened = model()
+        assertTrue(reopened.state.value.offersContactPicture)
+        assertTrue(reopened.state.value.portrait?.useAsContactPicture == true)
+        reopened.setContactPicture(false)
+
+        assertEquals(ada.id to null, book.written.last())
+        assertFalse(saved().useAsContactPicture)
+        assertEquals(ContactPictureStatus.Saved(false), reopened.state.value.contactPicture)
+    }
+
+    @Test
+    fun resettingRemovesTheContactPictureAndThePortrait() = test {
+        withPicture()
+        val model = model()
+        model.setContactPicture(true)
+        model.reset()
+
+        assertEquals(ada.id to null, book.written.last())
+        assertFalse(saved().useAsContactPicture)
+        assertFalse(model.state.value.custom)
+        assertFalse(old in files.kept)
+    }
+
+    @Test
+    fun aRefusedRemovalLeavesTheChoiceAndPortraitAvailableForRetry() = test {
+        withPicture()
+        val model = model()
+        model.setContactPicture(true)
+        book.result = ContactChangeResult.Refused(ContactProblem.NoPermission)
+
+        model.setContactPicture(false)
+        assertTrue(saved().useAsContactPicture)
+        assertEquals(ContactPictureStatus.Failed(ContactPictureProblem.NoPermission), model.state.value.contactPicture)
+        model.reset()
+        assertTrue(saved().useAsContactPicture)
+        assertTrue(old in files.kept)
+    }
+
+    @Test
+    fun sampleChoicesNeverChangeThePhonesContacts() = test {
+        withPicture()
+        val model = model(sample = true)
+        model.setContactPicture(true)
+        assertTrue(saved().useAsContactPicture)
+        model.setContactPicture(false)
+        assertFalse(saved().useAsContactPicture)
+        assertTrue(book.written.isEmpty())
+    }
+
+    @Test
     fun askingAgainWhileItIsWrittenWritesOnce() = test {
         withPicture()
         book.gate = CompletableDeferred()
         val model = model()
 
-        model.setContactPicture()
-        model.setContactPicture()
+        model.setContactPicture(true)
+        model.setContactPicture(true)
         assertEquals(ContactPictureStatus.Saving, model.state.value.contactPicture)
         book.gate?.complete(Unit)
 
         assertEquals(1, book.written.size)
-        assertEquals(ContactPictureStatus.Saved, model.state.value.contactPicture)
+        assertEquals(ContactPictureStatus.Saved(true), model.state.value.contactPicture)
     }
 
     @Test
@@ -129,16 +196,17 @@ class ContactPictureTest : EditorHarness() {
         )
         refusals.forEach { (refused, said) ->
             book.result = ContactChangeResult.Refused(refused)
-            model.setContactPicture()
+            model.setContactPicture(true)
             assertEquals(said, shown())
+            assertFalse(saved().useAsContactPicture)
         }
 
         book.broken = true
-        model.setContactPicture()
+        model.setContactPicture(true)
         assertEquals(ContactPictureProblem.Failed, shown())
 
         made = null
-        model.setContactPicture()
+        model.setContactPicture(true)
         assertEquals(ContactPictureProblem.NoPicture, shown())
 
         model.contactAccessRefused()

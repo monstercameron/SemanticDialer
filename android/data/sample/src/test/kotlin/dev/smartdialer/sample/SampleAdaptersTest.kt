@@ -264,7 +264,10 @@ class SampleAdaptersTest {
         repositories.messages.delete(repositories.messages.messages(limit = 1).first().single().id)
         repositories.places.save(Place(PlaceId("sample:studio"), "Studio", center = GeoPoint(1.0, 2.0)))
         repositories.portraits.save(
-            repositories.portraits.portrait(mom).first().copy(type = PortraitType.Preset),
+            repositories.portraits.portrait(mom).first().copy(
+                type = PortraitType.Preset,
+                useAsContactPicture = true,
+            ),
         )
 
         assertEquals(false, app.people.favorites["Mom"])
@@ -277,6 +280,8 @@ class SampleAdaptersTest {
         assertEquals("other", app.places.byId("studio")?.kind)
         assertEquals(GeoPoint(1.0, 2.0), repositories.places.place(PlaceId("sample:studio")).first()?.center)
         assertTrue(app.portraits.isCustom("Mom"))
+        assertTrue(app.portraits.cardFor("Mom").useAsContactPicture)
+        assertTrue(sample(app).repositories.portraits.portrait(mom).first().useAsContactPicture)
         assertEquals(PortraitCard("Mom").type.javaClass, app.portraits.cardFor("Mom").type.javaClass)
     }
 

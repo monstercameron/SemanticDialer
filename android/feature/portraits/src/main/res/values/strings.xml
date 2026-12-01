@@ -141,10 +141,11 @@
     <!-- Writing the portrait to the phone's contact -->
     <string name="portraits_contact_use_action">Use as their contact picture</string>
     <string name="portraits_contact_title">Change the contact picture?</string>
-    <string name="portraits_contact_note">A still of this portrait replaces the picture of this contact on your phone. Other apps, and any account the contact syncs with, can see it. Changing or resetting the portrait later does not change it.</string>
+    <string name="portraits_contact_note">Your phone will show a still of this portrait as the contact’s picture. Other apps and synced accounts can see it. While this is on, edits to the portrait can update the picture. Turn it off or reset the portrait to remove the picture added here.</string>
     <string name="portraits_contact_confirm">Change picture</string>
     <string name="portraits_contact_saving">Saving the contact picture…</string>
     <string name="portraits_contact_saved">The contact picture was changed.</string>
+    <string name="portraits_contact_disabled">The contact picture setting is off.</string>
     <string name="portraits_contact_no_permission">The contact picture was not changed, because this app may not change contacts. You can allow Contacts in Android’s settings for this app.</string>
     <string name="portraits_contact_not_found">The contact picture was not changed, because the contact was not found.</string>
     <string name="portraits_contact_read_only">The contact picture was not changed, because this contact does not allow changes.</string>
