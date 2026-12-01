@@ -46,34 +46,34 @@ Storage). Checked on the virtual phone for a sample of these; the rest by tests 
 
 ## Stage B: enable features
 
-Each feature has a switch in the code. While it is off, its screens say "Not enabled yet" and
+Each feature has a switch in the code (every one is now on, behind what the phone proves it can do). Where a switch is off or the phone lacks a capability, screens say why and
 can show a clearly marked sample preview, so sample data never mixes with your real calls.
 
 | # | Feature | IDs | Needs | Done when | Status |
 |---|---|---|---|---|---|
-| B1 | Real calls as the phone app | F003 F011-F013 F016 F032 | A | Reliable locked, on Bluetooth and with two calls | Started: real calls use the designed incoming, in-call, keypad and two-call screens; Screen, Take message, Reply, Record, Add call, Type to speak and Note say "Not enabled yet". The new screens are untested on any phone. Hold was unreliable on the virtual phone |
-| B2 | Call audio tests on each phone | none | B1 | We know what each phone allows | Off |
-| B3 | Recents, contacts, name search, favorites, SIM choice, speed dial | F001 F002 F004-F006 F010 | B1 | You can stop using the stock app | Off |
-| B4 | Gestures and appearance | F033 F034 F110 F111 | B1 | Flip to silence works while locked | Off |
-| B5 | Portraits and typography | F030 F031 | B3 | Photo, GIF and video show on incoming calls | Off |
-| B6 | Ringtones and per-person ringing | F120 F121 | B3 | Silent and Do Not Disturb are respected | Off |
-| B7 | Vibration melodies | F122 | B6 | Melodies play on a ringing phone | Off |
-| B8 | Blocking and rules | F060 F061 F063 F065 | B1 | Rules work with the screen off | Off |
-| B9 | Spam lists and caller verification | F053-F055 F057 F062 | B8 | Imported lists flag and block calls | Off |
-| B10 | Places and call tags | F123 | B3 | Calls show where you were | Off |
-| B11 | Export and import file | none | B5-B10 | A second phone restores your setup | Off |
-| B12 | Recording with location rules | F079 F080 F124 | B2 B10, hearing calls; speaking into calls where a notice is needed | Where a notice is needed, nothing records until it has finished with the caller still there | Off |
-| B13 | Transcripts | F081 F082 | B12 | Both sides are readable and searchable | Off |
-| B14 | Summaries and call notes | F083 F018 | B13 | Notes, steps and transcript work together | Off |
-| B15 | Take a Message | F073 F074 | B13, speaking into calls | A caller hears the notice and leaves a message by staying on the line | Off |
-| B16 | Manual screening | F071 F072 | B15 | You can screen and take over at any moment | Off |
-| B17 | Automatic screening | F070 | B16 | Unknown callers are handled by your setting | Off |
-| B18 | Type-to-speak | F086 | B2, speaking into calls | Typed words reach the caller | Off |
-| B19 | Backup check with recordings | none | B11 B14 | Recordings and notes restore correctly | Off |
-| B20 | Watch and car | F113 F114 | B1 | Answer and decline from both | Off |
-| B21 | Caller names from an imported list | F050 F052 | B9 | Unknown numbers show names offline | Off |
-| B22 | Visual voicemail (check network need first) | F090 F091 | B3 | Voicemails list in the app | Off |
-| B23 | Translation of captions and typed replies, English and Spanish | F085 | Live captions, the summary model; B18 to speak replies | Captions are translated and a reply is spoken on a real call | Off |
+| B1 | Real calls as the phone app | F003 F011-F013 F016 F032 | A | Reliable locked, on Bluetooth and with two calls | On. Real calls use the designed incoming, in-call, keypad and two-call screens, with Reply, Add call, Note, Record, captions and type to speak where the phone allows them. Hold, swap and conference pass on the virtual phone; Bluetooth and a real carrier are untested |
+| B2 | Call audio tests on each phone | none | B1 | We know what each phone allows | On, when the phone allows it |
+| B3 | Recents, contacts, name search, favorites, SIM choice, speed dial | F001 F002 F004-F006 F010 | B1 | You can stop using the stock app | On, when the phone allows it |
+| B4 | Gestures and appearance | F033 F034 F110 F111 | B1 | Flip to silence works while locked | On, when the phone allows it |
+| B5 | Portraits and typography | F030 F031 | B3 | Photo, GIF and video show on incoming calls | On, when the phone allows it |
+| B6 | Ringtones and per-person ringing | F120 F121 | B3 | Silent and Do Not Disturb are respected | On, when the phone allows it |
+| B7 | Vibration melodies | F122 | B6 | Melodies play on a ringing phone | On, when the phone allows it |
+| B8 | Blocking and rules | F060 F061 F063 F065 | B1 | Rules work with the screen off | On, when the phone allows it |
+| B9 | Spam lists and caller verification | F053-F055 F057 F062 | B8 | Imported lists flag and block calls | On, when the phone allows it |
+| B10 | Places and call tags | F123 | B3 | Calls show where you were | On, when the phone allows it |
+| B11 | Export and import file | none | B5-B10 | A second phone restores your setup | On, when the phone allows it |
+| B12 | Recording with location rules | F079 F080 F124 | B2 B10, hearing calls; speaking into calls where a notice is needed | Where a notice is needed, nothing records until it has finished with the caller still there | On, when the phone allows it |
+| B13 | Transcripts | F081 F082 | B12 | Both sides are readable and searchable | On, when the phone allows it |
+| B14 | Summaries and call notes | F083 F018 | B13 | Notes, steps and transcript work together | On, when the phone allows it |
+| B15 | Take a Message | F073 F074 | B13, speaking into calls | A caller hears the notice and leaves a message by staying on the line | On, when the phone allows it |
+| B16 | Manual screening | F071 F072 | B15 | You can screen and take over at any moment | On, when the phone allows it |
+| B17 | Automatic screening | F070 | B16 | Unknown callers are handled by your setting | On, when the phone allows it |
+| B18 | Type-to-speak | F086 | B2, speaking into calls | Typed words reach the caller | On, when the phone allows it |
+| B19 | Backup check with recordings | none | B11 B14 | Recordings and notes restore correctly | On, when the phone allows it |
+| B20 | Watch and car | F113 F114 | B1 | Answer and decline from both | On, when the phone allows it |
+| B21 | Caller names from an imported list | F050 F052 | B9 | Unknown numbers show names offline | On, when the phone allows it |
+| B22 | Visual voicemail (check network need first) | F090 F091 | B3 | Voicemails list in the app | On, when the phone allows it |
+| B23 | Translation of captions and typed replies, English and Spanish | F085 | Live captions, the summary model; B18 to speak replies | Captions are translated and a reply is spoken on a real call | On, when the phone allows it |
 
 Not planned: Hold for Me, phone-menu navigation, in-call scam detection.
 
