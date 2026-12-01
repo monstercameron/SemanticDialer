@@ -8,6 +8,7 @@ android {
     defaultConfig {
         minSdk = 33
         consumerProguardFiles("consumer-rules.pro")
+        consumerProguardFiles("src/main/kotlin/dev/smartdialer/engine/speech/tts/consumer-rules.pro")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {

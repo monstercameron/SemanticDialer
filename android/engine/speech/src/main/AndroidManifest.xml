@@ -15,4 +15,10 @@
     <uses-permission
         android:name="android.permission.RECORD_AUDIO"
         tools:node="remove" />
+    <!-- Lets the app find the phone's own offline voice, the fallback when Kokoro cannot be used. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
 </manifest>
