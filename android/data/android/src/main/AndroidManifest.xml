@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Never add INTERNET. All of these are runtime permissions that come with the default phone
+         app role, and every one may be missing. -->
+    <!-- Contacts: names, numbers, photos and favorites. Writing is only for the favorite star. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
+    <!-- The call history. Writing is for deleting calls and marking missed ones as seen. -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
+    <!-- The SIMs and other accounts that can place calls. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+</manifest>
