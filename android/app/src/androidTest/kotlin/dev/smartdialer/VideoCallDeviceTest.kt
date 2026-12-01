@@ -104,7 +104,7 @@ class VideoCallDeviceTest {
 
         // Android builds the screen again, as when the phone is turned.
         val before = video.drawn()
-        onMain { checkNotNull(callScreen()).recreate() }
+        checkNotNull(callScreen()).let { screen -> onMain { screen.recreate() } }
         waitUntil("the other person's picture to be drawn on the new screen", seconds = 20) { video.drawn() > before }
         assertTrue(
             "The old screen's surface was not given up",

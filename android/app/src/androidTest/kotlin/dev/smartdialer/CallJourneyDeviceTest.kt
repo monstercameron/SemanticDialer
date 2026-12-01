@@ -100,8 +100,11 @@ class CallJourneyDeviceTest {
         send(callOf(SECOND).id, CallAction.End)
         waitUntil("the second call to end") { PhoneDevice.stateOf(SECOND) == null }
         assertTrue("disconnect" in second.events)
-        assertEquals(CallState.Holding, PhoneDevice.stateOf(FIRST))
-        send(callOf(FIRST).id, CallAction.Resume)
+        // Telecom itself may take the held call back when the front call ends, so either state
+        // is right; the call must still be there, and a held one can be resumed.
+        val left = PhoneDevice.stateOf(FIRST)
+        assertTrue("the first call is still there ($left)", left == CallState.Holding || left == CallState.Active)
+        if (left == CallState.Holding) send(callOf(FIRST).id, CallAction.Resume)
         waitForState(FIRST, CallState.Active)
     }
 

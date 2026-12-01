@@ -33,7 +33,10 @@ class TelLinkDeviceTest {
 
     @After
     fun close() {
-        screen?.close()
+        // A second link is delivered to the running activity, which can leave the scenario's own
+        // activity paused; finishing the task is what closes the app's screen.
+        screen?.runCatching { onActivity { it.finishAndRemoveTask() } }
+        screen?.runCatching { close() }
     }
 
     private fun dial(action: String, address: String): Intent =

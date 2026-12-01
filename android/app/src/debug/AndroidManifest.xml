@@ -12,5 +12,14 @@
                 <action android:name="android.telecom.ConnectionService" />
             </intent-filter>
         </service>
-    </application>
-</manifest>
+        <!-- Debug builds only. A document provider for the backup tests (app/src/androidTest). It is
+             in the app, not the test app, so that Android starts it with the app's own libraries.
+             The app reaches it only through content URIs and a ContentResolver, as it reaches the
+             system file picker's providers, and only the system may open it. -->
+        <provider
+            android:name="dev.smartdialer.testing.MemoryDocumentsProvider"
+            android:authorities="dev.smartdialer.test.documents"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS" />
+    </application></manifest>

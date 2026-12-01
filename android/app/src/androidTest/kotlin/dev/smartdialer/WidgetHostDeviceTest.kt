@@ -8,6 +8,7 @@ import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.ContentProviderOperation
+import android.content.ContentUris
 import android.content.ContentValues
 import android.net.Uri
 import android.os.PowerManager
@@ -103,7 +104,7 @@ class WidgetHostDeviceTest {
         runCatching { host.stopListening() }
         screen?.close()
         PhoneDevice.shell("cmd appwidget revokebind --package ${context.packageName} --user current")
-        logRows.forEach { context.contentResolver.delete(it, null, null) }
+        logRows.forEach { deleteCall(it) }
         contacts.forEach { context.contentResolver.delete(forGood(it), null, null) }
         endEveryCall()
     }
@@ -168,6 +169,12 @@ class WidgetHostDeviceTest {
         return row
     }
 
+    /** Deletes one call log row; the call log refuses deleting through a row's own address. */
+    private fun deleteCall(row: Uri): Int = context.contentResolver.delete(
+        CallLog.Calls.CONTENT_URI,
+        "${CallLog.Calls._ID}=?",
+        arrayOf(ContentUris.parseId(row).toString()),
+    )
     // ---- The host ---------------------------------------------------------------------------
 
     private fun bind(provider: Class<*>): AppWidgetHostView {
@@ -312,7 +319,7 @@ class WidgetHostDeviceTest {
         val view = bind(RecentCallsWidgetProvider::class.java)
         waitToShow(view, BO)
 
-        assertEquals(1, context.contentResolver.delete(row, null, null))
+        assertEquals(1, deleteCall(row))
         logRows.remove(row)
         tap(view, BO)
 
