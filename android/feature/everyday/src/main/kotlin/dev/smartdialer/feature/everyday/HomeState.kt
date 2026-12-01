@@ -14,6 +14,7 @@ import dev.smartdialer.model.FavoritesLayout
 import dev.smartdialer.model.Person
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonPrefs
+import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.PlaceId
 import dev.smartdialer.model.PlaceTag
 import dev.smartdialer.model.SimId
@@ -79,6 +80,8 @@ internal fun homeSections(
     prefs: Map<PersonId, PersonPrefs>,
     now: Instant,
     zone: ZoneId,
+    /** The numbers marked as likely spam. */
+    spam: Set<PhoneNumber> = emptySet(),
 ): List<DaySection> = callRuns(calls, zone)
     .groupBy { dayGroup(it.latest.startedAt, now, zone) }
     .toSortedMap()
@@ -87,7 +90,7 @@ internal fun homeSections(
             day,
             runs.map { run ->
                 val call = run.latest
-                val who = whoIs(call.party, people)
+                val who = whoIs(call.party, people, spam)
                 RecentRow(
                     id = call.id,
                     who = who,

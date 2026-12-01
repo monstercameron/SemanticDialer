@@ -40,6 +40,8 @@ internal class Control(
     val enabled: Boolean = true,
     /** Read out by screen readers in place of on or off. */
     val state: String? = null,
+    /** False for a control that only does something, which is announced as a button. */
+    val toggles: Boolean = true,
     val onClick: () -> Unit,
 )
 
@@ -66,15 +68,27 @@ internal fun inCallControls(
     }
 
     @Composable
-    fun optional(icon: ImageVector, label: Int, action: (() -> Unit)?, checked: Boolean = false) = Control(
+    fun optional(
+        icon: ImageVector,
+        label: Int,
+        action: (() -> Unit)?,
+        checked: Boolean = false,
+        toggles: Boolean = true,
+    ) = Control(
         icon,
         stringResource(label),
         checked,
         state = if (action == null) notEnabled else null,
+        toggles = toggles,
         onClick = action ?: notYet,
     )
     return listOf(
-        Control(Icons.Rounded.Dialpad, stringResource(R.string.calls_control_keypad), onClick = onKeypad),
+        Control(
+            Icons.Rounded.Dialpad,
+            stringResource(R.string.calls_control_keypad),
+            toggles = false,
+            onClick = onKeypad,
+        ),
         Control(
             if (audio.muted) Icons.Rounded.MicOff else Icons.Rounded.Mic,
             stringResource(R.string.calls_control_mute),
@@ -108,8 +122,13 @@ internal fun inCallControls(
             view.controls.holdEnabled,
             onClick = { actions.toggleHold(call.id) },
         ),
-        optional(Icons.Rounded.AddIcCall, R.string.calls_control_add_call, extras.onAddCall),
-        optional(Icons.Rounded.Keyboard, R.string.calls_control_type_to_speak, extras.onTypeToSpeak),
+        optional(Icons.Rounded.AddIcCall, R.string.calls_control_add_call, extras.onAddCall, toggles = false),
+        optional(
+            Icons.Rounded.Keyboard,
+            R.string.calls_control_type_to_speak,
+            extras.onTypeToSpeak,
+            toggles = false,
+        ),
         optional(
             Icons.AutoMirrored.Rounded.StickyNote2,
             R.string.calls_control_note,
@@ -141,6 +160,7 @@ internal fun ControlGrid(controls: List<Control>, layout: InCallLayout, size: Ca
                         described.weight(1f),
                         horizontal = pills,
                         enabled = control.enabled,
+                        toggles = control.toggles,
                     )
                 }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }

@@ -137,5 +137,3 @@ Each screen passes all of these. Say which were checked only by reading the code
 - The app manifest does not set `android:supportsRtl="true"`, so layouts do not mirror yet.
 - To test text expansion and mirroring, set `isPseudoLocalesEnabled = true` on the app's debug build
   type and choose a pseudolocale on the device.
-- `ui:components/MediaMotion.kt` has its own copy of the reduced-motion check; replace it with
-  `rememberAnimationsRemoved()`.

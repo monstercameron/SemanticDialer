@@ -41,6 +41,8 @@ data class CallerView(
     val simName: String? = null,
     /** This member of a conference can be taken out of it. */
     val canSeparate: Boolean = false,
+    /** The caller is marked as likely spam. A contact never is. */
+    val spam: Boolean = false,
 )
 
 /** Where a ringing caller seems to be. [Guess] and [Set] carry region names from the rules table. */

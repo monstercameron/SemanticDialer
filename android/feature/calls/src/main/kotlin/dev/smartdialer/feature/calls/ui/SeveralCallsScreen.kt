@@ -62,7 +62,7 @@ internal fun SeveralCallsScreen(
                 }
                 CallerName(titleText(call.title), size)
                 Spacer(Modifier.height(if (size.tight) 4.dp else 16.dp))
-                Avatar(call.title.avatarName, size = size.avatar(140.dp), shaped = true)
+                Avatar(call.title.avatarName, size = size.avatar(140.dp), shaped = true, spam = call.spam)
             },
             controls = { size ->
                 // The two-call design has no Record control, but recording is never out of sight.

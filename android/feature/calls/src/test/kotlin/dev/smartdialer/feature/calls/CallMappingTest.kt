@@ -57,6 +57,32 @@ class CallMappingTest {
     }
 
     @Test
+    fun onlyTheMarkedCallsAreLikelySpam() {
+        val calls = listOf(call("a"), call("b", CallState.Holding, "5550155"), call("c", CallState.Holding, null))
+        val shown = callsView(CallInputs(calls, spam = setOf(CallId("b"), CallId("c"))))
+        assertFalse(shown.front!!.spam)
+        assertEquals(mapOf(CallId("b") to true, CallId("c") to true), shown.others.associate { it.id to it.spam })
+        assertFalse(view(call("a")).front!!.spam)
+    }
+
+    @Test
+    fun aContactAndAConferenceAreNeverLikelySpam() {
+        val number = PhoneNumber("5550134")
+        fun marked(isContact: Boolean) = callsView(
+            CallInputs(
+                listOf(call("a")),
+                names = mapOf(number to KnownCaller(PersonId("p"), "Likely spam", isContact)),
+                spam = setOf(CallId("a")),
+            ),
+        ).front!!.spam
+        assertFalse(marked(isContact = true))
+        assertTrue(marked(isContact = false))
+
+        val conference = call("c", number = null).copy(isConference = true)
+        assertFalse(callsView(CallInputs(listOf(conference), spam = setOf(CallId("c")))).front!!.spam)
+    }
+
+    @Test
     fun holdIsOfferedOnlyWhereItWorks() {
         assertTrue(view(call("a")).controls.holdEnabled)
         assertFalse(view(call("a", abilities = emptySet())).controls.holdEnabled)

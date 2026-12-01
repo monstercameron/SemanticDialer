@@ -38,6 +38,8 @@ data class CallInputs(
     val noRecording: RecordingUi = RecordingUi.Unavailable,
     /** The output used before the speaker. */
     val routeBeforeSpeaker: AudioRouteId? = null,
+    /** The calls marked as likely spam. */
+    val spam: Set<CallId> = emptySet(),
 )
 
 /** What the call screens draw for [inputs]. */
@@ -54,6 +56,7 @@ fun callsView(inputs: CallInputs): CallsView {
         connectedAt = call.connectedAt,
         simName = call.sim?.let { sims[it]?.name },
         canSeparate = call.parent != null && CallAbility.SeparateFromConference in call.abilities,
+        spam = isLikelySpam(call, inputs.spam, inputs.names),
     )
 
     val keys = inputs.keypad[front.id]
@@ -88,6 +91,16 @@ fun titleOf(call: PhoneCall, names: Map<PhoneNumber, KnownCaller?> = emptyMap())
     val number = (call.party as? Party.Known)?.number ?: return CallTitle.Hidden
     val name = names[number]?.name
     return if (name == null) CallTitle.Number(number) else CallTitle.Named(name, number)
+}
+
+/**
+ * Whether [call] is one of those marked in [spam]. A conference is not one caller, and a contact is
+ * never labelled, so neither is.
+ */
+fun isLikelySpam(call: PhoneCall, spam: Set<CallId>, names: Map<PhoneNumber, KnownCaller?> = emptyMap()): Boolean {
+    if (call.id !in spam || call.isConference || call.children.isNotEmpty()) return false
+    val number = (call.party as? Party.Known)?.number
+    return number == null || names[number]?.isContact != true
 }
 
 /** The audio of the calls. Speaker is offered only where it leads somewhere. */

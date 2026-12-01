@@ -35,6 +35,7 @@ internal class ContactViewModel(
     telecom: TelecomGateway,
     private val features: FeatureRegistry,
     private val deviceRegion: RegionCode?,
+    spam: StateFlow<Set<PhoneNumber>> = MutableStateFlow(emptySet()),
 ) : PageViewModel() {
     private val origin = data.origin
     private val caller = Caller(origin, telecom)
@@ -120,6 +121,9 @@ internal class ContactViewModel(
             access = device.access,
             calls = device.calls,
         )
+    }.combine(spam) { page, marked ->
+        val shown = (page.person as? Load.Ready)?.value
+        page.copy(spam = shown?.numbers.orEmpty().any { likelySpam(shown, it.number, marked) })
     }.asState(ContactState())
 
     fun retry() = retry.again()

@@ -29,6 +29,8 @@ import kotlinx.coroutines.launch
 class CallSupport(
     val names: StateFlow<Map<PhoneNumber, KnownCaller?>> = MutableStateFlow(emptyMap()),
     val recorder: CallRecorder = UnavailableRecorder,
+    /** The calls that screening marked as likely spam. */
+    val spam: StateFlow<Set<CallId>> = MutableStateFlow(emptySet()),
 )
 
 /** What a call screen can ask for. Each request names the call the user was looking at. */
@@ -67,7 +69,7 @@ interface CallActions {
 }
 
 /** A call that the user ended here, leaving no call behind. */
-data class FinishedCall(val call: PhoneCall, val recorded: Boolean)
+data class FinishedCall(val call: PhoneCall, val recorded: Boolean, val spam: Boolean = false)
 
 /**
  * The state of the call screens for one [gateway], real or pretend. Requests go to the gateway; what
@@ -85,7 +87,7 @@ class CallViewModel(private val gateway: TelecomGateway, private val support: Ca
     private val phone =
         combine(gateway.calls, gateway.audio, gateway.keypad, gateway.sims) { calls, audio, keys, sims ->
             CallInputs(calls, audio, keys, sims)
-        }
+        }.combine(support.spam) { now, spam -> now.copy(spam = spam) }
 
     /** What to draw. It starts with the calls as they are now. */
     val view: StateFlow<CallsView> =
@@ -112,6 +114,7 @@ class CallViewModel(private val gateway: TelecomGateway, private val support: Ca
         names = support.names.value,
         recording = support.recorder.states.value,
         noRecording = support.recorder.absent,
+        spam = support.spam.value,
     )
 
     private fun remember(route: AudioRouteId?, kind: AudioRouteKind?) {
@@ -132,9 +135,11 @@ class CallViewModel(private val gateway: TelecomGateway, private val support: Ca
     private fun leave(id: CallId, action: CallAction) {
         val leaving = call(id) ?: return
         val ids = listOf(id) + leaving.children
+        // Read before the request: the mark may go away with the call.
+        val spam = isLikelySpam(leaving, support.spam.value, support.names.value)
         send(id, action)
         if (gateway.calls.value.isEmpty()) {
-            over.value = FinishedCall(leaving, ids.any(support.recorder::wasRecorded))
+            over.value = FinishedCall(leaving, ids.any(support.recorder::wasRecorded), spam)
         }
     }
 

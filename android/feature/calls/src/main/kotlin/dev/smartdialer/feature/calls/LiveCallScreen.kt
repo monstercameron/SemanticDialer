@@ -25,13 +25,17 @@ import dev.smartdialer.feature.calls.ui.CallScreens
 import dev.smartdialer.feature.calls.ui.CallSurface
 import dev.smartdialer.feature.calls.ui.LocalCallClock
 import dev.smartdialer.model.AnswerStyle
+import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
 import dev.smartdialer.model.InCallLayout
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The screen for the real calls of [gateway]: whichever call screen fits them now, and nothing when
  * there is none. What the app cannot do on real calls yet says so, and recording stays unavailable:
- * nothing is recorded and no notice is spoken.
+ * nothing is recorded and no notice is spoken. [spam] holds the calls that screening marked as
+ * likely spam; pass the same flow for as long as the screen is shown.
  */
 @Composable
 fun LiveCallScreen(
@@ -40,8 +44,9 @@ fun LiveCallScreen(
     modifier: Modifier = Modifier,
     answerStyle: AnswerStyle = AnswerStyle.Swipe,
     inCallLayout: InCallLayout = InCallLayout.FourAcross,
+    spam: StateFlow<Set<CallId>> = NO_SPAM,
 ) {
-    val model = viewModel(key = "calls/live") { CallViewModel(gateway, CallSupport()) }
+    val model = viewModel(key = "calls/live") { CallViewModel(gateway, CallSupport(spam = spam)) }
     val view by model.view.collectAsState()
     var keypad by rememberSaveable { mutableStateOf(false) }
     val ringing = view.front?.state == CallState.Ringing
@@ -59,6 +64,8 @@ fun LiveCallScreen(
         )
     }
 }
+
+private val NO_SPAM: StateFlow<Set<CallId>> = MutableStateFlow(emptySet())
 
 /** Says that there is no call, on a call page opened without one. */
 @Composable

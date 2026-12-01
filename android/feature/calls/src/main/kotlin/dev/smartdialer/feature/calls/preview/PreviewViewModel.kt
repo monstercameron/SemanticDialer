@@ -59,6 +59,8 @@ internal data class EndedCall(
     val person: PersonId?,
     val recorded: Boolean,
     val notes: CallId?,
+    /** The caller was marked as likely spam. */
+    val spam: Boolean = false,
 )
 
 /**
@@ -213,7 +215,7 @@ internal class PreviewViewModel(
         val title = titleOf(finished.call, if (number == null) emptyMap() else mapOf(number to caller))
         val found = notes.latestId(caller?.person)
         forgetCall()
-        ended = EndedCall(title, party, caller?.person, finished.recorded, found)
+        ended = EndedCall(title, party, caller?.person, finished.recorded, found, finished.spam)
         return found.takeIf { finished.recorded }
     }
 

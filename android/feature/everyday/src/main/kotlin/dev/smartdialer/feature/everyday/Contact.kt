@@ -71,9 +71,10 @@ internal fun ContactPage(navigator: Navigator, modifier: Modifier = Modifier) {
     val features = LocalFeatures.current
     val route = LocalRoute.current
     val region = rememberDeviceRegion()
+    val spam = LocalSpamNumbers.current
     val person = (route.destination as? Destination.Contact)?.person
     val model = viewModel(key = "everyday:contact:${route.key}") {
-        ContactViewModel(person, data, telecom, features, region)
+        ContactViewModel(person, data, telecom, features, region, spam)
     }
     val state by model.state.collectAsStateWithLifecycle()
     PageEffects(model, navigator)
@@ -116,7 +117,9 @@ private fun ContactScreen(
             person == null -> item(key = "nobody") { MessageRow(stringResource(missing)) }
 
             else -> {
-                item(key = "hero") { Hero(name, person.name ?: person.avatarNumber, 128.dp) }
+                item(key = "hero") {
+                    Hero(name, person.name ?: person.avatarNumber, 128.dp, spam = state.spam)
+                }
                 item(key = "actions") { ContactButtons(person, name, model) }
                 if (state.calls.needsNotice) {
                     item(key = "calls") {

@@ -48,6 +48,7 @@ internal fun InCallScreen(
                     call.title.avatarName,
                     size = size.avatar(140.dp, asking = recording == RecordingUi.Telling),
                     shaped = true,
+                    spam = call.spam,
                 )
             },
             controls = { size ->

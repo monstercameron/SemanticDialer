@@ -49,8 +49,9 @@ internal fun SearchPage(navigator: Navigator, modifier: Modifier = Modifier) {
     val data = LocalRepositories.current
     val features = LocalFeatures.current
     val time = LocalTimeSource.current
+    val spam = LocalSpamNumbers.current
     val model = viewModel(key = "everyday:search:${data.origin}") {
-        SearchViewModel(data.origin, data.contacts, data.personPrefs, data.notes, features, time)
+        SearchViewModel(data.origin, data.contacts, data.personPrefs, data.notes, features, time, spam)
     }
     val state by model.state.collectAsStateWithLifecycle()
     PageEffects(model, navigator, onResume = model::resumed)
@@ -178,7 +179,7 @@ private fun LazyListScope.textResults(
                         )
                     },
                     supporting = found,
-                    leading = { Avatar(match.who.avatarName) },
+                    leading = { Avatar(match.who.avatarName, spam = match.who.spam) },
                     trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) },
                 )
             }

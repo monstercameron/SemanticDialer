@@ -38,7 +38,10 @@ internal fun HomePage(navigator: Navigator, modifier: Modifier = Modifier) {
     val telecom = LocalTelecom.current
     val features = LocalFeatures.current
     val time = LocalTimeSource.current
-    val model = viewModel(key = "everyday:home:${data.origin}") { HomeViewModel(data, telecom, features, time) }
+    val spam = LocalSpamNumbers.current
+    val model = viewModel(key = "everyday:home:${data.origin}") {
+        HomeViewModel(data, telecom, features, time, spam)
+    }
     val state by model.state.collectAsStateWithLifecycle()
     PageEffects(model, navigator, onResume = model::resumed)
     HomeScreen(state, model, navigator, rememberTimes(state.now, time.zone()), modifier)
@@ -154,6 +157,7 @@ private fun RecentCallRow(
         title = if (row.count > 1) stringResource(R.string.everyday_home_name_count, shown, row.count) else shown,
         detail = stringResource(R.string.everyday_home_detail, row.happened(numbers), times.inList(row.at)),
         avatarName = who.avatarName,
+        spam = who.spam,
         detailIcon = row.kind.icon,
         detailIconLabel = stringResource(row.kind.title),
         place = row.place,

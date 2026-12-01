@@ -69,7 +69,7 @@ internal fun IncomingScreen(
                 (extras.incoming.detail ?: verificationLine(view.verification))?.let { CallerLine(it) }
                 regionLine(view.region, extras)?.let { PlaceLine(it) }
                 Spacer(Modifier.height(if (size.short) 8.dp else 16.dp))
-                Avatar(call.title.avatarName, size = size.avatar(168.dp), shaped = true)
+                Avatar(call.title.avatarName, size = size.avatar(168.dp), shaped = true, spam = call.spam)
                 val others = view.others.size
                 if (others > 0) {
                     CallerLine(

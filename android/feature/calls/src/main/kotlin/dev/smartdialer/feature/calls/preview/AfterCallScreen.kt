@@ -82,7 +82,7 @@ private fun Hero(state: AfterCall) {
         Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Avatar(state.title.avatarName, size = 84.dp, shaped = true)
+        Avatar(state.title.avatarName, size = 84.dp, shaped = true, spam = state.spam)
         Text(
             stringResource(R.string.calls_after_title),
             Modifier.padding(top = 12.dp, bottom = 2.dp).semantics { heading() },

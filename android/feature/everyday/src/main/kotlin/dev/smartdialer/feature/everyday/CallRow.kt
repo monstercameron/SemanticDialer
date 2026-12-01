@@ -63,6 +63,8 @@ internal fun CallRow(
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
+    /** The caller shown by [avatarName] is likely spam. */
+    spam: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -85,7 +87,7 @@ internal fun CallRow(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (avatarName != null) Avatar(avatarName)
+                if (avatarName != null) Avatar(avatarName, spam = spam)
                 if (icon != null) Icon(icon, contentDescription = iconLabel, tint = colors.onSurfaceVariant)
                 Column(Modifier.weight(1f)) {
                     Text(

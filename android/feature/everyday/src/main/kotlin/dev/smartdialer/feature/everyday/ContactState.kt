@@ -64,4 +64,6 @@ internal data class ContactState(
     val features: Map<FeatureId, CapabilityState> = emptyMap(),
     val access: CapabilityState = CapabilityState.Paused(PauseReason.Unknown),
     val calls: CapabilityState = CapabilityState.Available,
+    /** One of their numbers is marked as likely spam, and they are not a contact. */
+    val spam: Boolean = false,
 )

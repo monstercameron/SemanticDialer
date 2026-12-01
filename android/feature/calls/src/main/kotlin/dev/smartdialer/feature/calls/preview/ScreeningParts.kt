@@ -86,7 +86,7 @@ internal fun ScreeningHeader(call: CallerView, screening: Screening) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Avatar(call.title.avatarName)
+        Avatar(call.title.avatarName, spam = call.spam)
         Column(Modifier.weight(1f)) {
             Text(
                 titleText(call.title),

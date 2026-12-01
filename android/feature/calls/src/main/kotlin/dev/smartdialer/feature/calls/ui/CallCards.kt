@@ -47,7 +47,7 @@ internal fun CallList(title: String, calls: List<CallerView>, onSeparate: ((Call
             ListRow(
                 name,
                 supporting = callStatus(call, listed = true).shown,
-                leading = { Avatar(call.title.avatarName) },
+                leading = { Avatar(call.title.avatarName, spam = call.spam) },
                 trailing = split,
             )
         }

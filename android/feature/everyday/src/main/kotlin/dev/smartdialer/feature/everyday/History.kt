@@ -49,9 +49,10 @@ internal fun HistoryPage(navigator: Navigator, modifier: Modifier = Modifier) {
     val features = LocalFeatures.current
     val time = LocalTimeSource.current
     val route = LocalRoute.current
+    val spam = LocalSpamNumbers.current
     val person = (route.destination as? Destination.History)?.person
     val model = viewModel(key = "everyday:history:${route.key}") {
-        HistoryViewModel(person, data, telecom, features, time)
+        HistoryViewModel(person, data, telecom, features, time, spam)
     }
     val state by model.state.collectAsStateWithLifecycle()
     PageEffects(model, navigator, onResume = model::resumed)
@@ -96,7 +97,8 @@ private fun HistoryScreen(
         }
         item(key = "hero") {
             val number = person.number?.takeIf { person.name != null }
-            Hero(name, person.avatarName, 92.dp, detail = number?.let(numbers::display))
+            val detail = number?.let(numbers::display)
+            Hero(name, person.avatarName, 92.dp, detail = detail, spam = person.spam)
         }
         item(key = "actions") { HistoryButtons(person, model) }
         if (state.calls.needsNotice) {

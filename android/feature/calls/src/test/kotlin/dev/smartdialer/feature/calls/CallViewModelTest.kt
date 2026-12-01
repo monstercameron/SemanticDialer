@@ -9,6 +9,9 @@ import dev.smartdialer.model.CallAbility
 import dev.smartdialer.model.CallAudio
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -54,6 +57,20 @@ class CallViewModelTest {
         assertEquals(CallId("b"), finished?.call?.id)
         assertEquals(false, finished?.recorded)
         assertNull(model.takeFinished())
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aSpamMarkReachesTheViewAndOutlastsTheCall() = runTest(main.dispatcher) {
+        phone.calls.value = listOf(call("a", CallState.Ringing))
+        val spam = MutableStateFlow(emptySet<CallId>())
+        val model = CallViewModel(phone, CallSupport(spam = spam))
+        assertEquals(false, model.view.value.front?.spam)
+        spam.value = setOf(a)
+        runCurrent()
+        assertEquals(true, model.view.value.front?.spam)
+        model.decline(a)
+        assertEquals(true, model.takeFinished()?.spam)
     }
 
     @Test

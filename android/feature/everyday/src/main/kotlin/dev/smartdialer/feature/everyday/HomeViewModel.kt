@@ -17,6 +17,7 @@ import dev.smartdialer.model.CallId
 import dev.smartdialer.model.Person
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonPrefs
+import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.PlaceId
 import dev.smartdialer.model.PlaceTag
 import dev.smartdialer.model.SimId
@@ -43,6 +44,7 @@ internal class HomeViewModel(
     telecom: TelecomGateway,
     private val features: FeatureRegistry,
     private val time: TimeSource,
+    private val spam: StateFlow<Set<PhoneNumber>> = MutableStateFlow(emptySet()),
 ) : PageViewModel() {
     private val caller = Caller(data.origin, telecom)
     private val retry = Retry()
@@ -66,6 +68,7 @@ internal class HomeViewModel(
         val recorded: Set<CallId>,
         val messages: List<VoiceMessage>,
         val prefs: Map<PersonId, PersonPrefs>,
+        val spam: Set<PhoneNumber>,
     )
 
     private val places: Flow<Places> = combine(
@@ -102,8 +105,9 @@ internal class HomeViewModel(
                 data.recordings.recordings(asked.limit).orElse(emptyList()),
                 data.messages.messages(limit = asked.limit).orElse(emptyList()),
                 data.personPrefs.changed().orElse(emptyMap()),
-            ) { people, recordings, messages, prefs ->
-                Details(people, recordings.map { it.call }.toSet(), messages, prefs)
+                spam,
+            ) { people, recordings, messages, prefs, marked ->
+                Details(people, recordings.map { it.call }.toSet(), messages, prefs, marked)
             }
             combine(details, places, clock.now) { detail, known, now ->
                 val shown = homeSections(
@@ -115,6 +119,7 @@ internal class HomeViewModel(
                     detail.prefs,
                     now,
                     time.zone(),
+                    detail.spam,
                 )
                 Load.Ready(shown) to asked.limit.takeIf { list.size >= it }
             }

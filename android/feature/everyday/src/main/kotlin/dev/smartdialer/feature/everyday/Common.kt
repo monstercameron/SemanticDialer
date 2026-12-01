@@ -93,12 +93,13 @@ internal fun Hero(
     avatarSize: Dp,
     modifier: Modifier = Modifier,
     detail: String? = null,
+    spam: Boolean = false,
 ) {
     Column(
         modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Avatar(avatarName, size = avatarSize, shaped = true)
+        Avatar(avatarName, size = avatarSize, shaped = true, spam = spam)
         Text(
             name,
             Modifier.padding(top = 12.dp).semantics { heading() },

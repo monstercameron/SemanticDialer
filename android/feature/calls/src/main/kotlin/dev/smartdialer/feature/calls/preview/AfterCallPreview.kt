@@ -30,6 +30,8 @@ internal class AfterCall(
     val onCallNotes: () -> Unit,
     val onRules: () -> Unit,
     val onDone: () -> Unit,
+    /** The caller was marked as likely spam. */
+    val spam: Boolean = false,
 )
 
 /** Who a saved call was with. */
@@ -90,6 +92,7 @@ internal fun AfterCallPreview(
             preview.done()
             navigator.switchTab(Page.Home)
         },
+        spam = ended?.spam == true,
     )
     AfterCallScreen(state, modifier)
 }

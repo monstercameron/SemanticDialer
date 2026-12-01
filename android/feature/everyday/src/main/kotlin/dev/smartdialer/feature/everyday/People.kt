@@ -16,15 +16,23 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /** The other end of a call, as far as it is known. All parts are null for a hidden number. */
-internal data class Who(val id: PersonId? = null, val name: String? = null, val number: PhoneNumber? = null) {
+internal data class Who(
+    val id: PersonId? = null,
+    val name: String? = null,
+    val number: PhoneNumber? = null,
+    /** Marked as likely spam. */
+    val spam: Boolean = false,
+) {
     /** What stands for this person in an avatar: never a formatted number. Empty when hidden. */
     val avatarName: String get() = name ?: number?.raw.orEmpty()
 }
 
-/** Who [party] is, using the [people] already looked up. */
-internal fun whoIs(party: Party, people: Map<PersonId, Person>): Who {
+/** Who [party] is, using the [people] already looked up and the [spam] numbers. */
+internal fun whoIs(party: Party, people: Map<PersonId, Person>, spam: Set<PhoneNumber> = emptySet()): Who {
     val id = party.personId
-    return Who(id, id?.let { people[it]?.name }, (party as? Party.Known)?.number)
+    val person = id?.let { people[it] }
+    val number = (party as? Party.Known)?.number
+    return Who(id, person?.name, number, likelySpam(person, number, spam))
 }
 
 /** The number to call or text when none was picked: a mobile before any other. */

@@ -30,7 +30,7 @@ import dev.smartdialer.ui.R as UiR
 fun PlacesPage(page: Page, navigator: Navigator, modifier: Modifier = Modifier) {
     when (page) {
         Page.Places, Page.PlaceEditor, Page.RecordingRules -> GatedPage(page, navigator, modifier)
-        else -> Text(page.title, modifier)
+        else -> Text(stringResource(page.titleRes), modifier)
     }
 }
 

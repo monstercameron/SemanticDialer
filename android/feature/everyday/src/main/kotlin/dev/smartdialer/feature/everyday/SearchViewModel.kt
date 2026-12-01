@@ -15,6 +15,7 @@ import dev.smartdialer.domain.data.personId
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.model.Contact
 import dev.smartdialer.model.PersonId
+import dev.smartdialer.model.PhoneNumber
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -76,6 +77,7 @@ internal class SearchViewModel(
     private val notes: CallNotesRepository,
     features: FeatureRegistry,
     time: TimeSource,
+    spam: StateFlow<Set<PhoneNumber>> = MutableStateFlow(emptySet()),
 ) : PageViewModel() {
     private val retry = Retry()
     private val clock = DayClock(time)
@@ -92,15 +94,15 @@ internal class SearchViewModel(
     private val people: Flow<Load<List<Contact>>> =
         retry.load { wanted.flatMapLatest { contacts.contacts(it) } }
 
-    private val inText: Flow<Pair<String, Load<List<TextMatch>>>> = combine(wanted, shown, ::Pair)
-        .flatMapLatest { (words, _) ->
+    private val inText: Flow<Pair<String, Load<List<TextMatch>>>> = combine(wanted, shown, spam, ::Triple)
+        .flatMapLatest { (words, _, marked) ->
             if (words.isEmpty()) {
                 flowOf(words to Load.Ready(emptyList()))
             } else {
                 retry.load {
                     flow {
                         delay(SEARCH_PAUSE_MILLIS)
-                        emit(search(words))
+                        emit(search(words, marked))
                     }
                 }
                     // The results of the text before stay until these are there.
@@ -118,18 +120,19 @@ internal class SearchViewModel(
         SearchState(words, found, matches, access, now)
     }.asState(SearchState(now = time.now()))
 
-    private suspend fun search(words: String): List<TextMatch> {
+    private suspend fun search(words: String, spam: Set<PhoneNumber>): List<TextMatch> {
         val written = prefs.searchNotes(words, SEARCH_LIMIT)
         val hits = notes.search(words, SEARCH_LIMIT, searchedFields)
         val ids = written.map { it.person }.toSet() + hits.mapNotNull { it.saved.party.personId }
         val names = contacts.people(ids).orElse(emptyMap()).first()
         val inNotes = written.map {
             val person = names[it.person] ?: personFromNumber(it.person)
-            val who = Who(it.person, person?.name, person?.primaryNumber?.number)
+            val number = person?.primaryNumber?.number
+            val who = Who(it.person, person?.name, number, likelySpam(person, number, spam))
             TextMatch.InContactNote(who, it.person, it.note)
         }
         val inCalls = hits.map {
-            val who = whoIs(it.saved.party, names)
+            val who = whoIs(it.saved.party, names, spam)
             // The record keeps the name shown at the time.
             TextMatch.InCall(who.copy(name = who.name ?: it.saved.name), it)
         }

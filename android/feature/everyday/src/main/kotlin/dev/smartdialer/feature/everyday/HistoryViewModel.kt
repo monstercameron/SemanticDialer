@@ -17,6 +17,7 @@ import dev.smartdialer.model.CallEntry
 import dev.smartdialer.model.Person
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonPrefs
+import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.SimId
 import dev.smartdialer.ui.nav.Destination
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -54,6 +55,7 @@ internal class HistoryViewModel(
     telecom: TelecomGateway,
     features: FeatureRegistry,
     private val time: TimeSource,
+    spam: StateFlow<Set<PhoneNumber>> = MutableStateFlow(emptySet()),
 ) : PageViewModel() {
     private val origin = data.origin
     private val caller = Caller(origin, telecom)
@@ -107,14 +109,16 @@ internal class HistoryViewModel(
         ::Pair,
     )
 
-    val state: StateFlow<HistoryState> = combine(shown, records, access, clock.now) { who, load, device, now ->
+    private val marked = combine(clock.now, spam, ::Pair)
+
+    val state: StateFlow<HistoryState> = combine(shown, records, access, marked) { who, load, device, (now, spam) ->
         val person = who.person
         val ready = (load as? Load.Ready)?.value
         // A number can be called even when the contacts cannot say who has it.
         val number = person?.primaryNumber?.number
             ?: ready?.second?.calls?.firstNotNullOfOrNull { whoIs(it.party, emptyMap()).number }
         HistoryState(
-            person = Who(id, person?.name, number),
+            person = Who(id, person?.name, number, likelySpam(person, number, spam)),
             sim = who.prefs?.sim,
             sections = when (load) {
                 Load.Loading -> Load.Loading
