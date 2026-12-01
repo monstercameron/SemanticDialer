@@ -207,3 +207,8 @@ call; the Spanish test skips, there is no `es.wav`), `TwoSidedFixtureTest` 3 / 3
 `RecordingNoticeVoiceTest` passes with Kokoro (the phone's own voice is skipped: the emulator has none),
 `GemmaSummaryDeviceTest` and `GroundedSummaryDeviceTest` pass (stated facts appear, unstated ones do not),
 `GemmaTranslationDeviceTest` passes (English and Spanish both ways; spoken orders are treated as text).
+
+
+## To check on a real phone: the assistant's mute before it answers
+
+The assistant now asks Android to mute the microphone while the call still rings, and answers only once Android reports the microphone off; if Android refuses or never reports it, the phone rings as usual and the assistant never answers. Whether a real phone reports a mute before the call is up is not known: on a phone where the assistant never answers, this is the first place to look (AssistantSession.answer).
