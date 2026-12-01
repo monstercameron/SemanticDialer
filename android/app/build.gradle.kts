@@ -219,16 +219,17 @@ abstract class CheckNotices : DefaultTask() {
     }
 }
 
-// License texts are copied from files, never typed: the Apache text and the MIT terms from this
-// repository, LiteRT's own license and third-party notices from inside the downloaded libraries.
+// License texts are copied from files, never typed: every text in this repository's `licenses`
+// folder, the MIT terms from its LICENSE, and LiteRT's own license and third-party notices from
+// inside the downloaded libraries.
 abstract class CopyLicenseTexts : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NAME_ONLY)
     abstract val libraries: ConfigurableFileCollection
 
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val apache: RegularFileProperty
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val collected: DirectoryProperty
 
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
@@ -242,7 +243,8 @@ abstract class CopyLicenseTexts : DefaultTask() {
         val folder = output.get().asFile.resolve("notices")
         folder.deleteRecursively()
         folder.mkdirs()
-        apache.get().asFile.copyTo(folder.resolve("Apache-2.0.txt"))
+        collected.get().asFile.listFiles { file -> file.extension == "txt" }.orEmpty()
+            .forEach { it.copyTo(folder.resolve(it.name)) }
         // The terms alone: the copyright line above them is this app's, not another library's.
         val own = ownLicense.get().asFile.readText()
         val terms = own.indexOf("Permission is hereby granted")
@@ -265,6 +267,15 @@ abstract class CopyLicenseTexts : DefaultTask() {
 fun listedVersion(module: String): String =
     providers.fileContents(layout.projectDirectory.file("src/main/assets/notices/libraries.txt")).asText.get()
         .lineSequence().first { it.startsWith("$module:") }.substringBefore('\t').substringAfterLast(':')
+
+// The notices test reads these, so a change to any of them runs the tests again.
+tasks.withType<Test>().configureEach {
+    inputs.files(
+        rootProject.file("gradle/libs.versions.toml"),
+        rootProject.fileTree("../licenses"),
+        fileTree("src/main/assets/notices"),
+    ).withPropertyName("noticeFiles").withPathSensitivity(PathSensitivity.RELATIVE)
+}
 
 // The files themselves, as downloaded and checksum-verified for the build.
 val licensedLibraries = configurations.detachedConfiguration(
@@ -298,7 +309,7 @@ androidComponents {
         tasks.matching { it.name == "check" }.configureEach { dependsOn(internet) }
         val texts = tasks.register<CopyLicenseTexts>("copyLicenseTexts$name") {
             libraries.from(licensedLibraries)
-            apache.set(rootProject.layout.projectDirectory.file("../licenses/Apache-2.0.txt"))
+            collected.set(rootProject.layout.projectDirectory.dir("../licenses"))
             ownLicense.set(rootProject.layout.projectDirectory.file("../LICENSE"))
         }
         variant.sources.assets?.addGeneratedSourceDirectory(texts, CopyLicenseTexts::output)

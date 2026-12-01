@@ -232,6 +232,12 @@
     <string name="notices_about">About these notices</string>
     <string name="notices_apache">Apache License 2.0</string>
     <string name="notices_mit">MIT License terms</string>
+    <string name="notices_moonshine">Moonshine license</string>
+    <string name="notices_onnx_runtime">ONNX Runtime license</string>
+    <string name="notices_silero_vad">Silero VAD license</string>
+    <string name="notices_mpl">Mozilla Public License 2.0</string>
+    <string name="notices_cc_by_4">Creative Commons Attribution 4.0</string>
+    <string name="notices_cc_by_3">Creative Commons Attribution 3.0</string>
     <string name="notices_litert_license">LiteRT license</string>
     <string name="notices_litert_others">LiteRT third-party notices</string>
     <string name="notices_litertlm_license">LiteRT-LM license</string>

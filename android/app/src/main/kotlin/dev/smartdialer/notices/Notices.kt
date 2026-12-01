@@ -1,5 +1,6 @@
 // What the third-party notices screen shows. The library list and the license texts are assets:
-// the list is checked against the build, and the texts are copied from files when the app is built.
+// the list is checked against the build, and the texts are copied from files when the app is built:
+// from the repository's `licenses` folder and LICENSE, and from inside some libraries' own files.
 
 package dev.smartdialer.notices
 
@@ -29,6 +30,12 @@ internal enum class NoticeText(val file: String, @param:StringRes val title: Int
     About("about.txt", R.string.notices_about),
     Apache("Apache-2.0.txt", R.string.notices_apache),
     Mit("MIT-terms.txt", R.string.notices_mit),
+    Moonshine("Moonshine-LICENSE.txt", R.string.notices_moonshine),
+    OnnxRuntime("ONNX-Runtime-MIT.txt", R.string.notices_onnx_runtime),
+    SileroVad("Silero-VAD-MIT.txt", R.string.notices_silero_vad),
+    Mpl("MPL-2.0.txt", R.string.notices_mpl),
+    CcBy4("CC-BY-4.0.txt", R.string.notices_cc_by_4),
+    CcBy3("CC-BY-3.0.txt", R.string.notices_cc_by_3),
     LiteRt("litert-LICENSE.txt", R.string.notices_litert_license),
     LiteRtOthers("litert-THIRD_PARTY_NOTICE.txt", R.string.notices_litert_others),
     LiteRtLm("litertlm-android-LICENSE.txt", R.string.notices_litertlm_license),

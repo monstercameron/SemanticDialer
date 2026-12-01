@@ -2,21 +2,67 @@ Where these notices come from
 
 The list of libraries is every library of the released app. Each license named there is the one the library's own package description (POM) declares. A build check fails when a library is added or changed and this list is not.
 
-The license texts are copied when the app is built: the Apache License 2.0 from the file licenses/Apache-2.0.txt in this app's source, the LiteRT and LiteRT-LM licenses and third-party notices from inside those libraries' own files.
+The license texts are copied from files, not typed, and are added when the app is built. The LiteRT and LiteRT-LM licenses and third-party notices come from inside those libraries' own files. The others come from the folder licenses in this app's source, and each part below says which file a text was first copied from.
+
+SHIZUKU
 
 Shizuku (dev.rikka.shizuku: api, provider, aidl, shared; version 13.1.5)
-License: MIT License. This was read from the POM files of the downloaded libraries, which name it with the address https://github.com/RikkaApps/Shizuku-API/blob/master/LICENSE and name the developer Rikka (https://github.com/RikkaW). The downloaded files hold no license text and no copyright line, so none is shown. The terms of the MIT License are shown here as they stand in this app's own license file.
+License: MIT License. This was read from the POM files of the downloaded libraries, which name it with the address https://github.com/RikkaApps/Shizuku-API/blob/master/LICENSE and name the developer Rikka (https://github.com/RikkaW). The downloaded files hold no license text and no copyright line, so Shizuku's copyright line is missing here. The terms of the MIT License are shown (MIT License terms) as they stand in this app's own license file.
+
+SPEECH LIBRARIES
 
 sherpa-onnx (version 2.0.3)
-License: Apache License 2.0, as recorded from the publisher's repository (https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.3/LICENSE). The downloaded file holds no license text and has no POM. It contains ONNX Runtime, recorded as MIT License; the file holds no license text or copyright line for it.
+License: Apache License 2.0, as recorded from the publisher's repository (https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.3/LICENSE). The downloaded file holds no license text, no copyright line and has no POM. It has ONNX Runtime 1.28.2 built into it. Other code that may be built into it has not been listed, and no notices for it are shown.
 
 Moonshine Voice (version 0.1.6)
-License: MIT License, read from its POM (https://opensource.org/licenses/MIT). The downloaded file holds no license text and no copyright line. The publisher's repository lists further code built into it, among it ONNX Runtime (MIT License), Eigen (Mozilla Public License 2.0) and KissFFT, under https://github.com/moonshine-ai/moonshine/tree/v0.1.6/core/third-party. Their texts are not in the downloaded file and are not shown here.
+License: MIT License, read from its POM (https://opensource.org/licenses/MIT). The license file of the publisher's repository at v0.1.6, with its copyright line, is shown (Moonshine license). It was downloaded with the Moonshine model. It covers the publisher's own code, not the code under core/third-party.
+The publisher's repository lists code built into the library, among it ONNX Runtime 1.23.2 (MIT License), Eigen (Mozilla Public License 2.0) and KissFFT, under https://github.com/moonshine-ai/moonshine/tree/v0.1.6/core/third-party. The texts for ONNX Runtime and the Mozilla Public License are shown. No text for KissFFT or for anything else in that list is shown.
 
-Phone number data
-The table the recording rules use to guess a region from a number is taken from the metadata and offline geocoder of libphonenumber (Google), as built into an Android system image. License: Apache License 2.0, as recorded from that project; the data files hold no license text. The app's table is a rewritten selection of them.
+ONNX Runtime (inside sherpa-onnx and Moonshine Voice)
+License: MIT License. The text and copyright line shown (ONNX Runtime license) were copied from the LICENSE file of the onnxruntime 1.31.1 Python package found on the build computer. The two libraries hold no copy of their own, and carry other versions of ONNX Runtime. ONNX Runtime's own third-party notices for those versions are not shown.
 
-Models
-No model comes with the app. The models listed on the notices page are the ones the app accepts when you import them. Their names, licenses and credits are those recorded when they were downloaded for this app. The text of the Creative Commons Attribution 4.0 license is at https://creativecommons.org/licenses/by/4.0/ and is not included here.
+Eigen (inside Moonshine Voice, LiteRT and LiteRT-LM)
+License: mainly Mozilla Public License 2.0. The text shown was copied from the third-party notice file of LiteRT-LM 0.20.0, which gives the source code address https://eigen.googlesource.com/mirror/. The source of the copy built into Moonshine Voice is at the Moonshine address above.
+
+LANGUAGE MODEL LIBRARIES
+
+LiteRT and LiteRT-LM
+License: Apache License 2.0. Their own license files and third-party notices are shown.
+
+All other libraries on the list are under the Apache License 2.0, which is shown.
+
+MODELS
+
+No model comes with the app. These are the models the app accepts when you import them. Names, licenses and credits are those recorded when they were downloaded for this app.
+
+Moonshine v2 Small Streaming, English
+MIT License. Copyright (c) 2025 Useful Sensors, Inc. (dba Moonshine AI). See Moonshine license. That file puts some older models for other languages under a license for non-commercial use; the app does not accept them.
+
+Parakeet TDT 0.6B v3
+Parakeet TDT 0.6B v3 by NVIDIA (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), licensed under the Creative Commons Attribution 4.0 International license (https://creativecommons.org/licenses/by/4.0/). Converted to ONNX and quantized to int8 by the sherpa-onnx project. This app changes nothing further. NVIDIA does not endorse this app. The license gives no warranty; see its section 5 (Creative Commons Attribution 4.0).
+
+Silero VAD (imported with Parakeet)
+MIT License, by the Silero team. The model file comes from the sherpa-onnx project's release. The text and copyright line shown (Silero VAD license) were copied from the LICENSE file of the silero_vad 6.3 Python package found on the build computer.
+
+Kokoro v1.0
+Kokoro-82M by hexgrad (https://huggingface.co/hexgrad/Kokoro-82M), ONNX export by sherpa-onnx (https://github.com/k2-fsa/sherpa-onnx). Apache License 2.0. Its English word list was made from the dictionaries of hexgrad's misaki (https://github.com/hexgrad/misaki), Apache License 2.0. The license file in the download holds no copyright line.
+Data used to train it, as listed on the model card: Koniwa tnc (https://github.com/koniwa/koniwa), Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/); and SIWIS (https://datashare.ed.ac.uk/handle/10283/2353), Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). The model card also says that training used audio made by closed speech services. The espeak-ng-data folder of the download is under the GNU GPL and is never imported.
+
+Gemma 4 E2B
+Gemma 4 E2B by Google; LiteRT-LM build by litert-community. Apache License 2.0, as both model pages declare it (https://ai.google.dev/gemma/docs/gemma_4_license).
+
+The two Creative Commons license texts shown were copied from the third-party notice file of LiteRT 2.4.0, where they stand for other material.
+
+DATA IN THE APP
+
+Call recording rules by region are this app's own short summaries, not legal advice. Sources, read on 2026-12-01: the state guides of the Reporters Committee for Freedom of the Press (https://www.rcfp.org/reporters-recording-guide/) and the Wikipedia article https://en.wikipedia.org/wiki/Telephone_call_recording_laws. The terms those sources set for reuse have not been recorded or checked.
+
+The table the recording rules use to guess a region from a telephone number is taken from the metadata and offline geocoder of libphonenumber (Google), as built into an Android system image. License: Apache License 2.0, as recorded from that project; the data files hold no license text. The app's table is a rewritten selection of them. The sample preview's own short table of area codes has no recorded source.
+
+The theme colors were computed with Google's material-color-utilities (Apache License 2.0). The app holds the resulting values, not that code.
+
+SHARING THE APP
+
+This app is for its owner's private use. Before it or a model is given to anyone else: add the missing notices named above; keep the credits for the Creative Commons material; tell people where the source of Eigen is; and check the points above that are marked as not recorded or not checked. The large third-party notice file of LiteRT includes GNU GPL texts; which code they apply to has not been checked.
 
 This is a reading of license labels, not legal advice.
