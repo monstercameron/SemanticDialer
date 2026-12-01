@@ -8,3 +8,7 @@ import dev.smartdialer.storage.db.MemoryEnvironment
 class MemoryTransferTest : TransferTests() {
     override fun newEnvironment(): Environment = MemoryEnvironment()
 }
+
+class MemoryRestoreTest : RestoreTests() {
+    override fun newEnvironment(): Environment = MemoryEnvironment()
+}

@@ -43,24 +43,36 @@ internal fun BackupSection(model: BackupViewModel, navigator: Navigator) {
     // Nothing to offer without an implementation, whatever the feature switch says.
     val available = model.available
 
-    Gated(rememberGate(FeatureId.Backup), navigator) {
+    val rows = @Composable {
         SegmentedGroup(title = stringResource(R.string.settings_data_backup)) {
+            val canExport = available && !state.recovery
             ListRow(
                 stringResource(R.string.settings_data_export),
-                supporting = if (available) exportText(state.export, model.simulated) else notEnabledText(),
+                supporting = when {
+                    !available -> notEnabledText()
+                    state.recovery -> stringResource(R.string.settings_data_nothing_to_export)
+                    else -> exportText(state.export, model.simulated)
+                },
                 icon = Icons.Rounded.Save,
                 trailing = { Chevron() },
-                onClick = if (available) ({ dialog = BackupDialog.Export }) else null,
+                onClick = if (canExport) ({ dialog = BackupDialog.Export }) else null,
             )
             ListRow(
                 stringResource(R.string.settings_data_import_backup),
-                supporting = if (available) importText(state.import, model.simulated) else notEnabledText(),
+                supporting = when {
+                    !available -> notEnabledText()
+                    state.recovery && state.import == null -> stringResource(R.string.settings_data_recovery_offer)
+                    else -> importText(state.import, model.simulated)
+                },
                 icon = Icons.Rounded.Restore,
                 trailing = { Chevron() },
                 onClick = if (available) ({ dialog = BackupDialog.Import }) else null,
             )
         }
     }
+    // The feature pauses while the saved data cannot be opened, which is when recovery is for.
+    if (state.recovery) rows() else Gated(rememberGate(FeatureId.Backup), navigator, rows)
+    state.notice?.let { BackupNoticeDialog(it, model::acknowledge) }
     val exported = state.export as? ExportStatus.Finished
     val imported = state.import as? ImportStatus.Finished
     Announcement(
@@ -85,6 +97,7 @@ internal fun BackupSection(model: BackupViewModel, navigator: Navigator) {
 
         BackupDialog.Import -> ImportDialog(
             askPassphrase = !model.simulated,
+            recovery = state.recovery,
             onDismiss = { dialog = null },
             onImport = { passphrase, mode ->
                 dialog = null

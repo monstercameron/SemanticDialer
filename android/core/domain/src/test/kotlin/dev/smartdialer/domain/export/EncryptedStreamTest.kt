@@ -202,9 +202,9 @@ class EncryptedStreamTest {
             assertThrows(NotAnExportException::class.java) { opened(it) }
         }
         // Whatever follows the version of a newer file.
-        val newer = "SDEXPORT".toByteArray() + byteArrayOf(0, 2, 99)
+        val newer = "SDEXPORT".toByteArray() + byteArrayOf(0, 3, 99)
         val failure = assertThrows(NewerExportException::class.java) { opened(newer) }
-        assertEquals(2, failure.version)
+        assertEquals(3, failure.version)
         val none = "SDEXPORT".toByteArray() + byteArrayOf(0, 0) + ByteArray(200)
         assertThrows(DamagedExportException::class.java) { opened(none) }
     }
@@ -322,7 +322,7 @@ class EncryptedStreamTest {
         val iterations = header.getInt(11)
         val salt = file.copyOfRange(15, 47)
 
-        assertEquals(1, header.getShort(8).toInt())
+        assertEquals(2, header.getShort(8).toInt())
         assertEquals(1, header.get(10).toInt())
         assertEquals(1, header.get(47).toInt())
         assertEquals(CHUNK, header.getInt(48))

@@ -5,26 +5,50 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Log
 import dev.smartdialer.storage.LOG_TAG
+import kotlinx.coroutines.withContext
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** The user's own data. Sample data lives in another file. */
-private const val REAL_DATABASE = "real-data.db"
-private const val REAL_KEY_ALIAS = "smartdialer.real.wrap.v1"
+/** Where the user's own databases are. Sample data lives in another file. */
+private fun slots(context: Context) = DatabaseSlots(checkNotNull(context.getDatabasePath("real-data.db").parentFile))
 
 /**
  * Opens the real database, creating it empty the first time. Nothing is carried over from the
  * sample data. Main-safe. Call it once in the process.
  */
-suspend fun openRealStorage(context: Context, parts: StorageParts): OpenResult = RealStorage.open(
-    AndroidDatabase.opener(context, REAL_DATABASE),
-    KeystoreKeyWrapper(REAL_KEY_ALIAS),
-    parts,
-    log = { Log.w(LOG_TAG, it) },
-)
+suspend fun openRealStorage(context: Context, parts: StorageParts): OpenResult = withContext(parts.dispatchers.io) {
+    val slots = slots(context)
+    val number = slots.current()
+    if (number == null) {
+        OpenResult.Unavailable(UnavailableReason.DatabaseUnreadable)
+    } else {
+        RealStorage.open(
+            AndroidDatabase.opener(context, slots.databaseName(number)),
+            KeystoreKeyWrapper(slots.keyAlias(number)),
+            parts,
+            log = { Log.w(LOG_TAG, it) },
+        )
+    }
+}
+
+/**
+ * Makes a new, empty database to bring a backup into when [openRealStorage] could not use the
+ * saved one, which is left exactly as it is. Null when none can be made. Main-safe.
+ */
+suspend fun openRecoveryStorage(context: Context, parts: StorageParts): FreshStorage? =
+    withContext(parts.dispatchers.io) {
+        openFreshStorage(
+            slots(context),
+            opener = { AndroidDatabase.opener(context, it) },
+            wrapper = ::KeystoreKeyWrapper,
+            remove = { context.deleteDatabase(it) },
+            parts = parts,
+            log = { Log.w(LOG_TAG, it) },
+        )
+    }
 
 private const val KEYSTORE = "AndroidKeyStore"
 private const val TRANSFORMATION = "AES/GCM/NoPadding"

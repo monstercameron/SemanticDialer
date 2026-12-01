@@ -5,23 +5,62 @@
  */
 package dev.smartdialer.domain.export
 
+import dev.smartdialer.domain.recording.RECORDING_OFF_COUNTRIES
+import dev.smartdialer.domain.recording.RecordingRegions
 import dev.smartdialer.model.BlockingConfig
 import dev.smartdialer.model.ConsentAction
+import dev.smartdialer.model.ConsentRule
 import dev.smartdialer.model.PersonPrefs
 import dev.smartdialer.model.Place
 import dev.smartdialer.model.RecordingRuleSettings
+import dev.smartdialer.model.RegionCode
 import dev.smartdialer.model.VoiceMessage
 
 /**
- * One person's choices: each one set on this phone stays, and each one not set is taken from the
- * file. "Ring through silent" cannot be told from not set, so this phone's stays.
+ * How much a region restricts recording, as the rules judge a call: recording off, then everyone's
+ * consent (disputed included, and any region in [madeStricter]), then not known, then one party. A
+ * place without a region is not known.
  */
-fun mergePrefs(local: PersonPrefs, imported: PersonPrefs): PersonPrefs {
+private fun restriction(region: RegionCode?, madeStricter: Set<RegionCode>): Int = when {
+    RecordingRegions.countryOf(region) in RECORDING_OFF_COUNTRIES -> 3
+
+    region != null && region in madeStricter -> 2
+
+    else -> when (RecordingRegions.byCode(region)?.rule) {
+        ConsentRule.All, ConsentRule.Mixed -> 2
+        ConsentRule.One -> 0
+        ConsentRule.Unknown, null -> 1
+    }
+}
+
+/**
+ * Of two regions, the one under which recording is more restricted. Between two that restrict alike
+ * now, the one that would still restrict more without [madeStricter]; failing that, [local].
+ */
+private fun stricterRegion(local: RegionCode?, imported: RegionCode?, madeStricter: Set<RegionCode>): RegionCode? {
+    val order = compareBy<RegionCode?>({ restriction(it, madeStricter) }, { restriction(it, emptySet()) })
+    return if (order.compare(imported, local) > 0) imported else local
+}
+
+/**
+ * One person's choices: each one set on this phone stays, and each one not set is taken from the
+ * file, except that the stricter of two recording regions stays. "Ring through silent" cannot be
+ * told from not set, so this phone's stays.
+ *
+ * @param madeStricter the regions the recording choices treat as needing everyone's consent
+ */
+fun mergePrefs(local: PersonPrefs, imported: PersonPrefs, madeStricter: Set<RegionCode> = emptySet()): PersonPrefs {
     require(local.person == imported.person) { "These are different people." }
+    // A region that is not set adds nothing to a call, so one that is set is never given up for it.
+    val region = if (local.region == null || imported.region == null) {
+        local.region ?: imported.region
+    } else {
+        stricterRegion(local.region, imported.region, madeStricter)
+    }
     return local.copy(
         note = local.note.ifBlank { imported.note },
         sim = local.sim ?: imported.sim,
-        region = local.region ?: imported.region,
+        region = region,
         sound = local.sound.copy(
             mode = local.sound.mode ?: imported.sound.mode,
             tone = local.sound.tone ?: imported.sound.tone,
@@ -30,10 +69,16 @@ fun mergePrefs(local: PersonPrefs, imported: PersonPrefs): PersonPrefs {
     )
 }
 
-/** This phone's place, which also never records if the file's did not. */
-fun mergePlace(local: Place, imported: Place): Place {
+/**
+ * This phone's place, which also never records if either never did, in whichever of the two regions
+ * restricts recording more.
+ */
+fun mergePlace(local: Place, imported: Place, madeStricter: Set<RegionCode> = emptySet()): Place {
     require(local.id == imported.id) { "These are different places." }
-    return local.copy(neverRecord = local.neverRecord || imported.neverRecord)
+    return local.copy(
+        region = stricterRegion(local.region, imported.region, madeStricter),
+        neverRecord = local.neverRecord || imported.neverRecord,
+    )
 }
 
 /**

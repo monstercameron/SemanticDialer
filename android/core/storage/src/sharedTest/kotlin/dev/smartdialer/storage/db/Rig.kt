@@ -55,7 +55,7 @@ internal class Rig(
     val logged = mutableListOf<String>()
     val time = TestTimeSource()
 
-    private val parts = StorageParts(
+    val parts = StorageParts(
         dispatchers = testAppDispatchers(test.testScheduler),
         time = time,
         ids = ids,

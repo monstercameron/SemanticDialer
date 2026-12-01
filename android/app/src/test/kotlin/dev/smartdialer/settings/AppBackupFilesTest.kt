@@ -7,10 +7,13 @@ import dev.smartdialer.domain.export.ExportOptions
 import dev.smartdialer.domain.export.ExportResult
 import dev.smartdialer.domain.export.ImportMode
 import dev.smartdialer.domain.export.ImportReport
+import dev.smartdialer.domain.export.LeftOut
+import dev.smartdialer.domain.export.MediaKind
 import dev.smartdialer.domain.export.PendingImport
 import dev.smartdialer.domain.export.ReadResult
 import dev.smartdialer.domain.export.TransferFailure
 import dev.smartdialer.domain.export.TransferProgress
+import dev.smartdialer.domain.export.UnplacedPerson
 import dev.smartdialer.domain.export.UnreadableArea
 import dev.smartdialer.feature.settings.ports.BackupImportMode
 import dev.smartdialer.feature.settings.ports.BackupResult
@@ -19,6 +22,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -75,7 +80,100 @@ class AppBackupFilesTest {
     private val file = FileRef("content://picked")
     private val passphrase get() = "long enough".toCharArray()
 
-    private fun files(data: DataTransfer? = transfer) = AppBackupFiles({ data }, documents, UnconfinedTestDispatcher())
+    private fun files(data: DataTransfer? = transfer, recovery: BackupRecovery? = null) =
+        AppBackupFiles({ data }, documents, UnconfinedTestDispatcher(), recovery)
+
+    /** A phone whose saved data cannot be opened; each attempt makes a new database. */
+    private class FakeRecovery(var unusable: Boolean = true) : BackupRecovery {
+        val made = mutableListOf<FakeFresh>()
+        var next = FakeTransfer()
+
+        override suspend fun needed() = unusable
+
+        override suspend fun open(): FreshData = FakeFresh(next).also(made::add)
+    }
+
+    private class FakeFresh(override val transfer: FakeTransfer) : FreshData {
+        var kept = false
+        var discarded = false
+        var keepFails = false
+
+        override fun keep() {
+            kept = true
+        }
+
+        override fun discard() {
+            discarded = true
+        }
+    }
+
+    @Test
+    fun anExportWithMissingOrUnreadableMediaIsKeptAndSaidToBeIncomplete() = runTest {
+        val leftOut = LeftOut(
+            missingFiles = 1,
+            unreadableFiles = 2,
+            lostFiles = mapOf(MediaKind.Recording to 2, MediaKind.Portrait to 1),
+        )
+        transfer.exported = ExportResult.Done(ExportContents(Instant.EPOCH, ExportOptions(), emptyMap()), leftOut)
+
+        assertEquals(BackupResult.WrittenIncomplete(leftOut), files().export(file, passphrase, true))
+        assertEquals(emptyList<FileRef>(), documents.discarded)
+    }
+
+    @Test
+    fun anImportWithSomethingToCheckReportsIt() = runTest {
+        val report = ImportReport(unplaced = listOf(UnplacedPerson("Ada", ambiguous = true)))
+        transfer.applied = ApplyResult.Applied(report)
+
+        assertEquals(BackupResult.Imported(report), files().import(file, passphrase, BackupImportMode.Merge))
+    }
+
+    @Test
+    fun unusableSavedDataTakesABackupIntoANewDatabaseThatIsKept() = runTest {
+        val recovery = FakeRecovery()
+        val files = files(data = null, recovery = recovery)
+        assertTrue(files.needsRecovery())
+
+        val result = files.import(file, passphrase, BackupImportMode.Merge)
+
+        assertEquals(BackupResult.Imported(ImportReport(), intoNewDatabase = true), result)
+        val fresh = recovery.made.single()
+        assertTrue(fresh.kept)
+        assertFalse(fresh.discarded)
+        assertEquals(ImportMode.Replace, fresh.transfer.mode)
+        // Later work goes to the recovered database, and no further one is made.
+        assertFalse(files.needsRecovery())
+        assertEquals(BackupResult.Done, files.import(file, passphrase, BackupImportMode.Merge))
+        assertEquals(BackupResult.Done, files.export(file, passphrase, true))
+        assertEquals(1, recovery.made.size)
+    }
+
+    @Test
+    fun aRecoveryThatDoesNotSucceedKeepsNothing() = runTest {
+        val recovery = FakeRecovery()
+        val files = files(data = null, recovery = recovery)
+        recovery.next.read = ReadResult.WrongPassphrase
+
+        assertEquals(BackupResult.WrongPassphrase, files.import(file, passphrase, BackupImportMode.Merge))
+        recovery.next = FakeTransfer().apply { applied = ApplyResult.Failed(TransferFailure.Storage) }
+        assertEquals(BackupResult.Failed, files.import(file, passphrase, BackupImportMode.Merge))
+
+        assertEquals(2, recovery.made.size)
+        assertTrue(recovery.made.all { it.discarded && !it.kept })
+        assertTrue(files.needsRecovery())
+        assertEquals(BackupResult.Failed, files.export(file, passphrase, true))
+    }
+
+    @Test
+    fun savedDataThatOpensIsNeverRecoveredOver() = runTest {
+        val recovery = FakeRecovery(unusable = false)
+        assertFalse(files(recovery = recovery).needsRecovery())
+        assertEquals(
+            BackupResult.Failed,
+            files(data = null, recovery = recovery).import(file, passphrase, BackupImportMode.Merge),
+        )
+        assertTrue(recovery.made.isEmpty())
+    }
 
     @Test
     fun aWrittenExportStays() = runTest {

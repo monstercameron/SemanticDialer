@@ -4,6 +4,8 @@
  */
 package dev.smartdialer.storage.export
 
+import dev.smartdialer.domain.data.personId
+import dev.smartdialer.domain.export.ContactIndex
 import dev.smartdialer.domain.export.ExportCategory
 import dev.smartdialer.domain.export.ExportOptions
 import dev.smartdialer.domain.export.ImportMode
@@ -14,8 +16,11 @@ import dev.smartdialer.domain.export.mergePlace
 import dev.smartdialer.domain.export.mergePrefs
 import dev.smartdialer.domain.export.mergeRecordingRules
 import dev.smartdialer.model.CallId
+import dev.smartdialer.model.Contact
 import dev.smartdialer.model.FileRef
+import dev.smartdialer.model.Party
 import dev.smartdialer.model.RecordingRuleSettings
+import dev.smartdialer.model.RegionCode
 import dev.smartdialer.storage.db.Order
 import dev.smartdialer.storage.db.SavedConsent
 import dev.smartdialer.storage.db.SavedMessage
@@ -24,20 +29,31 @@ import dev.smartdialer.storage.db.Tables
 /**
  * Used once, inside one write of the database, so that all of it is saved or none of it.
  *
+ * @param file what the file holds, with people named as the file names them
  * @param added the new files put aside for this import, still marked to be removed
+ * @param contacts this phone's contacts, or null when they cannot be read
  */
 internal class Applier(
     private val source: TransferSource,
-    private val bundle: Bundle,
+    private val file: Bundle,
     private val options: ExportOptions,
     private val mode: ImportMode,
     private val added: Collection<FileRef>,
+    contacts: List<Contact>?,
 ) {
     private val core = source.core
     private val records = source.records
     private val choices = source.choices
     private val saved = mutableMapOf<ExportCategory, Int>()
     private val kept = mutableMapOf<ExportCategory, Int>()
+    private val people = contacts
+    private val index = contacts?.let(::ContactIndex)
+
+    /** The regions that the recording choices, as they will be after this, treat as needing everyone. */
+    private lateinit var stricter: Set<RegionCode>
+
+    /** [file] with its people given to the contacts here. */
+    private lateinit var bundle: Bundle
 
     private fun count(category: ExportCategory, taken: Boolean, items: Int = 1) {
         if (items > 0) {
@@ -49,6 +65,9 @@ internal class Applier(
     fun apply(): ImportReport {
         val filesBefore = ownedFiles()
         val callsBefore = writtenCalls()
+        stricter = stricterRegions()
+        val rehomed = file.rehomed(people, stricter)
+        bundle = rehomed.bundle
         if (mode == ImportMode.Replace) clear()
         // A recording or message cannot be stored before its consent record.
         val consents = bundle.consents.associate { it.id to records.saveConsent(it.call, it.record) }
@@ -66,7 +85,16 @@ internal class Applier(
         added.filter { it in filesAfter }.forEach(core::keepFile)
         (callsBefore + writtenCalls()).forEach(source.index::changed)
         source.index.peopleChanged()
-        return ImportReport(saved, kept)
+        count(ExportCategory.Portraits, false, rehomed.combined)
+        return ImportReport(saved, kept, rehomed.unplaced, rehomed.contactsUnread)
+    }
+
+    /** Read before anything changes, as merging looks at this phone's choices too. */
+    private fun stricterRegions(): Set<RegionCode> {
+        val imported = file.settings.mapNotNull { it.value as? RecordingRuleSettings }
+            .flatMap { it.stricterRegions }
+        val local = source.settings.recordingRules.readable()?.takeIf { mode == ImportMode.Merge }
+        return imported.toSet() + local?.stricterRegions.orEmpty()
     }
 
     /** The files that something saved refers to. */
@@ -153,7 +181,7 @@ internal class Applier(
     private fun people() {
         bundle.prefs.forEach { imported ->
             val local = choices.prefs.find(choices.personKey(imported.person))
-            val next = if (local == null) imported else mergePrefs(local, imported)
+            val next = if (local == null) imported else mergePrefs(local, imported, stricter)
             if (next != local) choices.savePrefs(next)
             count(ExportCategory.PersonChoices, next != local)
         }
@@ -173,7 +201,7 @@ internal class Applier(
                 choices.places.put(imported, mapOf("position" to position++))
                 count(ExportCategory.Places, true)
             } else {
-                val next = mergePlace(local, imported)
+                val next = mergePlace(local, imported, stricter)
                 if (next != local) choices.places.put(next)
                 count(ExportCategory.Places, next != local)
             }
@@ -195,9 +223,16 @@ internal class Applier(
     /** Notes and words. A call's transcript is taken whole or not at all. */
     private fun written() {
         bundle.notes.forEach { notes ->
-            val new = records.notes.find(records.callKey(notes.id)) == null
-            if (new) records.notes.put(notes, records.notesColumns(notes))
-            count(ExportCategory.CallNotes, new)
+            val local = records.notes.find(records.callKey(notes.id))
+            if (local == null) {
+                records.notes.put(notes, records.notesColumns(notes))
+            } else {
+                joined(local.call.party, notes.call.party, index)?.let {
+                    val next = local.copy(call = local.call.copy(party = it))
+                    records.notes.put(next, records.notesColumns(next))
+                }
+            }
+            count(ExportCategory.CallNotes, local == null)
         }
         bundle.lines.groupBy { it.call }.forEach { (call, lines) ->
             val key = records.callKey(call)
@@ -209,8 +244,12 @@ internal class Applier(
 
     private fun recordings(consents: Map<String, Pair<Long, SavedConsent>>) {
         bundle.recordings.forEach { recording ->
-            val new = records.recordings.find(records.recordingKey(recording.id)) == null
-            if (new) {
+            val local = records.recordings.find(records.recordingKey(recording.id))
+            if (local != null) {
+                joined(local.saved.party, recording.saved.party, index)?.let {
+                    records.recordings.put(local.copy(saved = local.saved.copy(party = it)))
+                }
+            } else {
                 val (row, consent) = consents.getValue(recording.consentId)
                 records.recordings.put(
                     recording.copy(consentId = consent.id),
@@ -222,14 +261,15 @@ internal class Applier(
                     ),
                 )
             }
-            count(ExportCategory.Recordings, new)
+            count(ExportCategory.Recordings, local == null)
         }
     }
 
     private fun messages(consents: Map<String, Pair<Long, SavedConsent>>) {
         bundle.messages.forEach { imported ->
             val consent = imported.consentId?.let(consents::getValue)
-            val local = records.messages.find(records.messageKey(imported.message.id))
+            val found = records.messages.find(records.messageKey(imported.message.id))
+            val local = found?.let { joinParty(it, imported.message.party) }
             if (local == null) {
                 records.messages.put(
                     SavedMessage(imported.message, consent?.second?.id),
@@ -250,5 +290,14 @@ internal class Applier(
             }
             count(ExportCategory.Messages, changed)
         }
+    }
+
+    /** [local] after joining it to the contact the file names, if it knew only the number. */
+    private fun joinParty(local: SavedMessage, imported: Party): SavedMessage {
+        val party = joined(local.message.party, imported, index) ?: return local
+        val next = local.copy(message = local.message.copy(party = party))
+        val person = checkNotNull(party.personId)
+        records.messages.put(next, mapOf("person_key" to records.personKey(person)))
+        return next
     }
 }

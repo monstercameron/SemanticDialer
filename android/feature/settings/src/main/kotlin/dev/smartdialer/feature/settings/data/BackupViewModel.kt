@@ -33,6 +33,10 @@ internal data class BackupState(
     val includeRecordings: Boolean,
     val export: ExportStatus? = null,
     val import: ImportStatus? = null,
+    /** The saved data cannot be opened: nothing can be exported, and an import starts afresh. */
+    val recovery: Boolean = false,
+    /** A result with something the user is to read, until it is acknowledged. */
+    val notice: BackupResult? = null,
 )
 
 /**
@@ -41,7 +45,12 @@ internal data class BackupState(
  */
 internal class BackupViewModel(private val files: BackupFiles?, private val store: SettingsStore<BackupSettings>) :
     SettingsViewModel() {
-    private data class Results(val export: ExportStatus? = null, val import: ImportStatus? = null)
+    private data class Results(
+        val export: ExportStatus? = null,
+        val import: ImportStatus? = null,
+        val recovery: Boolean = false,
+        val notice: BackupResult? = null,
+    )
 
     private val results = MutableStateFlow(Results())
     private var passphrase: CharArray? = null
@@ -54,8 +63,31 @@ internal class BackupViewModel(private val files: BackupFiles?, private val stor
     val simulated: Boolean = files?.simulated == true
 
     val state: StateFlow<BackupState> = combine(store.value, results) { settings, now ->
-        BackupState(settings.includeRecordings, now.export, now.import)
+        BackupState(settings.includeRecordings, now.export, now.import, now.recovery, now.notice)
     }.asState(BackupState(store.value.value.includeRecordings))
+
+    init {
+        if (files != null) lookForRecovery(files)
+    }
+
+    private fun lookForRecovery(backups: BackupFiles) {
+        viewModelScope.launch {
+            val needed = try {
+                backups.needsRecovery()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                false
+            }
+            results.update { it.copy(recovery = needed) }
+        }
+    }
+
+    /** The user has read the notice. */
+    fun acknowledge() = results.update { it.copy(notice = null) }
+
+    private fun noticeOf(result: BackupResult): BackupResult? =
+        result.takeIf { it is BackupResult.WrittenIncomplete || it is BackupResult.Imported }
 
     fun setIncludeRecordings(include: Boolean) = save { store.update { it.copy(includeRecordings = include) } }
 
@@ -84,7 +116,9 @@ internal class BackupViewModel(private val files: BackupFiles?, private val stor
         results.update { it.copy(export = ExportStatus.Running) }
         viewModelScope.launch {
             val result = attempt(key) { backups.export(destination, key, withRecordings) }
-            results.update { it.copy(export = ExportStatus.Finished(result, withRecordings)) }
+            results.update {
+                it.copy(export = ExportStatus.Finished(result, withRecordings), notice = noticeOf(result))
+            }
         }
     }
 
@@ -100,7 +134,14 @@ internal class BackupViewModel(private val files: BackupFiles?, private val stor
         results.update { it.copy(import = ImportStatus.Running) }
         viewModelScope.launch {
             val result = attempt(key) { backups.import(source, key, chosen) }
-            results.update { it.copy(import = ImportStatus.Finished(result, chosen)) }
+            val recovered = (result as? BackupResult.Imported)?.intoNewDatabase == true
+            results.update {
+                it.copy(
+                    import = ImportStatus.Finished(result, chosen),
+                    recovery = it.recovery && !recovered,
+                    notice = noticeOf(result),
+                )
+            }
         }
     }
 

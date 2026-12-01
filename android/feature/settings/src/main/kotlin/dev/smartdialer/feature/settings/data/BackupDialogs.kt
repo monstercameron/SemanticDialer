@@ -45,6 +45,7 @@ internal fun ExportDialog(
             onIncludeRecordings,
             supporting = stringResource(R.string.settings_data_one_file),
         )
+        Text(stringResource(R.string.settings_data_export_holds))
         if (askPassphrase) {
             PassphraseField(passphrase, stringResource(R.string.settings_data_passphrase_rule, MIN_BACKUP_PASSPHRASE))
         }
@@ -55,6 +56,7 @@ internal fun ExportDialog(
 @Composable
 internal fun ImportDialog(
     askPassphrase: Boolean,
+    recovery: Boolean,
     onDismiss: () -> Unit,
     onImport: (CharArray, BackupImportMode) -> Unit,
 ) {
@@ -68,11 +70,17 @@ internal fun ImportDialog(
         onConfirm = { onImport(passphrase.take(), mode) },
         dismissLabel = stringResource(R.string.settings_cancel_action),
     ) {
-        val options = listOf(
-            BackupImportMode.Merge to stringResource(R.string.settings_data_merge),
-            BackupImportMode.Replace to stringResource(R.string.settings_data_replace),
-        )
-        RadioOptions(options, mode) { mode = it }
+        if (recovery) {
+            // There is nothing to merge with or to replace.
+            Text(stringResource(R.string.settings_data_recovery_warning))
+        } else {
+            val options = listOf(
+                BackupImportMode.Merge to stringResource(R.string.settings_data_merge),
+                BackupImportMode.Replace to stringResource(R.string.settings_data_replace),
+            )
+            RadioOptions(options, mode) { mode = it }
+        }
+        Text(stringResource(R.string.settings_data_import_holds))
         if (askPassphrase) PassphraseField(passphrase)
     }
 }
@@ -130,8 +138,18 @@ internal fun importText(status: ImportStatus?, simulated: Boolean): String = whe
 private fun resultText(result: BackupResult): String = stringResource(
     when (result) {
         BackupResult.Done -> R.string.settings_data_exported
+
+        is BackupResult.WrittenIncomplete -> R.string.settings_data_exported_incomplete
+
+        is BackupResult.Imported -> when {
+            result.intoNewDatabase -> R.string.settings_data_recovered
+            else -> R.string.settings_data_imported_check
+        }
+
         BackupResult.WrongPassphrase -> R.string.settings_data_wrong_passphrase
+
         BackupResult.Damaged -> R.string.settings_data_damaged_backup
+
         BackupResult.Failed -> R.string.settings_data_backup_failed
     },
 )

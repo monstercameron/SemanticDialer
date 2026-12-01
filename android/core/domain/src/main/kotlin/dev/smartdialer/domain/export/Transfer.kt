@@ -2,8 +2,8 @@
  * Moving the app's data to another phone, or keeping a backup: one encrypted file, written and
  * read by hand (PLAN.md, DECISIONS.md). The file format is described in docs/export-format.md.
  *
- * The screens give and take only streams. Contacts, the call log and imported number lists are not
- * carried, and neither is anything of the sample data.
+ * The screens give and take only streams. Contacts and imported number lists are not carried, and
+ * neither is anything of the sample data. Call history is carried, and only ever added to.
  */
 package dev.smartdialer.domain.export
 
@@ -42,6 +42,7 @@ enum class ExportCategory {
     TranscriptLines,
     Recordings,
     Messages,
+    CallHistory,
 }
 
 /** What a transfer is doing. */
@@ -67,13 +68,28 @@ data class ExportContents(
     val counts: Map<ExportCategory, Int>,
 )
 
-/** What an export could not carry. The UI tells the user when this is not zero. */
+/**
+ * What an export could not carry. Unless it is [complete], the user is told before relying on the
+ * file.
+ */
 data class LeftOut(
     /** Saved items that could not be read. */
     val unreadable: Int = 0,
     /** Audio or picture files that were gone. */
     val missingFiles: Int = 0,
-)
+    /** Audio or picture files that are there and could not be opened or read to their end. */
+    val unreadableFiles: Int = 0,
+    /** The missing and unreadable files, by what each was for. */
+    val lostFiles: Map<MediaKind, Int> = emptyMap(),
+    /** The contacts could not be read, so the file cannot say who its per-person choices are about. */
+    val contactsUnread: Boolean = false,
+    /** People with choices who are not in the contacts, so another phone cannot match them. */
+    val peopleNotInContacts: Int = 0,
+    /** The call history could not be read, so none of it is in the file. */
+    val callHistoryUnread: Boolean = false,
+) {
+    val complete: Boolean get() = this == LeftOut()
+}
 
 /**
  * Saved choices that cannot be read and that the user has not acknowledged. Neither export nor
@@ -119,11 +135,27 @@ sealed interface ReadResult {
     data class Failed(val failure: TransferFailure) : ReadResult
 }
 
+/** Someone of the file with choices that were not given to a contact of this phone. */
+data class UnplacedPerson(
+    /** Their name, or number, as the file gives it; null when it gives neither. */
+    val name: String?,
+    /** More than one contact could be meant, or name and number disagree. Otherwise none fits. */
+    val ambiguous: Boolean,
+)
+
 /** How many items of the file were saved, and how many were passed over for this phone's own. */
 data class ImportReport(
     val saved: Map<ExportCategory, Int> = emptyMap(),
     val kept: Map<ExportCategory, Int> = emptyMap(),
-)
+    /** The people whose choices were not given to a contact here. */
+    val unplaced: List<UnplacedPerson> = emptyList(),
+    /** The file has choices about people and the contacts could not be read, so nobody was matched. */
+    val contactsUnread: Boolean = false,
+    val history: HistoryRestore = HistoryRestore(),
+) {
+    /** Whether everything went where it belongs. */
+    val complete: Boolean get() = unplaced.isEmpty() && !contactsUnread && history.failed == 0
+}
 
 sealed interface ApplyResult {
     data class Applied(val report: ImportReport) : ApplyResult

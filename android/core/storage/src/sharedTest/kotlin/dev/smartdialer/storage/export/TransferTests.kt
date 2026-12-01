@@ -7,6 +7,9 @@ import dev.smartdialer.domain.export.ExportFormat
 import dev.smartdialer.domain.export.ExportInputStream
 import dev.smartdialer.domain.export.ExportOptions
 import dev.smartdialer.domain.export.ExportResult
+import dev.smartdialer.domain.export.HistoryCall
+import dev.smartdialer.domain.export.HistoryKind
+import dev.smartdialer.domain.export.HistoryPresentation
 import dev.smartdialer.domain.export.ImportMode
 import dev.smartdialer.domain.export.LeftOut
 import dev.smartdialer.domain.export.MediaKind
@@ -15,6 +18,7 @@ import dev.smartdialer.domain.export.TransferFailure
 import dev.smartdialer.domain.export.TransferProgress
 import dev.smartdialer.domain.export.TransferStage
 import dev.smartdialer.domain.export.UnreadableArea
+import dev.smartdialer.domain.export.identity
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.ConsentAction
 import dev.smartdialer.model.FileRef
@@ -61,6 +65,9 @@ import java.util.Base64
 abstract class TransferTests : DatabaseTest() {
     private val folders = mutableListOf<TestMedia>()
 
+    /** The contacts these phones share, as when they sync them: the same keys on each. */
+    private val synced = TestContacts()
+
     @After
     fun removeFolders() {
         folders.forEach { it.destroy() }
@@ -69,7 +76,7 @@ abstract class TransferTests : DatabaseTest() {
     /** A phone with its own database, key, ids and files. */
     private suspend fun TestScope.phone(name: String = "a"): Phone {
         val rig = Rig(this, environment(), SequentialIds(name)).open()
-        return Phone(rig, TestMedia().also(folders::add))
+        return Phone(rig, TestMedia().also(folders::add), synced)
     }
 
     private suspend fun TestScope.filled(vararg tags: String, name: String = "a"): Phone {
@@ -105,7 +112,7 @@ abstract class TransferTests : DatabaseTest() {
             assertTrue(new.rig.storage.problems.value.isEmpty())
 
             new.rig.reopen()
-            val reopened = Phone(new.rig, new.media)
+            val reopened = Phone(new.rig, new.media, synced)
             assertEquals("$mode", expected, reopened.shown(listOf("one", "two")))
         }
         // Nothing on the first phone changed.
@@ -381,10 +388,10 @@ abstract class TransferTests : DatabaseTest() {
         val file = filled("one", name = "old").export()
         val new = filled("two", name = "new")
         val before = new.rows()
-        val newer = file.copyOf().also { it[9] = 2 }
+        val newer = file.copyOf().also { it[9] = 3 }
 
         assertEquals(ReadResult.WrongPassphrase, new.read(file, "pass phrase".toCharArray()))
-        assertEquals(ReadResult.NewerVersion(2), new.read(newer))
+        assertEquals(ReadResult.NewerVersion(3), new.read(newer))
         assertEquals(ReadResult.NotAnExport, new.read("a shopping list".toByteArray()))
         assertEquals(ReadResult.NotAnExport, new.read(ByteArray(0)))
 
@@ -559,7 +566,15 @@ abstract class TransferTests : DatabaseTest() {
 
         val result = old.transfer.export(out, secret) as ExportResult.Done
 
-        assertEquals(LeftOut(missingFiles = 5), result.leftOut)
+        val lost = listOf(
+            MediaKind.Recording,
+            MediaKind.Message,
+            MediaKind.Ringtone,
+            MediaKind.Portrait,
+            MediaKind.Greeting,
+        ).associateWith { 1 }
+        assertEquals(LeftOut(missingFiles = 5, lostFiles = lost), result.leftOut)
+        assertFalse(result.leftOut.complete)
         val new = phone("new")
         new.import(out.toByteArray())
         assertTrue(new.repositories.recordings.recordings(10).first().isEmpty())
@@ -776,7 +791,8 @@ abstract class TransferTests : DatabaseTest() {
                 out.write(b, off, len)
             }
         }
-        val transfer = StorageTransfer(old.rig.storage.transferSource(), old.media, old.rig.time, TEST_ROUNDS)
+        val source = old.rig.storage.transferSource()
+        val transfer = StorageTransfer(source, old.media, old.rig.time, old.stores, TEST_ROUNDS)
 
         transfer.export(counting, secret) {
             // What was read from the file and has not reached the stream is never much.
@@ -817,12 +833,17 @@ abstract class TransferTests : DatabaseTest() {
     fun theRecordsHaveTheFieldsOfThisVersion() = runTest {
         val old = filled("one", name = "old")
         val source = old.rig.storage.transferSource()
-        val bundle = old.rig.database.transaction { source.snapshot().bundle }
+        val bundle = old.rig.database.transaction { source.snapshot().bundle }.copy(
+            identities = listOf(synced.all.single().identity()),
+            calls = listOf(
+                HistoryCall("911", HistoryPresentation.Allowed, HistoryKind.Outgoing, START, Duration.ZERO),
+            ),
+        )
         val fields = bundle.records().groupBy({ it.first }, { it.second.keys.joinToString(" ") })
             .mapValues { (_, keys) -> keys.distinct() }
         val settings = bundle.settings.associate { it.name to it.fields().keys.joinToString(" ") }
 
-        assertEquals(1, ExportFormat.VERSION)
+        assertEquals(2, ExportFormat.VERSION)
         assertEquals(
             mapOf(
                 "setting" to "name value",
@@ -838,6 +859,8 @@ abstract class TransferTests : DatabaseTest() {
                 "blocking" to "rules blockedNumbers blockHidden warnSpam blockSpam",
                 "tone" to "id name file startAt",
                 "pattern" to "id name step steps",
+                "contact" to "person name numbers",
+                "call" to "number presentation kind startedAt seconds",
             ).mapValues { listOf(it.value) },
             fields,
         )

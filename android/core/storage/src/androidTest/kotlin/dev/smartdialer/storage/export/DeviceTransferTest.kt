@@ -27,6 +27,11 @@ class DeviceTransferTest : TransferTests() {
     override fun newEnvironment(): Environment = DeviceEnvironment()
 }
 
+@RunWith(AndroidJUnit4::class)
+class DeviceRestoreTest : RestoreTests() {
+    override fun newEnvironment(): Environment = DeviceEnvironment()
+}
+
 /** One round trip through a real file, as the app makes it: with the full key stretching. */
 @RunWith(AndroidJUnit4::class)
 class DeviceRoundTripTest : DatabaseTest() {
@@ -34,8 +39,9 @@ class DeviceRoundTripTest : DatabaseTest() {
 
     @Test
     fun aFileMadeFromOneDatabaseRestoresAnother() = runTest(timeout = 5.minutes) {
-        val old = Phone(Rig(this, environment(), SequentialIds("old")).open(), TestMedia())
-        val new = Phone(Rig(this, environment(), SequentialIds("new")).open(), TestMedia())
+        val contacts = TestContacts()
+        val old = Phone(Rig(this, environment(), SequentialIds("old")).open(), TestMedia(), contacts)
+        val new = Phone(Rig(this, environment(), SequentialIds("new")).open(), TestMedia(), contacts)
         val file = File.createTempFile("round-trip", ".export")
         try {
             old.fill("one")
@@ -43,11 +49,11 @@ class DeviceRoundTripTest : DatabaseTest() {
             old.media.put("recording-one", audio)
 
             val exported = measureTimedValue {
-                val transfer = old.rig.storage.dataTransfer(old.media, old.rig.time)
+                val transfer = old.rig.storage.dataTransfer(old.media, old.rig.time, old.stores)
                 file.outputStream().use { transfer.export(it, secret) }
             }
             val read = measureTimedValue {
-                val transfer = new.rig.storage.dataTransfer(new.media, new.rig.time)
+                val transfer = new.rig.storage.dataTransfer(new.media, new.rig.time, new.stores)
                 file.inputStream().use { transfer.read(it, secret) }
             }
             // How long the key and the copying take on this phone.

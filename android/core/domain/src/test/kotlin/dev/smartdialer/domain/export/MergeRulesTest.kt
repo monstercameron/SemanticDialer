@@ -1,5 +1,12 @@
 package dev.smartdialer.domain.export
 
+import dev.smartdialer.domain.recording.ConsentInput
+import dev.smartdialer.domain.recording.ConsentReason
+import dev.smartdialer.domain.recording.LocationConsentPolicy
+import dev.smartdialer.domain.recording.Reading
+import dev.smartdialer.domain.recording.RecordingRegions
+import dev.smartdialer.domain.recording.RemoteParty
+import dev.smartdialer.domain.recording.Whereabouts
 import dev.smartdialer.model.BlockingConfig
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallRule
@@ -73,6 +80,78 @@ class MergeRulesTest {
 
         assertEquals(local.copy(neverRecord = true), mergePlace(local, imported))
         assertEquals(imported, mergePlace(imported, local))
+    }
+
+    @Test
+    fun theStricterOfTwoContactRegionsStaysWhicheverSideHasIt() {
+        val ada = PersonId("ada")
+        fun merged(local: String?, imported: String?) = mergePrefs(
+            PersonPrefs(ada, region = local?.let(::RegionCode)),
+            PersonPrefs(ada, region = imported?.let(::RegionCode)),
+        ).region?.value
+
+        // Recording off, then everyone, then not known, then one party; each in both directions.
+        val strictestFirst = listOf("AU", "US-CA", "FR", "US-NY")
+        strictestFirst.forEachIndexed { rank, stricter ->
+            strictestFirst.drop(rank + 1).forEach { looser ->
+                assertEquals("$stricter, $looser", stricter, merged(stricter, looser))
+                assertEquals("$looser, $stricter", stricter, merged(looser, stricter))
+            }
+        }
+        assertEquals("AU-NSW", merged("US-CA", "AU-NSW"))
+        // Alike: this phone's. A region set on one side only is never given up.
+        assertEquals("US-CA", merged("US-CA", "US-FL"))
+        assertEquals("US-FL", merged("US-FL", "US-CA"))
+        assertEquals("US-NY", merged(null, "US-NY"))
+        assertEquals("US-NY", merged("US-NY", null))
+    }
+
+    @Test
+    fun theKeptRegionRulesACallAsBothTogetherWould() {
+        val regions = RecordingRegions.all.map { it.code } + RegionCode("AU-NSW") + RegionCode("US-ZZ")
+        val stricter = setOf(RegionCode("US-OR"))
+        val settings = RecordingRuleSettings(unknown = ConsentAction.Off, stricterRegions = stricter)
+        val caller = Party.Known(PhoneNumber("2125550100"))
+        val here = Whereabouts(listOf(Place(PlaceId("home"), "Home", region = RegionCode("US-NY"))))
+        fun decide(set: List<RegionCode?>) = LocationConsentPolicy().evaluate(
+            ConsentInput(
+                others = set.map { RemoteParty(caller, Reading.Value(it)) },
+                whereabouts = Reading.Value(here),
+                settings = Reading.Value(settings),
+                emergency = false,
+                canSpeakNotice = true,
+            ),
+        )
+
+        regions.forEach { first ->
+            regions.forEach { second ->
+                val ada = PersonId("ada")
+                val kept = mergePrefs(PersonPrefs(ada, region = first), PersonPrefs(ada, region = second), stricter)
+                val both = decide(listOf(first, second))
+                val one = decide(listOf(kept.region))
+                assertEquals("$first, $second", both.action, one.action)
+                // Where recording is off for a region, the level shown no longer matters.
+                if (both.reason !is ConsentReason.RecordingOffRegion) {
+                    assertEquals("$first, $second", both.level, one.level)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theStricterOfTwoPlaceRegionsStays() {
+        fun merged(local: String?, imported: String?) = mergePlace(
+            Place(PlaceId("p"), "Mine", region = local?.let(::RegionCode)),
+            Place(PlaceId("p"), "Theirs", region = imported?.let(::RegionCode)),
+        ).region?.value
+
+        assertEquals("AU", merged("US-NY", "AU"))
+        assertEquals("AU", merged("AU", "US-NY"))
+        assertEquals("US-CA", merged("US-NY", "US-CA"))
+        assertEquals("US-CA", merged(null, "US-CA"))
+        // A place with no region is judged as not known, which restricts more than one party.
+        assertEquals(null, merged(null, "US-NY"))
+        assertEquals(null, merged("US-NY", null))
     }
 
     @Test

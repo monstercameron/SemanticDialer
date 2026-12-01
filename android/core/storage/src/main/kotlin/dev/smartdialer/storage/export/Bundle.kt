@@ -1,9 +1,11 @@
 package dev.smartdialer.storage.export
 
 import dev.smartdialer.domain.data.isSampleId
+import dev.smartdialer.domain.export.ContactIdentity
 import dev.smartdialer.domain.export.DamagedExportException
 import dev.smartdialer.domain.export.ExportCategory
 import dev.smartdialer.domain.export.ExportOptions
+import dev.smartdialer.domain.export.HistoryCall
 import dev.smartdialer.domain.export.MediaKind
 import dev.smartdialer.model.BlockingConfig
 import dev.smartdialer.model.CallNotes
@@ -70,6 +72,12 @@ internal object RecordType {
     const val BLOCKING = "blocking"
     const val TONE = "tone"
     const val PATTERN = "pattern"
+
+    /** Since version 2. */
+    const val CONTACT = "contact"
+
+    /** Since version 2. */
+    const val CALL = "call"
 }
 
 /** Everything one export carries, except the content of its files. */
@@ -88,11 +96,15 @@ internal data class Bundle(
     val blocking: List<BlockingConfig> = emptyList(),
     val tones: List<Tone> = emptyList(),
     val patterns: List<VibrationPattern> = emptyList(),
+    /** The names and numbers of the contacts this names. Nothing of a contact is saved from it. */
+    val identities: List<ContactIdentity> = emptyList(),
+    /** Android's call history. */
+    val calls: List<HistoryCall> = emptyList(),
 ) {
     private val itemCount: Int
         get() = listOf(
             settings, consents, notes, lines, recordings, messages,
-            prefs, portraits, places, blocking, tones, patterns,
+            prefs, portraits, places, blocking, tones, patterns, identities, calls,
         ).sumOf { it.size }
 
     /** Each item as its record type and fields, in the order they are written. */
@@ -109,6 +121,8 @@ internal data class Bundle(
         blocking.forEach { yield(RecordType.BLOCKING to blockingLayout.write(it)) }
         tones.forEach { yield(RecordType.TONE to toneLayout.write(it)) }
         patterns.forEach { yield(RecordType.PATTERN to patternLayout.write(it)) }
+        identities.forEach { yield(RecordType.CONTACT to identityLayout.write(it)) }
+        calls.forEach { yield(RecordType.CALL to historyLayout.write(it)) }
     }
 
     fun counts(): Map<ExportCategory, Int> = mapOf(
@@ -123,6 +137,7 @@ internal data class Bundle(
         ExportCategory.TranscriptLines to lines.size,
         ExportCategory.Recordings to recordings.size,
         ExportCategory.Messages to messages.size,
+        ExportCategory.CallHistory to calls.size,
     ).filterValues { it > 0 }
 
     /**
@@ -200,6 +215,9 @@ internal data class Bundle(
         blocking = blocking.filter { config -> real(config.rules.map { it.id.value }) },
         tones = tones.filter { real(listOf(it.id.value, it.file?.value)) },
         patterns = patterns.filter { real(listOf(it.id.value)) },
+        identities = identities.filter { real(listOf(it.person.value)) },
+        // Android's own history holds nothing of the sample data.
+        calls = calls,
     )
 
     /**
@@ -234,7 +252,8 @@ internal data class Bundle(
             recordings = recordings,
             messages = sent,
         )
-        val refused = (lines.size - allowedLines.size) + (real.messages.size - messages.size)
+        val unexplained = if (options.includeRecordings) real.recordings.size - recordings.size else 0
+        val refused = (lines.size - allowedLines.size) + (real.messages.size - messages.size) + unexplained
         return kept to refused
     }
 
@@ -258,6 +277,7 @@ internal data class Bundle(
         unique(places) { it.id }
         unique(tones) { it.id }
         unique(patterns) { it.id }
+        unique(identities) { it.person }
         check(blocking.size <= 1, "Twice.")
 
         val records = consents.associateBy { it.id }
@@ -316,6 +336,10 @@ internal data class Bundle(
     }
 }
 
+@Suppress("UNCHECKED_CAST")
+internal fun SettingValue<*>.changedIfRecording(change: (RecordingSettings) -> RecordingSettings): SettingValue<*> =
+    if (value is RecordingSettings) (this as SettingValue<RecordingSettings>).changed(change) else this
+
 /** Collects the records of a file. [stores] are the groups of settings this app has. */
 internal class BundleBuilder(private val stores: List<SettingStore<*>>) {
     private val settings = mutableListOf<SettingValue<*>>()
@@ -330,6 +354,8 @@ internal class BundleBuilder(private val stores: List<SettingStore<*>>) {
     private val blocking = mutableListOf<BlockingConfig>()
     private val tones = mutableListOf<Tone>()
     private val patterns = mutableListOf<VibrationPattern>()
+    private val identities = mutableListOf<ContactIdentity>()
+    private val calls = mutableListOf<HistoryCall>()
 
     /** Throws for a type this version does not have or fields that do not fit it. */
     fun add(type: String, fields: Fields) {
@@ -361,12 +387,16 @@ internal class BundleBuilder(private val stores: List<SettingStore<*>>) {
 
             RecordType.PATTERN -> patterns.add(patternLayout.read(fields))
 
+            RecordType.CONTACT -> identities.add(identityLayout.read(fields))
+
+            RecordType.CALL -> calls.add(historyLayout.read(fields))
+
             else -> throw DamagedExportException("An unknown kind of record.")
         }
     }
 
     fun build() = Bundle(
         settings, consents, notes, lines, recordings, messages,
-        prefs, portraits, places, blocking, tones, patterns,
+        prefs, portraits, places, blocking, tones, patterns, identities, calls,
     )
 }

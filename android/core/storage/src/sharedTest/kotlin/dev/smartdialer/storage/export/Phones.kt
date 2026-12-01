@@ -2,15 +2,21 @@ package dev.smartdialer.storage.export
 
 import dev.smartdialer.domain.data.NotesEdit
 import dev.smartdialer.domain.export.ApplyResult
+import dev.smartdialer.domain.export.CallHistoryStore
+import dev.smartdialer.domain.export.ContactDirectory
 import dev.smartdialer.domain.export.ExportMedia
 import dev.smartdialer.domain.export.ExportOptions
 import dev.smartdialer.domain.export.ExportOutputStream
 import dev.smartdialer.domain.export.ExportResult
+import dev.smartdialer.domain.export.HistoryCall
+import dev.smartdialer.domain.export.HistoryRestore
 import dev.smartdialer.domain.export.ImportMode
 import dev.smartdialer.domain.export.ImportReport
 import dev.smartdialer.domain.export.MediaKind
 import dev.smartdialer.domain.export.PendingImport
+import dev.smartdialer.domain.export.PhoneStores
 import dev.smartdialer.domain.export.ReadResult
+import dev.smartdialer.domain.export.missingCalls
 import dev.smartdialer.model.AnswerStyle
 import dev.smartdialer.model.AppearanceSettings
 import dev.smartdialer.model.BackupSettings
@@ -18,6 +24,7 @@ import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallRule
 import dev.smartdialer.model.ConsentAction
 import dev.smartdialer.model.ConsentRecord
+import dev.smartdialer.model.Contact
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.GestureSettings
 import dev.smartdialer.model.Greeting
@@ -29,6 +36,7 @@ import dev.smartdialer.model.NoteId
 import dev.smartdialer.model.Party
 import dev.smartdialer.model.PatternId
 import dev.smartdialer.model.PersonId
+import dev.smartdialer.model.PersonNumber
 import dev.smartdialer.model.PersonPrefs
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.Place
@@ -109,7 +117,20 @@ internal class TestMedia : ExportMedia {
 
     override fun size(file: FileRef): Long? = existing(file)?.length()
 
-    override fun read(file: FileRef): InputStream? = existing(file)?.inputStream()
+    /** Files that cannot be read: how many bytes each gives before failing, none meaning no opening. */
+    val broken = mutableMapOf<FileRef, Int>()
+
+    override fun read(file: FileRef): InputStream? {
+        val stream = existing(file)?.inputStream() ?: return null
+        val good = broken[file] ?: return stream
+        stream.close()
+        if (good == 0) throw IOException("Its key cannot be opened.")
+        return object : InputStream() {
+            private var given = 0
+
+            override fun read(): Int = if (given++ < good) 1 else throw IOException("A chunk was changed.")
+        }
+    }
 
     override fun newFile(kind: MediaKind) = FileRef("new-${kind.name}-${UUID.randomUUID()}").also(made::add)
 
@@ -124,12 +145,58 @@ internal class TestMedia : ExportMedia {
     }
 }
 
-/** One phone: its storage and its files. */
-internal class Phone(val rig: Rig, val media: TestMedia) {
+/** The contacts of a pretend phone. Phones that share one have the same lookup keys. */
+internal class TestContacts : ContactDirectory {
+    val all = mutableListOf<Contact>()
+    var readable = true
+
+    /** Adds a contact in place of any with the same key. */
+    fun add(key: String, name: String, vararg numbers: String): PersonId {
+        val id = PersonId(key)
+        all.removeAll { it.id == id }
+        all.add(Contact(id, name, numbers.map { PersonNumber(PhoneNumber(it)) }))
+        return id
+    }
+
+    override suspend fun everyone(): List<Contact>? = all.toList().takeIf { readable }
+
+    override suspend fun named(ids: Set<PersonId>): Map<PersonId, Contact>? =
+        everyone()?.filter { it.id in ids }?.associateBy { it.id }
+}
+
+/** The call history of a pretend phone. */
+internal class TestHistory : CallHistoryStore {
+    val calls = mutableListOf<HistoryCall>()
+    var readable = true
+    var writable = true
+
+    override suspend fun read(): List<HistoryCall>? = calls.toList().takeIf { readable }
+
+    override suspend fun add(calls: List<HistoryCall>): HistoryRestore {
+        if (!readable) return HistoryRestore(failed = calls.size)
+        val wanted = missingCalls(this.calls, calls)
+        if (writable) this.calls.addAll(wanted)
+        return HistoryRestore(
+            added = if (writable) wanted.size else 0,
+            alreadyThere = calls.size - wanted.size,
+            failed = if (writable) 0 else wanted.size,
+        )
+    }
+}
+
+/** One phone: its storage, its files and what Android holds on it. */
+internal class Phone(
+    val rig: Rig,
+    val media: TestMedia,
+    val contacts: TestContacts = TestContacts(),
+    val history: TestHistory = TestHistory(),
+) {
     val repositories get() = rig.repositories
 
+    val stores get() = PhoneStores(contacts, history)
+
     val transfer: StorageTransfer
-        get() = StorageTransfer(rig.storage.transferSource(), media, rig.time, TEST_ROUNDS, TEST_CHUNK)
+        get() = StorageTransfer(rig.storage.transferSource(), media, rig.time, stores, TEST_ROUNDS, TEST_CHUNK)
 
     suspend fun export(options: ExportOptions = ExportOptions()): ByteArray {
         val out = ByteArrayOutputStream()
@@ -196,7 +263,7 @@ private fun savedCall(tag: String, minute: Long) = SavedCall(
  */
 internal suspend fun Phone.fill(tag: String, minute: Long = 0) {
     val call = callOf(tag)
-    val person = PersonId("person-$tag")
+    val person = contacts.add("person-$tag", "Name $tag", "(415) 555-0112")
     val notes = repositories.notes
     notes.create(call, savedCall(tag, minute))
     listOf(

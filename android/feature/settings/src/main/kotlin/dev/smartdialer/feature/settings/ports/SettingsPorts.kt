@@ -6,6 +6,8 @@ package dev.smartdialer.feature.settings.ports
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import dev.smartdialer.domain.data.DataOrigin
+import dev.smartdialer.domain.export.ImportReport
+import dev.smartdialer.domain.export.LeftOut
 import dev.smartdialer.domain.speech.ModelStore
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.VoiceId
@@ -15,17 +17,28 @@ import java.time.Duration
 enum class BackupImportMode { Merge, Replace }
 
 /** What became of an export or an import. */
-enum class BackupResult {
-    Done,
+sealed interface BackupResult {
+    /** Everything was written, or brought in. */
+    data object Done : BackupResult
+
+    /** The file was written and kept, and does not hold everything. */
+    data class WrittenIncomplete(val leftOut: LeftOut) : BackupResult
+
+    /**
+     * The import was saved, and there is something to tell: what [report] says could not be brought
+     * in, or, with [intoNewDatabase], that the saved data could not be opened and the backup is in a
+     * new database the app uses from its next start.
+     */
+    data class Imported(val report: ImportReport, val intoNewDatabase: Boolean = false) : BackupResult
 
     /** The passphrase does not open the file. Nothing changed. */
-    WrongPassphrase,
+    data object WrongPassphrase : BackupResult
 
     /** The file is not a backup, or it is damaged. Nothing changed. */
-    Damaged,
+    data object Damaged : BackupResult
 
     /** The file could not be read or written. Nothing changed. */
-    Failed,
+    data object Failed : BackupResult
 }
 
 /** The fewest characters a new backup's passphrase may have. */
@@ -42,8 +55,15 @@ interface BackupFiles {
      */
     suspend fun export(destination: FileRef, passphrase: CharArray, includeRecordings: Boolean): BackupResult
 
-    /** Reads [source] and merges it into, or replaces, what is on this phone. All or nothing. */
+    /**
+     * Reads [source] and merges it into, or replaces, what is on this phone. The app's own data is
+     * saved all or nothing; call history is added afterwards. While [needsRecovery] it goes into a
+     * new database instead, and [mode] makes no difference.
+     */
     suspend fun import(source: FileRef, passphrase: CharArray, mode: BackupImportMode): BackupResult
+
+    /** Whether the saved data cannot be opened, so that only an import into a new database works. */
+    suspend fun needsRecovery(): Boolean = false
 }
 
 /** A voice the assistant can use. [name] comes from the imported model. */

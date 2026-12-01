@@ -1,4 +1,4 @@
-# The export file, version 1
+# The export file, version 2
 
 One file, encrypted under a passphrase, used to back the app up or to move it to another phone
 (PLAN.md, DECISIONS.md). It is written and read by hand.
@@ -24,25 +24,31 @@ One file, encrypted under a passphrase, used to back the app up or to move it to
 | Transcripts | Included unless the box is unticked |
 | Voice messages | Their audio follows the recordings box, their words the transcripts box. The message itself is always carried |
 | Greeting recordings | Always: they are the user's own greeting, not a recording of a call |
+| Call history | Android's call log without voicemail rows: number, how it was presented, kind, start and length. Since version 2 |
+| Who people are | For each contact the file names, the name and numbers, to find the same person on another phone. No contact is created or changed from them. Since version 2 |
 
 Not carried:
 
-- Contacts and the call log. They stay in Android's own stores.
+- Contacts. They stay in Android's own store.
+- Of the call history: the SIM used, the carrier's verification result, and the names and places
+  Android caches. A kind of call this app does not know is carried as an incoming call.
 - Imported spam and caller-name lists. Import them again from their own files.
 - Anything of the sample data. Only the real storage can make an export, and anything carrying a
   `sample:` id is left out when writing and refused when reading.
 - Models, and the keys the phone uses for its own database.
 
 Saved items that cannot be read are left out and counted, as are audio and pictures whose file is
-gone. A recording or ringtone without its file is left out; so is a portrait that shows the file.
-A message goes without its audio and a greeting without its recording. Words of a call without a
-readable consent record are left out. A settings group that was saved but cannot be read is written
-as the app is using it. While blocking rules, places, per-person choices or recording choices are
-unreadable and not acknowledged, there is no export and no import.
+gone or cannot be read. Every such file is read through before anything is written, so one that fails
+is left out rather than ending the export. A recording or ringtone without its file is left out; so
+is a portrait that shows the file. A message goes without its audio and a greeting without its
+recording. Words of a call without a readable consent record are left out. A settings group that was
+saved but cannot be read is written as the app is using it. While blocking rules, places, per-person
+choices or recording choices are unreadable and not acknowledged, there is no export and no import.
 
-People are named as the app names them: by the contact's lookup key, or by the number. Whether a
-lookup key is the same on a second phone depends on how contacts reach it. This has not been
-checked on devices.
+An export with anything missing is not reported as a plain success. The app keeps the file, says
+"Backup finished with items missing" in a dialog, and lists: files by what they were for, how many
+were gone or unreadable, unreadable saved items, a call history or contacts that could not be read,
+and people with choices who are no longer contacts. The file itself does not record what it lacks.
 
 ## Layout
 
@@ -53,7 +59,7 @@ All numbers are big-endian.
 | Offset | Bytes | Content |
 |---|---|---|
 | 0 | 8 | ASCII `SDEXPORT` |
-| 8 | 2 | Format version: 1 |
+| 8 | 2 | Format version: 2. Version 1 is still read |
 | 10 | 1 | Key derivation: 1 = PBKDF2 with HMAC-SHA-512 |
 | 11 | 4 | PBKDF2 rounds. Written: 600,000. Accepted: 1,000 to 10,000,000 |
 | 15 | 32 | Salt, random for each file |
@@ -155,6 +161,8 @@ The `data` of each record, as laid out in `Documents.kt` and `Settings.kt`. Time
 | `blocking` | `rules` [{`id`, `match` {`type`, ...}, `action`, `schedule` {`type`, ...}}], `blockedNumbers`, `blockHidden`, `warnSpam`, `blockSpam` |
 | `tone` | `id`, `name`, `file` (file id), `startAt` |
 | `pattern` | `id`, `name`, `step`, `steps` |
+| `contact` | `person`, `name`, `numbers` (without formatting). Since version 2 |
+| `call` | `number`, `presentation`, `kind`, `startedAt` (milliseconds), `seconds`. Since version 2 |
 
 A saved call is {`party`, `startedAt`, `duration`, `name`, `place` {`id`, `name`}}. A party is
 {`number`, `person`}, or null for a hidden number.
@@ -197,6 +205,41 @@ free space for a second copy of the audio while importing.
 Saving happens in one database transaction: all of it or none. It cannot be cancelled once begun.
 Files that replacing leaves without an owner are removed afterwards.
 
+## People on another phone
+
+A contact is named by its lookup key, which another phone may give differently. When an import is
+applied, each person the file names is looked up in this phone's contacts:
+
+| The file's id | Here | Result |
+|---|---|---|
+| Lookup key | The same key, with the same name or a shared number | That contact |
+| Lookup key | Exactly one contact with the name and one of the numbers | That contact |
+| Lookup key of someone without numbers | Exactly one contact with the name | That contact |
+| Lookup key | Several that fit, one of the numbers under another name, or the same key for someone with neither the name nor a number | Ambiguous |
+| Lookup key | Nobody with one of the numbers, or no `contact` record and no such key | Not found |
+| Number (not a contact there) | Exactly one contact with the number | That contact |
+| Number | Several contacts with it | Ambiguous |
+| Number | No contact with it | The number, as before |
+
+Numbers are compared without formatting, and a North American number with and without `+1` is one
+number. Other national and international spellings of a number are not matched. Names ignore case
+and extra spaces.
+
+- Matched: choices, portrait, selection for recording and call records move to the contact. Two
+  entries that arrive at one contact are combined as in a merge.
+- Not found or ambiguous: choices and portrait stay under the file's id. Where a contact here has
+  that id and is not matched, they are not saved under it, so they are never given to that contact;
+  the file still has them. Call records keep their number and no longer name the id. Each such
+  person with choices is listed to the user.
+- Where no contact here has one of their numbers, their choices are also saved under that number, so
+  they hold for calls with it.
+- Ambiguous: only the recording region, which can only restrict, is also given to every contact it
+  could be.
+- Contacts that cannot be read: nobody is matched, the user is told, and regions are also saved
+  under the numbers.
+- Importing the file again after the contacts have been added or synced matches them, and joins
+  records that so far knew only the number.
+
 ## Merge
 
 This phone's version wins and the file fills what is missing. Where they differ, the exceptions only
@@ -206,8 +249,8 @@ add a restriction.
 |---|---|---|
 | Settings group | Same name | This phone's stays. A group never saved here is taken from the file |
 | Recording rules | | The stricter choice for each outcome, and every stricter region of either |
-| Person's choices | Same person | Each choice set here stays; unset ones are taken. "Ring through silent" stays |
-| Place | Same id | This phone's stays; "never record" is on if either has it. New places go after this phone's |
+| Person's choices | Same person, as matched above | Each choice set here stays; unset ones are taken. The stricter of two regions stays. "Ring through silent" stays |
+| Place | Same id | This phone's stays; "never record" is on if either has it, and the stricter region stays. New places go after this phone's |
 | Blocking rules | | This phone's rules first, then the file's rules with a new id that are not already here in other words. Blocked numbers are joined. Switches stay |
 | Portrait, ringtone, melody | Same person or id | This phone's stays |
 | Call notes | Same call | This phone's stay, whole |
@@ -215,6 +258,13 @@ add a restriction.
 | Recording | Same id | This phone's stays |
 | Voice message | Same id | This phone's stays, and gains audio or words it lacks if call and origin agree |
 | Consent record | Same call and content | Kept once. Different ones are all kept |
+| Call history entry | Same start, to the millisecond, and number | This phone's stays |
+
+Regions are ranked as the rules judge a call: recording off (Australia and its territories), then
+everyone's consent (disputed, and any region marked stricter), then not known, then one party. A
+person with no region set takes the other's. A place with no region counts as not known, as it does
+during a call, so merging it with a one-party place leaves no region. Between equals this phone's
+stays, unless only the file's would still rank higher without the stricter marks.
 
 Merging the same file twice changes nothing the second time. Something deleted on this phone after
 the export comes back.
@@ -223,24 +273,44 @@ the export comes back.
 
 What the file carries takes the place of what is on this phone.
 
-- Everything in the table of carried items is removed and the file's is saved. A settings group the
-  file does not have returns to its default.
+- Everything in the table of carried items is removed and the file's is saved, except call history.
+  A settings group the file does not have returns to its default.
 - A file made without recordings leaves this phone's recordings. One made without transcripts leaves
   this phone's transcripts. In either case voice messages are merged, not replaced.
 - Consent records stay while something kept needs them.
-- Imported number lists, contacts and the call log are not touched.
+- Imported number lists and contacts are not touched.
 - Rows that cannot be read are never deleted; they are only taken out of use.
+
+## Call history
+
+Import only adds calls, in both modes: it never removes or changes one. The app's data is saved
+first, all or nothing; then the missing calls are written to Android's call log, marked as already
+seen. Android keeps this log, not the app, and writing it needs the call log permission that the
+phone app has. If the log cannot be read (so duplicates could not be avoided) or Android refuses
+rows, the rest of the import stands and the user is told how many calls were not added. Android may
+trim old entries from its log, restored ones included; how many it keeps has not been checked on the
+target phones. Restoring the log has not been tried on a device.
+
+## When the saved data cannot be opened
+
+A lost Keystore key or a damaged database leaves nothing to export, but a backup can still be
+imported. The app makes a new database (`real-data-2.db`, with its own key) beside the old one and
+imports into it. Only if the whole import succeeds is a small file, `real-data.current`, written to
+say that the app opens the new one from its next start; otherwise the new database is removed. The
+old database, its key and its audio files are never changed, renamed or removed. The app has to be
+force stopped and opened again to use the restored data.
 
 ## Changing the format
 
 A reader takes only versions it knows. Raise `ExportFormat.VERSION` for any change an older app
 could misread or silently drop, including a new field, record type or choice, and keep reading the
 older versions: new fields need a default. Two tests guard this: one lists the fields of every
-record, and one opens a stored version 1 file.
+record, and one opens a stored version 1 file. Version 2 added the `contact` and `call` records.
 
 ## For the screens and the app
 
-- `RealStorage.dataTransfer(media, time)` gives a `DataTransfer`. Export takes an `OutputStream`,
+- `RealStorage.dataTransfer(media, time, phone)` gives a `DataTransfer`; `phone` reaches Android's
+  contacts and call log. Export takes an `OutputStream`,
   reading takes an `InputStream`; neither is closed. Delete the output after a failed or cancelled
   export.
 - The app provides `ExportMedia`. Its files must be removable through the storage's `MediaFiles`,

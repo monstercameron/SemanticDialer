@@ -3,6 +3,7 @@ package dev.smartdialer.storage.export
 import dev.smartdialer.domain.export.ApplyResult
 import dev.smartdialer.domain.export.DamagedExportException
 import dev.smartdialer.domain.export.DataTransfer
+import dev.smartdialer.domain.export.ExportCategory
 import dev.smartdialer.domain.export.ExportContents
 import dev.smartdialer.domain.export.ExportFormat
 import dev.smartdialer.domain.export.ExportInputStream
@@ -10,19 +11,25 @@ import dev.smartdialer.domain.export.ExportMedia
 import dev.smartdialer.domain.export.ExportOptions
 import dev.smartdialer.domain.export.ExportOutputStream
 import dev.smartdialer.domain.export.ExportResult
+import dev.smartdialer.domain.export.HistoryRestore
 import dev.smartdialer.domain.export.ImportMode
 import dev.smartdialer.domain.export.LeftOut
 import dev.smartdialer.domain.export.MediaKind
 import dev.smartdialer.domain.export.NewerExportException
 import dev.smartdialer.domain.export.NotAnExportException
 import dev.smartdialer.domain.export.PendingImport
+import dev.smartdialer.domain.export.PhoneStores
 import dev.smartdialer.domain.export.ReadResult
 import dev.smartdialer.domain.export.TransferFailure
 import dev.smartdialer.domain.export.TransferProgress
 import dev.smartdialer.domain.export.TransferStage
 import dev.smartdialer.domain.export.UnreadableArea
 import dev.smartdialer.domain.export.WrongPassphraseException
+import dev.smartdialer.domain.export.identity
+import dev.smartdialer.domain.export.isContactKey
+import dev.smartdialer.domain.export.missingCalls
 import dev.smartdialer.domain.platform.TimeSource
+import dev.smartdialer.model.Contact
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.storage.db.RealStorage
 import dev.smartdialer.storage.db.long
@@ -40,13 +47,25 @@ import java.io.OutputStream
 
 /**
  * Export and import of this storage's data. [media] reaches the app's audio and picture files; the
- * storage's own MediaFiles must be able to remove the files it makes.
+ * storage's own MediaFiles must be able to remove the files it makes. [phone] reaches the contacts,
+ * to match people between phones, and the call history.
  */
-fun RealStorage.dataTransfer(media: ExportMedia, time: TimeSource): DataTransfer =
-    StorageTransfer(transferSource(), media, time)
+fun RealStorage.dataTransfer(media: ExportMedia, time: TimeSource, phone: PhoneStores): DataTransfer =
+    StorageTransfer(transferSource(), media, time, phone)
 
 /** The caller's stream failed, as opposed to the app's data or files. */
 private class CallerStreamException(cause: IOException) : IOException(cause)
+
+/** What [block] reads from one of the phone's own stores, or null when that fails in any way. */
+private suspend fun <T> phones(block: suspend () -> T?): T? = try {
+    block()
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Exception) {
+    null
+}
+
+private enum class FileState { Readable, Missing, Unreadable }
 
 private fun <T> callers(block: () -> T): T = try {
     block()
@@ -73,6 +92,7 @@ internal class StorageTransfer(
     private val source: TransferSource,
     private val media: ExportMedia,
     private val time: TimeSource,
+    private val phone: PhoneStores,
     private val iterations: Int = ExportFormat.DEFAULT_ITERATIONS,
     private val chunkBytes: Int = ExportFormat.DEFAULT_CHUNK_BYTES,
 ) : DataTransfer {
@@ -111,7 +131,17 @@ internal class StorageTransfer(
             if (blocked.isEmpty()) source.snapshot() else null
         } ?: return ExportResult.Blocked(blocked)
         val (wanted, refused) = snapshot.bundle.sendable(options)
-        val files = wanted.files().distinct()
+        // Android's own stores, read before anything is written.
+        val history = phones { phone.calls.read() }
+        val people = wanted.namedPeople().filter { it.isContactKey }.toSet()
+        val contacts = if (people.isEmpty()) emptyMap() else phones { phone.contacts.named(people) }
+        val identities = contacts.orEmpty().map { (person, contact) -> contact.identity(person) }
+        val chosen = wanted.chosenPeople().filter { it.isContactKey }
+
+        // Each file is read through first, so that one that cannot be is left out and said to be,
+        // rather than ending the export half written.
+        val states = wanted.files().distinct().associateWith { (file, _) -> state(file) }
+        val files = states.filterValues { it == FileState.Readable }.keys
         val total = files.sumOf { (file, _) -> media.size(file) ?: 0L }
         currentCoroutineContext().ensureActive()
         val encrypted = ExportOutputStream(CallerOutput(output), passphrase, iterations, chunkBytes)
@@ -146,6 +176,7 @@ internal class StorageTransfer(
         }
 
         val bundle = wanted.mapFiles { file, kind -> written[file to kind] }
+            .copy(identities = identities, calls = missingCalls(emptyList(), history.orEmpty()))
         bundle.records().forEach { (type, data) ->
             currentCoroutineContext().ensureActive()
             payload.record(type, data)
@@ -153,10 +184,36 @@ internal class StorageTransfer(
         payload.end()
         currentCoroutineContext().ensureActive()
         encrypted.finish()
-        return ExportResult.Done(
-            ExportContents(createdAt, options, bundle.counts()),
-            LeftOut(unreadable = snapshot.unreadable + refused, missingFiles = files.size - written.size),
+        // Not read through, or gone between that and the copying.
+        val gone = files.filterNot { it in written }
+        val missing = states.filterValues { it == FileState.Missing }.keys + gone
+        val unreadable = states.filterValues { it == FileState.Unreadable }.keys
+        val leftOut = LeftOut(
+            unreadable = snapshot.unreadable + refused,
+            missingFiles = missing.size,
+            unreadableFiles = unreadable.size,
+            lostFiles = (missing + unreadable).groupingBy { it.second }.eachCount(),
+            contactsUnread = contacts == null,
+            peopleNotInContacts = if (contacts == null) 0 else chosen.count { it !in contacts },
+            callHistoryUnread = history == null,
         )
+        return ExportResult.Done(ExportContents(createdAt, options, bundle.counts()), leftOut)
+    }
+
+    /** Whether all of a file can be read now. */
+    private suspend fun state(file: FileRef): FileState = try {
+        val input = media.read(file)
+        input?.use {
+            val buffer = ByteArray(DATA_FRAME_BYTES)
+            do {
+                currentCoroutineContext().ensureActive()
+            } while (it.read(buffer) >= 0)
+        }
+        if (input == null) FileState.Missing else FileState.Readable
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        FileState.Unreadable
     }
 
     // ---- Import -------------------------------------------------------------------------------
@@ -299,14 +356,9 @@ internal class StorageTransfer(
             check(!ended) { "This import has ended." }
             var blocked = false
             try {
-                val result = core.write {
-                    val areas = source.blockedAreas()
-                    if (areas.isNotEmpty()) {
-                        ApplyResult.Blocked(areas)
-                    } else {
-                        ApplyResult.Applied(Applier(source, bundle, contents.options, mode, staged).apply())
-                    }
-                }
+                val contacts = phones { phone.contacts.everyone() }
+                // Once saving has begun, the calls are added too.
+                val result = withContext(NonCancellable) { save(mode, contacts) }
                 blocked = result is ApplyResult.Blocked
                 result
             } catch (e: CancellationException) {
@@ -319,6 +371,30 @@ internal class StorageTransfer(
         }
 
         override suspend fun discard() = lock.withLock { if (!ended) end() }
+
+        /** The app's data, all or nothing, and then the call history, which is Android's. */
+        private suspend fun save(mode: ImportMode, contacts: List<Contact>?): ApplyResult {
+            val result = core.write {
+                val areas = source.blockedAreas()
+                if (areas.isNotEmpty()) {
+                    ApplyResult.Blocked(areas)
+                } else {
+                    ApplyResult.Applied(Applier(source, bundle, contents.options, mode, staged, contacts).apply())
+                }
+            }
+            if (result !is ApplyResult.Applied || bundle.calls.isEmpty()) return result
+            val history = phones { phone.calls.add(bundle.calls) } ?: HistoryRestore(failed = bundle.calls.size)
+            fun Map<ExportCategory, Int>.with(count: Int) =
+                if (count > 0) this + (ExportCategory.CallHistory to count) else this
+            val report = result.report
+            return ApplyResult.Applied(
+                report.copy(
+                    saved = report.saved.with(history.added),
+                    kept = report.kept.with(history.alreadyThere),
+                    history = history,
+                ),
+            )
+        }
 
         /** Also removes the files that applying the import left without an owner. */
         private suspend fun end() {

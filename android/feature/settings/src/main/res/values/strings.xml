@@ -389,6 +389,51 @@
     <string name="settings_data_wrong_passphrase">That passphrase does not open the file. Nothing changed.</string>
     <string name="settings_data_damaged_backup">The file is not a backup, or it is damaged. Nothing changed.</string>
     <string name="settings_data_backup_failed">It did not work. Nothing changed.</string>
+    <string name="settings_data_export_holds">Contacts are not in the file. Call history is.</string>
+    <string name="settings_data_import_holds">Importing adds the calls this phone’s history lacks and removes none. Android may keep only the newest. Contacts are not imported.</string>
+    <string name="settings_data_exported_incomplete">The file was written with items missing. Do not rely on it as a complete backup.</string>
+    <string name="settings_data_export_incomplete_title">Backup finished with items missing</string>
+    <string name="settings_data_export_incomplete_intro">The file is not complete. Keep this phone’s data until you have dealt with what is listed here.</string>
+    <!-- %1$d is a number of items. -->
+    <string name="settings_data_lost_recordings">Recording audio left out: %1$d</string>
+    <!-- %1$d is a number of items. -->
+    <string name="settings_data_lost_messages">Voice message audio left out: %1$d</string>
+    <!-- %1$d is a number of items. -->
+    <string name="settings_data_lost_greetings">Greeting recordings left out: %1$d</string>
+    <!-- %1$d is a number of items. -->
+    <string name="settings_data_lost_portraits">Portrait pictures or videos left out: %1$d</string>
+    <!-- %1$d is a number of items. -->
+    <string name="settings_data_lost_ringtones">Ringtones left out: %1$d</string>
+    <!-- %1$d is a number of items. -->
+    <string name="settings_data_files_missing">Files that no longer exist: %1$d</string>
+    <!-- %1$d is a number of items. -->
+    <string name="settings_data_files_unreadable">Files that cannot be read: %1$d</string>
+    <!-- %1$d is a number of items. -->
+    <string name="settings_data_items_unreadable">Saved items left out because they, or their consent record, cannot be read: %1$d</string>
+    <string name="settings_data_history_not_exported">Call history is not in the file: it could not be read. Make this the phone app, allow call log access and export again.</string>
+    <string name="settings_data_contacts_not_exported">Contacts could not be read, so choices about people may not be matched on another phone. Allow contacts access and export again.</string>
+    <!-- %1$d is a number of items. -->
+    <string name="settings_data_people_gone">People with saved choices who are not in your contacts, so another phone cannot match them: %1$d</string>
+    <string name="settings_data_imported_check">The backup was imported. Some things need checking.</string>
+    <string name="settings_data_import_check_title">Imported, with things to check</string>
+    <!-- %1$d is a number of items. -->
+    <string name="settings_data_history_not_restored">Calls not added to call history: %1$d. Make this the phone app, allow call log access and import the file again.</string>
+    <string name="settings_data_contacts_not_matched">Contacts could not be read, so people were not matched. Allow contacts access and import the file again.</string>
+    <!-- %1$d is a number of items. -->
+    <string name="settings_data_people_unmatched">People not found in this phone’s contacts: %1$d</string>
+    <!-- %1$d is a number of items. -->
+    <string name="settings_data_people_ambiguous">People who could be more than one contact, or whose name and number disagree: %1$d</string>
+    <!-- %1$s is a list of names, one on each line. -->
+    <string name="settings_data_names">%1$s</string>
+    <!-- %1$d is a number of items. -->
+    <string name="settings_data_names_more">Others not listed: %1$d</string>
+    <string name="settings_data_people_next">Their choices were not given to any contact. Recording regions still apply to numbers that could be matched to them. Add or correct the contacts, then import the file again.</string>
+    <string name="settings_data_recovery_offer">The saved data can’t be opened. Import a backup to start again; the old data is kept.</string>
+    <string name="settings_data_recovery_warning">The saved data can’t be opened. If this has only just happened, restart the phone first. Importing puts the backup in a new database. The old one stays on the phone, unchanged, and the app stops using it.</string>
+    <string name="settings_data_nothing_to_export">Nothing can be exported while the saved data can’t be opened</string>
+    <string name="settings_data_recovered">The backup was restored. Force stop the app and open it again.</string>
+    <string name="settings_data_recovered_title">Backup restored</string>
+    <string name="settings_data_recovered_restart">The backup is in a new database, and the old one was kept. To use it, open this app’s page in Android settings, tap Force stop, then open the app again. Anything saved after the backup was made is not in it, so check your recording rules.</string>
     <string name="settings_data_simulated_export_with">Simulated export with recordings. No file was written.</string>
     <string name="settings_data_simulated_export_without">Simulated export without recordings. No file was written.</string>
     <string name="settings_data_simulated_merge">Simulated merge. No file was read.</string>

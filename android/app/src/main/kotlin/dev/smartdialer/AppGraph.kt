@@ -104,6 +104,7 @@ import dev.smartdialer.sample.SampleRepositories
 import dev.smartdialer.settings.AppBackupFiles
 import dev.smartdialer.settings.AppSettingsPorts
 import dev.smartdialer.settings.PickedDocuments
+import dev.smartdialer.settings.databaseRecovery
 import dev.smartdialer.settings.importedVoices
 import dev.smartdialer.storage.AppStorage
 import dev.smartdialer.storage.lists.OpenListsResult
@@ -256,7 +257,16 @@ internal class AppGraph(private val app: Application) {
     private val voice by lazy { deviceVoice(app, modelCoordinator, dispatchers) }
 
     private val backups by lazy {
-        AppBackupFiles({ realData.await().transfer }, PickedDocuments(app.contentResolver), dispatchers.io)
+        val recovery = databaseRecovery(
+            app,
+            unusable = { realData.await().unavailable != null },
+            phone = { androidData },
+            dispatchers = dispatchers,
+            time = time,
+            files = { media },
+        )
+        val documents = PickedDocuments(app.contentResolver)
+        AppBackupFiles({ realData.await().transfer }, documents, dispatchers.io, recovery)
     }
 
     private val greetings by lazy {

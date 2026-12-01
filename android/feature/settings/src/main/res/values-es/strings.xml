@@ -393,6 +393,51 @@
     <string name="settings_data_wrong_passphrase">Esa frase de contraseña no abre el archivo. No cambió nada.</string>
     <string name="settings_data_damaged_backup">El archivo no es una copia de seguridad o está dañado. No cambió nada.</string>
     <string name="settings_data_backup_failed">No funcionó. No cambió nada.</string>
+    <string name="settings_data_export_holds">Los contactos no van en el archivo. El historial de llamadas sí.</string>
+    <string name="settings_data_import_holds">Al importar se añaden las llamadas que faltan en el historial de este teléfono y no se borra ninguna. Es posible que Android conserve solo las más recientes. Los contactos no se importan.</string>
+    <string name="settings_data_exported_incomplete">El archivo se guardó, pero faltan elementos. No lo consideres una copia de seguridad completa.</string>
+    <string name="settings_data_export_incomplete_title">Copia terminada con elementos ausentes</string>
+    <string name="settings_data_export_incomplete_intro">El archivo no está completo. Conserva los datos de este teléfono hasta resolver lo que se indica aquí.</string>
+    <!-- %1$d es un número de elementos. -->
+    <string name="settings_data_lost_recordings">Audios de grabaciones omitidos: %1$d</string>
+    <!-- %1$d es un número de elementos. -->
+    <string name="settings_data_lost_messages">Audios de mensajes de voz omitidos: %1$d</string>
+    <!-- %1$d es un número de elementos. -->
+    <string name="settings_data_lost_greetings">Grabaciones de saludo omitidas: %1$d</string>
+    <!-- %1$d es un número de elementos. -->
+    <string name="settings_data_lost_portraits">Fotos o vídeos de retratos omitidos: %1$d</string>
+    <!-- %1$d es un número de elementos. -->
+    <string name="settings_data_lost_ringtones">Tonos omitidos: %1$d</string>
+    <!-- %1$d es un número de elementos. -->
+    <string name="settings_data_files_missing">Archivos que ya no existen: %1$d</string>
+    <!-- %1$d es un número de elementos. -->
+    <string name="settings_data_files_unreadable">Archivos que no se pueden leer: %1$d</string>
+    <!-- %1$d es un número de elementos. -->
+    <string name="settings_data_items_unreadable">Elementos guardados omitidos porque no se pueden leer, ellos o su registro de consentimiento: %1$d</string>
+    <string name="settings_data_history_not_exported">El historial de llamadas no está en el archivo: no se pudo leer. Haz que esta sea la aplicación de teléfono, permite el acceso al registro de llamadas y exporta de nuevo.</string>
+    <string name="settings_data_contacts_not_exported">No se pudieron leer los contactos, así que quizá las opciones sobre personas no se asocien en otro teléfono. Permite el acceso a los contactos y exporta de nuevo.</string>
+    <!-- %1$d es un número de elementos. -->
+    <string name="settings_data_people_gone">Personas con opciones guardadas que no están en tus contactos, por lo que otro teléfono no podrá asociarlas: %1$d</string>
+    <string name="settings_data_imported_check">La copia de seguridad se importó. Hay cosas que revisar.</string>
+    <string name="settings_data_import_check_title">Importado, con cosas que revisar</string>
+    <!-- %1$d es un número de elementos. -->
+    <string name="settings_data_history_not_restored">Llamadas no añadidas al historial: %1$d. Haz que esta sea la aplicación de teléfono, permite el acceso al registro de llamadas e importa el archivo de nuevo.</string>
+    <string name="settings_data_contacts_not_matched">No se pudieron leer los contactos, así que no se asoció a las personas. Permite el acceso a los contactos e importa el archivo de nuevo.</string>
+    <!-- %1$d es un número de elementos. -->
+    <string name="settings_data_people_unmatched">Personas no encontradas en los contactos de este teléfono: %1$d</string>
+    <!-- %1$d es un número de elementos. -->
+    <string name="settings_data_people_ambiguous">Personas que podrían ser más de un contacto, o cuyo nombre y número no coinciden: %1$d</string>
+    <!-- %1$s es una lista de nombres, uno por línea. -->
+    <string name="settings_data_names">%1$s</string>
+    <!-- %1$d es un número de elementos. -->
+    <string name="settings_data_names_more">Otras no indicadas: %1$d</string>
+    <string name="settings_data_people_next">Sus opciones no se asignaron a ningún contacto. Las regiones de grabación se siguen aplicando a los números que podían corresponderles. Añade o corrige los contactos e importa el archivo de nuevo.</string>
+    <string name="settings_data_recovery_offer">Los datos guardados no se pueden abrir. Importa una copia de seguridad para empezar de nuevo; los datos antiguos se conservan.</string>
+    <string name="settings_data_recovery_warning">Los datos guardados no se pueden abrir. Si acaba de ocurrir, reinicia primero el teléfono. Al importar, la copia de seguridad se guarda en una base de datos nueva. La antigua permanece en el teléfono, sin cambios, y la aplicación deja de usarla.</string>
+    <string name="settings_data_nothing_to_export">No se puede exportar nada mientras los datos guardados no se puedan abrir</string>
+    <string name="settings_data_recovered">La copia de seguridad se restauró. Fuerza la detención de la aplicación y ábrela de nuevo.</string>
+    <string name="settings_data_recovered_title">Copia de seguridad restaurada</string>
+    <string name="settings_data_recovered_restart">La copia de seguridad está en una base de datos nueva y la antigua se ha conservado. Para usarla, abre la página de esta aplicación en los ajustes de Android, toca «Forzar detención» y vuelve a abrirla. Lo guardado después de crear la copia no está en ella, así que revisa tus reglas de grabación.</string>
     <string name="settings_data_simulated_export_with">Exportación simulada con grabaciones. No se escribió ningún archivo.</string>
     <string name="settings_data_simulated_export_without">Exportación simulada sin grabaciones. No se escribió ningún archivo.</string>
     <string name="settings_data_simulated_merge">Combinación simulada. No se leyó ningún archivo.</string>
