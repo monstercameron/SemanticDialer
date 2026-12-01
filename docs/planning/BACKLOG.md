@@ -70,6 +70,9 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
       `LocalPortraitMedia`; move `CallPortrait.kt` to `core:ui` and draw it full-bleed on calls (name
       for pictures, motion with pause, `matchColors`, `nameAtBottom`, `fullScreen`, `keepDuringCall`).
       No video sound, contact-picture option or per-screen framing; media files are not encrypted.
+- [ ] Settings: provide `LocalSettingsPorts` (model store with a foreground service for long
+      imports, `BackupFiles` over the export, voice list); real rules and settings stores. Decide the
+      backup passphrase policy. The sample Home Shizuku banner can no longer be cleared from Setup.
 - [ ] The sample "cannot speak notice" switch still lives in `AppState`.
 
 ## Third-party obligations
