@@ -1,7 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text of the everyday pages. Every name starts with everyday_. See docs/i18n-and-a11y.md. -->
 <resources>
-    <string name="keypad_preview">Preview only. No call is placed. %1$s</string>
-    <string name="keypad_no_voicemail">Voicemail was not called. %1$s</string>
-    <string name="keypad_type_plus">Type plus</string>
-    <string name="keypad_call_voicemail">Call voicemail</string>
-    <string name="keypad_voicemail">Voicemail</string>
+    <!-- Used by several pages -->
+    <string name="everyday_loading">Loading…</string>
+    <string name="everyday_load_failed">Couldn’t load this</string>
+    <string name="everyday_try_again">Try again</string>
+    <string name="everyday_not_enabled">Not enabled yet</string>
+    <string name="everyday_cancel">Cancel</string>
+    <string name="everyday_save">Save</string>
+    <string name="everyday_delete">Delete</string>
+    <string name="everyday_hidden_number">Hidden number</string>
+    <!-- Button and screen reader label. %1$s is a name or a number: "Call Ada Okafor". -->
+    <string name="everyday_call_action">Call %1$s</string>
+    <string name="everyday_call">Call</string>
+    <string name="everyday_message">Message</string>
+    <string name="everyday_search_contacts">Search contacts</string>
+    <string name="everyday_favorite_description">Favorite</string>
+    <string name="everyday_place_description">Place</string>
+    <string name="everyday_no_calls">No calls</string>
+    <string name="everyday_no_app">No app on this phone can do that.</string>
+    <string name="everyday_save_failed">Couldn’t save that.</string>
+    <!-- %1$s is a message already worded elsewhere in the app. -->
+    <string name="everyday_text" translatable="false">%1$s</string>
+
+    <!-- Calls that could not be made -->
+    <string name="everyday_call_not_default">Not called. Smart Dialer is not the default phone app.</string>
+    <string name="everyday_call_no_permission">Not called. The phone permission is off for Smart Dialer.</string>
+    <string name="everyday_call_failed">The call could not be placed. For an emergency, use your phone’s emergency call button on the lock screen.</string>
+    <string name="everyday_call_no_number">There is no number to call.</string>
+    <string name="everyday_voicemail_not_set">No voicemail number is set.</string>
+    <string name="everyday_voicemail_failed">Voicemail could not be called.</string>
+
+    <!-- Days and times -->
+    <string name="everyday_day_today">Today</string>
+    <string name="everyday_day_yesterday">Yesterday</string>
+    <string name="everyday_day_older">Older</string>
+    <!-- %1$s is a short weekday ("Fri"), %2$s a clock time ("10:20 AM"). -->
+    <string name="everyday_day_and_time">%1$s, %2$s</string>
+
+    <!-- Kinds of call, as titles and icon descriptions -->
+    <string name="everyday_kind_incoming">Incoming</string>
+    <string name="everyday_kind_outgoing">Outgoing</string>
+    <string name="everyday_kind_missed">Missed</string>
+    <string name="everyday_kind_rejected">Declined</string>
+    <string name="everyday_kind_blocked">Blocked</string>
+    <string name="everyday_kind_screened">Screened</string>
+
+    <!-- Home -->
+    <string name="everyday_home_title">Home</string>
+    <string name="everyday_home_menu_description">Contacts and settings</string>
+    <string name="everyday_home_settings_description">Settings</string>
+    <string name="everyday_home_banner_shizuku">Assistant paused: Shizuku isn’t running. Tap to fix.</string>
+    <string name="everyday_home_banner_short">Assistant paused. Tap to fix.</string>
+    <string name="everyday_home_banner_action">Open setup</string>
+    <string name="everyday_home_banner_dismiss_description">Dismiss until the next restart</string>
+    <string name="everyday_home_favorites">Favorites</string>
+    <string name="everyday_home_filter_all">All</string>
+    <string name="everyday_home_filter_missed">Missed</string>
+    <string name="everyday_home_filter_contacts">Contacts</string>
+    <string name="everyday_home_filter_screened">Screened</string>
+    <string name="everyday_home_filter_spam">Spam</string>
+    <string name="everyday_home_filter_anywhere">Anywhere</string>
+    <string name="everyday_home_history_action">Show call history</string>
+    <!-- %1$s is a name or number, %2$d how many calls in a row: "Mom (2)". -->
+    <string name="everyday_home_name_count">%1$s (%2$d)</string>
+    <!-- %1$s is what happened ("outgoing", "Recorded"), %2$s when ("6:31 PM"). -->
+    <string name="everyday_home_detail">%1$s · %2$s</string>
+    <string name="everyday_home_detail_incoming">incoming</string>
+    <string name="everyday_home_detail_outgoing">outgoing</string>
+    <string name="everyday_home_detail_missed">missed</string>
+    <string name="everyday_home_detail_rejected">declined</string>
+    <string name="everyday_home_detail_blocked">blocked</string>
+    <!-- %1$s is the blocked number. -->
+    <string name="everyday_home_detail_blocked_number">Blocked %1$s</string>
+    <string name="everyday_home_detail_screened">screened</string>
+    <string name="everyday_home_detail_recorded">Recorded</string>
+    <string name="everyday_home_detail_message">Left a message</string>
+
+    <!-- Keypad -->
+    <string name="everyday_keypad_title">Keypad</string>
+    <!-- %1$s says why, and may be empty. -->
+    <string name="everyday_keypad_preview">Preview only. No call is placed. %1$s</string>
+    <!-- %1$s says why, and may be empty. -->
+    <string name="everyday_keypad_no_voicemail">Voicemail was not called. %1$s</string>
+    <string name="everyday_keypad_type_plus">Type plus</string>
+    <string name="everyday_keypad_call_voicemail">Call voicemail</string>
+    <string name="everyday_keypad_voicemail">Voicemail</string>
+    <string name="everyday_keypad_delete_description">Delete digit</string>
+    <string name="everyday_keypad_add_contact">Add to contacts</string>
+
+    <!-- Search -->
+    <string name="everyday_search_title">Search</string>
+    <string name="everyday_search_back_description">Back</string>
+    <string name="everyday_search_none">No contacts found</string>
+    <string name="everyday_search_in_text">In notes and transcripts</string>
+    <string name="everyday_search_contact_note">Contact note</string>
+    <string name="everyday_search_note">Note</string>
+    <!-- %1$s is a time within the call, "1:12". -->
+    <string name="everyday_search_note_at">Note at %1$s</string>
+    <string name="everyday_search_summary">Summary</string>
+    <string name="everyday_search_transcript">Transcript</string>
+    <!-- %1$s is a time within the call, "1:12". -->
+    <string name="everyday_search_transcript_at">Transcript at %1$s</string>
+    <!-- %1$s is where the text was found ("Summary"), %2$s when the call was. -->
+    <string name="everyday_search_where_when">%1$s · %2$s</string>
+    <!-- %1$s is where the text was found, %2$s the text around it. -->
+    <string name="everyday_search_match">%1$s\n%2$s</string>
+
+    <!-- Contacts -->
+    <string name="everyday_contacts_title">Contacts</string>
+    <string name="everyday_contacts_portraits_description">Portraits</string>
+    <string name="everyday_contacts_search_description">Search</string>
+    <string name="everyday_contacts_new_description">New contact</string>
+    <string name="everyday_contacts_none">No contacts</string>
+
+    <!-- One contact -->
+    <string name="everyday_contact_edit_description">Edit</string>
+    <string name="everyday_contact_video">Video</string>
+    <string name="everyday_contact_not_found">Contact not found</string>
+    <string name="everyday_contact_choose">Choose a contact</string>
+    <string name="everyday_contact_kind_mobile">Mobile</string>
+    <string name="everyday_contact_kind_home">Home</string>
+    <string name="everyday_contact_kind_work">Work</string>
+    <string name="everyday_contact_kind_other">Phone</string>
+    <!-- %1$s is a kind of number ("Mobile"), %2$s a SIM ("SIM 1"). -->
+    <string name="everyday_contact_kind_sim">%1$s · uses %2$s</string>
+    <!-- %1$d is the position of the SIM, from 1. -->
+    <string name="everyday_contact_sim">SIM %1$d</string>
+    <!-- %1$d is the position of the SIM, %2$s the name the phone gives it. -->
+    <string name="everyday_contact_sim_named">SIM %1$d · %2$s</string>
+    <string name="everyday_contact_sim_other">Other account</string>
+    <string name="everyday_contact_sim_default">Phone default</string>
+    <string name="everyday_contact_sim_title">SIM for calls</string>
+    <string name="everyday_contact_sim_none">No SIM to choose from</string>
+    <string name="everyday_contact_email">Email</string>
+    <string name="everyday_contact_settings">For this contact</string>
+    <string name="everyday_contact_settings_number">For this number</string>
+    <string name="everyday_contact_portrait">Portrait</string>
+    <string name="everyday_contact_portrait_shown">Shown when they call</string>
+    <string name="everyday_contact_portrait_add">Add a photo, GIF or video</string>
+    <string name="everyday_contact_sound">Sound and vibration</string>
+    <string name="everyday_contact_sound_silent">Silent</string>
+    <!-- %1$s is the name of a vibration melody. -->
+    <string name="everyday_contact_sound_vibration">%1$s vibration</string>
+    <!-- %1$s is the name of a ringtone, %2$s of a vibration melody. -->
+    <string name="everyday_contact_sound_both">%1$s · %2$s vibration</string>
+    <string name="everyday_contact_sound_same">Same as everyone</string>
+    <string name="everyday_contact_region">Where they are</string>
+    <!-- %1$s is a state or country. -->
+    <string name="everyday_contact_region_guess">Guess: %1$s</string>
+    <string name="everyday_contact_region_guess_unknown">Guess: unknown</string>
+    <!-- %1$s is a state or country, or a guess of one. -->
+    <string name="everyday_contact_region_detail">%1$s\nUsed for recording rules. Numbers can move.</string>
+    <!-- %1$s is a name or number. -->
+    <string name="everyday_contact_region_title">Where %1$s is</string>
+    <string name="everyday_contact_region_us">United States</string>
+    <string name="everyday_contact_region_countries">Other countries</string>
+    <string name="everyday_contact_record">Always record</string>
+    <string name="everyday_contact_record_on">On</string>
+    <string name="everyday_contact_record_off">Off</string>
+    <string name="everyday_contact_screening">Screening</string>
+    <string name="everyday_contact_screening_never">Never screen contacts</string>
+    <string name="everyday_contact_screening_screen">Screen</string>
+    <string name="everyday_contact_screening_ask">Ask me</string>
+    <string name="everyday_contact_screening_ring">Ring</string>
+    <string name="everyday_contact_notes">Notes</string>
+    <string name="everyday_contact_note">Note</string>
+    <string name="everyday_contact_note_add">Add a note</string>
+    <string name="everyday_contact_note_edited">Edited by you</string>
+    <string name="everyday_contact_note_edit_description">Edit note</string>
+    <string name="everyday_contact_block">Block number</string>
+    <string name="everyday_contact_block_title">Block this number?</string>
+    <!-- %1$s is a number. -->
+    <string name="everyday_contact_block_text">%1$s is added to your blocked numbers.</string>
+    <string name="everyday_contact_block_confirm">Block</string>
+    <string name="everyday_contact_favorite_failed">Couldn’t change the favorite.</string>
+
+    <!-- Call history of one person -->
+    <string name="everyday_history_title">Call history</string>
+    <string name="everyday_history_more_description">More</string>
+    <string name="everyday_history_contact">Contact</string>
+    <string name="everyday_history_recording_description">Recording</string>
+    <string name="everyday_history_message_description">Message</string>
+    <!-- %1$s is a kind of call ("Outgoing"), %2$s when it was. -->
+    <string name="everyday_history_call">%1$s · %2$s</string>
+    <!-- %1$s is a kind of call, %2$s when it was, %3$s how many in a row ("2 calls"). -->
+    <string name="everyday_history_calls">%1$s · %2$s · %3$s</string>
+    <!-- %1$s is when it was. -->
+    <string name="everyday_history_recording">Recording · %1$s</string>
+    <!-- %1$s is a length ("0:38") or when it was ("Tue"). -->
+    <string name="everyday_history_message">Message · %1$s</string>
+    <!-- %1$s is a length of time, "4 min, 12 sec". -->
+    <string name="everyday_history_with_summary">%1$s · recording and summary</string>
+    <!-- %1$s is a length of time, "4 min, 12 sec". -->
+    <string name="everyday_history_with_recording">%1$s · recording</string>
+    <string name="everyday_history_no_recording">No recording</string>
+    <string name="everyday_history_left_message">Left a message</string>
+    <!-- %1$s is the start of what the caller said. -->
+    <string name="everyday_history_quote">“%1$s”</string>
+    <string name="everyday_history_delete">Delete history</string>
+    <string name="everyday_history_delete_title">Delete history?</string>
+    <!-- %1$s is a name or number. -->
+    <string name="everyday_history_delete_text">This removes the calls with %1$s from this list. Recordings and messages are kept.</string>
+    <string name="everyday_history_delete_failed">Couldn’t delete the history.</string>
 </resources>

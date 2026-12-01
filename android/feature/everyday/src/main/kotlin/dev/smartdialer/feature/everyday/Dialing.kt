@@ -14,7 +14,12 @@ sealed interface DialAnswer {
     data class Preview(val reason: String? = null) : DialAnswer
 }
 
-/** What the keypad asks the phone to do. The app provides the one that places real calls. */
+/**
+ * The real phone, as the keypad of a sample page reaches it: the app still starts on sample data,
+ * whose telecom gateway only pretends, and a number typed there must still be able to be called. A
+ * keypad showing the user's own data uses its telecom gateway and never this. The app provides the
+ * implementation that places real calls and keeps the emergency call rules.
+ */
 interface KeypadDialer {
     /** Calls [number] as typed. */
     fun call(number: String): DialAnswer
@@ -30,5 +35,5 @@ private object PreviewDialer : KeypadDialer {
     override fun voicemail(): DialAnswer = DialAnswer.Preview()
 }
 
-/** The dialer behind the keypad's Call button and voicemail key. */
+/** The dialer behind the sample keypad's Call button and voicemail key. */
 val LocalKeypadDialer = staticCompositionLocalOf<KeypadDialer> { PreviewDialer }

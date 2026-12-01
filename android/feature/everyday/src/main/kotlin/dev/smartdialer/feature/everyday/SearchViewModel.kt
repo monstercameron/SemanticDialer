@@ -1,0 +1,158 @@
+package dev.smartdialer.feature.everyday
+
+import androidx.compose.runtime.Immutable
+import dev.smartdialer.domain.capability.CapabilityState
+import dev.smartdialer.domain.capability.FeatureId
+import dev.smartdialer.domain.capability.FeatureRegistry
+import dev.smartdialer.domain.capability.PauseReason
+import dev.smartdialer.domain.data.CallNotesRepository
+import dev.smartdialer.domain.data.ContactRepository
+import dev.smartdialer.domain.data.DataOrigin
+import dev.smartdialer.domain.data.PersonPrefsRepository
+import dev.smartdialer.domain.data.SearchField
+import dev.smartdialer.domain.data.SearchHit
+import dev.smartdialer.domain.data.personId
+import dev.smartdialer.domain.platform.TimeSource
+import dev.smartdialer.model.Contact
+import dev.smartdialer.model.PersonId
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import java.time.Instant
+
+/** The most results of one kind. */
+private const val SEARCH_LIMIT = 100
+
+/** Typing pauses this long before notes and transcripts are searched, as that reads all of them. */
+internal const val SEARCH_PAUSE_MILLIS = 150L
+
+/** Where in a call's record text is looked for, in the order the first match is chosen. */
+private val searchedFields =
+    listOf(SearchField.Note, SearchField.TimedNote, SearchField.Summary, SearchField.Transcript)
+
+/** One place where the search text appears in notes or transcripts. */
+internal sealed interface TextMatch {
+    val who: Who
+    val key: String
+
+    /** In the user's note about a person. */
+    data class InContactNote(override val who: Who, val person: PersonId, val text: String) : TextMatch {
+        override val key get() = "note:${person.value}"
+    }
+
+    /** In what is written about a call. */
+    data class InCall(override val who: Who, val hit: SearchHit) : TextMatch {
+        override val key get() = "call:${hit.call.value}"
+    }
+}
+
+@Immutable
+internal data class SearchState(
+    /** The text, without outer spaces, that [inText] was searched for. */
+    val wanted: String = "",
+    val contacts: Load<List<Contact>> = Load.Loading,
+    val inText: Load<List<TextMatch>> = Load.Ready(emptyList()),
+    val access: CapabilityState = CapabilityState.Paused(PauseReason.Unknown),
+    val now: Instant = Instant.EPOCH,
+)
+
+/** Search over contacts, contact notes, call notes and transcripts. */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class SearchViewModel(
+    origin: DataOrigin,
+    private val contacts: ContactRepository,
+    private val prefs: PersonPrefsRepository,
+    private val notes: CallNotesRepository,
+    features: FeatureRegistry,
+    time: TimeSource,
+) : PageViewModel() {
+    private val retry = Retry()
+    private val clock = DayClock(time)
+    private val text = MutableStateFlow("")
+
+    /** Counts the times the page was shown, so that text changed elsewhere is searched again. */
+    private val shown = MutableStateFlow(0)
+
+    /** What is in the search field. */
+    val query: StateFlow<String> = text.asStateFlow()
+
+    private val wanted = text.map { it.trim() }.distinctUntilChanged()
+
+    private val people: Flow<Load<List<Contact>>> =
+        retry.load { wanted.flatMapLatest { contacts.contacts(it) } }
+
+    private val inText: Flow<Pair<String, Load<List<TextMatch>>>> = combine(wanted, shown, ::Pair)
+        .flatMapLatest { (words, _) ->
+            if (words.isEmpty()) {
+                flowOf(words to Load.Ready(emptyList()))
+            } else {
+                retry.load {
+                    flow {
+                        delay(SEARCH_PAUSE_MILLIS)
+                        emit(search(words))
+                    }
+                }
+                    // The results of the text before stay until these are there.
+                    .filter { it != Load.Loading }
+                    .map { words to it }
+            }
+        }
+
+    val state: StateFlow<SearchState> = combine(
+        people,
+        inText,
+        features.access(origin, FeatureId.Recents),
+        clock.now,
+    ) { found, (words, matches), access, now ->
+        SearchState(words, found, matches, access, now)
+    }.asState(SearchState(now = time.now()))
+
+    private suspend fun search(words: String): List<TextMatch> {
+        val written = prefs.searchNotes(words, SEARCH_LIMIT)
+        val hits = notes.search(words, SEARCH_LIMIT, searchedFields)
+        val ids = written.map { it.person }.toSet() + hits.mapNotNull { it.saved.party.personId }
+        val names = contacts.people(ids).orElse(emptyMap()).first()
+        val inNotes = written.map {
+            val person = names[it.person] ?: personFromNumber(it.person)
+            val who = Who(it.person, person?.name, person?.primaryNumber?.number)
+            TextMatch.InContactNote(who, it.person, it.note)
+        }
+        val inCalls = hits.map {
+            val who = whoIs(it.saved.party, names)
+            // The record keeps the name shown at the time.
+            TextMatch.InCall(who.copy(name = who.name ?: it.saved.name), it)
+        }
+        return inNotes.sortedBy { it.who.avatarName.lowercase() } + inCalls
+    }
+
+    fun type(value: String) {
+        text.value = value
+    }
+
+    fun retry() = retry.again()
+
+    fun resumed() {
+        clock.refresh()
+        shown.value += 1
+    }
+}
+
+/** A short piece of [text] around the first place [query] appears. */
+internal fun excerpt(text: String, query: String): String {
+    val oneLine = text.replace('\n', ' ')
+    val at = oneLine.indexOf(query, ignoreCase = true).coerceAtLeast(0)
+    val start = (at - 30).coerceAtLeast(0)
+    val end = (at + query.length + 50).coerceAtMost(oneLine.length)
+    return (if (start > 0) "…" else "") + oneLine.substring(start, end).trim() + if (end < oneLine.length) "…" else ""
+}

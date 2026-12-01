@@ -1,261 +1,201 @@
 package dev.smartdialer.feature.everyday
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.CallMade
-import androidx.compose.material.icons.automirrored.rounded.CallMissed
-import androidx.compose.material.icons.automirrored.rounded.CallReceived
-import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.SupportAgent
-import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import dev.smartdialer.designsystem.LocalCallColors
-import dev.smartdialer.ui.components.Avatar
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.smartdialer.domain.capability.FeatureId
+import dev.smartdialer.model.CallKind
 import dev.smartdialer.ui.components.FilterChipRow
-import dev.smartdialer.ui.components.ListRow
-import dev.smartdialer.ui.components.SegmentedGroup
-import dev.smartdialer.ui.data.CallType
-import dev.smartdialer.ui.data.Contact
-import dev.smartdialer.ui.data.FavoritesLayout
-import dev.smartdialer.ui.data.LocalAppState
-import dev.smartdialer.ui.data.RecentCall
-import dev.smartdialer.ui.data.SampleData
+import dev.smartdialer.ui.format.PhoneNumberFormat
+import dev.smartdialer.ui.format.isolate
+import dev.smartdialer.ui.format.rememberPhoneNumberFormat
+import dev.smartdialer.ui.nav.Destination
+import dev.smartdialer.ui.nav.LocalFeatures
+import dev.smartdialer.ui.nav.LocalRepositories
+import dev.smartdialer.ui.nav.LocalTelecom
+import dev.smartdialer.ui.nav.LocalTimeSource
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
 
-private val TypeFilters = listOf<Pair<String, (RecentCall) -> Boolean>>(
-    "All" to { _ -> true },
-    "Missed" to { call -> call.type == CallType.Missed },
-    "Contacts" to { call -> contactNamed(call.name) != null },
-    "Screened" to { call -> call.type == CallType.Screened },
-    "Spam" to { call -> call.type == CallType.Blocked },
-)
-
-internal val CallType.icon
-    get() = when (this) {
-        CallType.Incoming -> Icons.AutoMirrored.Rounded.CallReceived
-        CallType.Outgoing -> Icons.AutoMirrored.Rounded.CallMade
-        CallType.Missed -> Icons.AutoMirrored.Rounded.CallMissed
-        CallType.Screened -> Icons.Rounded.SupportAgent
-        CallType.Blocked -> Icons.Rounded.Block
-    }
-
+/** The entry of Home: it reads what the app hands to pages. */
 @Composable
 internal fun HomePage(navigator: Navigator, modifier: Modifier = Modifier) {
-    val app = LocalAppState.current
-    val store = rememberEverydayStore()
-    val open: (String, Page) -> Unit = { name, page ->
-        app.person = name
-        navigator.open(page)
-    }
+    val data = LocalRepositories.current
+    val telecom = LocalTelecom.current
+    val features = LocalFeatures.current
+    val time = LocalTimeSource.current
+    val model = viewModel(key = "everyday:home:${data.origin}") { HomeViewModel(data, telecom, features, time) }
+    val state by model.state.collectAsStateWithLifecycle()
+    PageEffects(model, navigator, onResume = model::resumed)
+    HomeScreen(state, model, navigator, rememberTimes(state.now, time.zone()), modifier)
+}
 
-    val favorites = SampleData.contacts.filter(store::isFavorite)
-    val recents = store.recents()
-    val tagging = app.places.tagging
-    val usedPlaces = app.places.places.filter { place -> recents.any { it.placeId == place.id } }
-    // A filter for a place that has gone, or with tagging off, shows everything.
-    val placeFilter = store.placeFilter.takeIf { id -> tagging && usedPlaces.any { it.id == id } }
-    val shown = recents.filter { call ->
-        TypeFilters[store.typeFilter].second(call) && (placeFilter == null || call.placeId == placeFilter)
-    }
-
-    PageColumn(modifier) {
+@Composable
+private fun HomeScreen(
+    state: HomeState,
+    model: HomeViewModel,
+    navigator: Navigator,
+    times: Times,
+    modifier: Modifier = Modifier,
+) {
+    val numbers = rememberPhoneNumberFormat()
+    val title = stringResource(R.string.everyday_home_title)
+    PageColumn(modifier.semantics { paneTitle = title }) {
         item(key = "search") { HomeSearchBar(navigator, Modifier.padding(bottom = 12.dp)) }
-        if (!store.bannerDismissed) {
+        val assistant = state.assistant
+        if (assistant != null) {
             item(key = "banner") {
                 AssistantBanner(
+                    reason = assistant.reason,
                     onClick = { navigator.open(Page.Setup) },
-                    onDismiss = { store.bannerDismissed = true },
+                    onDismiss = model::dismissBanner,
                     modifier = Modifier.padding(bottom = 16.dp),
                 )
             }
         }
-        if (favorites.isNotEmpty()) {
+        if (state.access.needsNotice) {
+            item(key = "access") {
+                AccessNotice(FeatureId.Recents, state.access, navigator, Destination.of(Page.Home))
+            }
+        }
+        if (state.favorites.isNotEmpty()) {
             item(key = "favorites") {
                 Column(Modifier.padding(bottom = 16.dp)) {
-                    SectionTitle("Favorites")
-                    Favorites(favorites, app.favoritesLayout) { open(it, Page.InCall) }
+                    SectionTitle(stringResource(R.string.everyday_home_favorites))
+                    Favorites(state.favorites, state.favoritesLayout) { model.call(it.who, it.sim) }
                 }
             }
         }
-        item(key = "filters") {
-            Column(Modifier.padding(bottom = 8.dp)) {
-                FilterChipRow(TypeFilters.map { it.first }, store.typeFilter, { store.typeFilter = it })
-                if (tagging && usedPlaces.isNotEmpty()) {
-                    FilterChipRow(
-                        options = listOf("Anywhere") + usedPlaces.map { it.name },
-                        selected = usedPlaces.indexOfFirst { it.id == placeFilter } + 1,
-                        onSelect = { store.placeFilter = usedPlaces.getOrNull(it - 1)?.id },
+        item(key = "filters") { Filters(state, model) }
+        recentCalls(state, model, navigator, times, numbers)
+    }
+}
+
+@Composable
+private fun Filters(state: HomeState, model: HomeViewModel) {
+    Column(Modifier.padding(bottom = 8.dp)) {
+        FilterChipRow(
+            options = HomeFilter.entries.map { stringResource(it.label) },
+            selected = state.filter.ordinal,
+            onSelect = { model.choose(HomeFilter.entries[it]) },
+        )
+        if (state.places.isNotEmpty()) {
+            FilterChipRow(
+                options = listOf(stringResource(R.string.everyday_home_filter_anywhere)) +
+                    state.places.map { it.name },
+                selected = state.places.indexOfFirst { it.place == state.place } + 1,
+                onSelect = { model.choosePlace(state.places.getOrNull(it - 1)?.place) },
+            )
+        }
+    }
+}
+
+private fun LazyListScope.recentCalls(
+    state: HomeState,
+    model: HomeViewModel,
+    navigator: Navigator,
+    times: Times,
+    numbers: PhoneNumberFormat,
+) {
+    when (val calls = state.calls) {
+        Load.Loading -> item(key = "loading") { LoadingRow() }
+
+        Load.Failed -> item(key = "failed") { FailedRow(model::retry) }
+
+        is Load.Ready -> {
+            calls.value.forEach { section ->
+                segmentedItems(
+                    items = section.rows,
+                    key = { "run:${it.id.value}" },
+                    headingKey = "day:${section.day}",
+                    heading = { stringResource(section.day.title) },
+                ) { row, segment ->
+                    SegmentBox(segment) { RecentCallRow(row, model, navigator, times, numbers) }
+                }
+            }
+            // Without permission the list is empty because it was not read, and the notice says so.
+            if (calls.value.isEmpty() && !state.access.needsNotice) {
+                item(key = "none") { MessageRow(stringResource(R.string.everyday_no_calls)) }
+            }
+            val more = state.moreAfter
+            if (more != null) {
+                item(key = "more") { LaunchedEffect(more) { model.readMore(more) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentCallRow(
+    row: RecentRow,
+    model: HomeViewModel,
+    navigator: Navigator,
+    times: Times,
+    numbers: PhoneNumberFormat,
+) {
+    val who = row.who
+    val shown = who.shownName(numbers)
+    val person = who.id
+    CallRow(
+        title = if (row.count > 1) stringResource(R.string.everyday_home_name_count, shown, row.count) else shown,
+        detail = stringResource(R.string.everyday_home_detail, row.happened(numbers), times.inList(row.at)),
+        avatarName = who.avatarName,
+        detailIcon = row.kind.icon,
+        detailIconLabel = stringResource(row.kind.title),
+        place = row.place,
+        alert = row.kind == CallKind.Missed || row.kind == CallKind.Blocked,
+        onClickLabel = stringResource(R.string.everyday_home_history_action),
+        onClick = person?.let { { navigator.open(Destination.History(it)) } },
+        action = if (who.number == null) {
+            null
+        } else {
+            {
+                IconButton(onClick = { model.call(who, row.sim) }) {
+                    Icon(
+                        Icons.Rounded.Call,
+                        contentDescription = stringResource(R.string.everyday_call_action, isolate(shown)),
                     )
                 }
             }
-        }
-        listOf("Today", "Yesterday", "Older").forEach { day ->
-            val calls = shown.filter { it.day == day }
-            if (calls.isNotEmpty()) {
-                item(key = day) {
-                    SegmentedGroup(title = day) {
-                        calls.forEach { call ->
-                            CallRow(
-                                title = if (call.count > 1) "${call.name} (${call.count})" else call.name,
-                                detail = "${call.note ?: call.type.name.lowercase()} · ${call.time}",
-                                avatarName = call.name,
-                                detailIcon = call.type.icon,
-                                detailIconLabel = call.type.name,
-                                place = if (tagging) app.places.byId(call.placeId)?.name else null,
-                                alert = call.type == CallType.Missed || call.type == CallType.Blocked,
-                                onClick = { open(call.name, Page.History) },
-                                action = {
-                                    IconButton(onClick = { open(call.name, Page.InCall) }) {
-                                        Icon(Icons.Rounded.Call, contentDescription = "Call ${call.name}")
-                                    }
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        if (shown.isEmpty()) {
-            item(key = "none") { SegmentedGroup { ListRow("No calls") } }
-        }
-    }
+        },
+    )
 }
 
+/** What happened, in words: the most telling thing known about the call. */
 @Composable
-private fun HomeSearchBar(navigator: Navigator, modifier: Modifier = Modifier) {
-    Surface(modifier, color = MaterialTheme.colorScheme.surfaceBright, shape = RoundedCornerShape(28.dp)) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = { navigator.open(Page.Contacts) }) {
-                Icon(Icons.Rounded.Menu, contentDescription = "Contacts and settings")
-            }
-            Box(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .clickable(role = Role.Button) { navigator.open(Page.Search) }
-                    .padding(horizontal = 4.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Text(
-                    "Search contacts",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            IconButton(onClick = { navigator.open(Page.Settings) }) {
-                Icon(Icons.Rounded.Settings, contentDescription = "Settings")
-            }
-        }
-    }
-}
+private fun RecentRow.happened(numbers: PhoneNumberFormat): String {
+    val blockedNumber = who.number?.takeIf { kind == CallKind.Blocked && who.name != null }
+    return when {
+        mark == CallMark.Recorded -> stringResource(R.string.everyday_home_detail_recorded)
 
-/** One compact line that opens Setup and can be closed. */
-@Composable
-private fun AssistantBanner(onClick: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = LocalCallColors.current
-    Surface(
-        modifier = modifier,
-        color = colors.warnContainer,
-        contentColor = colors.onWarnContainer,
-        shape = RoundedCornerShape(20.dp),
-    ) {
-        BoxWithConstraints {
-            // The longer wording needs this much room to stay on one line.
-            val text = if (maxWidth >= 460.dp) {
-                "Assistant paused: Shizuku isn’t running. Tap to fix."
-            } else {
-                "Assistant paused. Tap to fix."
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    Modifier
-                        .weight(1f)
-                        .clickable(role = Role.Button, onClick = onClick)
-                        .heightIn(min = 48.dp)
-                        .padding(start = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Rounded.Warning, contentDescription = null)
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Dismiss until the next restart")
-                }
-            }
-        }
-    }
-}
+        mark == CallMark.LeftMessage -> stringResource(R.string.everyday_home_detail_message)
 
-@Composable
-private fun Favorites(favorites: List<Contact>, layout: FavoritesLayout, onCall: (String) -> Unit) {
-    when (layout) {
-        FavoritesLayout.Row -> LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            items(favorites, key = { it.name }) { Favorite(it.name, 62.dp, onCall) }
-        }
+        blockedNumber != null ->
+            stringResource(R.string.everyday_home_detail_blocked_number, numbers.display(blockedNumber))
 
-        FavoritesLayout.Grid -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            favorites.chunked(3).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    row.forEach { contact ->
-                        Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                            Favorite(contact.name, 76.dp, onCall)
-                        }
-                    }
-                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Favorite(name: String, size: Dp, onCall: (String) -> Unit) {
-    Column(
-        Modifier
-            .clickable(onClickLabel = "Call $name", role = Role.Button) { onCall(name) }
-            .padding(2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Avatar(name, size = size)
-        Text(firstName(name), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        else -> stringResource(
+            when (kind) {
+                CallKind.Incoming -> R.string.everyday_home_detail_incoming
+                CallKind.Outgoing -> R.string.everyday_home_detail_outgoing
+                CallKind.Missed -> R.string.everyday_home_detail_missed
+                CallKind.Rejected -> R.string.everyday_home_detail_rejected
+                CallKind.Blocked -> R.string.everyday_home_detail_blocked
+                CallKind.Screened -> R.string.everyday_home_detail_screened
+            },
+        )
     }
 }

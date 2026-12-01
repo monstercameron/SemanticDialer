@@ -1,0 +1,213 @@
+package dev.smartdialer.feature.everyday
+
+import androidx.lifecycle.viewModelScope
+import dev.smartdialer.domain.capability.CapabilityState
+import dev.smartdialer.domain.capability.FeatureId
+import dev.smartdialer.domain.capability.FeatureRegistry
+import dev.smartdialer.domain.capability.Fix
+import dev.smartdialer.domain.capability.PauseReason
+import dev.smartdialer.domain.data.CallFilter
+import dev.smartdialer.domain.data.DataOrigin
+import dev.smartdialer.domain.data.Repositories
+import dev.smartdialer.domain.data.personId
+import dev.smartdialer.domain.platform.TimeSource
+import dev.smartdialer.domain.telecom.TelecomGateway
+import dev.smartdialer.model.CallEntry
+import dev.smartdialer.model.CallId
+import dev.smartdialer.model.Person
+import dev.smartdialer.model.PersonId
+import dev.smartdialer.model.PersonPrefs
+import dev.smartdialer.model.PlaceId
+import dev.smartdialer.model.PlaceTag
+import dev.smartdialer.model.SimId
+import dev.smartdialer.model.VoiceMessage
+import dev.smartdialer.ui.nav.Destination
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+/** How many calls are read at a time. */
+internal const val CALL_PAGE_SIZE = 200
+
+/** Home: favorites and recent calls. */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class HomeViewModel(
+    private val data: Repositories,
+    telecom: TelecomGateway,
+    private val features: FeatureRegistry,
+    private val time: TimeSource,
+) : PageViewModel() {
+    private val caller = Caller(data.origin, telecom)
+    private val retry = Retry()
+    private val clock = DayClock(time)
+
+    private val filter = MutableStateFlow(HomeFilter.All)
+    private val place = MutableStateFlow<PlaceId?>(null)
+    private val limit = MutableStateFlow(CALL_PAGE_SIZE)
+
+    /** The assistant banner stays away until the app starts again. */
+    private val bannerDismissed = MutableStateFlow(false)
+
+    /** [tagging] places, those some call was made at, and every saved name. */
+    private data class Places(val used: List<PlaceTag>, val names: Map<PlaceId, String>)
+
+    private data class Query(val filter: CallFilter, val limit: Int)
+
+    /** What the rows tell besides the calls themselves. */
+    private data class Details(
+        val people: Map<PersonId, Person>,
+        val recorded: Set<CallId>,
+        val messages: List<VoiceMessage>,
+        val prefs: Map<PersonId, PersonPrefs>,
+    )
+
+    private val places: Flow<Places> = combine(
+        data.places.places().orElse(emptyList()),
+        data.callLog.places().orElse(emptyList()),
+        data.settings.places.value,
+    ) { saved, tagged, settings ->
+        if (!settings.tagging) return@combine Places(emptyList(), emptyMap())
+        val ids = tagged.map { it.place }.toSet()
+        Places(saved.filter { it.id in ids }.map { PlaceTag(it.id, it.name) }, saved.associate { it.id to it.name })
+    }.distinctUntilChanged()
+
+    // A filter for a place that has gone, or with tagging off, shows everything.
+    private val chosenPlace: Flow<PlaceId?> = combine(place, places) { chosen, known ->
+        chosen?.takeIf { id -> known.used.any { it.place == id } }
+    }.distinctUntilChanged()
+
+    private val query: Flow<Query> = combine(filter, chosenPlace, limit) { kind, at, most ->
+        Query(kind.filter.copy(place = at), most)
+    }.distinctUntilChanged()
+
+    private val calls: Flow<Load<Pair<Query, List<CallEntry>>>> = retry.load {
+        query.flatMapLatest { asked -> data.callLog.calls(asked.filter, asked.limit).map { asked to it } }
+    }
+
+    private val sections: Flow<Pair<Load<List<DaySection>>, Int?>> = calls.flatMapLatest { load ->
+        if (load !is Load.Ready) {
+            flowOf((if (load == Load.Failed) Load.Failed else Load.Loading) to null)
+        } else {
+            val (asked, list) = load.value
+            val ids = list.mapNotNull { it.party.personId }.toSet()
+            val details = combine(
+                data.contacts.people(ids).orElse(emptyMap()),
+                data.recordings.recordings(asked.limit).orElse(emptyList()),
+                data.messages.messages(limit = asked.limit).orElse(emptyList()),
+                data.personPrefs.changed().orElse(emptyMap()),
+            ) { people, recordings, messages, prefs ->
+                Details(people, recordings.map { it.call }.toSet(), messages, prefs)
+            }
+            combine(details, places, clock.now) { detail, known, now ->
+                val shown = homeSections(
+                    list,
+                    detail.people,
+                    detail.recorded,
+                    detail.messages,
+                    known.names,
+                    detail.prefs,
+                    now,
+                    time.zone(),
+                )
+                Load.Ready(shown) to asked.limit.takeIf { list.size >= it }
+            }
+        }
+    }
+
+    private val favorites: Flow<List<Favorite>> = combine(
+        data.contacts.favorites().orElse(emptyList()),
+        data.personPrefs.changed().orElse(emptyMap()),
+    ) { people, prefs ->
+        people.map { Favorite(Who(it.id, it.name, it.primaryNumber?.number), prefs[it.id]?.sim) }
+    }
+
+    // The sample phone's assistant is always shown as paused, so that the banner can be seen.
+    private val assistant: Flow<CapabilityState.Paused?> = combine(
+        bannerDismissed,
+        if (data.origin == DataOrigin.Sample) {
+            flowOf(CapabilityState.Paused(PauseReason.ShizukuNotRunning, Fix.StartShizuku))
+        } else {
+            features.state(FeatureId.AutoScreening)
+        },
+    ) { dismissed, state ->
+        (state as? CapabilityState.Paused)?.takeUnless { dismissed || it.unchecked }
+    }
+
+    private data class Chrome(
+        val access: CapabilityState,
+        val assistant: CapabilityState.Paused?,
+        val filter: HomeFilter,
+        val places: List<PlaceTag>,
+        val place: PlaceId?,
+    )
+
+    private val chrome: Flow<Chrome> = combine(
+        features.access(data.origin, FeatureId.Recents),
+        assistant,
+        filter,
+        places,
+        chosenPlace,
+    ) { access, banner, kind, known, at -> Chrome(access, banner, kind, known.used, at) }
+
+    val state: StateFlow<HomeState> = combine(
+        chrome,
+        favorites,
+        data.settings.appearance.value,
+        sections,
+        clock.now,
+    ) { top, people, appearance, (shown, more), now ->
+        HomeState(
+            access = top.access,
+            assistant = top.assistant,
+            favorites = people,
+            favoritesLayout = appearance.favoritesLayout,
+            filter = top.filter,
+            places = top.places,
+            place = top.place,
+            calls = shown,
+            moreAfter = more,
+            now = now,
+        )
+    }.asState(HomeState(now = time.now()))
+
+    fun choose(kind: HomeFilter) {
+        filter.value = kind
+        limit.value = CALL_PAGE_SIZE
+    }
+
+    fun choosePlace(id: PlaceId?) {
+        place.value = id
+        limit.value = CALL_PAGE_SIZE
+    }
+
+    /** Reads further back, once the end of what was read, [after] calls, is on screen. */
+    fun readMore(after: Int) {
+        limit.value = after + CALL_PAGE_SIZE
+    }
+
+    fun dismissBanner() {
+        bannerDismissed.value = true
+    }
+
+    fun retry() = retry.again()
+
+    fun resumed() = clock.refresh()
+
+    /** Calls this person, or opens their page when no number is known. */
+    fun call(who: Who, sim: SimId?) {
+        val person = who.id ?: return
+        val number = who.number
+        if (number == null) {
+            emit(PageEvent.Open(Destination.Contact(person)))
+            return
+        }
+        viewModelScope.launch { caller.call(number, sim, person).event?.let(::emit) }
+    }
+}

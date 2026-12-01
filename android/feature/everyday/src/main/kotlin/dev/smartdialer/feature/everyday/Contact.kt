@@ -1,260 +1,230 @@
 package dev.smartdialer.feature.everyday
 
+import android.telephony.TelephonyManager
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Chat
-import androidx.compose.material.icons.automirrored.rounded.StickyNote2
-import androidx.compose.material.icons.rounded.ArrowDropDown
-import androidx.compose.material.icons.rounded.ArtTrack
-import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Mail
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.rounded.RadioButtonChecked
-import androidx.compose.material.icons.rounded.SimCard
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
-import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.Videocam
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.smartdialer.domain.capability.FeatureId
+import dev.smartdialer.domain.data.DataOrigin
+import dev.smartdialer.model.Contact
+import dev.smartdialer.model.Person
+import dev.smartdialer.model.RegionCode
 import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.ActionSize
 import dev.smartdialer.ui.components.ActionStyle
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SegmentedGroup
-import dev.smartdialer.ui.data.LocalAppState
-import dev.smartdialer.ui.data.Regions
+import dev.smartdialer.ui.format.isolate
+import dev.smartdialer.ui.format.rememberPhoneNumberFormat
+import dev.smartdialer.ui.nav.Destination
+import dev.smartdialer.ui.nav.LocalFeatures
+import dev.smartdialer.ui.nav.LocalRepositories
+import dev.smartdialer.ui.nav.LocalRoute
+import dev.smartdialer.ui.nav.LocalTelecom
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
+import java.util.Locale
 
-private enum class ContactDialog { Sim, Region, Note }
+/** The country the phone is connected in, which needs no permission to ask. */
+@Composable
+private fun rememberDeviceRegion(): RegionCode? {
+    val context = LocalContext.current
+    return remember(context) {
+        val telephony = context.getSystemService(TelephonyManager::class.java)
+        listOf(telephony?.networkCountryIso, telephony?.simCountryIso)
+            .firstOrNull { !it.isNullOrEmpty() }
+            ?.let { RegionCode(it.uppercase(Locale.ROOT)) }
+    }
+}
 
+/** The entry of the contact page: it reads what the app hands to pages. */
 @Composable
 internal fun ContactPage(navigator: Navigator, modifier: Modifier = Modifier) {
-    val app = LocalAppState.current
-    val store = rememberEverydayStore()
-    val person = app.person
-    val contact = contactNamed(person)
-    val number = numberFor(person)
-    var dialog by rememberSaveable(person) { mutableStateOf<ContactDialog?>(null) }
+    val data = LocalRepositories.current
+    val telecom = LocalTelecom.current
+    val features = LocalFeatures.current
+    val route = LocalRoute.current
+    val region = rememberDeviceRegion()
+    val person = (route.destination as? Destination.Contact)?.person
+    val model = viewModel(key = "everyday:contact:${route.key}") {
+        ContactViewModel(person, data, telecom, features, region)
+    }
+    val state by model.state.collectAsStateWithLifecycle()
+    PageEffects(model, navigator)
+    // Without a person, as when the pane opens beside its list, the page asks for one.
+    val missing = if (person == null) R.string.everyday_contact_choose else R.string.everyday_contact_not_found
+    ContactScreen(state, model, navigator, data.origin, missing, modifier)
+}
 
-    val setRegion = app.places.contactRegion[person]
-    val guess = Regions.guessFromNumber(number)
-    val guessText = "Guess: " + (Regions.byCode(guess)?.name ?: "unknown")
-    val note = store.noteFor(person)
-    val chevron: @Composable () -> Unit = { Icon(Icons.Rounded.ChevronRight, contentDescription = null) }
-    val notYet = rememberNotYet()
+@Composable
+private fun ContactScreen(
+    state: ContactState,
+    model: ContactViewModel,
+    navigator: Navigator,
+    origin: DataOrigin,
+    @StringRes missing: Int,
+    modifier: Modifier = Modifier,
+) {
+    val person = (state.person as? Load.Ready)?.value
+    var dialog by rememberSaveable { mutableStateOf<ContactDialog?>(null) }
+    val numbers = rememberPhoneNumberFormat()
+    val hidden = stringResource(R.string.everyday_hidden_number)
+    val name = person?.let { it.name ?: it.primaryNumber?.number?.let(numbers::display) } ?: hidden
 
     TopBarPage(
         title = "",
         navigator = navigator,
         modifier = modifier,
-        actions = {
-            if (contact != null) {
-                val favorite = store.isFavorite(contact)
-                IconToggleButton(checked = favorite, onCheckedChange = { store.setFavorite(person, it) }) {
-                    Icon(
-                        if (favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                        contentDescription = "Favorite",
-                    )
-                }
-            }
-            // The design has no page for editing a contact yet.
-            IconButton(onClick = notYet) { Icon(Icons.Rounded.Edit, contentDescription = "Edit") }
-        },
+        actions = { if (person != null) ContactActions(person, model) },
     ) {
-        item(key = "hero") { Hero(person, 128.dp) }
-        item(key = "actions") {
-            Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionButton(
-                    "Call",
-                    { navigator.open(Page.InCall) },
-                    Modifier.weight(1f),
-                    icon = Icons.Rounded.Call,
-                    style = ActionStyle.Filled,
-                    size = ActionSize.Medium,
-                )
-                // Messaging and video are outside this app's UI stage.
-                ActionButton(
-                    "Message",
-                    notYet,
-                    Modifier.weight(1f),
-                    icon = Icons.AutoMirrored.Rounded.Chat,
-                    size = ActionSize.Medium,
-                )
-                ActionButton(
-                    "Video",
-                    notYet,
-                    Modifier.weight(1f),
-                    icon = Icons.Rounded.Videocam,
-                    size = ActionSize.Medium,
-                )
+        if (state.access.needsNotice) {
+            item(key = "access") {
+                AccessNotice(FeatureId.Recents, state.access, navigator, Destination.of(Page.Contacts))
             }
         }
-        item(key = "details") {
-            SegmentedGroup {
-                ListRow(number, supporting = "Mobile · uses SIM ${store.simFor(person)}", icon = Icons.Rounded.Call)
-                if (contact != null) {
-                    ListRow(
-                        "${firstName(person).lowercase()}@example.com",
-                        supporting = "Email",
-                        icon = Icons.Rounded.Mail,
-                    )
+        when {
+            state.person == Load.Loading -> item(key = "loading") { LoadingRow() }
+
+            state.person == Load.Failed -> item(key = "failed") { FailedRow(model::retry) }
+
+            person == null -> item(key = "nobody") { MessageRow(stringResource(missing)) }
+
+            else -> {
+                item(key = "hero") { Hero(name, person.name ?: person.avatarNumber, 128.dp) }
+                item(key = "actions") { ContactButtons(person, name, model) }
+                if (state.calls.needsNotice) {
+                    item(key = "calls") {
+                        // A real person's id never goes to a sample page, so the sample starts at the list.
+                        AccessNotice(FeatureId.Calls, state.calls, navigator, Destination.of(Page.Contacts))
+                    }
                 }
-            }
-        }
-        item(key = "settings") {
-            SegmentedGroup(title = "For this contact") {
-                ListRow(
-                    "Portrait",
-                    supporting = if (app.portraits.isCustom(
-                            person,
-                        )
-                    ) {
-                        "Shown when they call"
-                    } else {
-                        "Add a photo, GIF or video"
-                    },
-                    icon = Icons.Rounded.ArtTrack,
-                    trailing = chevron,
-                    onClick = { navigator.open(Page.PortraitEditor) },
-                )
-                ListRow(
-                    "Sound and vibration",
-                    supporting = app.sounds.summaryFor(person),
-                    icon = Icons.Rounded.MusicNote,
-                    trailing = chevron,
-                    onClick = { navigator.open(Page.ContactSound) },
-                )
-                ListRow(
-                    "SIM for calls",
-                    supporting = "SIM ${store.simFor(person)}",
-                    icon = Icons.Rounded.SimCard,
-                    trailing = { Icon(Icons.Rounded.ArrowDropDown, contentDescription = null) },
-                    onClick = { dialog = ContactDialog.Sim },
-                )
-                ListRow(
-                    "Where they are",
-                    supporting = (Regions.byCode(setRegion)?.name ?: guessText) +
-                        "\nUsed for recording rules. Numbers can move.",
-                    icon = Icons.Rounded.Public,
-                    trailing = { Icon(Icons.Rounded.ArrowDropDown, contentDescription = null) },
-                    onClick = { dialog = ContactDialog.Region },
-                )
-                ListRow(
-                    "Always record",
-                    supporting = "Off",
-                    icon = Icons.Rounded.RadioButtonChecked,
-                    onClick = { navigator.open(Page.RecordingSettings) },
-                )
-                ListRow(
-                    "Screening",
-                    supporting = "Never screen contacts",
-                    icon = Icons.Rounded.SupportAgent,
-                    onClick = { navigator.open(Page.ScreeningSettings) },
-                )
-            }
-        }
-        item(key = "notes") {
-            SegmentedGroup(title = "Notes") {
-                ListRow(
-                    note.ifEmpty { "Add a note" },
-                    supporting = when {
-                        note.isEmpty() -> null
-                        store.isNoteEdited(person) -> "Edited by you"
-                        else -> "Added after the call on Friday"
-                    },
-                    icon = Icons.AutoMirrored.Rounded.StickyNote2,
-                    trailing = { Icon(Icons.Rounded.Edit, contentDescription = "Edit note") },
-                    onClick = { dialog = ContactDialog.Note },
-                )
-            }
-        }
-        item(key = "block") {
-            SegmentedGroup {
-                ListRow(
-                    "Block number",
-                    icon = Icons.Rounded.Block,
-                    danger = true,
-                    onClick = { navigator.open(Page.Blocking) },
-                )
+                details(person, state, model, origin)
+                item(key = "settings") { ContactSettings(person, state, origin, navigator) { dialog = it } }
+                item(key = "notes") { ContactNotes(state) { dialog = ContactDialog.Note } }
+                item(key = "block") {
+                    BlockRow(person) {
+                        // Contacts are never blocked, so for them only the rules are shown.
+                        if (person is Contact || !model.canBlock()) {
+                            navigator.open(Page.Blocking)
+                        } else {
+                            dialog = ContactDialog.Block
+                        }
+                    }
+                }
             }
         }
     }
 
-    val dismiss = { dialog = null }
-    when (dialog) {
-        ContactDialog.Sim -> ChoiceDialog(
-            title = "SIM for calls",
-            options = listOf(Option(1, "SIM 1"), Option(2, "SIM 2")),
-            selected = store.simFor(person),
-            onSelect = { store.sims[person] = it },
-            onDismiss = dismiss,
-        )
+    val open = dialog
+    if (person != null && open != null) {
+        ContactDialogs(open, person, name, state, model, origin) { dialog = null }
+    }
+}
 
-        ContactDialog.Region -> {
-            val (states, countries) = Regions.all.partition { it.code.startsWith("US-") }
-            fun group(title: String, regions: List<dev.smartdialer.ui.data.Region>) = regions.mapIndexed { i, region ->
-                Option<String?>(region.code, region.name, heading = title.takeIf { i == 0 })
-            }
-            ChoiceDialog(
-                title = "Where $person is",
-                options = listOf(Option<String?>(null, guessText)) +
-                    group("United States", states) + group("Other countries", countries),
-                selected = setRegion,
-                onSelect = { code ->
-                    if (code ==
-                        null
-                    ) {
-                        app.places.contactRegion.remove(person)
-                    } else {
-                        app.places.contactRegion[person] = code
-                    }
-                },
-                onDismiss = dismiss,
+private val Person.avatarNumber: String get() = primaryNumber?.number?.raw.orEmpty()
+
+@Composable
+private fun ContactActions(person: Person, model: ContactViewModel) {
+    if (person is Contact) {
+        IconToggleButton(checked = person.favorite, onCheckedChange = model::setFavorite) {
+            Icon(
+                if (person.favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                contentDescription = stringResource(R.string.everyday_favorite_description),
             )
         }
-
-        ContactDialog.Note -> NoteDialog(note, onSave = { store.setNote(person, it) }, onDismiss = dismiss)
-
-        null -> Unit
+    }
+    IconButton(onClick = model::edit) {
+        Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.everyday_contact_edit_description))
     }
 }
 
 @Composable
-private fun NoteDialog(note: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
-    var draft by rememberSaveable { mutableStateOf(note) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Note") },
-        text = { OutlinedTextField(draft, { draft = it }, Modifier.fillMaxWidth(), label = { Text("Note") }) },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onSave(draft.trim())
-                    onDismiss()
-                },
-            ) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
+private fun ContactButtons(person: Person, name: String, model: ContactViewModel) {
+    val number = person.primaryNumber?.number
+    Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ActionButton(
+            stringResource(R.string.everyday_call),
+            { number?.let(model::call) },
+            Modifier.weight(1f),
+            icon = Icons.Rounded.Call,
+            style = ActionStyle.Filled,
+            size = ActionSize.Medium,
+            enabled = number != null,
+        )
+        ActionButton(
+            stringResource(R.string.everyday_message),
+            { number?.let(model::message) },
+            Modifier.weight(1f),
+            icon = Icons.AutoMirrored.Rounded.Chat,
+            size = ActionSize.Medium,
+            enabled = number != null,
+        )
+        ActionButton(
+            stringResource(R.string.everyday_contact_video),
+            model::video,
+            Modifier.weight(1f),
+            icon = Icons.Rounded.Videocam,
+            size = ActionSize.Medium,
+        )
+    }
+}
+
+/** The numbers, each of which calls when pressed. */
+private fun LazyListScope.details(person: Person, state: ContactState, model: ContactViewModel, origin: DataOrigin) {
+    item(key = "details") {
+        val numbers = rememberPhoneNumberFormat()
+        val sim = simLabel(state.sim, state.sims, origin)
+        SegmentedGroup {
+            person.numbers.forEach { entry ->
+                val shown = numbers.display(entry.number)
+                val kind = entry.customLabel ?: stringResource(entry.kind.label)
+                ListRow(
+                    shown,
+                    supporting = if (sim == null) {
+                        kind
+                    } else {
+                        stringResource(R.string.everyday_contact_kind_sim, kind, sim)
+                    },
+                    icon = Icons.Rounded.Call,
+                    onClick = { model.call(entry.number) },
+                    modifier = Modifier.clickLabel(stringResource(R.string.everyday_call_action, isolate(shown))),
+                )
+            }
+            val name = person.name
+            // The contacts do not give email addresses yet; the sample shows an invented one.
+            if (origin == DataOrigin.Sample && person is Contact && name != null) {
+                ListRow(
+                    "${name.substringBefore(' ').lowercase(Locale.ROOT)}@example.com",
+                    supporting = stringResource(R.string.everyday_contact_email),
+                    icon = Icons.Rounded.Mail,
+                )
+            }
+        }
+    }
 }
