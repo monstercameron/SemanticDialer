@@ -1,6 +1,6 @@
 /*
  * AppState's call records seen as model types, and model changes written back into them. A record
- * keeps display text and positions where the model has times and ids, so what it cannot hold is
+ * keeps sample days and positions where the model has instants and ids, so what it cannot hold is
  * kept here, in memory.
  */
 package dev.smartdialer.sample
@@ -8,11 +8,9 @@ package dev.smartdialer.sample
 import androidx.compose.runtime.mutableStateMapOf
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallNotes
-import dev.smartdialer.model.ConsentRecord
 import dev.smartdialer.model.LineId
 import dev.smartdialer.model.NextStep
 import dev.smartdialer.model.NoteId
-import dev.smartdialer.model.NoticeOccasion
 import dev.smartdialer.model.Party
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.SAMPLE_ID_PREFIX
@@ -22,10 +20,11 @@ import dev.smartdialer.model.StepId
 import dev.smartdialer.model.TimedNote
 import dev.smartdialer.model.TranscriptLine
 import dev.smartdialer.ui.data.CallRecord
+import dev.smartdialer.ui.data.SampleDay
+import dev.smartdialer.ui.data.SampleTime
 import java.time.Duration
-import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.IdentityHashMap
-import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 import dev.smartdialer.ui.data.NextStep as UiNextStep
 import dev.smartdialer.ui.data.TimedNote as UiTimedNote
@@ -55,29 +54,12 @@ private data class TimedTag(val id: NoteId, val at: Duration)
 private data class RecordCall(
     val name: String,
     val number: String,
-    val whenText: String,
+    val startedAt: SampleTime,
     val seconds: Int,
     val place: String?,
 )
 
-private fun CallRecord.callParts() = RecordCall(name, number, whenText, seconds, placeId)
-
-private val consentText = Regex("""^(.*) at (\d+):(\d{2})$""")
-private val whenFormat = DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.US)
-
-/** The consent sentence AppState keeps, read back as a record of what happened. */
-internal fun consentFrom(text: String): ConsentRecord? {
-    val (outcome, minutes, seconds) = consentText.find(text)?.destructured ?: return null
-    val at = Duration.ofMinutes(minutes.toLong()).plusSeconds(seconds.toLong())
-    fun notice(occasion: NoticeOccasion) = ConsentRecord.NoticeGiven(at, occasion)
-    return when {
-        outcome.startsWith("Recorded with no notice") -> ConsentRecord.NoNotice(at)
-        outcome.startsWith("Notice given before taking") -> notice(NoticeOccasion.TakingMessage)
-        outcome.startsWith("Notice given while screening") -> notice(NoticeOccasion.Screening)
-        outcome.startsWith("Notice given") -> notice(NoticeOccasion.Recording)
-        else -> null
-    }
-}
+private fun CallRecord.callParts() = RecordCall(name, number, startedAt, seconds, placeId)
 
 internal class SampleCallRecords(private val context: SampleContext) {
     private val days = SampleDays(context.time)
@@ -97,7 +79,7 @@ internal class SampleCallRecords(private val context: SampleContext) {
 
     fun savedCall(record: CallRecord): SavedCall = savedCalls.find(record.id, record.callParts()) ?: SavedCall(
         party = Party.Known(PhoneNumber(record.number), context.personId(record.name)),
-        startedAt = days.parse(record.whenText),
+        startedAt = days.at(record.startedAt),
         duration = Duration.ofSeconds(record.seconds.toLong()),
         name = record.name.takeIf { it != record.number },
         place = record.placeId?.let(context::placeTag),
@@ -157,7 +139,7 @@ internal class SampleCallRecords(private val context: SampleContext) {
         },
         highlights = highlights(record),
         tags = record.tags.toList(),
-        consent = listOfNotNull(consentFrom(record.consent)),
+        consent = listOfNotNull(record.consent),
     )
 
     /** Puts a new record in the old one's place, for the parts a record cannot change. */
@@ -170,7 +152,7 @@ internal class SampleCallRecords(private val context: SampleContext) {
         val next = CallRecord(
             id = old.id,
             name = call.name,
-            whenText = call.whenText,
+            startedAt = call.startedAt,
             seconds = call.seconds,
             summary = old.summary.toList(),
             steps = emptyList(),
@@ -195,10 +177,11 @@ internal class SampleCallRecords(private val context: SampleContext) {
         return RecordCall(
             name = call.name ?: record.name,
             number = known?.number?.raw ?: record.number,
-            whenText = if (call.startedAt == savedCall(record).startedAt) {
-                record.whenText
+            startedAt = if (call.startedAt == savedCall(record).startedAt) {
+                record.startedAt
             } else {
-                whenFormat.format(call.startedAt.atZone(context.time.zone()))
+                val local = call.startedAt.atZone(context.time.zone())
+                SampleTime(SampleDay.On(local.toLocalDate()), local.toLocalTime().truncatedTo(ChronoUnit.MINUTES))
             },
             seconds = call.duration.seconds.toInt(),
             place = call.place?.let { context.placeKey(it.place) },

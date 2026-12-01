@@ -1,6 +1,9 @@
 package dev.smartdialer.ui.data
 
 import androidx.compose.runtime.Immutable
+import dev.smartdialer.model.MessageOrigin
+import java.time.DayOfWeek
+import java.time.LocalTime
 
 // Invented sample data. Numbers use the fictional 555-01xx range.
 @Immutable
@@ -10,17 +13,32 @@ enum class CallType { Incoming, Outgoing, Missed, Screened, Blocked }
 
 @Immutable
 data class RecentCall(
-    val day: String,
+    val at: SampleTime,
     val name: String,
     val type: CallType,
-    val time: String,
-    val note: String? = null,
+    /** The call has the sample record of the person called. */
+    val recorded: Boolean = false,
+    /** The number of a blocked caller who has no name of their own. */
+    val blockedNumber: String? = null,
     val count: Int = 1,
     val placeId: String? = null,
 )
 
 @Immutable
-data class VoiceMessage(val name: String, val time: String, val length: String, val text: String, val unread: Boolean)
+data class VoiceMessage(
+    val name: String,
+    val at: SampleTime,
+    val seconds: Int,
+    val text: String,
+    val unread: Boolean,
+    val origin: MessageOrigin,
+)
+
+private fun today(hour: Int, minute: Int) = SampleTime(SampleDay.Today, LocalTime.of(hour, minute))
+
+private fun yesterday(hour: Int, minute: Int) = SampleTime(SampleDay.Yesterday, LocalTime.of(hour, minute))
+
+private fun last(weekday: DayOfWeek) = SampleTime(SampleDay.Last(weekday))
 
 object SampleData {
     val contacts = listOf(
@@ -36,32 +54,46 @@ object SampleData {
     )
 
     val recents = listOf(
-        RecentCall("Today", "Ada Okafor", CallType.Incoming, "2:14 PM", "Recorded", placeId = "office"),
+        RecentCall(today(14, 14), "Ada Okafor", CallType.Incoming, recorded = true, placeId = "office"),
+        RecentCall(today(11, 2), "(707) 555-0190", CallType.Screened, placeId = "home"),
         RecentCall(
-            "Today",
-            "(707) 555-0190",
-            CallType.Screened,
-            "11:02 AM",
-            "Screened: delivery driver",
+            today(9, 40),
+            "Likely spam",
+            CallType.Blocked,
+            blockedNumber = "(212) 555-0199",
             placeId = "home",
         ),
-        RecentCall("Today", "Likely spam", CallType.Blocked, "9:40 AM", "Blocked (212) 555-0199", placeId = "home"),
-        RecentCall("Yesterday", "Mom", CallType.Outgoing, "6:31 PM", count = 2, placeId = "home"),
-        RecentCall("Yesterday", "Clinic Front Desk", CallType.Missed, "3:05 PM", "Left a message", placeId = "gym"),
-        RecentCall("Older", "Ben Alvarez", CallType.Outgoing, "Sat", placeId = "seattle"),
-        RecentCall("Older", "Hana Sato", CallType.Incoming, "Fri", "Recorded", placeId = "home"),
+        RecentCall(yesterday(18, 31), "Mom", CallType.Outgoing, count = 2, placeId = "home"),
+        RecentCall(yesterday(15, 5), "Clinic Front Desk", CallType.Missed, placeId = "gym"),
+        RecentCall(last(DayOfWeek.SATURDAY), "Ben Alvarez", CallType.Outgoing, placeId = "seattle"),
+        RecentCall(last(DayOfWeek.FRIDAY), "Hana Sato", CallType.Incoming, recorded = true, placeId = "home"),
     )
 
     val messages = listOf(
         VoiceMessage(
             "Clinic Front Desk",
-            "Yesterday",
-            "0:38",
+            yesterday(15, 5),
+            38,
             "Calling to confirm your visit on Monday at nine. Please call us back.",
             true,
+            MessageOrigin.TakenHere,
         ),
-        VoiceMessage("(707) 555-0190", "Today", "0:14", "I’m outside with a delivery, where should I leave it?", true),
-        VoiceMessage("Gus Lindqvist", "Tue", "0:22", "No rush. Ring me when you get a minute.", false),
+        VoiceMessage(
+            "(707) 555-0190",
+            today(11, 2),
+            14,
+            "I’m outside with a delivery, where should I leave it?",
+            true,
+            MessageOrigin.Screened,
+        ),
+        VoiceMessage(
+            "Gus Lindqvist",
+            last(DayOfWeek.TUESDAY),
+            22,
+            "No rush. Ring me when you get a minute.",
+            false,
+            MessageOrigin.CarrierVoicemail,
+        ),
     )
 
     fun numberOf(name: String): String = contacts.firstOrNull { it.name == name }?.number ?: name

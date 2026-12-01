@@ -27,6 +27,7 @@ import dev.smartdialer.model.RegionCode
 import dev.smartdialer.model.SimId
 import dev.smartdialer.ui.format.isolate
 import dev.smartdialer.ui.format.rememberPhoneNumberFormat
+import dev.smartdialer.ui.format.rememberRegionNames
 
 /** The dialogs of the contact page. */
 internal enum class ContactDialog { Sim, Region, Note, Block, Screening, Merge }
@@ -60,8 +61,11 @@ internal fun ContactDialogs(
         ContactDialog.Region -> {
             val (states, countries) = RecordingRegions.all.partition { it.code.value.startsWith(UNITED_STATES) }
 
+            val names = rememberRegionNames()
+
             fun group(title: String, regions: List<Region>) = regions.mapIndexed { index, region ->
-                Option<RegionCode?>(region.code, region.name, heading = title.takeIf { index == 0 })
+                val label = names(region.code) ?: region.name
+                Option<RegionCode?>(region.code, label, heading = title.takeIf { index == 0 })
             }
             ChoiceDialog(
                 title = stringResource(R.string.everyday_contact_region_title, isolate(name)),

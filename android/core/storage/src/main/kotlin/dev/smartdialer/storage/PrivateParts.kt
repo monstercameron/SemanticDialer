@@ -2,6 +2,8 @@ package dev.smartdialer.storage
 
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.snapshots.SnapshotStateMap
+import dev.smartdialer.model.ConsentRecord
+import dev.smartdialer.model.NoticeOccasion
 import dev.smartdialer.ui.data.AppState
 import dev.smartdialer.ui.data.CallRecord
 import dev.smartdialer.ui.data.CallRule
@@ -11,14 +13,21 @@ import dev.smartdialer.ui.data.Place
 import dev.smartdialer.ui.data.PortraitCard
 import dev.smartdialer.ui.data.PortraitType
 import dev.smartdialer.ui.data.PresetArt
+import dev.smartdialer.ui.data.Regions
 import dev.smartdialer.ui.data.RingMode
 import dev.smartdialer.ui.data.RuleAction
 import dev.smartdialer.ui.data.RuleMatch
 import dev.smartdialer.ui.data.RuleTime
+import dev.smartdialer.ui.data.SampleDay
+import dev.smartdialer.ui.data.SampleTime
 import dev.smartdialer.ui.data.TimedNote
 import dev.smartdialer.ui.data.TranscriptLine
 import dev.smartdialer.ui.data.TypeLayout
 import dev.smartdialer.ui.data.VibrationPattern
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalTime
 
 /**
  * One private item of the app state: what to save of it, and how to put a saved copy back.
@@ -78,16 +87,20 @@ internal fun privateParts(app: AppState): List<SavedPart> {
     ) + app.calls.calls.map { callPart(app, it.id) }
 }
 
-private fun callPart(app: AppState, id: String) = SavedPart(
-    "call",
-    id,
-    read = { encodeCall(app.calls.byId(id)) },
-    decode = { tree ->
-        require(tree.obj()["id"].text() == id)
-        val build = decodeCall(tree)
-        ; { app.calls.restore(build()) }
-    },
-)
+private fun callPart(app: AppState, id: String): SavedPart {
+    // The record as the app ships it, taken before anything saved takes its place.
+    val shipped = app.calls.byId(id)
+    return SavedPart(
+        "call",
+        id,
+        read = { encodeCall(app.calls.byId(id)) },
+        decode = { tree ->
+            require(tree.obj()["id"].text() == id)
+            val build = decodeCall(tree, shipped)
+            ; { app.calls.restore(build()) }
+        },
+    )
+}
 
 private fun <V : Any> mapPart(
     section: String,
@@ -220,13 +233,55 @@ private fun encodeRule(rule: CallRule) = mapOf(
 
 private fun decodeRule(tree: Any?): CallRule {
     val saved = tree.obj()
+    val match = saved["match"].choice<RuleMatch>()
+    val value = saved["value"].text()
     return CallRule(
         id = saved["id"].int(),
-        match = saved["match"].choice<RuleMatch>(),
-        value = saved["value"].text(),
+        match = match,
+        // Earlier versions saved a country's English name where the code belongs.
+        value = if (match == RuleMatch.Country) countryCode(value) else value,
         time = saved["time"].choice<RuleTime>(),
         action = saved["action"].choice<RuleAction>(),
     )
+}
+
+private fun countryCode(saved: String) =
+    Regions.all.firstOrNull { it.name.equals(saved, ignoreCase = true) }?.code ?: saved
+
+private fun encodeTime(time: SampleTime): Map<String, Any> {
+    val day = when (val day = time.day) {
+        is SampleDay.Ago -> "ago" to day.days
+        is SampleDay.Last -> "weekday" to day.weekday.name
+        is SampleDay.On -> "date" to day.date.toString()
+    }
+    return mapOf(day, "clock" to time.clock.toString())
+}
+
+private fun decodeTime(tree: Any?): SampleTime {
+    val saved = tree.obj()
+    val day = when {
+        "ago" in saved -> SampleDay.Ago(saved["ago"].int())
+        "weekday" in saved -> SampleDay.Last(saved["weekday"].choice<DayOfWeek>())
+        else -> SampleDay.On(LocalDate.parse(saved["date"].text()))
+    }
+    return SampleTime(day, LocalTime.parse(saved["clock"].text()))
+}
+
+private fun encodeConsent(record: ConsentRecord) = mapOf(
+    "at" to record.at.toMillis(),
+    // Absent where there was no notice.
+    "occasion" to (record as? ConsentRecord.NoticeGiven)?.occasion?.name.orEmpty(),
+)
+
+private fun decodeConsent(tree: Any?): ConsentRecord {
+    val saved = tree.obj()
+    val at = Duration.ofMillis(saved["at"].long())
+    val occasion = saved["occasion"].text()
+    return if (occasion.isEmpty()) {
+        ConsentRecord.NoNotice(at)
+    } else {
+        ConsentRecord.NoticeGiven(at, NoticeOccasion.valueOf(occasion))
+    }
 }
 
 /** A whole call record, with its own copy of the name, number, time and length. */
@@ -234,7 +289,7 @@ private fun encodeCall(call: CallRecord) = mapOf(
     "id" to call.id,
     "name" to call.name,
     "number" to call.number,
-    "when" to call.whenText,
+    "startedAt" to encodeTime(call.startedAt),
     "seconds" to call.seconds,
     "place" to call.placeId,
     "lines" to call.lines.map { mapOf("at" to it.atSeconds, "me" to it.fromMe, "text" to it.text) },
@@ -247,17 +302,22 @@ private fun encodeCall(call: CallRecord) = mapOf(
     "highlights" to ArrayList(call.highlights),
     // Line index to corrected wording.
     "fixes" to call.fixes.toMap().mapKeys { it.key.toString() },
-    "consent" to call.consent,
+    // An empty list where the call was not recorded.
+    "consentRecord" to listOfNotNull(call.consent?.let(::encodeConsent)),
     "tags" to ArrayList(call.tags),
 )
 
-/** Reads a saved record and returns the step that builds it. */
-private fun decodeCall(tree: Any?): () -> CallRecord {
+/**
+ * Reads a saved record and returns the step that builds it. Earlier versions saved the time and
+ * the consent as English display text under other names; those are not read, and the [shipped]
+ * record's values stand in, which no screen of those versions could change.
+ */
+private fun decodeCall(tree: Any?, shipped: CallRecord): () -> CallRecord {
     val saved = tree.obj()
     val id = saved["id"].text()
     val name = saved["name"].text()
     val number = saved["number"].text()
-    val whenText = saved["when"].text()
+    val startedAt = saved["startedAt"]?.let(::decodeTime) ?: shipped.startedAt
     val seconds = saved["seconds"].int()
     val placeId = saved["place"]?.text()
     val lines = saved["lines"].list().map {
@@ -279,14 +339,18 @@ private fun decodeCall(tree: Any?): () -> CallRecord {
     val highlights = saved["highlights"].list().map { it.int() }
     val fixes = saved["fixes"].obj().entries.associate { it.key.text().toInt() to it.value.text() }
     require(highlights.all { it in lines.indices } && fixes.keys.all { it in lines.indices })
-    val consent = saved["consent"].text()
+    val consent = if ("consentRecord" in saved) {
+        saved["consentRecord"].list().map(::decodeConsent).singleOrNull()
+    } else {
+        shipped.consent
+    }
     val tags = saved["tags"].list().map { it.text() }
 
     return {
         CallRecord(
             id = id,
             name = name,
-            whenText = whenText,
+            startedAt = startedAt,
             seconds = seconds,
             summary = summary,
             steps = emptyList(),

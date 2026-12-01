@@ -1,5 +1,5 @@
-// The list of regions on the rules page, with the rule, note and source of each. The names, notes
-// and addresses come from the domain's region table: sourced English text, shown as it is.
+// The list of regions on the rules page, with the rule, note and source of each. The addresses come
+// from the domain's region table; names and notes are the resources made from it.
 
 package dev.smartdialer.feature.places
 
@@ -26,9 +26,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import dev.smartdialer.designsystem.LocalCallColors
 import dev.smartdialer.model.ConsentRule
@@ -36,7 +38,9 @@ import dev.smartdialer.model.Region
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SwitchRow
 import dev.smartdialer.ui.format.isolateLtr
+import dev.smartdialer.ui.format.regionNote
 import java.time.YearMonth
+import dev.smartdialer.ui.R as UiR
 
 /** One region of the list. Tapping it shows the note, the source and the stricter switch. */
 @Composable
@@ -49,7 +53,7 @@ internal fun RegionEntry(region: Region, rule: ConsentRule, stricter: Boolean, o
     )
 
     ListRow(
-        title = region.name,
+        title = regionName(region.code),
         modifier = Modifier.semantics { stateDescription = expansion },
         supporting = when {
             off -> stringResource(R.string.places_rules_region_off)
@@ -81,8 +85,16 @@ private fun RegionDetail(region: Region, off: Boolean, alreadyStrict: Boolean) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val quiet = MaterialTheme.colorScheme.onSurfaceVariant
             val small = MaterialTheme.typography.bodySmall
-            Text(sourcedEnglish(region.note), style = MaterialTheme.typography.bodyMedium)
-            if (currentLocale().language != "en") {
+            val translated = booleanResource(UiR.bool.ui_region_text_translated)
+            val english = !translated && currentLocale().language != "en"
+            val note = regionNote(region)
+            Text(
+                if (english) sourcedEnglish(note) else AnnotatedString(note),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (translated) {
+                Text(stringResource(R.string.places_rules_region_translated), color = quiet, style = small)
+            } else if (english) {
                 Text(stringResource(R.string.places_rules_region_english), color = quiet, style = small)
             }
             // Text only: the app has no internet access.

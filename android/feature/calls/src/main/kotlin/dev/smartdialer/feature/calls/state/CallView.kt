@@ -9,6 +9,7 @@ import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
 import dev.smartdialer.model.CallerVerification
 import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.model.RegionCode
 import dev.smartdialer.model.RttSession
 import dev.smartdialer.model.SimId
 import java.time.Instant
@@ -46,17 +47,17 @@ data class CallerView(
     val spam: Boolean = false,
 )
 
-/** Where a ringing caller seems to be. [Guess] and [Set] carry region names from the rules table. */
+/** Where a ringing caller seems to be. [Guess] and [Set] carry regions of the rules table. */
 @Immutable
 sealed interface RegionHint {
     /** Nothing is said. */
     data object None : RegionHint
 
     /** Guessed from the number. */
-    data class Guess(val region: String) : RegionHint
+    data class Guess(val region: RegionCode) : RegionHint
 
     /** Set by the user for this person. */
-    data class Set(val region: String) : RegionHint
+    data class Set(val region: RegionCode) : RegionHint
 
     data object Unknown : RegionHint
 }

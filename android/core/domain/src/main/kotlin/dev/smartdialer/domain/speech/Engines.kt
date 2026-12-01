@@ -78,7 +78,15 @@ interface SpeechToText {
 }
 
 /** A voice that can be picked. A null [id] elsewhere means the phone's own system voice. */
-data class VoiceChoice(val id: VoiceId, val name: String)
+data class VoiceChoice(
+    val id: VoiceId,
+    /** The voice's own name, which is not translated. */
+    val name: String,
+    /** How the publisher describes the voice, for screens to word. Null when it does not say. */
+    val sex: VoiceSex? = null,
+)
+
+enum class VoiceSex { Female, Male }
 
 /** Speaks text. It only makes sound; playing it is someone else's job. */
 interface Voice {

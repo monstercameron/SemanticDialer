@@ -38,6 +38,7 @@ import dev.smartdialer.ui.components.BannerKind
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SegmentedGroup
 import dev.smartdialer.ui.components.SwitchRow
+import dev.smartdialer.ui.format.rememberRegionNames
 import java.time.LocalDate
 
 /** When the summaries in the domain's region table were read. */
@@ -90,7 +91,8 @@ internal fun RecordingRules(
 
         Notice(state, actions.previewSpeech)
 
-        val found = state.regions
+        val names = rememberRegionNames()
+        val found = state.regions { names(it.code) ?: it.name }
         SegmentedGroup(title = stringResource(R.string.places_rules_regions)) {
             RegionSearch(state.query, found.size, actions.search)
             found.forEach { region ->

@@ -1,5 +1,6 @@
 package dev.smartdialer
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -123,12 +124,16 @@ internal fun AllPagesButton(onClick: () -> Unit, modifier: Modifier = Modifier, 
     ) {
         Icon(
             imageVector = Icons.Rounded.GridView,
-            contentDescription = if (showText) null else "All pages",
+            contentDescription = if (showText) null else stringResource(R.string.all_pages),
             modifier = Modifier.size(if (showText) 16.dp else 24.dp),
             tint = MaterialTheme.colorScheme.primary,
         )
         if (showText) {
-            Text("All pages", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text(
+                stringResource(R.string.all_pages),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }
@@ -175,15 +180,16 @@ internal fun FloatingReviewTools(tools: ShellTools, modifier: Modifier = Modifie
     }
 }
 
-private val Area.heading: String
+@get:StringRes
+private val Area.heading: Int
     get() = when (this) {
-        Area.Everyday -> "Everyday"
-        Area.Portraits -> "Portraits"
-        Area.Sound -> "Sound and vibration"
-        Area.Places -> "Places and recording rules"
-        Area.Calls -> "During a call"
-        Area.Records -> "Messages and recordings"
-        Area.Settings -> "Settings and setup"
+        Area.Everyday -> R.string.all_pages_everyday
+        Area.Portraits -> R.string.all_pages_portraits
+        Area.Sound -> R.string.all_pages_sound
+        Area.Places -> R.string.all_pages_places
+        Area.Calls -> R.string.all_pages_calls
+        Area.Records -> R.string.all_pages_records
+        Area.Settings -> R.string.all_pages_settings
     }
 
 private sealed interface PickerEntry {
@@ -206,12 +212,12 @@ internal fun PagePicker(current: Page, onPick: (Page) -> Unit, onDismiss: () -> 
     ) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 8.dp)) {
             Text(
-                "All pages",
+                stringResource(R.string.all_pages),
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
             )
             Text(
-                "Sample data. No real calls are made or recorded.",
+                stringResource(R.string.all_pages_sample_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -220,7 +226,7 @@ internal fun PagePicker(current: Page, onPick: (Page) -> Unit, onDismiss: () -> 
             items(pickerEntries) { entry ->
                 when (entry) {
                     is PickerEntry.Group -> Text(
-                        entry.area.heading,
+                        stringResource(entry.area.heading),
                         modifier = Modifier
                             .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 4.dp)
                             .semantics { heading() },
@@ -245,7 +251,7 @@ private fun PickerRow(page: Page, selected: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(page.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(page.titleRes), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         if (selected) {
             Box(Modifier.size(24.dp)) {
                 Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)

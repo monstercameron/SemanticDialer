@@ -41,12 +41,14 @@ import dev.smartdialer.model.Region
 import dev.smartdialer.model.RegionCode
 import dev.smartdialer.ui.a11y.Announcement
 import dev.smartdialer.ui.components.SearchField
+import dev.smartdialer.ui.format.regionNameOrNull
+import dev.smartdialer.ui.format.rememberRegionNames
 
 /** Shows the chosen region and opens a searchable list of all of them. Null means not known. */
 @Composable
 internal fun RegionPicker(code: RegionCode?, onSelect: (RegionCode?) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val current = regionOf(code)?.name ?: stringResource(R.string.places_picker_not_known)
+    val current = regionNameOrNull(code) ?: stringResource(R.string.places_picker_not_known)
     val description = stringResource(R.string.places_editor_region_description, current)
 
     Surface(
@@ -82,7 +84,8 @@ internal fun RegionPicker(code: RegionCode?, onSelect: (RegionCode?) -> Unit) {
 @Composable
 private fun RegionDialog(code: RegionCode?, onSelect: (RegionCode?) -> Unit, onDismiss: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    val found = searchRegions(query)
+    val names = rememberRegionNames()
+    val found = searchRegions(query) { names(it.code) ?: it.name }
     val (states, countries) = found.partition { it.code.value.startsWith("US-") }
     val unitedStates = stringResource(R.string.places_picker_us)
     val elsewhere = stringResource(R.string.places_picker_other)
@@ -133,7 +136,7 @@ private fun LazyListScope.regionGroup(
     if (regions.isEmpty()) return
     item { Column(Modifier.padding(top = 12.dp)) { SectionLabel(title) } }
     items(regions, key = { it.code.value }) { region ->
-        RegionChoice(region.name, region.code == selected) { onSelect(region.code) }
+        RegionChoice(regionName(region.code), region.code == selected) { onSelect(region.code) }
     }
 }
 

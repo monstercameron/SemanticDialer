@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,6 +60,7 @@ import dev.smartdialer.phone.PhoneSetup
 import dev.smartdialer.phone.clearCallNotifications
 import dev.smartdialer.settings.AndroidHearingPhone
 import dev.smartdialer.storage.AppStorage
+import dev.smartdialer.storage.StorageProblem
 import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.ActionSize
 import dev.smartdialer.ui.components.ActionStyle
@@ -288,6 +290,13 @@ private fun AfterFirstFrame(work: () -> Unit) {
 /** What the app adds to the setup page. */
 private fun setupExtras(graph: AppGraph): @Composable () -> Unit = { SetupCallAudio(graph.recording) }
 
+@StringRes
+private fun storageProblemText(problem: StorageProblem): Int = when (problem) {
+    StorageProblem.Unreadable -> R.string.storage_unreadable
+    StorageProblem.Unopened -> R.string.storage_unopened
+    StorageProblem.Unsaved -> R.string.storage_unsaved
+}
+
 /** Says once when something could not be read or saved. */
 @Composable
 private fun StorageNotice(storage: AppStorage) {
@@ -295,7 +304,9 @@ private fun StorageNotice(storage: AppStorage) {
     val notice = storage.notice
     LaunchedEffect(notice) {
         if (notice != null) {
-            storage.takeNotice()?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+            storage.takeNotice()?.let {
+                Toast.makeText(context, storageProblemText(it), Toast.LENGTH_LONG).show()
+            }
         }
     }
 }

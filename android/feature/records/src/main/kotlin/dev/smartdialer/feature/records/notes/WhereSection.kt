@@ -29,7 +29,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import dev.smartdialer.domain.recording.RecordingRegions
 import dev.smartdialer.feature.records.R
 import dev.smartdialer.feature.records.common.Footnote
 import dev.smartdialer.feature.records.common.SectionTitle
@@ -38,6 +37,7 @@ import dev.smartdialer.model.ConsentSide
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SegmentedGroup
 import dev.smartdialer.ui.format.isolate
+import dev.smartdialer.ui.format.regionNameOrNull
 
 /** The place, tags and how consent was handled. */
 @Composable
@@ -89,8 +89,7 @@ private fun Regions(sides: List<ConsentSide>) {
 
 @Composable
 private fun regionLine(side: ConsentSide): String {
-    // The rules table names regions in English: it is legal text, reviewed per language.
-    val region = RecordingRegions.byCode(side.region)?.name?.let(::isolate)
+    val region = regionNameOrNull(side.region)?.let(::isolate)
     val name = region ?: stringResource(R.string.records_region_unknown)
     return stringResource(
         when (side.basis) {

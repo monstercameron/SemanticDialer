@@ -25,7 +25,6 @@ import dev.smartdialer.model.SoundCatalog
 import dev.smartdialer.model.TimeWindow
 import dev.smartdialer.model.Tone
 import dev.smartdialer.model.VibrationPattern
-import dev.smartdialer.ui.data.Regions
 import kotlinx.coroutines.flow.Flow
 import java.time.Duration
 import java.time.LocalTime
@@ -55,11 +54,6 @@ internal class SampleRules(private val context: SampleContext) : RuleRepository 
         files[file] = entries to rejected
     }
 
-    /** A country as typed on the rules page, which may be a region's name rather than its code. */
-    private fun country(text: String) = RegionCode(
-        Regions.all.firstOrNull { it.name.equals(text, ignoreCase = true) }?.code ?: text,
-    )
-
     private fun read(rule: UiCallRule): CallRule {
         val id = RuleId(context.rules.id(rule.id))
         beyond.find(rule.id, rule)?.let { return it.copy(id = id) }
@@ -67,7 +61,7 @@ internal class SampleRules(private val context: SampleContext) : RuleRepository 
             id = id,
             match = when (rule.match) {
                 UiRuleMatch.Prefix -> RuleMatch.Prefix(rule.value)
-                UiRuleMatch.Country -> RuleMatch.Country(country(rule.value))
+                UiRuleMatch.Country -> RuleMatch.Country(RegionCode(rule.value))
                 UiRuleMatch.NotInContacts -> RuleMatch.NotInContacts
                 UiRuleMatch.Repeat -> RuleMatch.Repeat()
                 UiRuleMatch.Pattern -> RuleMatch.Pattern(rule.value)
@@ -96,7 +90,7 @@ internal class SampleRules(private val context: SampleContext) : RuleRepository 
             value = when (match) {
                 is RuleMatch.Prefix -> match.prefix
                 is RuleMatch.Pattern -> match.pattern
-                is RuleMatch.Country -> Regions.byCode(match.country.value)?.name ?: match.country.value
+                is RuleMatch.Country -> match.country.value
                 RuleMatch.NotInContacts, is RuleMatch.Repeat -> ""
             },
             time = when (rule.schedule) {

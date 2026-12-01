@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Smart Dialer</string>
+
+    <!-- Hacer llamadas -->
+    <string name="keypad_blocked">Las llamadas desde el teclado son solo una vista previa. %1$s</string>
+    <string name="preview_not_default">Smart Dialer no es la app de teléfono predeterminada.</string>
+    <string name="preview_no_permission">El permiso de teléfono está desactivado para Smart Dialer.</string>
+    <string name="call_failed">No se pudo hacer la llamada. En una emergencia, usa el botón de llamada de emergencia de la pantalla de bloqueo del teléfono.</string>
+    <string name="return_to_call">Volver a la llamada</string>
+
+    <!-- Notificaciones de llamadas -->
+    <string name="channel_incoming_calls">Llamadas entrantes</string>
+    <string name="channel_current_calls">Llamadas en curso</string>
+    <string name="channel_missed_calls">Llamadas perdidas</string>
+    <string name="notification_choose_sim">Elige una SIM</string>
+    <string name="notification_calling">Llamando…</string>
+    <string name="notification_on_call">En llamada</string>
+    <string name="notification_on_hold">En espera</string>
+    <!-- Sustituye a quien llama en una pantalla de bloqueo que oculta el contenido sensible. -->
+    <string name="notification_private_caller">Llamada telefónica</string>
+    <string name="notification_hidden_number">Número oculto</string>
+    <string name="notification_conference_call">Llamada en conferencia</string>
+    <string name="notification_caller_verified">Llamante verificado por el operador</string>
+    <string name="notification_caller_check_failed">Falló la comprobación del operador: el número puede estar falsificado</string>
+    <plurals name="missed_calls">
+        <item quantity="one">Llamada perdida</item>
+        <item quantity="many">%1$d llamadas perdidas</item>
+        <item quantity="other">%1$d llamadas perdidas</item>
+    </plurals>
+    <string name="missed_call_no_number">Número oculto o desconocido</string>
+    <string name="missed_call_back">Devolver llamada</string>
+    <!-- Una sola notificación para los llamantes que no caben uno por uno. -->
+    <plurals name="missed_calls_others">
+        <item quantity="one">%1$d llamada perdida más</item>
+        <item quantity="many">%1$d llamadas perdidas más</item>
+        <item quantity="other">%1$d llamadas perdidas más</item>
+    </plurals>
+    <string name="missed_calls_others_text">De otros llamantes</string>
+
+    <!-- Llamadas de spam bloqueadas. Esta notificación es silenciosa. -->
+    <string name="channel_blocked_spam">Llamadas de spam bloqueadas</string>
+    <plurals name="blocked_spam_calls">
+        <item quantity="one">%1$d llamada de spam bloqueada</item>
+        <item quantity="many">%1$d llamadas de spam bloqueadas</item>
+        <item quantity="other">%1$d llamadas de spam bloqueadas</item>
+    </plurals>
+    <string name="blocked_spam_today">Hoy</string>
+
+    <!-- Añadir llamada, desde la pantalla de llamada. -->
+    <string name="add_call_refused">Ahora no se puede añadir otra llamada.</string>
+    <string name="add_call_unlock">Desbloquea el teléfono para añadir una llamada.</string>
+
+    <!-- Importación de modelos -->
+    <string name="channel_imports">Importación de archivos</string>
+    <string name="import_running">Importando un modelo…</string>
+
+    <!-- Vistas de ejemplo -->
+    <string name="sample_preview">Vista de ejemplo</string>
+    <string name="sample_preview_exit">Salir del ejemplo</string>
+
+    <!-- La lista de páginas que ofrecen las versiones de depuración. -->
+    <string name="all_pages">Todas las páginas</string>
+    <string name="all_pages_sample_note">Datos de ejemplo. No se hace ni se graba ninguna llamada real.</string>
+    <string name="all_pages_everyday">Uso diario</string>
+    <string name="all_pages_portraits">Retratos</string>
+    <string name="all_pages_sound">Sonido y vibración</string>
+    <string name="all_pages_places">Lugares y reglas de grabación</string>
+    <string name="all_pages_calls">Durante una llamada</string>
+    <string name="all_pages_records">Mensajes y grabaciones</string>
+    <string name="all_pages_settings">Ajustes y configuración</string>
+
+    <!-- Mensajes breves sobre el estado guardado de la vista de ejemplo -->
+    <string name="storage_unreadable">No se pudieron leer algunos elementos guardados. Se han conservado como estaban.</string>
+    <string name="storage_unopened">No se pudieron abrir los datos guardados. Esta vez no se conservarán los cambios.</string>
+    <string name="storage_unsaved">No se pudo guardar un cambio.</string>
+
+    <!-- Datos guardados que no se pueden usar -->
+    <string name="saved_data_unavailable_title">No se pueden abrir los datos guardados</string>
+    <string name="saved_data_key_lost">La clave del teléfono para los datos guardados de esta app ha desaparecido o no se puede usar, así que no se pueden leer las notas, reglas, lugares, retratos y opciones guardados aquí.</string>
+    <string name="saved_data_damaged">Los datos guardados están dañados o los escribió una versión más reciente de la app.</string>
+    <string name="saved_data_recover">Si acaba de ocurrir, reinicia primero el teléfono. Para recuperar tus datos, importa un archivo de copia de seguridad: se guarda en una base de datos nueva y los datos antiguos se quedan en el teléfono, sin cambios. Sin una copia de seguridad, aquí no se puede leer lo que se guardó.</string>
+    <string name="saved_data_still_works">Las llamadas, los contactos y el historial de llamadas siguen funcionando. No se ha cambiado ni eliminado nada. Hasta que esto se solucione, no se puede guardar nada nuevo y no se bloquea a nadie. Borrar el almacenamiento de la app en los ajustes de Android también empieza de cero, y elimina lo que estaba guardado.</string>
+    <string name="saved_data_import">Importar una copia de seguridad</string>
+    <string name="saved_data_keypad">Abrir el teclado</string>
+    <string name="saved_data_continue">Continuar sin los datos guardados</string>
+    <string name="saved_choices_unreadable_title">No se pueden leer algunas opciones guardadas</string>
+    <!-- %1$s es una lista de lo que no se puede leer, uno en cada línea. -->
+    <string name="saved_choices_unreadable_text">No se puede leer lo siguiente:\n%1$s\n\nSe conserva como está. Mientras no se pueda leer, no se bloquean llamadas por ello y no se graba nada. Continúa sin estas opciones y luego vuelve a configurarlas.</string>
+    <string name="saved_choices_continue">Continuar sin ellas</string>
+    <string name="saved_choices_later">Ahora no</string>
+    <string name="saved_area_recording">Opciones de grabación</string>
+    <string name="saved_area_places">Lugares</string>
+    <string name="saved_area_people">Opciones sobre personas</string>
+    <string name="saved_area_blocking">Reglas de bloqueo</string>
+
+    <!-- Función de filtrado de llamadas -->
+    <string name="screening_role_title">Filtrar llamadas con Smart Dialer</string>
+    <string name="screening_role_text">Mientras otra app tenga la función de identificador de llamadas y spam de Android, esa app es la que filtra las llamadas. Toca para dar la función a Smart Dialer.</string>
+
+    <!-- Grabación: audio de la llamada en uso -->
+    <string name="channel_call_audio">Audio de la llamada en uso</string>
+    <string name="call_audio_in_use">Usando el audio de la llamada</string>
+
+    <!-- Después de una llamada grabada. Estas notificaciones son silenciosas. -->
+    <string name="channel_after_call_work">Redacción de notas de llamada</string>
+    <string name="channel_call_notes">Notas de llamada</string>
+    <string name="work_pending">Las notas de la llamada se escribirán cuando no haya ninguna llamada en curso</string>
+    <string name="work_transcribing">Escribiendo la transcripción</string>
+    <string name="work_summarizing">Escribiendo el resumen</string>
+    <!-- %1$s es lo que se está haciendo, %2$d cuánto lleva, de 0 a 100. -->
+    <string name="work_percent">%1$s · %2$d %%</string>
+    <string name="work_ready_title">Notas de llamada listas</string>
+    <string name="work_ready_text">Toca para leer las notas de tu llamada grabada.</string>
+    <string name="work_waiting_title">Las notas de llamada están en espera</string>
+    <string name="work_no_transcription_model">La grabación está guardada. Importa un modelo de transcripción en Datos sin conexión para que se transcriba.</string>
+    <string name="work_no_summary_model">Importa un modelo de resumen en Datos sin conexión para que se resuma la llamada.</string>
+    <string name="work_no_memory">No había suficiente memoria libre para el modelo. La grabación está guardada.</string>
+    <string name="work_choices_unreadable">No se pueden leer tus opciones de grabación, así que todavía no se escribe nada.</string>
+    <string name="work_unreadable_audio">Esta grabación no se puede leer, así que no se puede transcribir.</string>
+    <string name="work_failed">El trabajo se detuvo por un problema. Lo que estaba guardado se ha conservado.</string>
+    <string name="work_retry">Reintentar</string>
+    <string name="work_cut_short">Una grabación de esta llamada se cortó. Lo que se guardó se conserva.</string>
+    <string name="work_write_now">Escribir la transcripción ahora</string>
+
+    <!-- El asistente: avisos sobre una llamada que ha contestado -->
+    <string name="channel_assistant_ringing">Llamadas contestadas por el asistente</string>
+    <string name="assistant_ring_answered">Han respondido a la pregunta del asistente</string>
+    <string name="assistant_ring_silent">No han dicho nada</string>
+    <string name="assistant_ring_time">El filtrado ya ha durado bastante</string>
+    <string name="assistant_ring_not_recorded">Esta llamada no se graba</string>
+    <string name="assistant_ring_failed">El asistente te necesita</string>
+    <string name="assistant_ring_emergency">Puede ser una devolución de llamada de emergencia. Contesta para hablar</string>
+    <string name="assistant_ring_not_ended">La llamada no se cortó. Contesta o cuelga</string>
+
+    <!-- Después de una llamada que contestó el asistente -->
+    <string name="channel_assistant_messages">Mensajes y llamadas contestadas</string>
+    <string name="assistant_new_message">Mensaje nuevo</string>
+    <string name="assistant_answered_call">El asistente contestó una llamada</string>
+    <!-- Etiquetas en el registro guardado de una llamada. -->
+    <string name="assistant_tag_screened">Filtrada</string>
+    <string name="assistant_tag_message">Mensaje</string>
+
+    <!-- Configuración: audio de llamadas -->
+    <string name="setup_audio_title">Audio de llamadas</string>
+    <string name="shizuku_not_installed">Shizuku no está instalado</string>
+    <string name="shizuku_not_running">Shizuku no está en ejecución</string>
+    <string name="shizuku_outdated">Esta versión de Shizuku es demasiado antigua</string>
+    <string name="shizuku_not_allowed">Shizuku no ha permitido Smart Dialer</string>
+    <string name="shizuku_ready">Shizuku está listo</string>
+    <string name="setup_shizuku_steps">Para grabar se necesita la app Shizuku, que es aparte. Instálala desde su fuente oficial, iníciala con la depuración inalámbrica como ella indica y después permite Smart Dialer. Sin acceso root hay que volver a iniciarla cada vez que se reinicia el teléfono.</string>
+    <string name="setup_shizuku_allow">Permitir Smart Dialer en Shizuku</string>
+    <string name="setup_shizuku_open">Abrir Shizuku</string>
+    <string name="setup_audio_test">Probar el audio de llamadas</string>
+    <!-- %1$s y %2$s son listas de lugares donde se oye una llamada, o "todavía ninguno". -->
+    <string name="setup_audio_proven">Comprobado para grabar ambas partes: %1$s. Para decir el aviso: %2$s. Cada resultado vale solo para la SIM, la red y los auriculares con los que se probó.</string>
+    <string name="setup_audio_none">todavía ninguno</string>
+    <string name="setup_notices">Avisos de código abierto</string>
+
+    <!-- Prueba de audio de llamadas -->
+    <string name="audio_test_title">Prueba de audio de llamadas</string>
+    <string name="audio_test_what">Esto averigua si este teléfono puede grabar ambas partes de una llamada y hablar en ella. Un resultado correcto vale solo para la misma SIM, la misma red (como VoLTE o llamadas por Wi-Fi) y el mismo altavoz o auricular. Prueba cada uno de los que uses, y vuelve a probar después de una actualización del sistema o un cambio de Shizuku.</string>
+    <string name="audio_test_no_sound_kept">No se almacena ningún sonido. En los pasos 1 y 2, el servicio de Shizuku mide el volumen de cada parte, entrega a la app solo ese número y descarta el sonido. No se graba, guarda ni envía nada. En el paso 3, la app dice tres números en la llamada, con voz en inglés.</string>
+    <string name="audio_test_this_call">Esta llamada: %1$s, %2$s</string>
+    <string name="audio_test_unknown_parts">Esta llamada no se puede probar ni usar, porque no se puede determinar lo siguiente: %1$s.</string>
+    <string name="audio_test_safety">Llama a otro teléfono tuyo o a alguien que haya aceptado una prueba de grabación. Nunca hagas pruebas con un número de emergencia.</string>
+    <string name="audio_test_check_setup">Comprobar la configuración (sin llamada)</string>
+    <string name="audio_test_agreed">El otro extremo es mi propio teléfono o alguien que aceptó esta prueba</string>
+    <string name="audio_test_not_emergency">Este no es un número de emergencia</string>
+    <string name="audio_test_need_call">Haz una llamada normal con Smart Dialer, espera a que contesten y vuelve aquí.</string>
+    <string name="audio_test_start">Empezar la prueba</string>
+    <string name="audio_test_run_step">Ejecutar este paso</string>
+    <string name="audio_test_running">En curso. Sigue hasta que esto cambie.</string>
+    <string name="audio_test_step_they">1. Habla la otra persona</string>
+    <string name="audio_test_step_they_text">Pide a la otra persona que cuente en voz alta sin parar. Tú permanece en silencio. Ejecuta el paso y espera a que termine.</string>
+    <string name="audio_test_step_you">2. Hablas tú</string>
+    <string name="audio_test_step_you_text">Cuenta en voz alta sin parar mientras la otra persona permanece en silencio. Ejecuta el paso y espera a que termine.</string>
+    <string name="audio_test_step_speech">3. Habla la app</string>
+    <string name="audio_test_step_speech_text">La app dice tres números en la llamada, en inglés. Pide a la otra persona que escuche, y comprueba si sale algo de este teléfono.</string>
+    <string name="audio_test_ask">Pregunta a la otra persona qué números oyó. Deja el campo vacío si no oyó ninguno.</string>
+    <string name="audio_test_numbers">Números que repitió</string>
+    <string name="audio_test_heard_here">Oí la voz desde este teléfono</string>
+    <string name="audio_test_send_answer">Guardar la respuesta</string>
+    <string name="audio_test_interrupted">No se pudo terminar el paso. Esto no dice nada sobre el teléfono.</string>
+    <string name="audio_test_again">Repetir el paso</string>
+    <string name="audio_test_finished">Prueba terminada</string>
+    <string name="audio_test_done">Listo</string>
+    <string name="audio_test_stop">Detener la prueba</string>
+    <string name="audio_test_results">Resultados</string>
+    <string name="audio_test_nothing_yet">Todavía no se ha probado nada.</string>
+    <!-- %1$s es lo que se probó, %2$s dónde se oía la llamada. -->
+    <string name="audio_test_result">%1$s · %2$s · %3$s</string>
+    <string name="audio_test_works">Funciona</string>
+    <!-- %1$s es el motivo. -->
+    <string name="audio_test_does_not_work">No funciona. %1$s</string>
+    <string name="audio_test_not_current">Ya no cuenta: el sistema o Shizuku no son los mismos que cuando se probó.</string>
+    <!-- %1$s y %2$s son códigos cortos que distinguen las SIM y los auriculares. -->
+    <string name="audio_test_sim">Código de SIM %1$s</string>
+    <string name="audio_test_sim_and_device">Código de SIM %1$s, código de auricular %2$s</string>
+    <string name="audio_status_proven">Comprobado</string>
+    <string name="audio_status_failed">Probado: no funciona</string>
+    <string name="audio_status_needs_test">Falta probarlo</string>
+    <string name="audio_status_changed">Hay que volver a probarlo: cambió el sistema o Shizuku</string>
+    <!-- %1$s es dónde se oye la llamada, %2$s la red. -->
+    <string name="audio_kind_of_call">%1$s en %2$s</string>
+    <string name="network_unknown">red desconocida</string>
+    <string name="network_wifi">llamadas por Wi-Fi</string>
+    <string name="network_lte">VoLTE (4G)</string>
+    <string name="network_nr">voz 5G</string>
+    <string name="network_3g">3G</string>
+    <string name="network_2g">2G</string>
+    <string name="setup_part_system">versión del sistema</string>
+    <string name="setup_part_shizuku">qué Shizuku está en ejecución</string>
+    <string name="setup_part_sim">SIM</string>
+    <string name="setup_part_network">red</string>
+    <string name="setup_part_output">salida de audio</string>
+    <string name="setup_part_bluetooth">dispositivo Bluetooth</string>
+    <string name="audio_test_copy_report">Copiar el informe (sin números ni sonido)</string>
+    <string name="audio_test_outcome_and_setup">%1$s\n%2$s</string>
+    <!-- El informe copiado. Las palabras como Ready o Earpiece son códigos técnicos de la app y se
+         dejan como están. -->
+    <string name="audio_report_title">Prueba de audio de llamadas de Smart Dialer</string>
+    <string name="audio_report_build">Compilación del sistema: %1$s</string>
+    <string name="audio_report_patch">Parche de seguridad: %1$s</string>
+    <string name="audio_report_server">Servidor de Shizuku: %1$s</string>
+    <string name="audio_report_shizuku">Shizuku: %1$s</string>
+    <string name="audio_report_shell">El servicio se ejecuta como shell: %1$s</string>
+    <string name="audio_report_permission">  %1$s: %2$s</string>
+    <string name="audio_report_interceptable">Audio de llamada interceptable (según el teléfono): %1$s</string>
+    <string name="audio_report_telephony">Entrada y salida de telefonía: %1$s, %2$s</string>
+    <string name="audio_report_problem">Problema de configuración: %1$s</string>
+    <string name="audio_report_nothing">Todavía no se ha probado nada.</string>
+    <string name="audio_report_yes">sí</string>
+    <string name="audio_report_no">no</string>
+    <string name="audio_report_unknown">se desconoce</string>
+    <!-- %1$s función, %2$s salida de audio, %3$s red, %4$s código de SIM. -->
+    <string name="audio_report_where">%1$s oído en %2$s, %3$s, SIM %4$s</string>
+    <!-- %1$s es audio_report_where, %2$s un código de auricular. -->
+    <string name="audio_report_where_device">%1$s, dispositivo %2$s</string>
+    <!-- %1$s es dónde se probó, %2$s la vía que funcionó, %3$s la hora. -->
+    <string name="audio_report_works">%1$s: funciona por %2$s, probado %3$s</string>
+    <!-- %1$s es dónde se probó, %2$s por qué no, %3$s la hora. -->
+    <string name="audio_report_fails">%1$s: no funciona: %2$s, probado %3$s</string>
+    <!-- %1$s es una línea completa de resultado. -->
+    <string name="audio_report_old">%1$s (otro sistema u otro Shizuku: ya no cuenta)</string>
+    <string name="audio_setup_permissions_ok">El shell de Shizuku tiene los permisos.</string>
+    <!-- %1$s es una lista de nombres de permisos de Android. -->
+    <string name="audio_setup_permissions_missing">Al shell de Shizuku le faltan: %1$s</string>
+    <string name="audio_setup_devices_ok">El teléfono ofrece una conexión con el audio de las llamadas.</string>
+    <string name="audio_setup_devices_missing">El teléfono no muestra ninguna conexión con el audio de las llamadas.</string>
+    <string name="output_earpiece">Auricular del teléfono</string>
+    <string name="output_speaker">Altavoz</string>
+    <string name="output_wired">Auriculares con cable</string>
+    <string name="output_bluetooth">Bluetooth</string>
+    <string name="output_other">Otra salida</string>
+    <string name="ability_hear_caller">Oír a la otra persona</string>
+    <string name="ability_capture_own">Captar tu parte</string>
+    <string name="ability_speak">Hablar a la otra persona</string>
+    <string name="audio_failure_shizuku">Shizuku dejó de responder. Revísalo en Configuración.</string>
+    <string name="audio_failure_permission">Android lo rechazó porque falta un permiso.</string>
+    <string name="audio_failure_no_call">La llamada no está conectada.</string>
+    <string name="audio_failure_several">También hay otra llamada conectada.</string>
+    <string name="audio_failure_emergency">No se prueba nada en una llamada de emergencia ni en una devolución de llamada.</string>
+    <string name="audio_failure_disturbed">Algo cambió o tomó el control del audio.</string>
+    <string name="audio_failure_silence">No llegó ningún sonido utilizable.</string>
+    <string name="audio_failure_sides">No se pudieron distinguir las dos partes.</string>
+    <string name="audio_failure_not_heard">La otra persona no oyó los números.</string>
+    <string name="audio_failure_aloud">La voz salió por este teléfono.</string>
+    <string name="audio_failure_voice">La voz no produjo un sonido utilizable. Revisa la voz sin conexión del teléfono.</string>
+    <string name="audio_failure_storage">No se pudo guardar el resultado.</string>
+    <string name="audio_failure_unknown_setup">No se puede determinar la SIM, la red o los auriculares de esta llamada.</string>
+    <string name="audio_failure_setup_changed">Cambió la SIM, la red, los auriculares, el sistema o Shizuku. Vuelve a como estaba, o detén la prueba y empiézala de nuevo.</string>
+    <string name="audio_failure_phone">Este teléfono no lo permite.</string>
+
+    <!-- Configuración -->
+    <string name="full_screen_title">Llamadas entrantes a pantalla completa</string>
+    <string name="full_screen_text">Android no permite que Smart Dialer abra una llamada entrante sobre la pantalla bloqueada. Permite las notificaciones a pantalla completa en la siguiente pantalla.</string>
+    <string name="full_screen_open">Abrir ajustes</string>
+    <string name="full_screen_later">Ahora no</string>
+
+    <!-- Avisos de terceros. Los textos de las licencias se muestran en su idioma original. -->
+    <string name="notices_about">Acerca de estos avisos</string>
+    <string name="notices_apache">Licencia Apache 2.0</string>
+    <string name="notices_mit">Términos de la licencia MIT</string>
+    <string name="notices_moonshine">Licencia de Moonshine</string>
+    <string name="notices_onnx_runtime">Licencia de ONNX Runtime</string>
+    <string name="notices_silero_vad">Licencia de Silero VAD</string>
+    <string name="notices_mpl">Licencia Pública de Mozilla 2.0</string>
+    <string name="notices_cc_by_4">Creative Commons Atribución 4.0</string>
+    <string name="notices_cc_by_3">Creative Commons Atribución 3.0</string>
+    <string name="notices_litert_license">Licencia de LiteRT</string>
+    <string name="notices_litert_others">Avisos de terceros de LiteRT</string>
+    <string name="notices_litertlm_license">Licencia de LiteRT-LM</string>
+    <string name="notices_litertlm_others">Avisos de terceros de LiteRT-LM</string>
+    <string name="notices_models">Modelos que puedes importar</string>
+    <string name="notices_libraries">Bibliotecas de la app</string>
+    <!-- %1$s es una licencia y %2$s dónde se leyó. -->
+    <string name="notices_declared">%1$s\nLeído de: %2$s</string>
+    <string name="notices_missing">Este texto no está incluido en esta versión.</string>
+</resources>

@@ -10,7 +10,6 @@ import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallKind
 import dev.smartdialer.model.Contact
 import dev.smartdialer.model.MessageId
-import dev.smartdialer.model.MessageOrigin
 import dev.smartdialer.model.NumberKind
 import dev.smartdialer.model.NumberList
 import dev.smartdialer.model.NumberListKind
@@ -26,12 +25,11 @@ import dev.smartdialer.ui.data.CallStore
 import dev.smartdialer.ui.data.CallType
 import dev.smartdialer.ui.data.PlaceStore
 import dev.smartdialer.ui.data.SampleData
+import dev.smartdialer.ui.data.SampleDay
+import dev.smartdialer.ui.data.SampleTime
 import java.time.Duration
 import java.time.Instant
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
-import java.util.Locale
+import java.time.temporal.TemporalAdjusters
 
 /** A call in the history. [place] is a place key; its name is looked up when the call is read. */
 internal data class SeedCall(val entry: CallEntry, val place: String? = null)
@@ -51,30 +49,21 @@ internal data class SampleSeed(
     val placeNames: Map<String, String> = emptyMap(),
 )
 
-private val clockFormat = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
-private const val EARLIER_DAYS = 14L
-
-/** Turns the sample texts, such as "Yesterday" and "3:05 PM", into times before now. */
+/** Turns the sample's days, such as yesterday, into times before now. */
 internal class SampleDays(private val time: TimeSource) {
     private val today = time.now().atZone(time.zone()).toLocalDate()
 
-    /** [day] is "Today", "Yesterday" or a short weekday; [clock] is like "2:14 PM", or noon. */
-    fun at(day: String, clock: String = ""): Instant {
-        val ago = when (day) {
-            "Today" -> 0L
+    fun at(moment: SampleTime): Instant {
+        val date = when (val day = moment.day) {
+            is SampleDay.Ago -> today.minusDays(day.days.toLong())
 
-            "Yesterday" -> 1L
+            // One of the seven days from two days ago back is the wanted day of the week.
+            is SampleDay.Last -> today.minusDays(2).with(TemporalAdjusters.previousOrSame(day.weekday))
 
-            else -> (2L..8L).firstOrNull {
-                today.minusDays(it).dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.US) == day
-            } ?: EARLIER_DAYS
+            is SampleDay.On -> day.date
         }
-        val local = runCatching { LocalTime.parse(clock, clockFormat) }.getOrDefault(LocalTime.NOON)
-        return today.minusDays(ago).atTime(local).atZone(time.zone()).toInstant()
+        return date.atTime(moment.clock).atZone(time.zone()).toInstant()
     }
-
-    /** A call record's text, such as "Fri, 10:20 AM". */
-    fun parse(whenText: String): Instant = at(whenText.substringBefore(", "), whenText.substringAfter(", ", ""))
 }
 
 private val kinds = mapOf(
@@ -102,9 +91,8 @@ internal fun sampleSeed(time: TimeSource): SampleSeed {
         )
     }
 
-    // A blocked call keeps its number in the note.
-    fun numberOf(name: String): String = SampleData.recents.firstOrNull { it.name == name }?.note
-        ?.takeIf { it.startsWith("Blocked ") }?.removePrefix("Blocked ")
+    // A blocked caller's number is not in the contacts.
+    fun numberOf(name: String): String = SampleData.recents.firstOrNull { it.name == name }?.blockedNumber
         ?: SampleData.numberOf(name)
 
     val named = SampleData.recents.map { it.name } + SampleData.messages.map { it.name } + records.map { it.name }
@@ -120,14 +108,9 @@ internal fun sampleSeed(time: TimeSource): SampleSeed {
     fun party(name: String) = Party.Known(PhoneNumber(numberOf(name)), PersonId(sampleId(name)))
 
     val calls = SampleData.recents.flatMapIndexed { index, recent ->
-        val record = records.firstOrNull { recent.note == "Recorded" && it.name == recent.name }
+        val record = records.firstOrNull { recent.recorded && it.name == recent.name }
         val kind = kinds.getValue(recent.type)
-        // An "Older" entry gives its weekday where the others give a time.
-        val startedAt = when {
-            record != null -> days.parse(record.whenText)
-            recent.day == "Older" -> days.at(recent.time)
-            else -> days.at(recent.day, recent.time)
-        }
+        val startedAt = days.at(record?.startedAt ?: recent.at)
         val duration = when {
             record != null -> Duration.ofSeconds(record.seconds.toLong())
             kind == CallKind.Incoming || kind == CallKind.Outgoing -> answered
@@ -149,21 +132,14 @@ internal fun sampleSeed(time: TimeSource): SampleSeed {
     }
 
     val messages = SampleData.messages.map { message ->
-        // The history says when the same people called.
-        val clock = SampleData.recents.firstOrNull { it.name == message.name && it.day == message.time }?.time
-        val (minutes, seconds) = message.length.split(':').map(String::toLong)
         SeedMessage(
             message.name,
             VoiceMessage(
                 id = MessageId(sampleId("message-${message.name}")),
                 party = party(message.name),
-                receivedAt = days.at(message.time, clock.orEmpty()),
-                duration = Duration.ofMinutes(minutes).plusSeconds(seconds),
-                origin = when (message.name) {
-                    "Clinic Front Desk" -> MessageOrigin.TakenHere
-                    "(707) 555-0190" -> MessageOrigin.Screened
-                    else -> MessageOrigin.CarrierVoicemail
-                },
+                receivedAt = days.at(message.at),
+                duration = Duration.ofSeconds(message.seconds.toLong()),
+                origin = message.origin,
                 unread = message.unread,
                 transcript = message.text,
             ),

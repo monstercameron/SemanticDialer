@@ -55,6 +55,22 @@
     <string name="sample_preview">Sample preview</string>
     <string name="sample_preview_exit">Exit preview</string>
 
+    <!-- The list of pages that debug builds offer. -->
+    <string name="all_pages">All pages</string>
+    <string name="all_pages_sample_note">Sample data. No real calls are made or recorded.</string>
+    <string name="all_pages_everyday">Everyday</string>
+    <string name="all_pages_portraits">Portraits</string>
+    <string name="all_pages_sound">Sound and vibration</string>
+    <string name="all_pages_places">Places and recording rules</string>
+    <string name="all_pages_calls">During a call</string>
+    <string name="all_pages_records">Messages and recordings</string>
+    <string name="all_pages_settings">Settings and setup</string>
+
+    <!-- Brief messages about the saved state of the sample preview -->
+    <string name="storage_unreadable">Some saved items could not be read. They were kept as they are.</string>
+    <string name="storage_unopened">Saved data could not be opened. Changes to it won’t be kept this time.</string>
+    <string name="storage_unsaved">A change could not be saved.</string>
+
     <!-- Saved data that cannot be used -->
     <string name="saved_data_unavailable_title">Saved data can’t be opened</string>
     <string name="saved_data_key_lost">The phone’s key for this app’s saved data is gone or can’t be used, so notes, rules, places, portraits and choices saved here can’t be read.</string>
@@ -196,6 +212,35 @@
     <string name="setup_part_output">audio output</string>
     <string name="setup_part_bluetooth">Bluetooth device</string>
     <string name="audio_test_copy_report">Copy the report (no numbers or sound)</string>
+    <!-- %1$s is whether it works, %2$s which SIM and headset it was tested with, on two lines. -->
+    <string name="audio_test_outcome_and_setup">%1$s\n%2$s</string>
+    <!-- The copied report. Words in capitals and the like, such as Ready or Earpiece, are the app’s
+         technical codes and stay as they are. -->
+    <string name="audio_report_title">Smart Dialer call audio test</string>
+    <string name="audio_report_build">System build: %1$s</string>
+    <string name="audio_report_patch">Security patch: %1$s</string>
+    <string name="audio_report_server">Shizuku server: %1$s</string>
+    <string name="audio_report_shizuku">Shizuku: %1$s</string>
+    <string name="audio_report_shell">Service runs as shell: %1$s</string>
+    <!-- %1$s is an Android permission name, %2$s yes or no. -->
+    <string name="audio_report_permission">\u0020\u0020%1$s: %2$s</string>
+    <string name="audio_report_interceptable">Call audio interceptable (the phone’s claim): %1$s</string>
+    <string name="audio_report_telephony">Telephony input and output: %1$s, %2$s</string>
+    <string name="audio_report_problem">Setup problem: %1$s</string>
+    <string name="audio_report_nothing">Nothing tested yet.</string>
+    <string name="audio_report_yes">true</string>
+    <string name="audio_report_no">false</string>
+    <string name="audio_report_unknown">unknown</string>
+    <!-- %1$s ability, %2$s audio output, %3$s network, %4$s SIM code. -->
+    <string name="audio_report_where">%1$s heard on %2$s, %3$s, SIM %4$s</string>
+    <!-- %1$s is audio_report_where, %2$s a headset code. -->
+    <string name="audio_report_where_device">%1$s, device %2$s</string>
+    <!-- %1$s is where it was tested, %2$s the way that worked, %3$s the time. -->
+    <string name="audio_report_works">%1$s: works by %2$s, tested %3$s</string>
+    <!-- %1$s is where it was tested, %2$s why not, %3$s the time. -->
+    <string name="audio_report_fails">%1$s: does not work: %2$s, tested %3$s</string>
+    <!-- %1$s is a whole result line. -->
+    <string name="audio_report_old">%1$s (other system or Shizuku: does not count now)</string>
     <string name="audio_setup_permissions_ok">Shizuku’s shell has the permissions.</string>
     <!-- %1$s is a list of Android permission names. -->
     <string name="audio_setup_permissions_missing">Shizuku’s shell lacks: %1$s</string>

@@ -233,7 +233,7 @@ internal class SampleRecordings(private val context: SampleContext, private val 
 
     private fun all(): List<Recording> {
         val recorded = records.all.mapNotNull { record ->
-            val consent = consentFrom(record.consent) ?: return@mapNotNull null
+            val consent = record.consent ?: return@mapNotNull null
             val call = records.savedCall(record)
             Recording(
                 id = RecordingId("${SAMPLE_ID_PREFIX}recording-${record.id}"),

@@ -220,6 +220,10 @@
     <string name="settings_screening_assistant">Assistant</string>
     <string name="settings_screening_voice">Voice</string>
     <string name="settings_screening_voice_gone">The chosen voice is not imported</string>
+    <!-- %1$s is the name of a voice, such as Heart. -->
+    <string name="settings_screening_voice_female">%1$s (female)</string>
+    <!-- %1$s is the name of a voice, such as Adam. -->
+    <string name="settings_screening_voice_male">%1$s (male)</string>
     <string name="settings_screening_script">What it says</string>
     <string name="settings_screening_script_field">Opening line</string>
     <string name="settings_screening_script_default">Hi, this call is being screened and transcribed. Who’s calling, and why?</string>

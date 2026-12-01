@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Whether the region summaries in strings_regions.xml are a translation of the source. -->
+    <bool name="ui_region_text_translated">false</bool>
+</resources>

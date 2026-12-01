@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Text of the places, place editor and recording rules pages.
-     Region names, region summaries and source addresses are not here: they are sourced legal
-     content in core:domain's region table, in English. Translating them needs review per language.
-     The recording notice itself is also from core:domain, as it is the exact words spoken. -->
+     Region names and summaries are in core:ui (strings_regions.xml); source addresses come from
+     core:domain's region table. The recording notice itself is also from core:domain, as it is the
+     exact words spoken, which are English. -->
 <resources>
     <!-- Shared by the pages of this module. -->
     <string name="places_save_failed">Could not save. Nothing changed.</string>
@@ -174,8 +174,10 @@
     <string name="places_rules_region_already_strict">Already handled as everyone must consent.</string>
     <string name="places_rules_region_off">Recording is always off</string>
     <string name="places_rules_region_off_detail">Recording is always off here. There is no setting to change this.</string>
-    <!-- Shown when the app is not in English. -->
+    <!-- Shown when the app is in a language without translated summaries. -->
     <string name="places_rules_region_english">Summary in English, as sourced.</string>
+    <!-- Shown under a translated summary. -->
+    <string name="places_rules_region_translated">Summary translated from the English source.</string>
     <!-- %1$s is a web address; %2$s is a month, such as October 2025. -->
     <string name="places_rules_source_dated">Source: %1$s · %2$s</string>
     <!-- %1$s is a web address; %2$s is the month the page was read, such as December 2026. -->

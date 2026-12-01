@@ -149,6 +149,7 @@
     <string name="places_rules_region_off">La grabación está siempre desactivada</string>
     <string name="places_rules_region_off_detail">Aquí la grabación está siempre desactivada. No hay ninguna opción para cambiarlo.</string>
     <string name="places_rules_region_english">Resumen en inglés, tal como está en la fuente.</string>
+    <string name="places_rules_region_translated">Resumen traducido de la fuente, que está en inglés. Si hay diferencias, consulta la fuente.</string>
     <string name="places_rules_source_dated">Fuente: %1$s · %2$s</string>
     <string name="places_rules_source_undated">Fuente: %1$s · página leída %2$s</string>
 

@@ -14,6 +14,7 @@ import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonNumber
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.RecordingRuleSettings
+import dev.smartdialer.model.Region
 import dev.smartdialer.model.RegionCode
 import dev.smartdialer.testing.data.FakeRepositories
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -249,8 +250,11 @@ class RecordingRulesViewModelTest {
         model(handle = handle).search("  gérMany ")
         val restored = model(handle = handle)
         assertEquals("  gérMany ", restored.now.query)
-        assertEquals(listOf("Germany"), restored.now.regions.map { it.name })
+        assertEquals(listOf("Germany"), restored.now.regions().map { it.name })
+        val spanish = { region: Region -> if (region.code == RegionCode("ES")) "España" else region.name }
+        assertEquals(listOf("ES"), searchRegions(" espana ", spanish).map { it.code.value })
+        assertEquals(listOf("ES"), searchRegions("spain", spanish).map { it.code.value })
         restored.search("zzz")
-        assertTrue(restored.now.regions.isEmpty())
+        assertTrue(restored.now.regions().isEmpty())
     }
 }

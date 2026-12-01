@@ -32,6 +32,7 @@ import dev.smartdialer.model.ConsentAction
 import dev.smartdialer.model.PlaceKind
 import dev.smartdialer.model.RegionCode
 import dev.smartdialer.ui.format.isolate
+import dev.smartdialer.ui.format.regionNameOrNull
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -88,13 +89,10 @@ internal val LocationProblem.label: Int
 @Composable
 internal fun currentLocale(): Locale = LocalConfiguration.current.locales[0]
 
-/**
- * A region's name from the domain's table, which is sourced English text and is not translated.
- * An unlisted or unknown region has a translated stand-in.
- */
+/** The name of a region of the rules table. An unlisted or unknown region has a stand-in. */
 @Composable
 internal fun regionName(code: RegionCode?): String =
-    regionOf(code)?.name ?: stringResource(R.string.places_unknown_region)
+    regionNameOrNull(code) ?: stringResource(R.string.places_unknown_region)
 
 /** [texts] as one list in the way of the language, such as "A, B, and C". */
 @Composable
@@ -111,7 +109,7 @@ internal fun joinedText(texts: List<String>): String {
     return joined
 }
 
-/** Marks sourced text that is in English whatever the app's language, so it is read as English. */
+/** Marks sourced text that the app's language has no translation of, so it is read as English. */
 internal fun sourcedEnglish(text: String): AnnotatedString = buildAnnotatedString {
     withStyle(SpanStyle(localeList = LocaleList("en"))) { append(text) }
 }

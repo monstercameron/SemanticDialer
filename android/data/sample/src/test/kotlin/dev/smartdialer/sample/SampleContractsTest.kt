@@ -27,8 +27,11 @@ import dev.smartdialer.testing.data.TranscriptContract
 import dev.smartdialer.testing.data.TranscriptHarness
 import dev.smartdialer.ui.data.AppState
 import dev.smartdialer.ui.data.CallRecord
+import dev.smartdialer.ui.data.SampleDay
+import dev.smartdialer.ui.data.SampleTime
 import kotlinx.coroutines.test.TestScope
 import org.junit.Test
+import java.time.LocalTime
 
 /** Runs every repository contract against the adapters, over an AppState with nothing in it. */
 class SampleContractsTest {
@@ -69,7 +72,7 @@ class SampleContractsTest {
     fun transcriptsKeptInMemory() = TranscriptContract {
         // The built-in records have recordings of their own.
         val app = emptyApp()
-        app.calls.calls.forEach { it.consent = "" }
+        app.calls.calls.forEach { it.consent = null }
         val s = empty(app)
         TranscriptHarness(s.repositories.transcripts) { it.also(s.recordings::put) }
     }.verify()
@@ -86,7 +89,7 @@ class SampleContractsTest {
     fun recordings() = RecordingContract {
         // The built-in records have recordings of their own.
         val app = emptyApp()
-        app.calls.calls.forEach { it.consent = "" }
+        app.calls.calls.forEach { it.consent = null }
         val s = empty(app)
         RecordingHarness(s.repositories.recordings) { it.also(s.recordings::put) }
     }.verify()
@@ -145,6 +148,15 @@ class SampleContractsTest {
         listOf("ada", "hana", "delivery").forEach { notes.delete(CallId("sample:$it")) }
     }
 
-    private fun blankRecord(id: String) =
-        CallRecord(id, "Ada", "Today, 9:00 AM", 0, emptyList(), emptyList(), emptyList(), null, consent = "")
+    private fun blankRecord(id: String) = CallRecord(
+        id,
+        "Ada",
+        SampleTime(SampleDay.Today, LocalTime.of(9, 0)),
+        0,
+        emptyList(),
+        emptyList(),
+        emptyList(),
+        null,
+        consent = null,
+    )
 }

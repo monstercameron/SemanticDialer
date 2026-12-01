@@ -18,6 +18,7 @@ plugins {
 }
 
 apply(from = "gradle/module-rules.gradle.kts")
+apply(from = "gradle/translation-rules.gradle.kts")
 
 // ---- Offline apps ------------------------------------------------------------------------------
 // checkOffline<Variant> runs for every app module: :app, and the throwaway :checks:engines that

@@ -50,6 +50,7 @@ import dev.smartdialer.platform.audio.AudioFailure
 import dev.smartdialer.platform.audio.capability.CallQualification
 import dev.smartdialer.platform.audio.probe.AbilityResult
 import dev.smartdialer.platform.audio.probe.ProbeConfirmation
+import dev.smartdialer.platform.audio.probe.ProbeReport
 import dev.smartdialer.platform.audio.probe.ProbeState
 import dev.smartdialer.platform.audio.probe.ProbeStep
 import dev.smartdialer.platform.audio.probe.SetupReport
@@ -286,21 +287,22 @@ private fun Results(results: List<AbilityResult>, counting: Set<AbilityResult>) 
                     stringResource(outputText(setup.output)),
                     stringResource(bearerText(setup.bearer)),
                 ),
-                supporting = "$outcome\n$line",
+                supporting = stringResource(R.string.audio_test_outcome_and_setup, outcome, line),
             )
         }
     }
 }
 
 @Composable
-private fun ReportButton(report: () -> String) {
+private fun ReportButton(report: () -> ProbeReport) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val label = stringResource(R.string.audio_test_title)
     ActionButton(
         stringResource(R.string.audio_test_copy_report),
         {
+            val text = reportText(report(), context::getString)
             context.getSystemService(ClipboardManager::class.java)
-                ?.setPrimaryClip(ClipData.newPlainText(label, report()))
+                ?.setPrimaryClip(ClipData.newPlainText(label, text))
         },
         Modifier.fillMaxWidth().padding(bottom = 16.dp),
     )

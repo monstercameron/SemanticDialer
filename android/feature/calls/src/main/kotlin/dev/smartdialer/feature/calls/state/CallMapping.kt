@@ -136,5 +136,5 @@ fun regionGuess(number: PhoneNumber?): RegionHint {
     val northAmerican = if (raw.startsWith("+")) withCountry else withCountry || digits.length == 10
     if (!northAmerican) return RegionHint.None
     val region = RecordingRegions.byCode(RecordingRegions.guessFromNumber(digits, NORTH_AMERICA))
-    return region?.let { RegionHint.Guess(it.name) } ?: RegionHint.None
+    return region?.let { RegionHint.Guess(it.code) } ?: RegionHint.None
 }

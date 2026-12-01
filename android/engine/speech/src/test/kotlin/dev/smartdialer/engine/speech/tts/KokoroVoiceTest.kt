@@ -6,6 +6,7 @@ import dev.smartdialer.domain.speech.AudioChunk
 import dev.smartdialer.domain.speech.EngineException
 import dev.smartdialer.domain.speech.EngineProblem
 import dev.smartdialer.domain.speech.ModelCoordinator
+import dev.smartdialer.domain.speech.VoiceSex
 import dev.smartdialer.model.ModelKind
 import dev.smartdialer.model.VoiceId
 import kotlinx.coroutines.CompletableDeferred
@@ -73,7 +74,8 @@ class KokoroVoiceTest {
         val voice = voice()
         assertEquals(20, voice.voices().size)
         assertEquals(heart, voice.voices().first().id)
-        assertEquals("Heart (female)", voice.voices().first().name)
+        assertEquals("Heart", voice.voices().first().name)
+        assertEquals(VoiceSex.Female, voice.voices().first().sex)
         directory = null
         assertTrue(voice.voices().isEmpty())
     }

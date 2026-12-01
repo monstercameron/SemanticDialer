@@ -222,6 +222,8 @@
     <string name="settings_screening_assistant">Asistente</string>
     <string name="settings_screening_voice">Voz</string>
     <string name="settings_screening_voice_gone">La voz elegida no está importada</string>
+    <string name="settings_screening_voice_female">%1$s (voz femenina)</string>
+    <string name="settings_screening_voice_male">%1$s (voz masculina)</string>
     <string name="settings_screening_script">Lo que dice</string>
     <string name="settings_screening_script_field">Frase de inicio</string>
     <string name="settings_screening_script_default">Hola, esta llamada está siendo filtrada y transcrita. ¿Quién llama y por qué?</string>

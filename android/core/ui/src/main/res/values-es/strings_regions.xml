@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translated from the English summaries in values/strings_regions.xml, which come from
+     mockup/src/regions.js. A translation must never say less or allow more than the English. Each
+     summary keeps its English above it, and RegionTextTest fails when that English is out of date.
+     Not reviewed by a lawyer. INFORMATION ONLY, NOT LEGAL ADVICE. -->
+<resources>
+    <string name="ui_region_name_us_al">Alabama</string>
+    <string name="ui_region_name_us_ak">Alaska</string>
+    <string name="ui_region_name_us_az">Arizona</string>
+    <string name="ui_region_name_us_ar">Arkansas</string>
+    <string name="ui_region_name_us_ca">California</string>
+    <string name="ui_region_name_us_co">Colorado</string>
+    <string name="ui_region_name_us_ct">Connecticut</string>
+    <string name="ui_region_name_us_de">Delaware</string>
+    <string name="ui_region_name_us_dc">Distrito de Columbia</string>
+    <string name="ui_region_name_us_fl">Florida</string>
+    <string name="ui_region_name_us_ga">Georgia</string>
+    <string name="ui_region_name_us_hi">Hawái</string>
+    <string name="ui_region_name_us_id">Idaho</string>
+    <string name="ui_region_name_us_il">Illinois</string>
+    <string name="ui_region_name_us_in">Indiana</string>
+    <string name="ui_region_name_us_ia">Iowa</string>
+    <string name="ui_region_name_us_ks">Kansas</string>
+    <string name="ui_region_name_us_ky">Kentucky</string>
+    <string name="ui_region_name_us_la">Luisiana</string>
+    <string name="ui_region_name_us_me">Maine</string>
+    <string name="ui_region_name_us_md">Maryland</string>
+    <string name="ui_region_name_us_ma">Massachusetts</string>
+    <string name="ui_region_name_us_mi">Míchigan</string>
+    <string name="ui_region_name_us_mn">Minnesota</string>
+    <string name="ui_region_name_us_ms">Misisipi</string>
+    <string name="ui_region_name_us_mo">Misuri</string>
+    <string name="ui_region_name_us_mt">Montana</string>
+    <string name="ui_region_name_us_ne">Nebraska</string>
+    <string name="ui_region_name_us_nv">Nevada</string>
+    <string name="ui_region_name_us_nh">Nuevo Hampshire</string>
+    <string name="ui_region_name_us_nj">Nueva Jersey</string>
+    <string name="ui_region_name_us_nm">Nuevo México</string>
+    <string name="ui_region_name_us_ny">Nueva York</string>
+    <string name="ui_region_name_us_nc">Carolina del Norte</string>
+    <string name="ui_region_name_us_nd">Dakota del Norte</string>
+    <string name="ui_region_name_us_oh">Ohio</string>
+    <string name="ui_region_name_us_ok">Oklahoma</string>
+    <string name="ui_region_name_us_or">Oregón</string>
+    <string name="ui_region_name_us_pa">Pensilvania</string>
+    <string name="ui_region_name_us_ri">Rhode Island</string>
+    <string name="ui_region_name_us_sc">Carolina del Sur</string>
+    <string name="ui_region_name_us_sd">Dakota del Sur</string>
+    <string name="ui_region_name_us_tn">Tennessee</string>
+    <string name="ui_region_name_us_tx">Texas</string>
+    <string name="ui_region_name_us_ut">Utah</string>
+    <string name="ui_region_name_us_vt">Vermont</string>
+    <string name="ui_region_name_us_va">Virginia</string>
+    <string name="ui_region_name_us_wa">Washington</string>
+    <string name="ui_region_name_us_wv">Virginia Occidental</string>
+    <string name="ui_region_name_us_wi">Wisconsin</string>
+    <string name="ui_region_name_us_wy">Wyoming</string>
+    <string name="ui_region_name_de">Alemania</string>
+    <string name="ui_region_name_au">Australia</string>
+    <string name="ui_region_name_gb">Reino Unido</string>
+    <string name="ui_region_name_ie">Irlanda</string>
+    <string name="ui_region_name_it">Italia</string>
+    <string name="ui_region_name_in">India</string>
+    <string name="ui_region_name_ca">Canadá</string>
+    <string name="ui_region_name_fr">Francia</string>
+    <string name="ui_region_name_es">España</string>
+    <string name="ui_region_name_jp">Japón</string>
+    <string name="ui_region_name_mx">México</string>
+    <string name="ui_region_name_sg">Singapur</string>
+
+    <!-- en: The guide says one participant’s consent is enough for a phone call. -->
+    <string name="ui_region_note_one_party_guide">La guía dice que, en una llamada telefónica, basta con el consentimiento de un participante.</string>
+    <!-- en: Confidential calls, and any call involving a mobile or cordless phone, need everyone’s consent. -->
+    <string name="ui_region_note_confidential_or_mobile">Las llamadas confidenciales, y cualquier llamada en la que intervenga un teléfono móvil o inalámbrico, necesitan el consentimiento de todos.</string>
+    <!-- en: Criminal law needs one party, but recording a call without everyone’s consent or a warning risks a civil claim. -->
+    <string name="ui_region_note_civil_claim_without_warning">La ley penal exige el consentimiento de una parte, pero grabar una llamada sin el consentimiento de todos o sin una advertencia expone a una demanda civil.</string>
+    <!-- en: Two state laws conflict. The guide advises getting everyone’s consent. -->
+    <string name="ui_region_note_conflicting_laws">Dos leyes estatales se contradicen. La guía aconseja obtener el consentimiento de todos.</string>
+    <!-- en: Everyone on the call must consent. -->
+    <string name="ui_region_note_everyone_on_call">Todas las personas de la llamada deben dar su consentimiento.</string>
+    <!-- en: One-party for phone calls. A separate privacy law about recording in private places requires everyone’s consent. -->
+    <string name="ui_region_note_private_places">En las llamadas telefónicas basta el consentimiento de una parte. Otra ley de privacidad, sobre las grabaciones en lugares privados, exige el consentimiento de todos.</string>
+    <!-- en: Everyone must consent to recording a private call. -->
+    <string name="ui_region_note_private_call">Todos deben dar su consentimiento para que se grabe una llamada privada.</string>
+    <!-- en: All other parties must consent. -->
+    <string name="ui_region_note_all_other_parties">Todas las demás partes deben dar su consentimiento.</string>
+    <!-- en: Recording without everyone knowing is a felony. A court has said consent is not needed when all are aware. -->
+    <string name="ui_region_note_felony_unaware">Grabar sin que todos lo sepan es un delito grave. Un tribunal ha dicho que no se necesita consentimiento cuando todos están al tanto.</string>
+    <!-- en: Courts disagree on whether a participant may record without the others’ permission. -->
+    <string name="ui_region_note_courts_disagree">Los tribunales no se ponen de acuerdo sobre si un participante puede grabar sin el permiso de los demás.</string>
+    <!-- en: All parties must know. Recording people who were given a warning is an exception to the ban. -->
+    <string name="ui_region_note_all_must_know">Todas las partes deben saberlo. Grabar a personas que recibieron una advertencia es una excepción a la prohibición.</string>
+    <!-- en: Everyone on a phone call must consent. -->
+    <string name="ui_region_note_everyone_on_phone_call">En una llamada telefónica, todos deben dar su consentimiento.</string>
+    <!-- en: All participants must consent. -->
+    <string name="ui_region_note_all_participants">Todos los participantes deben dar su consentimiento.</string>
+    <!-- en: All participants must consent. Courts may find consent when they knew of the recording. -->
+    <string name="ui_region_note_all_participants_courts">Todos los participantes deben dar su consentimiento. Los tribunales pueden considerar que hubo consentimiento cuando sabían de la grabación.</string>
+    <!-- en: The guide found no state phone law; it cites the federal one-party rule. -->
+    <string name="ui_region_note_federal_rule">La guía no encontró ninguna ley estatal sobre llamadas telefónicas; cita la norma federal del consentimiento de una parte.</string>
+    <!-- en: All participants must consent. A recorded announcement can obtain it. -->
+    <string name="ui_region_note_all_participants_announcement">Todos los participantes deben dar su consentimiento. Se puede obtener mediante un anuncio grabado.</string>
+    <!-- en: Recording without everyone’s consent is described as a criminal offence. -->
+    <string name="ui_region_note_criminal_offence">Se describe como delito grabar sin el consentimiento de todos.</string>
+    <!-- en: The general rule given is that calls may not be recorded. State and territory laws also apply. -->
+    <string name="ui_region_note_general_no_recording">La norma general indicada es que las llamadas no se pueden grabar. También se aplican las leyes de los estados y territorios.</string>
+    <!-- en: England and Wales: a party may record for their own use. Sharing the recording is restricted. -->
+    <string name="ui_region_note_own_use">Inglaterra y Gales: una parte puede grabar para su propio uso. Compartir la grabación está restringido.</string>
+    <!-- en: A participant may record. -->
+    <string name="ui_region_note_participant_may">Un participante puede grabar.</string>
+    <!-- en: Described as not a crime for a participant, but the other person may bring a claim. -->
+    <string name="ui_region_note_not_a_crime_claim">Se describe como algo que no es delito para un participante, pero la otra persona puede presentar una demanda.</string>
+    <!-- en: The section read only covered rules for organizations. -->
+    <string name="ui_region_note_organizations_only">El apartado que se leyó solo trataba las normas para organizaciones.</string>
+    <!-- en: Not confirmed. -->
+    <string name="ui_region_note_not_confirmed">Sin confirmar.</string>
+</resources>

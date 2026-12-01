@@ -6,10 +6,10 @@ import dev.smartdialer.ui.nav.Area
 import dev.smartdialer.ui.nav.Page
 
 /** A top-level destination of the bottom bar and the side rail. */
-internal enum class Tab(val page: Page, val label: String) {
-    Home(Page.Home, "Home"),
-    Keypad(Page.Keypad, "Keypad"),
-    Messages(Page.Messages, "Messages"),
+internal enum class Tab(val page: Page) {
+    Home(Page.Home),
+    Keypad(Page.Keypad),
+    Messages(Page.Messages),
 }
 
 /** What surrounds the current page in a window of a given size. */

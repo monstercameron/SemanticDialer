@@ -103,7 +103,8 @@ internal data class RulesState(
     /** What to ask for so that the place is known during calls, if anything. */
     val background: BackgroundNeed? = null,
 ) {
-    val regions: List<Region> get() = searchRegions(query)
+    /** The regions the search finds, by the names [localName] gives or by the table's own. */
+    fun regions(localName: (Region) -> String = Region::name): List<Region> = searchRegions(query, localName)
 
     /** The rule a region is handled by, with the user's stricter choice. */
     fun ruleOf(region: Region): ConsentRule =
@@ -118,10 +119,15 @@ private val accents = Regex("\\p{Mn}+")
 
 private fun plain(text: String) = accents.replace(Normalizer.normalize(text, Normalizer.Form.NFD), "")
 
-/** The regions whose name contains [query], ignoring case, accents and outer spaces. */
-internal fun searchRegions(query: String): List<Region> {
+/**
+ * The regions whose name contains [query], ignoring case, accents and outer spaces. A region is
+ * found by the name [localName] gives and by the table's English name.
+ */
+internal fun searchRegions(query: String, localName: (Region) -> String = Region::name): List<Region> {
     val wanted = plain(query.trim())
-    return RecordingRegions.all.filter { plain(it.name).contains(wanted, ignoreCase = true) }
+    return RecordingRegions.all.filter { region ->
+        listOf(localName(region), region.name).any { plain(it).contains(wanted, ignoreCase = true) }
+    }
 }
 
 /** The other person on the previewed call, as far as they are known. */

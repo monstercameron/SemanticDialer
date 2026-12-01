@@ -21,6 +21,7 @@ import dev.smartdialer.model.CallState
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.model.RegionCode
 import dev.smartdialer.model.Sim
 import dev.smartdialer.model.SimId
 import org.junit.Assert.assertEquals
@@ -173,7 +174,7 @@ class CallMappingTest {
 
     @Test
     fun regionIsGuessedOnlyForNorthAmericanNumbers() {
-        val california = RegionHint.Guess("California")
+        val california = RegionHint.Guess(RegionCode("US-CA"))
         assertEquals(california, regionGuess(PhoneNumber("4155550112")))
         assertEquals(california, regionGuess(PhoneNumber("+14155550112")))
         assertEquals(california, regionGuess(PhoneNumber("1 (415) 555-0112")))

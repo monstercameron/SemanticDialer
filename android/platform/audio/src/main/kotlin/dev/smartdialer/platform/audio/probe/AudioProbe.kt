@@ -119,6 +119,21 @@ data class SetupReport(
     val failure: AudioFailure? = null,
 )
 
+/** The values of a report of the tests. */
+data class ProbeReport(
+    val build: String,
+    val securityPatch: String,
+    /** The Shizuku server that is running, or null when it is not known. */
+    val server: String?,
+    /** What the last check without a call found, if there was one. */
+    val setup: SetupReport?,
+    /** Oldest first. */
+    val results: List<ReportedResult>,
+)
+
+/** One result. It [counts] only while the system and Shizuku are those it was tested with. */
+data class ReportedResult(val result: AbilityResult, val counts: Boolean)
+
 /** Makes the sound of the test sentence, with the app's voice. */
 fun interface ProbeVoice {
     fun say(text: String): Flow<CallAudioChunk>
@@ -434,29 +449,12 @@ class AudioProbe internal constructor(
         show(test, next)
     }
 
-    /** The results as text to keep or share. It holds no phone number, name or sound. */
-    fun report(): String = buildString {
-        appendLine("Smart Dialer call audio test")
-        appendLine("System build: ${setups.system.build}")
-        appendLine("Security patch: ${setups.system.securityPatch}")
-        appendLine("Shizuku server: ${setups.server.value ?: "unknown"}")
-        setup?.let { found ->
-            appendLine("Shizuku: ${found.shizuku}")
-            appendLine("Service runs as shell: ${found.shell ?: "unknown"}")
-            found.permissions.forEach { (name, held) -> appendLine("  ${name.substringAfterLast('.')}: $held") }
-            appendLine("Call audio interceptable (the phone's claim): ${found.interceptable ?: "unknown"}")
-            appendLine("Telephony input and output: ${found.telephonyInput}, ${found.telephonyOutput}")
-            found.failure?.let { appendLine("Setup problem: $it") }
-        }
-        if (results.all.value.isEmpty()) appendLine("Nothing tested yet.")
-        results.all.value.sortedBy { it.testedAt }.forEach {
-            val old = if (setups.current(it.setup)) "" else " (other system or Shizuku: does not count now)"
-            val how = if (it.works) "works by ${it.route}" else "does not work: ${it.failure}"
-            val device = it.setup.device?.let { code -> ", device $code" }.orEmpty()
-            appendLine(
-                "${it.ability} heard on ${it.setup.output}, ${it.setup.bearer}, SIM ${it.setup.sim}$device: " +
-                    "$how, tested ${it.testedAt}$old",
-            )
-        }
-    }
+    /** What a report to keep or share holds. It has no phone number, name or sound. The app words it. */
+    fun report(): ProbeReport = ProbeReport(
+        build = setups.system.build,
+        securityPatch = setups.system.securityPatch,
+        server = setups.server.value,
+        setup = setup,
+        results = results.all.value.sortedBy { it.testedAt }.map { ReportedResult(it, setups.current(it.setup)) },
+    )
 }

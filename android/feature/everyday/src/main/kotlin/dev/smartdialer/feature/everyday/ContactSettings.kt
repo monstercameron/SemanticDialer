@@ -22,7 +22,6 @@ import androidx.compose.ui.res.stringResource
 import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.domain.data.DataOrigin
-import dev.smartdialer.domain.recording.RecordingRegions
 import dev.smartdialer.model.Contact
 import dev.smartdialer.model.NumberKind
 import dev.smartdialer.model.Person
@@ -35,6 +34,7 @@ import dev.smartdialer.ui.components.CapabilityNoticeText
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SegmentedGroup
 import dev.smartdialer.ui.components.capabilityNoticeText
+import dev.smartdialer.ui.format.regionNameOrNull
 import dev.smartdialer.ui.nav.Destination
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
@@ -95,7 +95,7 @@ private fun SoundSummary.words(): String = when {
 /** Where they are: what the user set, or a guess from the number. */
 @Composable
 internal fun regionGuess(state: ContactState): String {
-    val name = RecordingRegions.byCode(state.guess)?.name
+    val name = regionNameOrNull(state.guess)
     return if (name == null) {
         stringResource(R.string.everyday_contact_region_guess_unknown)
     } else {
@@ -155,7 +155,7 @@ internal fun ContactSettings(
             stringResource(R.string.everyday_contact_region),
             supporting = stringResource(
                 R.string.everyday_contact_region_detail,
-                RecordingRegions.byCode(state.prefs?.region)?.name ?: regionGuess(state),
+                regionNameOrNull(state.prefs?.region) ?: regionGuess(state),
             ),
             icon = Icons.Rounded.Public,
             trailing = dropDown,

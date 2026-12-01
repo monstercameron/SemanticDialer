@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.smartdialer.ui.fold.offHinge
 
@@ -63,7 +64,7 @@ internal fun BottomBar(
                 onClick = { onSelect(tab) },
                 // The label names the destination, so the icon needs no description of its own.
                 icon = { Icon(tab.icon(tab == selected), contentDescription = null) },
-                label = { Text(tab.label) },
+                label = { Text(stringResource(tab.page.titleRes)) },
                 iconPosition = if (wide) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top,
             )
         }
@@ -95,7 +96,7 @@ internal fun SideRail(
                     selected = tab == selected,
                     onClick = { onSelect(tab) },
                     icon = { Icon(tab.icon(tab == selected), contentDescription = null) },
-                    label = { Text(tab.label) },
+                    label = { Text(stringResource(tab.page.titleRes)) },
                     railExpanded = false,
                 )
             }

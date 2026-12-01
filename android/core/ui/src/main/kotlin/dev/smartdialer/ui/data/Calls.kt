@@ -6,6 +6,10 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.smartdialer.model.ConsentRecord
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.LocalTime
 
 @Immutable
 data class TranscriptLine(val atSeconds: Int, val fromMe: Boolean, val text: String)
@@ -18,13 +22,13 @@ data class TimedNote(val atSeconds: Int, val text: String)
 class CallRecord(
     val id: String,
     val name: String,
-    val whenText: String,
+    val startedAt: SampleTime,
     val seconds: Int,
     summary: List<String>,
     steps: List<String>,
     val lines: List<TranscriptLine>,
     val placeId: String?,
-    consent: String,
+    consent: ConsentRecord?,
     tags: List<String> = emptyList(),
     /** The record keeps its own copy: Android trims old entries from its call log. */
     val number: String = SampleData.numberOf(name),
@@ -40,6 +44,8 @@ class CallRecord(
     /** Corrected wording by line index. */
     val fixes = mutableStateMapOf<Int, String>()
     val tags = mutableStateListOf<String>().apply { addAll(tags) }
+
+    /** Why recording was allowed, or null when the call was not recorded. */
     var consent by mutableStateOf(consent)
 
     val edited: Boolean get() = fixes.isNotEmpty() || summary.toList() != originalSummary
@@ -51,12 +57,6 @@ class CallRecord(
         summary.addAll(originalSummary)
         fixes.clear()
     }
-
-    fun speaker(fromMe: Boolean): String = when {
-        fromMe -> "You"
-        name.firstOrNull()?.let { it == '(' || it == '+' || it.isDigit() } == true -> "Caller"
-        else -> name.substringBefore(' ')
-    }
 }
 
 fun clock(seconds: Int): String = "%d:%02d".format(seconds / 60, seconds % 60)
@@ -64,10 +64,11 @@ fun clock(seconds: Int): String = "%d:%02d".format(seconds / 60, seconds % 60)
 class CallStore {
     private fun me(at: Int, text: String) = TranscriptLine(at, true, text)
     private fun them(at: Int, text: String) = TranscriptLine(at, false, text)
+    private fun noticeGiven(atSeconds: Long) = ConsentRecord.NoticeGiven(Duration.ofSeconds(atSeconds))
 
     private val records = mutableStateListOf(
         CallRecord(
-            "ada", "Ada Okafor", "Today, 2:14 PM", 252,
+            "ada", "Ada Okafor", SampleTime(SampleDay.Today, LocalTime.of(14, 14)), 252,
             listOf(
                 "Thursday meeting moved to 3:30 PM",
                 "Room is booked until 3:00",
@@ -102,10 +103,10 @@ class CallStore {
                 me(226, "Thanks, Ada. See you Thursday."),
                 them(241, "See you then."),
             ),
-            "office", "Notice given; they stayed on the line at 0:06", listOf("Work"),
+            "office", noticeGiven(6), listOf("Work"),
         ),
         CallRecord(
-            "hana", "Hana Sato", "Fri, 10:20 AM", 767,
+            "hana", "Hana Sato", SampleTime(SampleDay.Last(DayOfWeek.FRIDAY), LocalTime.of(10, 20)), 767,
             listOf(
                 "Trip dates are May 4 to May 11",
                 "Shared budget of about 1,800 each",
@@ -127,10 +128,10 @@ class CallStore {
                 them(338, "Same. Can you compare the passes?"), them(520, "And send me your passport expiry date."),
                 me(745, "Will do. Talk soon."),
             ),
-            "home", "Notice given; they stayed on the line at 0:11", listOf("Trip planning"),
+            "home", noticeGiven(11), listOf("Trip planning"),
         ),
         CallRecord(
-            "delivery", "(707) 555-0190", "Thu, 4:02 PM", 65,
+            "delivery", "(707) 555-0190", SampleTime(SampleDay.Last(DayOfWeek.THURSDAY), LocalTime.of(16, 2)), 65,
             listOf("Package left at the side door"), listOf("Bring the package inside"),
             listOf(
                 them(1, "Hi, I have a delivery for you."),
@@ -139,7 +140,7 @@ class CallStore {
                 me(33, "That’s perfect, thank you."),
                 them(52, "Done. It’s behind the planter."),
             ),
-            "home", "Notice given; they stayed on the line at 0:01",
+            "home", noticeGiven(1),
         ),
     )
 

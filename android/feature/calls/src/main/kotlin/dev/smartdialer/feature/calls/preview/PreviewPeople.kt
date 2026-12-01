@@ -15,6 +15,7 @@ import dev.smartdialer.model.Party
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.Portrait
+import dev.smartdialer.model.RegionCode
 import dev.smartdialer.model.RingMode
 import dev.smartdialer.model.SAMPLE_ID_PREFIX
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,9 +40,9 @@ internal data class IncomingInfo(
     val kind: NumberKind?,
     val portrait: Portrait?,
     /** The region the user set for them. */
-    val setRegion: String?,
+    val setRegion: RegionCode?,
     /** The region their number suggests. */
-    val guessedRegion: String?,
+    val guessedRegion: RegionCode?,
     /** The place the user is at, while calls are tagged with places. */
     val here: String?,
     val ring: RingSummary,
@@ -110,7 +111,7 @@ internal class PreviewPeople(private val repositories: Repositories) {
                     isContact = person is Contact,
                     kind = person?.numbers?.firstOrNull()?.kind,
                     portrait = card.takeIf { person is Contact },
-                    setRegion = RecordingRegions.byCode(region)?.name,
+                    setRegion = RecordingRegions.byCode(region)?.code,
                     // The sample numbers are written the North American way.
                     guessedRegion = (regionGuess(number) as? RegionHint.Guess)?.region,
                     here = here,

@@ -275,10 +275,14 @@ class AudioProbeTest {
         toSpeech(probe)
         probe.answer(SpeechAnswer(code(), heardFromThisPhone = false))
         val report = probe.report()
-        assertTrue(report.contains(BUILD))
-        assertTrue(report.contains("SpeakToCaller heard on Earpiece, Lte, SIM ${setupOf().sim}: works by Redirect"))
-        assertTrue(!report.contains(CALL.value))
-        assertTrue(!report.contains("sim-account-1"))
+        assertEquals(BUILD, report.build)
+        val spoke = report.results.single { it.result.ability == AudioAbility.SpeakToCaller }
+        assertTrue(spoke.counts)
+        assertEquals(setupOf(), spoke.result.setup)
+        assertEquals("Redirect", spoke.result.route)
+        val everything = report.toString() + report.results.map { it.result.setup }
+        assertTrue(!everything.contains(CALL.value))
+        assertTrue(!everything.contains("sim-account-1"))
     }
 
     @Test

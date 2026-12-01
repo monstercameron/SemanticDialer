@@ -34,7 +34,7 @@ internal class AppSettingsPorts(
 /** The voices of the imported voice models, from [voice]. None when it cannot say. */
 internal fun importedVoices(voice: () -> Voice) = VoiceList {
     try {
-        voice().voices().map { AssistantVoice(it.id, it.name) }
+        voice().voices().map { AssistantVoice(it.id, it.name, it.sex) }
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: Exception) {

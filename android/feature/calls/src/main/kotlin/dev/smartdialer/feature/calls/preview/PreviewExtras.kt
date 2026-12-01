@@ -18,6 +18,7 @@ import dev.smartdialer.model.Portrait
 import dev.smartdialer.model.Speaker
 import dev.smartdialer.model.TranscriptLine
 import dev.smartdialer.ui.format.isolate
+import dev.smartdialer.ui.format.regionNameOrNull
 import dev.smartdialer.ui.nav.Destination
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
@@ -86,8 +87,10 @@ private fun incomingExtras(view: CallsView, info: IncomingInfo?, artwork: Portra
         // A failed check keeps its warning.
         else -> null
     }
-    val theirs = info.setRegion?.let { isolate(it) }
-        ?: info.guessedRegion?.let { stringResource(R.string.calls_incoming_region_guess, isolate(it)) }
+    val set = regionNameOrNull(info.setRegion)
+    val guessed = regionNameOrNull(info.guessedRegion)
+    val theirs = set?.let { isolate(it) }
+        ?: guessed?.let { stringResource(R.string.calls_incoming_region_guess, isolate(it)) }
         ?: stringResource(R.string.calls_incoming_region_unknown)
     val region = info.here?.let { stringResource(R.string.calls_incoming_region_here, theirs, isolate(it)) } ?: theirs
     return IncomingExtras(

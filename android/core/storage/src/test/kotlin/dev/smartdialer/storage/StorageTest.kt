@@ -4,6 +4,8 @@ import dev.smartdialer.designsystem.ColorSource
 import dev.smartdialer.designsystem.ColorStyle
 import dev.smartdialer.designsystem.SeedColor
 import dev.smartdialer.designsystem.ThemeMode
+import dev.smartdialer.model.ConsentRecord
+import dev.smartdialer.model.NoticeOccasion
 import dev.smartdialer.ui.data.AnswerStyle
 import dev.smartdialer.ui.data.AppState
 import dev.smartdialer.ui.data.CallRule
@@ -29,6 +31,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Duration
 
 private const val SECRET = "zebra-secret"
 
@@ -112,7 +115,7 @@ private fun changeEverything(app: AppState) {
     call.summary[0] = "$SECRET summary"
     call.steps[0] = NextStep("$SECRET step", true)
     call.tags.add("$SECRET tag")
-    call.consent = "$SECRET consent at 0:09"
+    call.consent = ConsentRecord.NoNotice(Duration.ofSeconds(9))
 }
 
 private fun everything(app: AppState): Map<String, Any> = plainSettings(app).associate { it.key to it.read() } +
@@ -195,7 +198,7 @@ class StorageTest {
 
         assertEquals("Ada Okafor", call.name)
         assertEquals("(415) 555-0112", call.number)
-        assertEquals(original.whenText, call.whenText)
+        assertEquals(original.startedAt, call.startedAt)
         assertEquals(original.seconds, call.seconds)
         assertEquals(original.lines, call.lines)
         assertTrue(call.edited)
@@ -285,6 +288,55 @@ class StorageTest {
         before.forEachIndexed { i, value -> assertArrayEquals(value, disk.rows.rows[i].value) }
         assertEquals(before.size + 1, disk.rows.rows.size)
         assertEquals("After the key changed", Run(disk, FakeCipher(0x33)).app.people.notes["Mom"])
+    }
+
+    @Test
+    fun whatEarlierVersionsSavedAsDisplayTextStillLoads() {
+        val vault = Vault(disk.rows, FakeCipher(), FakeFormat)
+        val call = mapOf(
+            "id" to "ada",
+            "name" to "Ada Okafor",
+            "number" to "(415) 555-0112",
+            "when" to "Today, 2:14 PM",
+            "seconds" to 252,
+            "place" to "office",
+            "lines" to emptyList<Any>(),
+            "originalSummary" to emptyList<Any>(),
+            "summary" to emptyList<Any>(),
+            "steps" to emptyList<Any>(),
+            "note" to "Kept",
+            "timedNotes" to emptyList<Any>(),
+            "highlights" to emptyList<Any>(),
+            "fixes" to emptyMap<String, Any>(),
+            "consent" to "Notice given; they stayed on the line at 0:06",
+            "tags" to emptyList<Any>(),
+        )
+        vault.write("call", "ada", call)
+        val rule = mapOf("id" to 4, "match" to "Country", "value" to "germany", "time" to "Any", "action" to "Block")
+        vault.write("blockingRules", "", listOf(rule))
+
+        val run = Run(disk)
+        assertEquals(emptyList<Problem>(), run.problems)
+        val shipped = AppState().calls.byId("ada")
+        val loaded = run.app.calls.byId("ada")
+        assertEquals("Kept", loaded.note)
+        assertEquals(shipped.startedAt, loaded.startedAt)
+        assertEquals(shipped.consent, loaded.consent)
+        assertEquals("DE", run.app.settings.rules.single().value)
+    }
+
+    @Test
+    fun theTimeAndTheConsentOfACallAreSavedAsValues() {
+        val first = Run(disk)
+        val call = first.app.calls.byId("ada")
+        call.consent = null
+        call.note = "changed"
+        first.save()
+        assertNull(Run(disk).app.calls.byId("ada").consent)
+
+        call.consent = ConsentRecord.NoticeGiven(Duration.ofSeconds(7), NoticeOccasion.Screening)
+        first.save()
+        assertEquals(call.consent, Run(disk).app.calls.byId("ada").consent)
     }
 
     @Test

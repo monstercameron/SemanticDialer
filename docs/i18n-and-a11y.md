@@ -78,10 +78,43 @@ Formatters are in `ui:format/`, accessibility helpers in `ui:a11y/`, the notice 
 - People are identified by id, never by display name.
 - Do not move text that is currently used as logic until the logic uses a typed value.
 
-### What stays in Kotlin
+### Languages and checks
 
-Invented sample data, review tools and animation labels. `RegionTable` summaries are legal content:
-translating them needs review per language, so do not translate them as ordinary strings.
+The app has English and Spanish (`values-es`, neutral Spanish). `checkTranslations`, which every
+`check`, `assemble` and `bundle` runs, fails on:
+
+- a translatable string, plural or list without Spanish, or Spanish without English;
+- different placeholders, an empty Spanish text, a plural without `one` and `other`, or a list of
+  another length;
+- a literal written straight into a call or property that shows text (`Text("...")`,
+  `contentDescription = "..."`, notification and toast setters) or into a layout or manifest.
+
+The code part is a search, not a compiler: text that reaches a screen through a variable is not
+seen, so section 4 still applies. A line, or the line above, containing `i18n-ok` says that its
+text is deliberately untranslated; give the reason. The rules are in
+`android/gradle/translation-rules.gradle.kts`.
+
+### Region rules
+
+`core:domain`'s region table (generated from `mockup/src/regions.js`) keeps the sourced English.
+Screens show `core:ui`'s `strings_regions.xml` through `ui:format/RegionText.kt`. These are legal
+summaries: a translation must never say less or allow more than the English, and the page says it
+is a translation. Each Spanish summary has its English in a comment above it; `RegionTextTest`
+fails when the table, the English resource or that comment differ, so a changed summary is
+translated again. The Spanish has not been reviewed by a lawyer. A new language needs the same
+review.
+
+### What stays in Kotlin or in English
+
+- Invented sample data (names, notes, transcripts, place names) and animation labels.
+- **Known limit: what is spoken into a call is English**, in an English voice: the recording notice,
+  the assistant's opening, prompts and replies, and the audio test's sentence. The app shows these
+  words exactly as spoken. Translating them would need a voice for the language and a decision on
+  what the notice must say there; consent behaviour does not depend on the app's language.
+- Third-party notices: the license texts, `assets/notices/about.txt` and the models' license and
+  credit lines.
+- Names of models and voices, and the technical codes in the copied call audio report.
+- Words the user typed or imported, and text that Android or another app supplies.
 
 ### Right to left
 

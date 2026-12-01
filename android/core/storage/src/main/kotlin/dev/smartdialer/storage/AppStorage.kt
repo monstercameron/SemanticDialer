@@ -13,9 +13,17 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
 
-private const val UNREADABLE = "Some saved items could not be read. They were kept as they are."
-private const val UNOPENED = "Saved data could not be opened. Changes to it won’t be kept this time."
-private const val UNSAVED = "A change could not be saved."
+/** A storage problem the user should be told about. The app words it. */
+enum class StorageProblem {
+    /** Some saved items could not be read. They were kept as they are. */
+    Unreadable,
+
+    /** The saved data could not be opened, so changes to it are not kept this time. */
+    Unopened,
+
+    /** A change could not be saved. */
+    Unsaved,
+}
 
 /**
  * The app state and its saving, one per process so that no second copy can overwrite the first.
@@ -32,7 +40,7 @@ class AppStorage private constructor(context: Context) {
         private set
 
     /** A storage problem the user should be told about, until [takeNotice] collects it. */
-    var notice by mutableStateOf<String?>(null)
+    var notice by mutableStateOf<StorageProblem?>(null)
         private set
 
     private val main = Handler(Looper.getMainLooper())
@@ -47,7 +55,7 @@ class AppStorage private constructor(context: Context) {
         Vault(SqliteRows(context), KeystoreCipher(), JsonFormat),
     ) { problem ->
         log("write", problem)
-        main.post { notice = UNSAVED }
+        main.post { notice = StorageProblem.Unsaved }
     }
 
     init {
@@ -79,8 +87,8 @@ class AppStorage private constructor(context: Context) {
             }
         }
         notice = when {
-            loaded == null -> UNOPENED
-            unreadable -> UNREADABLE
+            loaded == null -> StorageProblem.Unopened
+            unreadable -> StorageProblem.Unreadable
             else -> null
         }
         // Without having read the database, writing to it could hide what is in it.
@@ -98,7 +106,7 @@ class AppStorage private constructor(context: Context) {
         if (ready) action() else waiting.add(action)
     }
 
-    fun takeNotice(): String? = notice.also { notice = null }
+    fun takeNotice(): StorageProblem? = notice.also { notice = null }
 
     private fun log(step: String, problem: Problem) {
         Log.w(LOG_TAG, "Could not $step ${problem.section}: ${problem.cause}")

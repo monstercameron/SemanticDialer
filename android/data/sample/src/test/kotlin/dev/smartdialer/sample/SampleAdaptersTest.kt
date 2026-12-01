@@ -60,6 +60,8 @@ import dev.smartdialer.model.UnknownCallerAction
 import dev.smartdialer.model.VoiceId
 import dev.smartdialer.ui.data.AppState
 import dev.smartdialer.ui.data.PortraitCard
+import dev.smartdialer.ui.data.SampleDay
+import dev.smartdialer.ui.data.SampleTime
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -181,7 +183,7 @@ class SampleAdaptersTest {
         assertEquals(listOf(UiNextStep("do")), record.steps.toList())
         assertEquals(listOf(2), record.highlights.toList())
         assertEquals(90, record.seconds)
-        assertEquals("Today, 2:14 PM", record.whenText)
+        assertEquals(SampleTime(SampleDay.Today, LocalTime.of(14, 14)), record.startedAt)
 
         repositories.notes.delete(adaCall)
         assertNull(repositories.notes.notes(adaCall).first())
@@ -281,7 +283,8 @@ class SampleAdaptersTest {
         )
         repositories.rules.update { it.copy(rules = it.rules + rule) }
         assertEquals(rule, repositories.rules.rules().first().rules.last())
-        assertEquals("Germany", app.settings.rules.last().value)
+        // The country's code, not its name, which differs between languages.
+        assertEquals("DE", app.settings.rules.last().value)
         assertEquals(10, app.settings.nextRuleId())
 
         app.settings.saveRule(app.settings.rules.last().copy(time = UiRuleTime.Nights))

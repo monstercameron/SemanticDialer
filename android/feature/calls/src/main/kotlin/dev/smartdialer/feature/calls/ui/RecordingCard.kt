@@ -32,13 +32,13 @@ import androidx.compose.ui.unit.dp
 import dev.smartdialer.designsystem.LocalCallColors
 import dev.smartdialer.domain.recording.ConsentReason
 import dev.smartdialer.domain.recording.RECORDING_NOTICE
-import dev.smartdialer.domain.recording.RecordingRegions
 import dev.smartdialer.feature.calls.R
 import dev.smartdialer.feature.calls.recording.RecordingPause
 import dev.smartdialer.feature.calls.recording.RecordingUi
 import dev.smartdialer.model.RegionCode
 import dev.smartdialer.ui.a11y.announceChanges
 import dev.smartdialer.ui.format.isolate
+import dev.smartdialer.ui.format.regionNameOrNull
 
 /** What recording is doing on this call. There is nothing to confirm: the app gives the notice itself. */
 @Composable
@@ -139,7 +139,7 @@ internal fun pauseText(why: RecordingPause): String = stringResource(
     },
 )
 
-/** Why the rules do not allow recording. Region names come from the rules table as they are. */
+/** Why the rules do not allow recording. */
 @Composable
 internal fun reasonText(reason: ConsentReason): String = when (reason) {
     ConsentReason.EveryoneOneParty -> stringResource(R.string.calls_recording_why_one_party)
@@ -161,7 +161,9 @@ internal fun reasonText(reason: ConsentReason): String = when (reason) {
         stringResource(R.string.calls_recording_why_region, isolate(regionName(reason.region)))
 }
 
-private fun regionName(code: RegionCode): String = RecordingRegions.byCode(code)?.name ?: code.value
+/** The region's name in the app's language, or its code when the rules table has no such region. */
+@Composable
+internal fun regionName(code: RegionCode): String = regionNameOrNull(code) ?: code.value
 
 /**
  * One card about recording: a dot while recording, otherwise [icon]. With [announce] a screen reader

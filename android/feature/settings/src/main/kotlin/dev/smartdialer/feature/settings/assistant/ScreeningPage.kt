@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.smartdialer.domain.capability.FeatureId
+import dev.smartdialer.domain.speech.VoiceSex
 import dev.smartdialer.feature.settings.R
 import dev.smartdialer.feature.settings.common.Chevron
 import dev.smartdialer.feature.settings.common.Labeled
@@ -45,6 +46,7 @@ import dev.smartdialer.ui.components.ConnectedChoice
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SegmentedGroup
 import dev.smartdialer.ui.components.SwitchRow
+import dev.smartdialer.ui.format.isolate
 import dev.smartdialer.ui.nav.Destination
 import dev.smartdialer.ui.nav.LocalRepositories
 import dev.smartdialer.ui.nav.LocalRoute
@@ -159,7 +161,7 @@ internal fun ScreeningSettingsPage(navigator: Navigator, modifier: Modifier) {
             onDismiss = { dialog = null },
         ) {
             val system = stringResource(R.string.settings_system_voice)
-            val options = voices.map { it.id as VoiceId? to it.name } + (null to system)
+            val options = voices.map { it.id as VoiceId? to it.shownName() } + (null to system)
             RadioOptions(options, settings.voice, model::setVoice)
         }
 
@@ -185,7 +187,17 @@ internal fun ScreeningSettingsPage(navigator: Navigator, modifier: Modifier) {
 @Composable
 private fun voiceName(chosen: VoiceId?, voices: List<AssistantVoice>): String = when (chosen) {
     null -> stringResource(R.string.settings_system_voice)
-    else -> voices.firstOrNull { it.id == chosen }?.name ?: stringResource(R.string.settings_screening_voice_gone)
+
+    else -> voices.firstOrNull { it.id == chosen }?.shownName()
+        ?: stringResource(R.string.settings_screening_voice_gone)
+}
+
+/** The voice's name, with what its publisher says of it. */
+@Composable
+private fun AssistantVoice.shownName(): String = when (sex) {
+    VoiceSex.Female -> stringResource(R.string.settings_screening_voice_female, isolate(name))
+    VoiceSex.Male -> stringResource(R.string.settings_screening_voice_male, isolate(name))
+    null -> name
 }
 
 @Composable

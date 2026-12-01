@@ -6,57 +6,21 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-enum class RuleMatch(val label: String) {
-    Prefix("Number starts with"),
-    Country("Country"),
-    NotInContacts("Not in contacts"),
-    Repeat("Repeat caller"),
-    Pattern("Number pattern"),
-}
+enum class RuleMatch { Prefix, Country, NotInContacts, Repeat, Pattern }
 
-enum class RuleTime(val label: String, val note: String?) {
-    Any("Any time", null),
-    Nights("Nights", "10 PM to 7 AM"),
-    Work("Work hours", "9 AM to 5 PM"),
-    Custom("Custom", "Custom hours"),
-}
+enum class RuleTime { Any, Nights, Work, Custom }
 
-enum class RuleAction(val label: String, val verb: String) {
-    Block("Block", "Block"),
-    Screen("Screen", "Screen"),
-    TakeMessage("Take message", "Take a message from"),
-    Silence("Silence", "Silence"),
-    Allow("Allow", "Allow"),
-}
+enum class RuleAction { Block, Screen, TakeMessage, Silence, Allow }
 
 @Immutable
 data class CallRule(
     val id: Int,
     val match: RuleMatch,
-    /** The prefix or country, for the matches that need one. */
+    /** The prefix, pattern or country code, for the matches that need one. */
     val value: String,
     val time: RuleTime,
     val action: RuleAction,
-) {
-    val title: String
-        get() {
-            val subject = when (match) {
-                RuleMatch.Prefix -> "prefix $value"
-                RuleMatch.Country -> "calls from $value"
-                RuleMatch.NotInContacts -> "unknown callers"
-                RuleMatch.Repeat -> "repeat callers"
-                RuleMatch.Pattern -> "numbers like $value"
-            }
-            // "Take a message from calls from X" would repeat itself.
-            val short = if (action == RuleAction.TakeMessage) subject.removePrefix("calls from ") else subject
-            return "${action.verb} $short"
-        }
-
-    val detail: String?
-        get() = listOfNotNull("Twice within 5 minutes".takeIf { match == RuleMatch.Repeat }, time.note)
-            .joinToString(" · ")
-            .ifEmpty { null }
-}
+)
 
 enum class UnknownCallers(val label: String) { Screen("Screen"), Ask("Ask me"), Ring("Ring") }
 

@@ -14,6 +14,7 @@ import dev.smartdialer.domain.speech.ModelCoordinator
 import dev.smartdialer.domain.speech.ModelSlot
 import dev.smartdialer.domain.speech.Voice
 import dev.smartdialer.domain.speech.VoiceChoice
+import dev.smartdialer.domain.speech.VoiceSex
 import dev.smartdialer.model.ModelKind
 import dev.smartdialer.model.VoiceId
 import kotlinx.coroutines.channels.Channel
@@ -54,10 +55,10 @@ internal object KokoroSpeakers {
 
     fun id(name: String) = VoiceId(PREFIX + name)
 
-    /** "Heart (female)" and so on, the publisher's best voice first. */
+    /** Heart, a female voice, and so on, the publisher's best voice first. */
     val choices: List<VoiceChoice> = NAMES.sortedByDescending { it == "af_heart" }.map { name ->
-        val sex = if (name[1] == 'f') "female" else "male"
-        VoiceChoice(id(name), "${name.substring(3).replaceFirstChar(Char::uppercase)} ($sex)")
+        val sex = if (name[1] == 'f') VoiceSex.Female else VoiceSex.Male
+        VoiceChoice(id(name), name.substring(3).replaceFirstChar(Char::uppercase), sex)
     }
 
     fun number(voice: VoiceId): Int? = NAMES.indexOfFirst { id(it) == voice }.takeIf { it >= 0 }

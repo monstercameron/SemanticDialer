@@ -261,6 +261,7 @@ private fun LazyListScope.details(person: Person, state: ContactState, model: Co
             // The contacts do not give email addresses yet; the sample shows an invented one.
             if (origin == DataOrigin.Sample && person is Contact && name != null) {
                 ListRow(
+                    // i18n-ok: an invented address.
                     "${name.substringBefore(' ').lowercase(Locale.ROOT)}@example.com",
                     supporting = stringResource(R.string.everyday_contact_email),
                     icon = Icons.Rounded.Mail,

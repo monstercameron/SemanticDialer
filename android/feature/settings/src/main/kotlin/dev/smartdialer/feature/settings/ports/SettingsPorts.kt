@@ -9,6 +9,7 @@ import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.export.ImportReport
 import dev.smartdialer.domain.export.LeftOut
 import dev.smartdialer.domain.speech.ModelStore
+import dev.smartdialer.domain.speech.VoiceSex
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.VoiceId
 import java.time.Duration
@@ -67,7 +68,7 @@ interface BackupFiles {
 }
 
 /** A voice the assistant can use. [name] comes from the imported model. */
-data class AssistantVoice(val id: VoiceId, val name: String)
+data class AssistantVoice(val id: VoiceId, val name: String, val sex: VoiceSex? = null)
 
 /** The voices of the imported voice models. The phone's own voice is not listed. */
 fun interface VoiceList {

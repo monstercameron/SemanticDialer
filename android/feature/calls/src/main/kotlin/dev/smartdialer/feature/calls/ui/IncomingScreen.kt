@@ -108,9 +108,13 @@ private fun verificationLine(verification: CallerVerification): String? = when (
 @Composable
 private fun regionLine(region: RegionHint, extras: CallExtras): String? = extras.incoming.region ?: when (region) {
     RegionHint.None -> null
+
     RegionHint.Unknown -> stringResource(R.string.calls_incoming_region_unknown)
-    is RegionHint.Set -> isolate(region.region)
-    is RegionHint.Guess -> stringResource(R.string.calls_incoming_region_guess, isolate(region.region))
+
+    is RegionHint.Set -> isolate(regionName(region.region))
+
+    is RegionHint.Guess ->
+        stringResource(R.string.calls_incoming_region_guess, isolate(regionName(region.region)))
 }
 
 /** One line about where the call is from, with a pin. */
