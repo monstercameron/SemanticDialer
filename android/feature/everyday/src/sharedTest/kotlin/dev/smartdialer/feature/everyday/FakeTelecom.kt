@@ -6,6 +6,8 @@ import dev.smartdialer.domain.telecom.CallAction
 import dev.smartdialer.domain.telecom.KeypadState
 import dev.smartdialer.domain.telecom.PlaceBlocker
 import dev.smartdialer.domain.telecom.PlaceResult
+import dev.smartdialer.domain.telecom.RttBlocker
+import dev.smartdialer.domain.telecom.RttResult
 import dev.smartdialer.domain.telecom.TelecomEvent
 import dev.smartdialer.domain.telecom.TelecomGateway
 import dev.smartdialer.domain.telecom.VideoBlocker
@@ -71,6 +73,20 @@ class FakeTelecom : TelecomGateway {
         videoRefusal?.let { return VideoResult.Refused(it) }
         videoDialed += Dialed(number, sim)
         return VideoResult.Placed
+    }
+
+    /** Why calls with real-time text cannot be made, or null when they can. */
+    var rttRefusal: RttBlocker? = RttBlocker.NoRttAccount
+
+    /** Every call with real-time text asked for. */
+    val rttDialed = mutableListOf<Dialed>()
+
+    override suspend fun rttBlocker(number: PhoneNumber, sim: SimId?): RttBlocker? = rttRefusal
+
+    override suspend fun placeRtt(number: PhoneNumber, sim: SimId?): RttResult {
+        rttRefusal?.let { return RttResult.Refused(it) }
+        rttDialed += Dialed(number, sim)
+        return RttResult.Placed
     }
 
     override suspend fun place(number: PhoneNumber, sim: SimId?): PlaceResult {

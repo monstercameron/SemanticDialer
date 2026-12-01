@@ -6,10 +6,14 @@ import dev.smartdialer.domain.capability.DefaultFeatureRegistry
 import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.domain.capability.Fix
 import dev.smartdialer.domain.capability.PauseReason
+import dev.smartdialer.domain.voicemail.GatedVoicemail
+import dev.smartdialer.domain.voicemail.VoicemailBlock
+import dev.smartdialer.domain.voicemail.VoicemailState
 import dev.smartdialer.model.ModelKind
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -69,6 +73,7 @@ class FeatureSpecsTest {
                 FeatureId.AutoScreening,
                 FeatureId.TypeToSpeak,
                 FeatureId.Translation,
+                FeatureId.VisualVoicemail,
             ),
             specs.filter { it.enabled }.map { it.id }.toSet(),
         )
@@ -82,8 +87,37 @@ class FeatureSpecsTest {
         )
         listOf(
             FeatureId.WatchAndCar,
-            FeatureId.VisualVoicemail,
         ).forEach { assertEquals(it.name, CapabilityState.NotEnabled, registry.state(it).value) }
+    }
+
+    /** The registry's answer is what the Records route's voicemail goes by. */
+    @Test
+    fun voicemailIsUsedExactlyWhileTheRegistrySaysItCanBe() = runTest {
+        val registry = DefaultFeatureRegistry(
+            featureSpecs(probes(StandardTestDispatcher(testScheduler))),
+            backgroundScope,
+        )
+        var made = 0
+        val voicemail = GatedVoicemail(
+            {
+                made++
+                error("The phone's voicemail is not reached without the role.")
+            },
+            registry.state(FeatureId.VisualVoicemail),
+        )
+        val state = voicemail.inbox(limit = 1).first().state
+        assertEquals(
+            CapabilityState.Paused(PauseReason.NotDefaultDialer, Fix.BecomeDefaultDialer),
+            registry.state(FeatureId.VisualVoicemail).value,
+        )
+        assertEquals(VoicemailState.Blocked(VoicemailBlock.NotDefaultPhoneApp), state)
+        assertEquals(0, made)
+
+        // The role is all it takes: no contacts or call permission.
+        dialer = true
+        changes.changed()
+        runCurrent()
+        assertEquals(CapabilityState.Available, registry.state(FeatureId.VisualVoicemail).value)
     }
 
     @Test

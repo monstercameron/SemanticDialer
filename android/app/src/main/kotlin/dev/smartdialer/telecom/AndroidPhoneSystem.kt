@@ -32,9 +32,14 @@ internal class AndroidPhoneSystem(context: Context) : PhoneSystem {
     override fun openSystemDialer(number: PhoneNumber): Boolean = calls.openSystemDialer(number.raw)
 
     /** Telecom says of each account whether it can place a video call now. */
+    override fun videoSims(): Set<SimId> = simsThatCan(PhoneAccount.CAPABILITY_VIDEO_CALLING)
+
+    /** And whether it offers real-time text now. */
+    override fun rttSims(): Set<SimId> = simsThatCan(PhoneAccount.CAPABILITY_RTT)
+
     @SuppressLint("MissingPermission")
-    override fun videoSims(): Set<SimId> = accounts().filterValues { handle ->
-        checkNotNull(telecom).getPhoneAccount(handle)?.hasCapabilities(PhoneAccount.CAPABILITY_VIDEO_CALLING) == true
+    private fun simsThatCan(capability: Int): Set<SimId> = accounts().filterValues { handle ->
+        checkNotNull(telecom).getPhoneAccount(handle)?.hasCapabilities(capability) == true
     }.keys
 
     @SuppressLint("MissingPermission")
@@ -44,6 +49,8 @@ internal class AndroidPhoneSystem(context: Context) : PhoneSystem {
 
     override fun requestVideo(number: PhoneNumber, sim: SimId?): Boolean =
         calls.placeVideo(number.raw, sim?.let(::account))
+
+    override fun requestRtt(number: PhoneNumber, sim: SimId?): Boolean = calls.placeRtt(number.raw, sim?.let(::account))
 
     @SuppressLint("MissingPermission")
     override fun voicemail(sim: SimId?): VoicemailResult {

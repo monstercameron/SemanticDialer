@@ -35,6 +35,7 @@ import dev.smartdialer.feature.records.common.noticeText
 import dev.smartdialer.feature.records.common.rememberNow
 import dev.smartdialer.feature.records.player.PlayerCard
 import dev.smartdialer.feature.records.player.ProblemLine
+import dev.smartdialer.model.MessageId
 import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.ActionSize
 import dev.smartdialer.ui.components.ActionStyle
@@ -72,6 +73,7 @@ internal fun MessageDetail(shown: Shown.One, viewModel: MessageViewModel, notice
                 )
             }
         }
+        if (shown.voicemail) VoicemailTextStatus(viewModel, message.id)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // A hidden number cannot be called or written to.
             ActionButton(
@@ -102,6 +104,24 @@ internal fun MessageDetail(shown: Shown.One, viewModel: MessageViewModel, notice
             )
         }
         notice?.let { StatusLine(noticeText(it), Modifier.fillMaxWidth().padding(top = 8.dp)) }
+    }
+}
+
+/** How far writing down a voicemail that came without words is, and what can be asked. */
+@Composable
+private fun VoicemailTextStatus(viewModel: MessageViewModel, id: MessageId) {
+    val states by viewModel.transcriptions.collectAsStateWithLifecycle()
+    val state = states[id] ?: return
+    Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+        StatusLine(voicemailTextLine(state), Modifier.fillMaxWidth())
+        voicemailTextAction(state)?.let {
+            ActionButton(
+                stringResource(it),
+                onClick = viewModel::writeDown,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                size = ActionSize.Medium,
+            )
+        }
     }
 }
 

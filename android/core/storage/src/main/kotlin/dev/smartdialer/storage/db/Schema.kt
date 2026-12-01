@@ -30,6 +30,7 @@ internal object Tables {
     const val PATTERN = "pattern"
     const val FILE_DELETE = "file_delete"
     const val CALL_PLACE = "call_place"
+    const val VOICEMAIL_TEXT = "voicemail_text"
 }
 
 private fun integer(name: String) = Column(name, ColumnType.Integer)
@@ -109,8 +110,12 @@ private val version1: List<SchemaStep> = buildList {
 private val version2: List<SchemaStep> =
     items(Tables.CALL_PLACE, integer("time")) + index(Tables.CALL_PLACE, "live", "time")
 
+/** The words written down on this phone for voicemail that came without any. */
+private val version3: List<SchemaStep> = items(Tables.VOICEMAIL_TEXT)
+
 /**
  * Every version of the database, oldest first. A released version is never edited: a later one is
  * added after it.
  */
-internal val MIGRATIONS: List<Migration> = listOf(Migration(1, version1), Migration(2, version2))
+internal val MIGRATIONS: List<Migration> =
+    listOf(Migration(1, version1), Migration(2, version2), Migration(3, version3))

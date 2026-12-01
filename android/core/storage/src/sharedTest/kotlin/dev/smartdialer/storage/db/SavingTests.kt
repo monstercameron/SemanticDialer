@@ -3,6 +3,9 @@ package dev.smartdialer.storage.db
 import dev.smartdialer.domain.data.NotesEdit
 import dev.smartdialer.domain.data.NumberListImport
 import dev.smartdialer.domain.data.SampleIdException
+import dev.smartdialer.domain.voicemail.SavedVoicemailText
+import dev.smartdialer.domain.voicemail.VoicemailTextProblem
+import dev.smartdialer.domain.voicemail.voicemailId
 import dev.smartdialer.model.AnswerStyle
 import dev.smartdialer.model.AppearanceSettings
 import dev.smartdialer.model.BackupSettings
@@ -22,6 +25,7 @@ import dev.smartdialer.model.GreetingKind
 import dev.smartdialer.model.InCallLayout
 import dev.smartdialer.model.LetterStyle
 import dev.smartdialer.model.LineId
+import dev.smartdialer.model.MessageId
 import dev.smartdialer.model.NextStep
 import dev.smartdialer.model.NoteId
 import dev.smartdialer.model.NumberListKind
@@ -494,6 +498,39 @@ abstract class SavingTests : DatabaseTest() {
         assertEquals(OpenResult.Unavailable(UnavailableReason.DatabaseUnreadable), rig.tryOpen())
         rig.open(upgraded)
         assertEquals(2, rig.repositories.notes.list(limit = 5).first().size)
+    }
+
+    @Test
+    fun voicemailWordsAreSealedSurviveReopeningAndCanBeDeleted() = runTest {
+        val rig = openRig()
+        val id = voicemailId(7)
+        val written = SavedVoicemailText(id, Instant.ofEpochMilli(5), "Secret words")
+        val waiting = SavedVoicemailText(
+            voicemailId(8),
+            Instant.ofEpochMilli(6),
+            attempts = 2,
+            problem = VoicemailTextProblem.NoModel,
+        )
+        val texts = rig.storage.voicemailTexts
+        texts.save(written.copy(text = null, attempts = 1))
+        // Saving it again replaces it.
+        texts.save(written)
+        texts.save(waiting)
+        assertEquals(mapOf(id to written, waiting.id to waiting), texts.texts().first())
+        assertFalse(rig.environment.storedBytes().any { it.holds("Secret words".toByteArray()) })
+        assertFalse(rig.environment.storedBytes().any { it.holds("voicemail:7".toByteArray()) })
+
+        rig.reopen()
+        assertEquals(written, rig.storage.voicemailTexts.texts().first()[id])
+        rig.storage.voicemailTexts.delete(id)
+        rig.storage.voicemailTexts.delete(id)
+
+        assertEquals(setOf(waiting.id), rig.storage.voicemailTexts.texts().first().keys)
+        assertEquals(1, rig.rows(Tables.VOICEMAIL_TEXT).size)
+        val sample = runCatching {
+            rig.storage.voicemailTexts.save(written.copy(id = MessageId(SAMPLE_ID_PREFIX + "message")))
+        }
+        assertTrue(sample.exceptionOrNull() is SampleIdException)
     }
 
     @Test

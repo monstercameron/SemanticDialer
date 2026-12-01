@@ -1,11 +1,16 @@
 package dev.smartdialer.feature.records.messages
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import dev.smartdialer.domain.voicemail.VoicemailBlock
 import dev.smartdialer.domain.voicemail.VoicemailProblem
 import dev.smartdialer.domain.voicemail.VoicemailSetup
 import dev.smartdialer.domain.voicemail.VoicemailState
+import dev.smartdialer.domain.voicemail.VoicemailTextProblem
+import dev.smartdialer.domain.voicemail.VoicemailTranscription
 import dev.smartdialer.feature.records.R
+import kotlin.math.roundToInt
 
 /**
  * The line under "Call voicemail". It says voicemail works only when a source says so itself. Null
@@ -19,6 +24,7 @@ internal fun voicemailLine(state: VoicemailState?): Int = when (state) {
         VoicemailBlock.NotDefaultPhoneApp -> R.string.records_voicemail_not_default
         is VoicemailBlock.PermissionMissing -> R.string.records_voicemail_no_permission
         VoicemailBlock.SystemError -> R.string.records_voicemail_unavailable
+        VoicemailBlock.NotEnabled -> R.string.records_voicemail_switched_off
     }
 
     VoicemailState.NoSource -> R.string.records_voicemail_no_source
@@ -40,6 +46,47 @@ internal fun voicemailLine(state: VoicemailState?): Int = when (state) {
     is VoicemailState.Ready -> state.problems.minOrNull()?.let(::problemLine) ?: R.string.records_voicemail_ready
 
     VoicemailState.Unconfirmed -> R.string.records_voicemail_may_miss
+}
+
+/** What to offer under [voicemailTextLine], or null for nothing. */
+@StringRes
+internal fun voicemailTextAction(state: VoicemailTranscription): Int? = when (state) {
+    VoicemailTranscription.Offered -> R.string.records_voicemail_text_write
+
+    is VoicemailTranscription.Failed -> R.string.records_retry_action
+
+    VoicemailTranscription.Queued,
+    is VoicemailTranscription.Working,
+    VoicemailTranscription.Written,
+    VoicemailTranscription.NoSpeech,
+    VoicemailTranscription.NoSound,
+    -> null
+}
+
+/** The words about writing a voicemail down on this phone. */
+@Composable
+internal fun voicemailTextLine(state: VoicemailTranscription): String = when (state) {
+    VoicemailTranscription.Queued -> stringResource(R.string.records_voicemail_text_queued)
+
+    is VoicemailTranscription.Working ->
+        stringResource(R.string.records_voicemail_text_working, (state.fraction * 100).roundToInt())
+
+    VoicemailTranscription.Written -> stringResource(R.string.records_voicemail_text_written)
+
+    VoicemailTranscription.NoSpeech -> stringResource(R.string.records_voicemail_text_no_speech)
+
+    VoicemailTranscription.Offered -> stringResource(R.string.records_voicemail_text_offered)
+
+    VoicemailTranscription.NoSound -> stringResource(R.string.records_voicemail_text_no_sound)
+
+    is VoicemailTranscription.Failed -> stringResource(
+        when (state.problem) {
+            VoicemailTextProblem.NoModel -> R.string.records_voicemail_text_no_model
+            VoicemailTextProblem.NotEnoughMemory -> R.string.records_voicemail_text_no_memory
+            VoicemailTextProblem.UnreadableAudio -> R.string.records_voicemail_text_unreadable
+            VoicemailTextProblem.Failed -> R.string.records_voicemail_text_failed
+        },
+    )
 }
 
 @StringRes

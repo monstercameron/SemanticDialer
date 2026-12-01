@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.Parcelable
 import android.telecom.PhoneAccount
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
@@ -69,7 +70,11 @@ internal class AndroidDialer(private val context: Context) {
 }
 
 /** The calls to Android that placing a call needs. */
-internal class AndroidCallSystem(private val context: Context) {
+internal class AndroidCallSystem(
+    private val context: Context,
+    /** Takes each call in place of Telecom. Only tests give one. */
+    private val instead: ((Uri, Bundle) -> Unit)? = null,
+) {
     private val telecom = context.getSystemService(TelecomManager::class.java)
 
     fun blocker(): CallBlocker? = when {
@@ -95,20 +100,41 @@ internal class AndroidCallSystem(private val context: Context) {
         VideoProfile.STATE_BIDIRECTIONAL,
     ).also { noteDialing(number) }
 
+    /** [placeOn] asking for real-time text from the start. The caller has checked the account. */
+    fun placeRtt(number: String, account: PhoneAccountHandle?): Boolean = request(
+        Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null),
+        account,
+        rtt = true,
+    ).also { noteDialing(number) }
+
     fun placeVoicemail(account: PhoneAccountHandle? = null): Boolean =
         request(Uri.fromParts(PhoneAccount.SCHEME_VOICEMAIL, "", null), account)
 
     /** When no account is named, Android uses the default one or asks the call screen to choose. */
     @SuppressLint("MissingPermission")
-    private fun request(address: Uri, account: PhoneAccountHandle?, video: Int? = null): Boolean = try {
-        val extras = Bundle()
-        if (account != null) extras.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, account)
-        if (video != null) extras.putInt(TelecomManager.EXTRA_START_CALL_WITH_VIDEO_STATE, video)
-        checkNotNull(telecom).placeCall(address, extras)
+    private fun request(
+        address: Uri,
+        account: PhoneAccountHandle?,
+        video: Int? = null,
+        rtt: Boolean = false,
+    ): Boolean = try {
+        val extras = bundleOf(callExtras(account, video, rtt))
+        if (instead != null) instead.invoke(address, extras) else checkNotNull(telecom).placeCall(address, extras)
         true
     } catch (refused: RuntimeException) {
         Log.w(TAG, "Android refused a call: ${refused.javaClass.simpleName}")
         false
+    }
+
+    private fun bundleOf(values: Map<String, Any>) = Bundle().apply {
+        values.forEach { (name, value) ->
+            when (value) {
+                is Parcelable -> putParcelable(name, value)
+                is Int -> putInt(name, value)
+                is Boolean -> putBoolean(name, value)
+                else -> error("No such extra.")
+            }
+        }
     }
 
     /** Hands [number] to the phone app that came with the device. False when none could be opened. */

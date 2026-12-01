@@ -99,7 +99,9 @@ internal fun featureSpecs(probes: DeviceProbes): List<FeatureSpec> {
         off(FeatureId.WatchAndCar, FeatureId.Calls),
         // Names from an imported list, shown on the ringing screen with the list they come from.
         on(FeatureId.CallerNames, requires = needing(FeatureId.SpamLists)),
-        off(FeatureId.VisualVoicemail, FeatureId.Recents),
+        // The voicemail other apps put on the phone, which Android shows to the phone app. It needs
+        // no contacts: without them callers are listed by number.
+        on(FeatureId.VisualVoicemail, probes.defaultDialer()),
         // Captions that can hear the caller, translated by the language model. Typed replies are
         // spoken only where type-to-speak is available.
         on(

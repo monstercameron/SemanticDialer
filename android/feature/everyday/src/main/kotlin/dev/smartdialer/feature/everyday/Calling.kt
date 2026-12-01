@@ -6,6 +6,8 @@ import dev.smartdialer.domain.telecom.CallAction
 import dev.smartdialer.domain.telecom.PlaceBlocker
 import dev.smartdialer.domain.telecom.PlaceFailure
 import dev.smartdialer.domain.telecom.PlaceResult
+import dev.smartdialer.domain.telecom.RttBlocker
+import dev.smartdialer.domain.telecom.RttResult
 import dev.smartdialer.domain.telecom.TelecomGateway
 import dev.smartdialer.model.CallState
 import dev.smartdialer.model.PersonId
@@ -68,6 +70,40 @@ internal class Caller(private val origin: DataOrigin, private val telecom: Telec
     }
 
     private fun refused(@StringRes why: Int) = CallOutcome(placed = false, event = PageEvent.Say(why))
+}
+
+/** Why a call cannot be started with real-time text, in words. */
+@get:StringRes
+internal val RttBlocker.words: Int
+    get() = when (this) {
+        RttBlocker.NotDefaultDialer -> R.string.everyday_call_not_default
+        RttBlocker.NoPhonePermission -> R.string.everyday_call_no_permission
+        RttBlocker.EmergencyNumber -> R.string.everyday_rtt_emergency
+        RttBlocker.NoRttAccount -> R.string.everyday_rtt_no_account
+        RttBlocker.SimWithoutRtt -> R.string.everyday_rtt_sim
+        RttBlocker.NotSupported -> R.string.everyday_rtt_unsupported
+    }
+
+/** Whether [number] can be called with real-time text now. In doubt it is not offered. */
+internal suspend fun TelecomGateway.offersRtt(number: PhoneNumber, sim: SimId?): Boolean = try {
+    rttBlocker(number, sim) == null
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (failed: RuntimeException) {
+    false
+}
+
+/** Starts a call with real-time text, where the phone allows it; otherwise says why not. */
+internal suspend fun TelecomGateway.callWithRtt(number: PhoneNumber, sim: SimId?): CallOutcome = try {
+    when (val result = placeRtt(number, sim)) {
+        RttResult.Placed -> CallOutcome(placed = true)
+        is RttResult.Refused -> CallOutcome(placed = false, event = PageEvent.Say(result.blocker.words))
+        RttResult.Failed -> CallOutcome(placed = false, event = PageEvent.Say(R.string.everyday_rtt_failed))
+    }
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (failed: RuntimeException) {
+    CallOutcome(placed = false, event = PageEvent.Say(R.string.everyday_rtt_failed))
 }
 
 /** What came of asking for a call. [placed] means the phone has it; [event] is left for the page. */

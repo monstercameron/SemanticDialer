@@ -1,7 +1,8 @@
 # Visual voicemail (B22: F090, F091)
 
-2026-12-01. The data layer and the message pages are built and tested on the computer against a
-pretend phone. Nothing has run on a virtual or real phone, and no real voicemail has been seen.
+2026-12-01. The data layer, the message pages and writing voicemail down on the phone are built and
+tested on the computer against a pretend phone and a pretend speech engine. Nothing has run on a
+virtual or real phone, and no real voicemail has been seen or decoded.
 
 ## The network question
 
@@ -65,7 +66,7 @@ phone**.
 | Fetch sound | `ACTION_FETCH_VOICEMAIL` sent to the row's source package [doc, S1; AOSP phone app does the same, S10] | We wait 30 seconds, then say it was not downloaded |
 | Mark read | Sets `IS_READ`; Android flags the row for the source to sync [doc, S2] | Reaching the server is up to the source |
 | Delete | Android flags the row as deleted and the source removes it later [AOSP, S7]. Treat it as final; the local sound file may go at once [AOSP] | Same |
-| Transcript | Shows `TRANSCRIPTION` when the source filled it [doc, S2] | Many carriers send none, or only on a paid plan [infer] |
+| Transcript | Shows `TRANSCRIPTION` when the source filled it [doc, S2]. Otherwise the phone writes it down (F091, below) | Many carriers send none, or only on a paid plan [infer] |
 | Live updates | Watches the voicemail store and the contacts | Call `refresh()` after the app becomes the phone app |
 | Ask to sync | `ACTION_SYNC_VOICEMAIL` to the known sources [doc, S1] | Best effort; no answer comes back |
 
@@ -77,7 +78,7 @@ disabled.
 
 | State | Meaning | Suggested words |
 |---|---|---|
-| `Blocked` | Not the default phone app, permission refused, or Android did not answer | Say which, offer to set the role |
+| `Blocked` | Not the default phone app, permission refused, Android did not answer, or the feature is switched off | Say which, offer to set the role |
 | `NoSource` | No status and no voicemail | "Visual voicemail is not available here. Call voicemail instead." |
 | `NotWorking` | A source exists but is being set up, can be set up, failed, is off, or says nothing clear | Say which; open its settings if it gives an address |
 | `Unconfirmed` | Voicemails listed, no status | "New messages may not appear." |
@@ -105,31 +106,51 @@ size and expiry; cost (some plans charge).
 ## Not built
 
 - A link to a source's own settings page, though a status may give its address.
-- Notifications for new voicemail. As phone app this may become our job [open]; test it.
-- F091 transcription on the phone for voicemails without a transcript. It needs the speech engine
-  (B13) to read the sound from its address. The result would be kept by this app, which has to be
-  decided together with the saving rules in DECISIONS.md.
+- Notifications for new voicemail. As phone app this may become our job [open]; test it. Voicemail
+  is therefore written down when the app is open or its process is alive, with no foreground
+  service of its own.
 - Pausing playback during a call.
 - Voicemail in the export file. It is not the app's data.
+
+## Writing it down on the phone (F091)
+
+- Only a voicemail with no text from its source whose sound is already on the phone. The app never
+  asks for the sound for this, so nothing goes to the network.
+- The sound is decoded in memory with Android's own decoders and given to the offline model that
+  writes down recordings (B13). No plain copy is made. Up to 15 million samples (about half an hour
+  at telephone quality).
+- One at a time, newest first, off the main thread, never during a call. A call, or live speech
+  work, stops it and it starts again afterwards.
+- By itself while "transcribe" is on in the recording settings; otherwise the message page offers
+  "Write it down". The page shows waiting, progress, no speech heard, or why it failed, with "Try
+  again". Three runs that never end are given up.
+- The words are kept encrypted in the app's database (a table of their own), never exported, and
+  removed when the voicemail is deleted here or is gone from the list Android shows.
+- DECISIONS.md gives the consent reasoning.
 
 ## Wiring
 
 - The app keeps one `AndroidVoicemailRepository` and refreshes it when permissions or the phone
   app role may have changed.
+- `FeatureId.VisualVoicemail` is the one boundary. It is on, and available while the app is the
+  phone app. `GatedVoicemail` lists and changes nothing otherwise, and everything else sees the
+  phone's voicemail through it.
+- `TranscribedVoicemail` adds the words written here, and deletes them with their voicemail.
 - Real pages see `CombinedMessages(storedMessages, voicemail)`. Export reads the stored messages
   alone.
-- The Messages page shows the inbox's state under "Call voicemail". A voicemail's sound is asked
-  for with `audio(id)` before playing, it is marked read when playing starts, and deleting it is
-  confirmed first.
+- The Messages page shows the inbox's state under "Call voicemail", which stays in every state. A
+  voicemail's sound is asked for with `audio(id)` before playing, it is marked read when playing
+  starts, and deleting it is confirmed first.
 - The records player reads the sound through `voicemailAudioUri` without copying it.
-- There is no switch: voicemail appears only when Android's store has something. `FeatureId.
-  VisualVoicemail` stays unused.
 
 ## Tests
 
-On the computer: state rules, the combined list, mapping, filtering, blocked and failing cases,
-live updates, read, delete and fetching. `VoicemailDeviceTest` checks the refusal to an app
-without the role; it is compiled and has not been run.
+On the computer: state rules, the capability boundary, the combined list, mapping, filtering,
+blocked and failing cases, live updates, read, delete and fetching; writing down with a pretend
+engine, its failures and deletion; the encrypted store. `VoicemailDeviceTest` checks the refusal to
+an app without the role, and `VoicemailPagesDeviceTest` the installed pages: refused access, and
+(only with `-e voicemailPath true`, as it takes the phone app role) listing, playing and confirmed
+deletion. Both are compiled and have not been run. Decoding real voicemail sound is not tested.
 
 On a real phone, per SIM (this decides B22):
 
@@ -139,6 +160,8 @@ On a real phone, per SIM (this decides B22):
 4. Mark read and delete; then check by calling voicemail.
 5. Restart, change nothing, and repeat step 2 a day later.
 6. Note the state shown, the source package, the sound format and whether a transcript came.
+7. With no transcript from the carrier, check the words written on the phone, and that a call made
+   meanwhile delays them.
 
 ## Sources
 

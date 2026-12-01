@@ -48,6 +48,7 @@ import dev.smartdialer.domain.assistant.CallOpenings
 import dev.smartdialer.domain.assistant.SpeechTurns
 import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.DefaultFeatureRegistry
+import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.domain.capability.FeatureRegistry
 import dev.smartdialer.domain.data.CallFilter
 import dev.smartdialer.domain.data.DataOrigin
@@ -63,10 +64,14 @@ import dev.smartdialer.domain.platform.IdSource
 import dev.smartdialer.domain.platform.RandomIds
 import dev.smartdialer.domain.platform.SystemTimeSource
 import dev.smartdialer.domain.platform.TimeSource
+import dev.smartdialer.domain.recording.Reading
 import dev.smartdialer.domain.rules.ContactStatus
 import dev.smartdialer.domain.speech.ModelCoordinator
 import dev.smartdialer.domain.speech.ModelStore
 import dev.smartdialer.domain.telecom.TelecomGateway
+import dev.smartdialer.domain.voicemail.GatedVoicemail
+import dev.smartdialer.domain.voicemail.TranscribedVoicemail
+import dev.smartdialer.domain.voicemail.VoicemailRepository
 import dev.smartdialer.engine.speech.models.androidModelStore
 import dev.smartdialer.engine.speech.tts.deviceVoice
 import dev.smartdialer.feature.places.PlacesDevice
@@ -125,6 +130,8 @@ import dev.smartdialer.telecom.RealTelecomGateway
 import dev.smartdialer.telecom.SamplePhone
 import dev.smartdialer.telecom.ScreeningBoard
 import dev.smartdialer.telecom.showBlockedSpam
+import dev.smartdialer.voicemail.VoicemailTranscriber
+import dev.smartdialer.voicemail.voicemailSounds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -138,6 +145,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -211,8 +219,38 @@ internal class AppGraph(private val app: Application) {
         AndroidVoicemailRepository.create(app, androidData.contacts, dispatchers)
     }
 
-    /** The voicemail other apps keep on the phone. */
-    val voicemail: AndroidVoicemailRepository by lazyVoicemail
+    /**
+     * The phone's voicemail with its source's words only, and none of it while the feature cannot
+     * be used.
+     */
+    private val gatedVoicemail by lazy {
+        // The registry is made on the main thread.
+        val capability = flow { emitAll(features.state(FeatureId.VisualVoicemail)) }.flowOn(dispatchers.main)
+        GatedVoicemail({ lazyVoicemail.value }, capability)
+    }
+
+    /** The voicemail other apps keep on the phone, with the words written down here. */
+    val voicemail: VoicemailRepository by lazy {
+        TranscribedVoicemail(gatedVoicemail) { realData.await().voicemailTexts }
+    }
+
+    /** Writes down the voicemail that came without words. Main thread only. */
+    val voicemailText: VoicemailTranscriber by lazy {
+        val hub = recording
+        val models = modelStore
+        VoicemailTranscriber(
+            voicemail = gatedVoicemail,
+            store = { realData.await().voicemailTexts },
+            speech = { hub.speech },
+            automatic = flow {
+                val settings = realData.await().consent.recordingSettings()
+                emitAll(settings.map { (it as? Reading.Value)?.value?.transcribe == true })
+            },
+            models = flow { emitAll(models.models().map { all -> all.map { it.kind }.toSet() }) },
+            callActive = callActive,
+            scope = appScope,
+        )
+    }
 
     private val files by lazy { AppFiles(app.filesDir) }
 
@@ -414,6 +452,7 @@ internal class AppGraph(private val app: Application) {
                 greetings = greetingRecordings,
                 assistant = assistantOnCalls,
                 stamp = ::stamp,
+                sounds = { recordings -> voicemailSounds(app.contentResolver, recordings) },
             ),
         )
     }
@@ -706,7 +745,7 @@ internal class AppGraph(private val app: Application) {
         // Lists already on screen read again only when a permission differs.
         if (granted != dataPermissions && lazyAndroidData.isInitialized()) androidData.refresh()
         // Becoming the phone app is what lets voicemail be read, and changes no permission above.
-        if (lazyVoicemail.isInitialized()) voicemail.refresh()
+        if (lazyVoicemail.isInitialized()) lazyVoicemail.value.refresh()
         dataPermissions = granted
         if (lazyTelecom.isInitialized()) lazyTelecom.value.refresh()
     }

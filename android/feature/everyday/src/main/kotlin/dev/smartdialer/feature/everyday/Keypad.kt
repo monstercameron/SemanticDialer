@@ -13,6 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,9 +30,12 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.smartdialer.ui.components.ActionSize
@@ -87,6 +95,8 @@ private fun KeypadScreen(model: KeypadViewModel, navigator: Navigator, modifier:
     val state by model.state.collectAsStateWithLifecycle()
     val typed by model.typed.collectAsStateWithLifecycle()
     val picking by model.picking.collectAsStateWithLifecycle()
+    val textCall by model.textCallFor.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.checkRtt() }
     var listing by rememberSaveable { mutableStateOf(false) }
     val numbers = rememberPhoneNumberFormat()
     val title = stringResource(R.string.everyday_keypad_title)
@@ -125,6 +135,8 @@ private fun KeypadScreen(model: KeypadViewModel, navigator: Navigator, modifier:
         }
         val dialing: @Composable () -> Unit = {
             Column {
+                // Above the number, so that no key moves when it comes or goes.
+                if (typed.isNotEmpty() && textCall == typed) TextCallButton(model::callWithText)
                 Dialed(typed, sizes.dialed, onDelete = model::erase)
                 Keys(
                     sizes,
@@ -167,6 +179,15 @@ private fun KeypadScreen(model: KeypadViewModel, navigator: Navigator, modifier:
                 modifier = padding.verticalScroll(rememberScrollState()).fillMaxWidth(),
             )
         }
+    }
+}
+
+/** Starts the call with text from the first moment. Shown only where the SIM offers it. */
+@Composable
+private fun TextCallButton(onClick: () -> Unit) {
+    TextButton(onClick, Modifier.fillMaxWidth()) {
+        Icon(Icons.Rounded.Keyboard, contentDescription = null, Modifier.padding(end = 8.dp))
+        Text(stringResource(R.string.everyday_rtt_call), textAlign = TextAlign.Center)
     }
 }
 

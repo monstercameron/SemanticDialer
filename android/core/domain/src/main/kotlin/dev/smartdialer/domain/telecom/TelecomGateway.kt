@@ -77,6 +77,13 @@ interface TelecomGateway {
     suspend fun placeVideo(number: PhoneNumber, sim: SimId? = null): VideoResult =
         VideoResult.Refused(VideoBlocker.NotSupported)
 
+    /** Why [number] cannot be called with real-time text with [sim], or null when it can. */
+    suspend fun rttBlocker(number: PhoneNumber, sim: SimId? = null): RttBlocker? = RttBlocker.NotSupported
+
+    /** Calls [number] with real-time text from the start, only where supported. See [RttCallRouter]. */
+    suspend fun placeRtt(number: PhoneNumber, sim: SimId? = null): RttResult =
+        RttResult.Refused(RttBlocker.NotSupported)
+
     /** Calls voicemail, of [sim] if one is named, or opens its setting when it has no number. */
     suspend fun callVoicemail(sim: SimId? = null): VoicemailResult
 

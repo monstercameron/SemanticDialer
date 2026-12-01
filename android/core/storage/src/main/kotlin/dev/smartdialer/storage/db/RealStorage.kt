@@ -7,6 +7,7 @@ import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.platform.AppDispatchers
 import dev.smartdialer.domain.platform.IdSource
 import dev.smartdialer.domain.platform.TimeSource
+import dev.smartdialer.domain.voicemail.VoicemailTextStore
 import dev.smartdialer.model.SoundCatalog
 import dev.smartdialer.storage.export.TransferSource
 import kotlinx.coroutines.CancellationException
@@ -73,6 +74,7 @@ class RealStorage private constructor(
     val messageWriter: MessageWriter = messages
     val toneWriter: ToneWriter = sounds
     val callPlaces: CallPlaceStore = RealCallPlaces(core)
+    val voicemailTexts: VoicemailTextStore = RealVoicemailTexts(core)
     val numbers: NumberLookup = rules
     val consent: ConsentReadings = RealConsentReadings(core, choiceTables, settings)
 

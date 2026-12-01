@@ -266,6 +266,13 @@
     <string name="everyday_video_unsupported">This phone can’t start video calls.</string>
     <string name="everyday_video_no_camera">No video call. The camera permission is off; Call makes a voice call.</string>
     <string name="everyday_video_failed">The video call couldn’t be placed.</string>
+    <!-- Calls with real-time text from the start -->
+    <string name="everyday_rtt_call">Call with real-time text</string>
+    <string name="everyday_rtt_emergency">Emergency numbers are called the ordinary way. Use Call; text can be asked for during the call where offered.</string>
+    <string name="everyday_rtt_no_account">No call with text. Your SIM, carrier or network doesn’t offer real-time text now.</string>
+    <string name="everyday_rtt_sim">No call with text. The SIM for this call doesn’t offer real-time text.</string>
+    <string name="everyday_rtt_unsupported">This phone can’t start calls with real-time text.</string>
+    <string name="everyday_rtt_failed">The call with text couldn’t be placed.</string>
 
     <!-- Looking a number up in the imported lists -->
     <string name="everyday_lookup_title">In imported lists</string>

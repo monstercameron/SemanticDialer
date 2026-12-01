@@ -266,6 +266,13 @@
     <string name="everyday_video_unsupported">Este teléfono no puede iniciar videollamadas.</string>
     <string name="everyday_video_no_camera">No hay videollamada. El permiso de cámara está desactivado; Llamar hace una llamada de voz.</string>
     <string name="everyday_video_failed">No se pudo realizar la videollamada.</string>
+    <!-- Calls with real-time text from the start -->
+    <string name="everyday_rtt_call">Llamar con texto en tiempo real</string>
+    <string name="everyday_rtt_emergency">Los números de emergencia se llaman de la forma normal. Usa Llamar; el texto se puede pedir durante la llamada cuando esté disponible.</string>
+    <string name="everyday_rtt_no_account">No hay llamada con texto. Tu SIM, tu operador o la red no ofrecen ahora texto en tiempo real.</string>
+    <string name="everyday_rtt_sim">No hay llamada con texto. La SIM de esta llamada no ofrece texto en tiempo real.</string>
+    <string name="everyday_rtt_unsupported">Este teléfono no puede iniciar llamadas con texto en tiempo real.</string>
+    <string name="everyday_rtt_failed">No se ha podido hacer la llamada con texto.</string>
 
     <!-- Búsqueda de un número en las listas importadas -->
     <string name="everyday_lookup_title">En las listas importadas</string>

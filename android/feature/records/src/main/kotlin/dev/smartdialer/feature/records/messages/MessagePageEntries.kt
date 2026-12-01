@@ -8,6 +8,7 @@ import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.feature.records.LocalSealedAudio
 import dev.smartdialer.feature.records.LocalVoicemail
+import dev.smartdialer.feature.records.LocalVoicemailTranscripts
 import dev.smartdialer.feature.records.common.capabilityOf
 import dev.smartdialer.feature.records.common.modelKey
 import dev.smartdialer.feature.records.common.rememberPageOptions
@@ -60,6 +61,7 @@ internal fun MessagePageEntry(navigator: Navigator, modifier: Modifier = Modifie
     // Messages taken here are encrypted, as recordings are.
     val sealed = LocalSealedAudio.current
     val voicemail = LocalVoicemail.current.takeIf { route.origin == DataOrigin.Real }
+    val transcripts = LocalVoicemailTranscripts.current.takeIf { route.origin == DataOrigin.Real }
     val model = viewModel(key = modelKey("message")) {
         MessageViewModel(
             id = (route.destination as? Destination.Message)?.message,
@@ -72,6 +74,7 @@ internal fun MessagePageEntry(navigator: Navigator, modifier: Modifier = Modifie
             origin = route.origin,
             players = playerFactory(context, route.origin, sealed),
             voicemail = voicemail,
+            transcripts = transcripts,
         )
     }
     MessageScreen(model, navigator, rememberPageOptions(navigator), modifier)

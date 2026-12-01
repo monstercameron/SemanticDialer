@@ -69,6 +69,19 @@
     <string name="records_voicemail_delete_title">¿Eliminar este mensaje de voz?</string>
     <string name="records_voicemail_delete_text">No se puede deshacer. Es posible que tu operador también lo elimine.</string>
     <string name="records_voicemail_delete_keep">Conservar</string>
+    <string name="records_voicemail_switched_off">El buzón de voz visual está desactivado en la aplicación.</string>
+    <!-- Writing down voicemail that came without a transcript, on the phone itself. -->
+    <string name="records_voicemail_text_queued">Pendiente de transcribirse en este teléfono. No se hace durante una llamada.</string>
+    <string name="records_voicemail_text_working">Transcribiendo en este teléfono: %1$d %%</string>
+    <string name="records_voicemail_text_written">Transcrito en este teléfono. Puede contener errores.</string>
+    <string name="records_voicemail_text_no_speech">No se ha podido distinguir ninguna palabra.</string>
+    <string name="records_voicemail_text_offered">Sin transcribir. La transcripción automática no está activada.</string>
+    <string name="records_voicemail_text_no_sound">Se podrá transcribir cuando el audio esté en este teléfono. Al reproducirlo se pide el audio.</string>
+    <string name="records_voicemail_text_write">Transcribir</string>
+    <string name="records_voicemail_text_no_model">Sin transcribir: importa el modelo de transcripción en Ajustes.</string>
+    <string name="records_voicemail_text_no_memory">Sin transcribir: no había suficiente memoria libre.</string>
+    <string name="records_voicemail_text_unreadable">Sin transcribir: este audio no se puede leer.</string>
+    <string name="records_voicemail_text_failed">La transcripción ha fallado.</string>
 
     <!-- Las grabaciones de una llamada. %1$d cuenta desde 1 y %2$s es una duración, por ejemplo "1:05". -->
     <string name="records_recording_title">Grabación %1$d · %2$s</string>

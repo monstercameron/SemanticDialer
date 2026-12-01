@@ -12,6 +12,8 @@ import dev.smartdialer.domain.telecom.TelecomGateway
 import dev.smartdialer.domain.voicemail.VoicemailAudio
 import dev.smartdialer.domain.voicemail.VoicemailChange
 import dev.smartdialer.domain.voicemail.VoicemailRepository
+import dev.smartdialer.domain.voicemail.VoicemailTranscription
+import dev.smartdialer.domain.voicemail.VoicemailTranscripts
 import dev.smartdialer.domain.voicemail.voicemailRow
 import dev.smartdialer.feature.records.common.ActionOutcome
 import dev.smartdialer.feature.records.common.Load
@@ -78,7 +80,12 @@ internal class MessageViewModel(
     private val origin: DataOrigin,
     players: PlayerFactory,
     private val voicemail: VoicemailRepository? = null,
+    private val transcripts: VoicemailTranscripts? = null,
 ) : ViewModel() {
+    /** How far writing down each voicemail that came without words is. */
+    val transcriptions: StateFlow<Map<MessageId, VoicemailTranscription>> =
+        transcripts?.states ?: MutableStateFlow(emptyMap())
+
     private val player: Player = players.create(viewModelScope)
     val playback: StateFlow<PlayerState> = player.state
 
@@ -218,6 +225,12 @@ internal class MessageViewModel(
                 is VoicemailChange.Unavailable, null -> said.value = Notice.VoicemailNotDeleted
             }
         }
+    }
+
+    /** Writes down the voicemail shown, also again after it could not be. */
+    fun writeDown() {
+        val shown = current?.takeIf { it.voicemail } ?: return
+        transcripts?.writeDown(shown.item.message.id)
     }
 
     fun seekTo(position: Duration) = player.seekTo(position)

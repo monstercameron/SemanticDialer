@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Mail
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
@@ -33,6 +34,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.smartdialer.domain.capability.FeatureId
@@ -97,6 +100,7 @@ internal fun ContactPage(navigator: Navigator, modifier: Modifier = Modifier) {
         )
     }
     CameraForVideo(model)
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.checkRtt() }
 }
 
 /** Asks for the camera, if need be, once a video call is wanted. */
@@ -155,6 +159,9 @@ private fun ContactScreen(
                     Hero(name, person.name ?: person.avatarNumber, 128.dp, spam = state.spam)
                 }
                 item(key = "actions") { ContactButtons(person, name, model) }
+                if (state.rtt) {
+                    item(key = "rtt") { RttCallRow { person.primaryNumber?.number?.let(model::callWithText) } }
+                }
                 if (state.calls.needsNotice) {
                     item(key = "calls") {
                         // A real person's id never goes to a sample page, so the sample starts at the list.
@@ -233,6 +240,14 @@ private fun ContactButtons(person: Person, name: String, model: ContactViewModel
             size = ActionSize.Medium,
             enabled = number != null,
         )
+    }
+}
+
+/** Starts the call with text from the first moment. Shown only where the SIM offers it. */
+@Composable
+private fun RttCallRow(onClick: () -> Unit) {
+    SegmentedGroup(Modifier.padding(bottom = 16.dp)) {
+        ListRow(stringResource(R.string.everyday_rtt_call), icon = Icons.Rounded.Keyboard, onClick = onClick)
     }
 }
 

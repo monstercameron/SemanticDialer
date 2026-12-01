@@ -120,6 +120,8 @@ class MainActivity : ComponentActivity() {
                 if (LiveCalls.calls.isEmpty()) clearCallNotifications(this@MainActivity)
                 // Takes up whatever recordings still wait to be written down.
                 graph.recording.start()
+                // And the voicemail that came without words.
+                graph.voicemailText.start()
             }
             // The sample state reads from disk when made, so nothing asks for it outside a preview.
             val sampleState = remember { LocalAppState providesComputed { storage.state } }

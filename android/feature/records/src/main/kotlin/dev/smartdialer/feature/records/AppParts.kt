@@ -6,6 +6,7 @@ import android.media.MediaDataSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import dev.smartdialer.domain.voicemail.VoicemailRepository
+import dev.smartdialer.domain.voicemail.VoicemailTranscripts
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.FileRef
 import java.io.File
@@ -27,6 +28,9 @@ val LocalSealedAudio = staticCompositionLocalOf<SealedAudio?> { null }
  * messages; this is for what only voicemail needs.
  */
 val LocalVoicemail = staticCompositionLocalOf<VoicemailRepository?> { null }
+
+/** The writing down of voicemail that came without words, provided by the app for real pages. */
+val LocalVoicemailTranscripts = staticCompositionLocalOf<VoicemailTranscripts?> { null }
 
 /** What the app says on a call's notes about work still to be done on its recording, if anything. */
 val LocalCallWork = staticCompositionLocalOf<(@Composable (CallId) -> Unit)?> { null }

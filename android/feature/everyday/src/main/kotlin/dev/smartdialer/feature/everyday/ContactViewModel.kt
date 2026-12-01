@@ -25,6 +25,7 @@ import dev.smartdialer.model.SoundCatalog
 import dev.smartdialer.ui.nav.Destination
 import dev.smartdialer.ui.nav.Page
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,6 +34,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Why a video call cannot be made, in words. */
@@ -51,6 +55,7 @@ internal val VideoBlocker.words: Int
  * The page about one person, [id], or about nobody when null. [deviceRegion] is the country the
  * phone is in, used to read their number when no place says where the user is.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class ContactViewModel(
     private val id: PersonId?,
     private val data: Repositories,
@@ -136,6 +141,15 @@ internal class ContactViewModel(
         ::Phone,
     )
 
+    private val rttChecks = MutableStateFlow(0)
+
+    /** Whether the number the page calls can be called with real-time text now. */
+    private val rttOffered: Flow<Boolean> = combine(person, prefs, telecom.sims, rttChecks) { shown, own, _, check ->
+        Triple((shown as? Load.Ready)?.value?.primaryNumber?.number, own?.sim, check)
+    }
+        .mapLatest { (number, sim) -> number != null && telecom.offersRtt(number, sim) }
+        .onStart { emit(false) }
+
     val state: StateFlow<ContactState> = combine(
         person,
         choices,
@@ -163,7 +177,7 @@ internal class ContactViewModel(
     }.combine(spam) { page, marked ->
         val shown = (page.person as? Load.Ready)?.value
         page.copy(spam = shown?.numbers.orEmpty().any { likelySpam(shown, it.number, marked) })
-    }.asState(ContactState())
+    }.combine(rttOffered) { page, offered -> page.copy(rtt = offered) }.asState(ContactState())
 
     fun retry() = retry.again()
 
@@ -175,6 +189,14 @@ internal class ContactViewModel(
     }
 
     fun message(number: PhoneNumber) = onThePhone(ExternalRequest.SendText(number))
+
+    /** Looks again at whether real-time text is offered: the network and settings may have changed. */
+    fun checkRtt() = rttChecks.update { it + 1 }
+
+    /** Calls [number] with real-time text from the start, or says why not. */
+    fun callWithText(number: PhoneNumber) {
+        viewModelScope.launch { telecom.callWithRtt(number, savedSim()).event?.let(::emit) }
+    }
 
     private fun savedSim(): SimId? = state.value.prefs?.sim
 

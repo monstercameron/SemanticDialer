@@ -1,7 +1,19 @@
 package dev.smartdialer.phone
 
+import android.telecom.TelecomManager
+
 // What the app's calls to Android need to decide, as plain code. How a call is placed, including
 // one to an emergency number, is decided only by core:domain's OutgoingCallRouter.
+
+/**
+ * What goes to `TelecomManager.placeCall` beside the number: the [account] if one is named, the
+ * [video] state for a video call, and whether real-time text is wanted from the start ([rtt]).
+ */
+internal fun callExtras(account: Any?, video: Int? = null, rtt: Boolean = false): Map<String, Any> = buildMap {
+    if (account != null) put(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, account)
+    if (video != null) put(TelecomManager.EXTRA_START_CALL_WITH_VIDEO_STATE, video)
+    if (rtt) put(TelecomManager.EXTRA_START_CALL_WITH_RTT, true)
+}
 
 /** Why this app may not place calls itself. */
 internal enum class CallBlocker { NotDefaultDialer, NoPhonePermission }

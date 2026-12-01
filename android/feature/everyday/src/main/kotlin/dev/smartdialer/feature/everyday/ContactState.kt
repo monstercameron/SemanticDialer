@@ -66,4 +66,6 @@ internal data class ContactState(
     val calls: CapabilityState = CapabilityState.Available,
     /** One of their numbers is marked as likely spam, and they are not a contact. */
     val spam: Boolean = false,
+    /** Their number can be called with real-time text from the start. */
+    val rtt: Boolean = false,
 )

@@ -45,6 +45,7 @@ internal suspend fun openRealData(
                 writer = storage.recordingWriter,
                 messageWriter = storage.messageWriter,
                 callPlaces = storage.callPlaces,
+                voicemailTexts = storage.voicemailTexts,
             )
         }
 

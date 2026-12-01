@@ -69,6 +69,19 @@
     <string name="records_voicemail_delete_title">Delete this voicemail?</string>
     <string name="records_voicemail_delete_text">This cannot be undone. Your carrier may delete it too.</string>
     <string name="records_voicemail_delete_keep">Keep</string>
+    <string name="records_voicemail_switched_off">Visual voicemail is switched off in the app.</string>
+    <!-- Writing down voicemail that came without a transcript, on the phone itself. -->
+    <string name="records_voicemail_text_queued">Waiting to be written down on this phone. This does not happen during a call.</string>
+    <string name="records_voicemail_text_working">Writing it down on this phone: %1$d%%</string>
+    <string name="records_voicemail_text_written">Written down on this phone. It may contain mistakes.</string>
+    <string name="records_voicemail_text_no_speech">No words could be made out.</string>
+    <string name="records_voicemail_text_offered">Not written down. Writing down by itself is not on.</string>
+    <string name="records_voicemail_text_no_sound">It can be written down once its sound is on this phone. Playing it asks for the sound.</string>
+    <string name="records_voicemail_text_write">Write it down</string>
+    <string name="records_voicemail_text_no_model">Not written down: import the transcription model in Settings.</string>
+    <string name="records_voicemail_text_no_memory">Not written down: there was not enough free memory.</string>
+    <string name="records_voicemail_text_unreadable">Not written down: this sound cannot be read.</string>
+    <string name="records_voicemail_text_failed">Writing it down failed.</string>
 
     <!-- One message -->
     <string name="records_message_title">Message</string>

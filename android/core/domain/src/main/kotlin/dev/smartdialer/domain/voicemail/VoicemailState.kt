@@ -55,6 +55,9 @@ sealed interface VoicemailBlock {
 
     /** Android did not answer, for example before the first unlock. */
     data object SystemError : VoicemailBlock
+
+    /** Visual voicemail is switched off in the app. */
+    data object NotEnabled : VoicemailBlock
 }
 
 /** What can be said about voicemail in the app. */

@@ -38,6 +38,7 @@ import dev.smartdialer.domain.speech.Voice
 import dev.smartdialer.domain.telecom.TelecomGateway
 import dev.smartdialer.domain.translation.CallTranslations
 import dev.smartdialer.engine.speech.models.installedModels
+import dev.smartdialer.engine.speech.stt.RecordingOpener
 import dev.smartdialer.engine.speech.stt.androidSpeechToText
 import dev.smartdialer.engine.summary.gemmaSummarizer
 import dev.smartdialer.engine.summary.gemmaTranslator
@@ -123,6 +124,8 @@ internal class RecordingParts(
     val assistant: AssistantOnCalls,
     /** What names a live call in the call history, or null when the call is not there. */
     val stamp: (CallId) -> CallStamp?,
+    /** Adds the other sounds speech to text opens, such as voicemail, to the recordings. */
+    val sounds: (RecordingOpener) -> RecordingOpener = { it },
 )
 
 /** What the real call screen is given of recording. */
@@ -185,7 +188,8 @@ internal class RecordingHub(private val parts: RecordingParts) {
 
     /** On-device speech to text, one for the process. */
     val speech: SpeechToText by lazy {
-        androidSpeechToText(app, parts.coordinator, dispatchers, recordingSides { system.files.recording(it) })
+        val recordings = recordingSides { system.files.recording(it) }
+        androidSpeechToText(app, parts.coordinator, dispatchers, parts.sounds(recordings))
     }
 
     /** The one recording controller, which the assistant asks too. */

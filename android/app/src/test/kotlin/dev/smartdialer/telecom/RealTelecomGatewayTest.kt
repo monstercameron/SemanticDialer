@@ -5,6 +5,8 @@ import dev.smartdialer.domain.telecom.CallAction
 import dev.smartdialer.domain.telecom.KeypadState
 import dev.smartdialer.domain.telecom.PlaceBlocker
 import dev.smartdialer.domain.telecom.PlaceResult
+import dev.smartdialer.domain.telecom.RttBlocker
+import dev.smartdialer.domain.telecom.RttResult
 import dev.smartdialer.domain.telecom.TelecomEvent
 import dev.smartdialer.domain.telecom.VoicemailResult
 import dev.smartdialer.model.AudioRouteId
@@ -51,6 +53,15 @@ class RealTelecomGatewayTest {
 
         override fun openSystemDialer(number: PhoneNumber): Boolean {
             log += "system ${number.raw}"
+            return true
+        }
+
+        var textSims = setOf(SimId("a"))
+
+        override fun rttSims() = textSims
+
+        override fun requestRtt(number: PhoneNumber, sim: SimId?): Boolean {
+            log += "text ${number.raw} ${sim?.value}"
             return true
         }
 
@@ -108,6 +119,25 @@ class RealTelecomGatewayTest {
         assertEquals(PlaceResult.HandedToSystemDialer, gateway.place(pretendEmergency))
         assertEquals(PlaceResult.NotAllowed(PlaceBlocker.NotDefaultDialer), gateway.place(ordinary))
         assertEquals(listOf("system 5550199"), phone.log)
+    }
+
+    @Test
+    fun aCallWithTextIsAskedForOnlyWhereTheAccountOffersIt() = runTest {
+        val gateway = gateway()
+        assertEquals(null, gateway.rttBlocker(ordinary, SimId("a")))
+        assertEquals(RttResult.Placed, gateway.placeRtt(ordinary, SimId("a")))
+        phone.textSims = emptySet()
+        assertEquals(RttResult.Refused(RttBlocker.NoRttAccount), gateway.placeRtt(ordinary, SimId("a")))
+        assertEquals(listOf("text 5550134 a"), phone.log)
+    }
+
+    @Test
+    fun anEmergencyNumberKeepsItsOrdinaryRoute() = runTest {
+        val gateway = gateway()
+        assertEquals(RttResult.Refused(RttBlocker.EmergencyNumber), gateway.placeRtt(pretendEmergency, SimId("a")))
+        assertEquals(PlaceResult.Placed(), gateway.place(pretendEmergency, SimId("a")))
+        // No SIM of ours and no text: the phone is asked as always.
+        assertEquals(listOf("place 5550199 null"), phone.log)
     }
 
     @Test

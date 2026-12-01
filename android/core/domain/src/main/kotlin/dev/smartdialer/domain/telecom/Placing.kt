@@ -207,22 +207,132 @@ class VideoCallRouter(private val system: VideoCallSystem, private val emergency
             PlaceBlocker.NoPhonePermission -> return refused(VideoBlocker.NoPhonePermission)
             null -> Unit
         }
-        val able = system.videoSims()
-        if (able.isEmpty()) return refused(VideoBlocker.NoVideoAccount)
-        val all = system.sims()
-        val named = sim?.takeIf { it in all } ?: system.defaultSim()
-        return when {
-            // Another SIM is never used in its place: it may cost differently.
-            named != null -> if (named in able) Plan.Call(named) else refused(VideoBlocker.SimWithoutVideo)
-
-            able.size == 1 -> Plan.Call(able.single())
-
-            // The phone asks which, which is safe only when every answer can do video.
-            able.containsAll(all) -> Plan.Call(null)
-
-            else -> refused(VideoBlocker.SimWithoutVideo)
+        return when (val account = system.accountFor(sim, system.videoSims())) {
+            is AccountChoice.Use -> Plan.Call(account.sim)
+            AccountChoice.NoneCan -> refused(VideoBlocker.NoVideoAccount)
+            AccountChoice.ThisCannot -> refused(VideoBlocker.SimWithoutVideo)
         }
     }
 
     private fun refused(blocker: VideoBlocker): Plan = Plan.No(VideoResult.Refused(blocker))
+}
+
+/** Which account a call that only some accounts can make goes out on. */
+private sealed interface AccountChoice {
+    /** Null leaves the choice to the phone. */
+    data class Use(val sim: SimId?) : AccountChoice
+
+    data object NoneCan : AccountChoice
+
+    /** The account this call would use cannot, although another can. */
+    data object ThisCannot : AccountChoice
+}
+
+/** The choice for a call with [sim] that only the accounts in [able] can make. */
+private fun VideoCallSystem.accountFor(sim: SimId?, able: Set<SimId>): AccountChoice {
+    if (able.isEmpty()) return AccountChoice.NoneCan
+    val all = sims()
+    val named = sim?.takeIf { it in all } ?: defaultSim()
+    return when {
+        // Another SIM is never used in its place: it may cost differently.
+        named != null -> if (named in able) AccountChoice.Use(named) else AccountChoice.ThisCannot
+
+        able.size == 1 -> AccountChoice.Use(able.single())
+
+        // The phone asks which, which is safe only when every answer can.
+        able.containsAll(all) -> AccountChoice.Use(null)
+
+        else -> AccountChoice.ThisCannot
+    }
+}
+
+/** Why a call cannot be started with real-time text. */
+enum class RttBlocker {
+    NotDefaultDialer,
+    NoPhonePermission,
+
+    /** Emergency numbers, and numbers that may be one, are only ever called the ordinary way. */
+    EmergencyNumber,
+
+    /** No account on the phone offers real-time text now. */
+    NoRttAccount,
+
+    /** The SIM this call would use does not, although another account does. */
+    SimWithoutRtt,
+
+    /** This phone cannot start calls with real-time text at all. */
+    NotSupported,
+}
+
+/** What became of a request to start a call with real-time text. */
+sealed interface RttResult {
+    /** Android has the call, asked for with real-time text. */
+    data object Placed : RttResult
+
+    /** Nothing was dialed, because of [blocker]. */
+    data class Refused(val blocker: RttBlocker) : RttResult
+
+    /** Nothing was dialed. */
+    data object Failed : RttResult
+}
+
+/**
+ * The parts of the phone that a call with real-time text needs: those that choose an account, which
+ * video calls need too, and these. Any of them may throw.
+ */
+interface RttCallSystem : VideoCallSystem {
+    /** The SIMs whose account offers real-time text now. */
+    fun rttSims(): Set<SimId> = emptySet()
+
+    /** Asks the phone to call [number] with real-time text from the start. False when it refused. */
+    fun requestRtt(number: PhoneNumber, sim: SimId?): Boolean = false
+}
+
+/**
+ * Starts the calls the user asks to have text from the first moment, only where the account supports
+ * it. Like [VideoCallRouter] it never turns the request into an ordinary call by itself, and never
+ * dials an emergency number: [OutgoingCallRouter] alone decides how those are called.
+ */
+class RttCallRouter(private val system: RttCallSystem, private val emergency: EmergencyNumbers) {
+    private sealed interface Plan {
+        data class Call(val sim: SimId?) : Plan
+
+        data class No(val result: RttResult) : Plan
+    }
+
+    /** Why such a call to [number] with [sim] cannot be made, or null when it can be asked for. */
+    fun blocker(number: PhoneNumber, sim: SimId? = null): RttBlocker? =
+        when (val result = (plan(number, sim) as? Plan.No)?.result) {
+            null -> null
+            is RttResult.Refused -> result.blocker
+            else -> RttBlocker.NotSupported
+        }
+
+    fun place(number: PhoneNumber, sim: SimId? = null): RttResult = when (val plan = plan(number, sim)) {
+        is Plan.No -> plan.result
+
+        is Plan.Call ->
+            if (attempt(false) { system.requestRtt(number, plan.sim) }) RttResult.Placed else RttResult.Failed
+    }
+
+    private fun plan(number: PhoneNumber, sim: SimId?): Plan {
+        if (number.raw.isBlank()) return Plan.No(RttResult.Failed)
+        if (attempt(true) { emergency.isEmergency(number) }) return refused(RttBlocker.EmergencyNumber)
+        return attempt(Plan.No(RttResult.Failed)) { choose(sim) }
+    }
+
+    private fun choose(sim: SimId?): Plan {
+        when (system.blocker()) {
+            PlaceBlocker.NotDefaultDialer -> return refused(RttBlocker.NotDefaultDialer)
+            PlaceBlocker.NoPhonePermission -> return refused(RttBlocker.NoPhonePermission)
+            null -> Unit
+        }
+        return when (val account = system.accountFor(sim, system.rttSims())) {
+            is AccountChoice.Use -> Plan.Call(account.sim)
+            AccountChoice.NoneCan -> refused(RttBlocker.NoRttAccount)
+            AccountChoice.ThisCannot -> refused(RttBlocker.SimWithoutRtt)
+        }
+    }
+
+    private fun refused(blocker: RttBlocker): Plan = Plan.No(RttResult.Refused(blocker))
 }

@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -127,6 +128,43 @@ internal class KeypadViewModel(
     ) { search, access, calls, dials ->
         KeypadState(search.digits, search.matches, access, calls, dials)
     }.asState(KeypadState())
+
+    private val rttChecks = MutableStateFlow(0)
+
+    /**
+     * The typed number while it can be called with real-time text, else null. It is never offered
+     * for a number that may be an emergency number: Call is the way to those.
+     */
+    val textCallFor: StateFlow<String?> = combine(
+        digits,
+        telecom.sims,
+        prefs.changed().map { }.orElse(Unit).onStart { emit(Unit) },
+        rttChecks,
+    ) { keys, _, _, check -> keys to check }
+        .mapLatest { (keys, _) -> keys.takeIf { it.isNotEmpty() && offersText(PhoneNumber(it)) } }
+        .asState(null)
+
+    private suspend fun offersText(number: PhoneNumber): Boolean =
+        !telecom.mayBeEmergency(number) && telecom.offersRtt(number, quietlySaved(number)?.sim)
+
+    /** Looks again at whether real-time text is offered: the network and settings may have changed. */
+    fun checkRtt() = rttChecks.update { it + 1 }
+
+    /** Calls the number as it is now with real-time text from the start, with its saved SIM. */
+    fun callWithText() {
+        val typed = digits.value
+        if (typed.isEmpty() || lookup?.isActive == true) return
+        val number = PhoneNumber(typed)
+        lookup = viewModelScope.launch {
+            val sim = if (telecom.mayBeEmergency(number)) null else savedFor(number, null).sim
+            // Apart from the look-up, so that giving that up never cuts a request off.
+            viewModelScope.launch {
+                val outcome = telecom.callWithRtt(number, sim)
+                if (outcome.placed && origin == DataOrigin.Real) digits.compareAndSet(typed, "")
+                outcome.event?.let(::emit)
+            }
+        }
+    }
 
     private val assigning = MutableStateFlow<Int?>(null)
 
@@ -238,23 +276,26 @@ internal class KeypadViewModel(
     }
 
     private suspend fun savedFor(number: PhoneNumber, person: PersonId?): Saved {
-        val saved = try {
-            withTimeoutOrNull(SIM_LOOKUP_MILLIS) {
-                val own = if (person != null) {
-                    prefs.prefs(person).first()
-                } else {
-                    choicesFor(number, contacts, prefs)
-                }
-                Saved(own.person, own.sim)
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            null
-        }
+        val saved = quietlySaved(number, person)
         if (saved != null) return saved
         emit(PageEvent.Say(R.string.everyday_keypad_sim_unknown))
         return Saved(person ?: PersonId.ofNumber(number), null)
+    }
+
+    /** What is saved for [number], or null when it cannot be learned in time. */
+    private suspend fun quietlySaved(number: PhoneNumber, person: PersonId? = null): Saved? = try {
+        withTimeoutOrNull(SIM_LOOKUP_MILLIS) {
+            val own = if (person != null) {
+                prefs.prefs(person).first()
+            } else {
+                choicesFor(number, contacts, prefs)
+            }
+            Saved(own.person, own.sim)
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
     }
 
     fun voicemail() {
