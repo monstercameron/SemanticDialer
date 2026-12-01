@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -119,7 +120,9 @@ internal fun TranscriptLines(transcript: LiveTranscript, modifier: Modifier) {
     Column(modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (recording) {
             transcript.problem?.let { Banner(it, Icons.Rounded.MicOff, Modifier.announceChanges()) }
-            transcript.heard.forEach { line -> Line(transcript, line, labeled = true) }
+            transcript.heard.forEach { line ->
+                if (line.isGap) Missed(line) else Line(transcript, line, labeled = true)
+            }
         } else {
             Banner(
                 stringResource(
@@ -143,6 +146,18 @@ internal fun TranscriptLines(transcript: LiveTranscript, modifier: Modifier) {
             if (states == null) Line(transcript, line, labeled = recording) else Typed(line, states[line.id])
         }
     }
+}
+
+/** Where speech was not written down. Nobody said this, so it is no one's bubble. */
+@Composable
+private fun Missed(line: TranscriptLine) {
+    Text(
+        line.shownText,
+        Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.bodyMedium,
+        fontStyle = FontStyle.Italic,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** A line typed on a real call, with what became of it. */

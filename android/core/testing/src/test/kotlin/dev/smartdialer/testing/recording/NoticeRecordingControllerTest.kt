@@ -1,5 +1,7 @@
 package dev.smartdialer.testing.recording
 
+import dev.smartdialer.domain.data.TranscriptProof
+import dev.smartdialer.domain.data.requireFor
 import dev.smartdialer.domain.recording.CallAudioInjector
 import dev.smartdialer.domain.recording.CallConditions
 import dev.smartdialer.domain.recording.CallPhase
@@ -125,6 +127,61 @@ class NoticeRecordingControllerTest {
         run()
         assertTrue(state() is RecordingState.GivingNotice)
         assertEquals(1, injector.playbacks.size)
+    }
+
+    // Permissions that keep nothing, for captions.
+
+    @Test
+    fun aPermissionToOnlyHearNeedsTheSameNoticeAndKeepsNothing() = rig {
+        controller.update(call, callConditions())
+        controller.start(call, keeping = false)
+        run()
+        assertTrue(state() is RecordingState.GivingNotice)
+        assertEquals(RECORDING_NOTICE, voice.requests.single().notice)
+        finish()
+
+        val grant = grant()
+        assertFalse(grant.keeps)
+        assertFalse(runCatching { TranscriptProof.LiveCall(grant).requireFor(call) { null } }.isSuccess)
+        controller.end(call)
+        // Nothing was allowed to be kept, so the call counts as not recorded.
+        assertEquals(RecordingState.Ended(emptyList()), state())
+    }
+
+    @Test
+    fun oneKindOfPermissionNeverBecomesTheOther() = rig {
+        controller.update(call, callConditions())
+        controller.start(call, keeping = false)
+        run()
+        finish()
+        val hearing = grant()
+
+        controller.start(call)
+        run()
+        assertFalse(hearing.isActive)
+        assertTrue(state() is RecordingState.GivingNotice)
+        finish()
+        val keeping = grant()
+        assertTrue(keeping.keeps)
+
+        controller.start(call, keeping = false)
+        run()
+        assertFalse(keeping.isActive)
+        assertTrue(state() is RecordingState.GivingNotice)
+        assertEquals(3, injector.playbacks.size)
+    }
+
+    @Test
+    fun aNoticeForTheOtherKindOfPermissionStartsOver() = rig {
+        controller.update(call, callConditions())
+        controller.start(call, keeping = false)
+        run()
+        controller.start(call)
+        run()
+        assertTrue(injector.playbacks.first().cancelled)
+        assertEquals(2, injector.playbacks.size)
+        finish()
+        assertTrue(grant().keeps)
     }
 
     // The notice.

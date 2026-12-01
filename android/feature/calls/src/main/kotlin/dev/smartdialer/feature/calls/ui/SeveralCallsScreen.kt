@@ -45,6 +45,7 @@ internal fun SeveralCallsScreen(
     onKeypad: () -> Unit,
     modifier: Modifier = Modifier,
     onText: () -> Unit = {},
+    captions: CaptionsView? = null,
 ) {
     CallSurface(modifier) {
         CallLayout(
@@ -63,7 +64,11 @@ internal fun SeveralCallsScreen(
                 }
                 CallerName(titleText(call.title), size)
                 Spacer(Modifier.height(if (size.tight) 4.dp else 16.dp))
-                Avatar(call.title.avatarName, size = size.avatar(140.dp), shaped = true, spam = call.spam)
+                if (captions?.on == true) {
+                    CaptionsPanel(captions, call, size)
+                } else {
+                    Avatar(call.title.avatarName, size = size.avatar(140.dp), shaped = true, spam = call.spam)
+                }
             },
             controls = { size ->
                 // The two-call design has no Record control, but recording is never out of sight.
@@ -83,6 +88,7 @@ internal fun SeveralCallsScreen(
                 }
                 PauseCard(view.waitingToSend) { actions.continuePostDial(call.id, it) }
                 SeveralButtons(view, call, actions, size, onKeypad)
+                captions?.let { CaptionsButton(it) }
                 if (view.controls.held) {
                     ActionButton(
                         stringResource(R.string.calls_resume),

@@ -69,6 +69,8 @@ Rows marked **You** are your own choices. Everything else is **Claude's call**: 
 | In call | Stopping during the notice | The Record button cancels it; pressing again starts the notice over |
 | Keypad and audio | Split sheets | Keep one |
 | Live transcript | Open automatically | Only when tapped |
+| Live captions | Rules when nothing is kept | The same as recording: the same notice, spoken where recording would need it, and off where recording is off. Only the other person is heard and nothing is saved. Pressing Record starts over with a new notice; Stop ends captions too |
+| Live captions and transcript | When the phone falls behind | Say so where the words are missing, also in a saved transcript. Writing the recording down afterwards fills it in |
 | Two calls | Anything missing | Nothing for now |
 | After the call | Interrupt or notify | Notify; the summary screen opens from the notification |
 | Notifications | Which events | Incoming, ongoing and missed calls, new message. Spam and summaries stay silent |

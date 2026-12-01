@@ -310,4 +310,30 @@
     <!-- A typed line and what became of it. %1$s is the line, %2$s its state. -->
     <string name="calls_typed_with_state">%1$s · %2$s</string>
     <string name="calls_typing_stop">Stop speaking</string>
+
+    <!-- Live captions -->
+    <string name="calls_captions">Captions</string>
+    <string name="calls_captions_title">Live captions</string>
+    <string name="calls_captions_line">%1$s: %2$s</string>
+    <string name="calls_captions_waiting">Waiting to start.</string>
+    <string name="calls_captions_telling">Telling them with the recording notice. Captions start after it, if they stay on the line.</string>
+    <string name="calls_captions_on_notice">On. They heard the recording notice and stayed on the line.</string>
+    <string name="calls_captions_on_no_notice">On. No notice is needed on this call.</string>
+    <string name="calls_captions_on_recording">On, from the recording of this call.</string>
+    <string name="calls_captions_keep_nothing">Captions keep nothing: no sound or text is saved. The recording rules still apply, with their notice.</string>
+    <string name="calls_captions_saved">This call is being recorded, and the recording is saved.</string>
+    <string name="calls_captions_blocked">Captions follow the recording rules and cannot be used. %1$s.</string>
+    <string name="calls_captions_notice_failed">The notice did not finish, so nothing was heard. Turn captions off and on to try again.</string>
+    <string name="calls_captions_stopped">Captions stopped. Turn them off and on to try again.</string>
+    <string name="calls_captions_no_model">Captions need a live transcription model. Import one in Offline data.</string>
+    <string name="calls_captions_no_words">The words can no longer be written down.</string>
+    <string name="calls_captions_pause_saved_data">The app\u2019s saved data can\u2019t be opened, so the recording rules can\u2019t be applied.</string>
+    <string name="calls_captions_pause_not_tested">No test has shown that the other person can be heard on this kind of call (SIM, network, speaker or headset). Test it from Setup.</string>
+    <string name="calls_captions_pause_output">No test has shown that the other person can be heard with this speaker or headset. Switch back, or test it from Setup.</string>
+    <string name="calls_captions_pause_testing">Captions wait while the call audio test runs.</string>
+    <!-- A line of a live transcript or captions, where speech was missed. -->
+    <plurals name="calls_live_words_missed">
+        <item quantity="one">[About %1$d second of speech was not written down]</item>
+        <item quantity="other">[About %1$d seconds of speech were not written down]</item>
+    </plurals>
 </resources>

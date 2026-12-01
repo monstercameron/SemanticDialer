@@ -247,6 +247,18 @@ class TypeToSpeakTest {
     }
 
     @Test
+    fun `nothing typed is saved while the call is only captioned`() = everyWiring {
+        talking()
+        recorder.start(CALL, keeping = false)
+        seconds(5)
+        assertTrue(recording() is dev.smartdialer.domain.recording.RecordingState.Recording)
+        type("I am on my way")
+        seconds(2)
+        assertEquals(listOf(TypedStatus.Spoken), statuses())
+        assertTrue(saved().isEmpty())
+    }
+
+    @Test
     fun `a line is not saved when recording stops while it plays`() = rig {
         talking()
         recorder.start(CALL)

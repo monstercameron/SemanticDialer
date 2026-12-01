@@ -27,7 +27,11 @@ import java.time.Instant
 internal val SHORTEST_NOTICE: Duration = Duration.ofSeconds(1)
 
 /** The only implementation of [RecordingGrant]. Private to this file. */
-private class IssuedGrant(override val call: CallId, override val consent: ConsentRecord) : RecordingGrant {
+private class IssuedGrant(
+    override val call: CallId,
+    override val consent: ConsentRecord,
+    override val keeps: Boolean,
+) : RecordingGrant {
     private val state = MutableStateFlow(true)
     override val active: StateFlow<Boolean> = state.asStateFlow()
 
@@ -72,6 +76,9 @@ class NoticeRecordingController(
 
         /** Set while recording is asked for. */
         var wanted: NoticeOccasion? = null
+
+        /** Whether what is asked for may keep what it hears. */
+        var keeps = true
         var basis: Basis? = null
         var attempt: Attempt? = null
         var grant: IssuedGrant? = null
@@ -92,13 +99,17 @@ class NoticeRecordingController(
         if (session.wanted != null) reconcile(session)
     }
 
-    override fun start(call: CallId, occasion: NoticeOccasion): Unit = synchronized(lock) {
+    override fun start(call: CallId, occasion: NoticeOccasion, keeping: Boolean): Unit = synchronized(lock) {
         val session = session(call)
         if (session.ended) return
         val running = session.attempt != null || session.grant != null
-        if (running && occasion == NoticeOccasion.Recording) return
+        val sameKind = session.keeps == keeping
+        if (running && sameKind && occasion == NoticeOccasion.Recording) return
         session.wanted = occasion
-        reconcile(session)
+        session.keeps = keeping
+        // A notice or grant of the other kind counts for nothing here.
+        if (!sameKind) invalidate(session)
+        if (!session.ended) reconcile(session)
     }
 
     override fun stop(call: CallId): Unit = synchronized(lock) {
@@ -243,9 +254,9 @@ class NoticeRecordingController(
     }
 
     private fun issue(session: Session, record: ConsentRecord, decision: ConsentDecision) {
-        val grant = IssuedGrant(session.call, record)
+        val grant = IssuedGrant(session.call, record, session.keeps)
         session.grant = grant
-        session.consents += record
+        if (grant.keeps) session.consents += record
         session.state.value = RecordingState.Recording(grant, decision)
     }
 

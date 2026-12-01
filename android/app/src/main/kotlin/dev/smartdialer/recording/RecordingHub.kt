@@ -40,6 +40,8 @@ import dev.smartdialer.engine.speech.models.installedModels
 import dev.smartdialer.engine.speech.stt.androidSpeechToText
 import dev.smartdialer.engine.summary.gemmaSummarizer
 import dev.smartdialer.feature.calls.LiveTranscripts
+import dev.smartdialer.feature.calls.R
+import dev.smartdialer.feature.calls.captions.LiveCaptions
 import dev.smartdialer.feature.calls.recording.CallRecorder
 import dev.smartdialer.feature.calls.recording.UnavailableRecorder
 import dev.smartdialer.model.CallId
@@ -118,6 +120,15 @@ internal class RecordingParts(
     val assistant: AssistantOnCalls,
     /** What names a live call in the call history, or null when the call is not there. */
     val stamp: (CallId) -> CallStamp?,
+)
+
+/** What the real call screen is given of recording. */
+internal class CallScreenRecording(
+    val recorder: CallRecorder,
+    /** Null where there is no live transcript. */
+    val transcripts: LiveTranscripts? = null,
+    /** Null where there are no live captions. */
+    val captions: LiveCaptions? = null,
 )
 
 /** What recording asks about the assistant. Asked on the main thread. */
@@ -226,6 +237,7 @@ internal class RecordingHub(private val parts: RecordingParts) {
         shizuku = system.shizuku.state.value,
         record = CallOutput.entries.filter(system.capabilities::canRecord).toSet(),
         speak = CallOutput.entries.filter(system.capabilities::canSpeakNotice).toSet(),
+        hear = CallOutput.entries.filter(system.capabilities::canHearCaller).toSet(),
     )
 
     /** What tests have proven, as it changes. */
@@ -248,9 +260,22 @@ internal class RecordingHub(private val parts: RecordingParts) {
 
     private val audioInUse by lazy { CallAudioKeepAlive(app) }
 
-    /** The live transcript of real calls. */
+    /** The live transcript and captions of real calls. */
     val words by lazy {
-        LiveWords({ speech }, parts.data.repositories.transcripts, main, dispatchers.compute, time)
+        LiveWords({ speech }, parts.data.repositories.transcripts, main, dispatchers.compute, time, ::missedWords)
+    }
+
+    private fun missedWords(length: Duration): String {
+        // Rounded up: a gap is never said to be nothing.
+        val seconds = ((length.toMillis() + 999) / 1_000).coerceAtLeast(1).toInt()
+        return app.resources.getQuantityString(R.plurals.calls_live_words_missed, seconds, seconds)
+    }
+
+    private val captionModel: StateFlow<Boolean?> by lazy {
+        parts.models().models()
+            .map<_, Boolean?> { all -> all.any { it.kind == ModelKind.LiveTranscription } }
+            .catch { emit(false) }
+            .stateIn(parts.processScope, SharingStarted.Eagerly, null)
     }
 
     private val world = object : RecordingWorld {
@@ -260,13 +285,14 @@ internal class RecordingHub(private val parts: RecordingParts) {
         // Asked afresh, so that a call that just changed is never judged by what it was before.
         override val phoneNow: PhoneAudioFacts get() = phoneFacts()
         override val testing: StateFlow<Boolean> get() = this@RecordingHub.testing
+        override val captionModel: StateFlow<Boolean?> get() = this@RecordingHub.captionModel
 
         override suspend fun party(number: PhoneNumber): PartyFacts = partyFacts(number)
 
         override suspend fun locate(places: Reading<List<Place>>): PlaceFinding = parts.place.find(places)
     }
 
-    /** Recording on real calls. */
+    /** Recording and captions on real calls. */
     val recording: LiveRecording by lazy {
         LiveRecording(
             calls = gateway.calls,
@@ -274,9 +300,14 @@ internal class RecordingHub(private val parts: RecordingParts) {
             controller = controller,
             world = world,
             recorder = { grant, call, tap ->
-                val ledger = RecordingLedger(::recordingData, inHand, call, afterCall::add)
+                val ledger = RecordingLedger(::recordingData, inHand, call) { recording, of ->
+                    // First, so that gaps are marked before the transcript is made from the file.
+                    words.saved(of, recording)
+                    afterCall.add(recording, of)
+                }
                 system.recorder(ledger, tap).record(grant)
             },
+            captioner = system.callerCapture,
             listener = words,
             inUse = audioInUse,
             recordedCallOver = { call, lasted -> callOver(call, lasted) },
@@ -291,13 +322,13 @@ internal class RecordingHub(private val parts: RecordingParts) {
      * What the real call screen is given. Whatever goes wrong here, the call screen still works,
      * with recording shown as unavailable.
      */
-    fun forCallScreen(): Pair<CallRecorder, LiveTranscripts?> {
+    fun forCallScreen(): CallScreenRecording {
         start()
         return try {
-            recording to words
+            CallScreenRecording(recording, words, recording)
         } catch (failed: RuntimeException) {
             Log.w(TAG, "Recording is unavailable: ${failed.javaClass.simpleName}")
-            UnavailableRecorder to null
+            CallScreenRecording(UnavailableRecorder)
         }
     }
 

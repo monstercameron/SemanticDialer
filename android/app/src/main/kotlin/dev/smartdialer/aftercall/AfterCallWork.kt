@@ -360,7 +360,8 @@ internal class AfterCallWork(
 
     /**
      * The rough lines heard live during one recording give way to those made from it, if there are
-     * any. Those of the call's other recordings stay until their own are made.
+     * any. The marks of what was missed live go in any case: all of the recording has now been
+     * written down. Lines of the call's other recordings stay until their own are made.
      */
     private suspend fun dropLiveLines(
         call: CallId,
@@ -371,16 +372,19 @@ internal class AfterCallWork(
     ) {
         val lines = from.transcripts.lines(call).first()
         val (live, written) = lines.partition { it.id.value.startsWith(LIVE_LINE) }
-        if (live.isEmpty() || written.none { recording.audio.value in it.id.value }) return
+        val covered = written.any { recording.audio.value in it.id.value }
+        val old = live.filter { covered || it.isGap }
+        if (old.isEmpty()) return
         val recordings = from.recordings.forCall(call).first()
-        val replaced = live.filter { recordings.holding(it.at, callStart)?.id == recording.id }.toSet()
+        val replaced = old.filter { recordings.holding(it.at, callStart)?.id == recording.id }.toSet()
         if (replaced.isNotEmpty()) from.transcripts.replace(call, lines.filterNot { it in replaced }, proof)
     }
 
     private suspend fun summarize(job: AfterCallJob, from: WorkData, chosen: RecordingSettings) {
         val sameCall = { other: AfterCallJob -> other.call == job.call && other.stage == WorkStage.Summarize }
         val recordings = from.recordings.forCall(job.call).first()
-        val lines = from.transcripts.lines(job.call).first()
+        // A mark of missed speech is nothing anyone said.
+        val lines = from.transcripts.lines(job.call).first().filterNot { it.isGap }
         val notes = from.notes.notes(job.call).first()
         // Nothing to sum up, nowhere to put it, or the user's own summary stands there.
         if (!chosen.summarize || recordings.isEmpty() || lines.isEmpty() || notes == null || notes.summaryEdited) {

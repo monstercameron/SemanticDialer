@@ -443,6 +443,7 @@ internal class RealRecordingRepository(private val core: Core, private val table
 
     override suspend fun recordConsent(grant: RecordingGrant) {
         refuseSample(grant.call.value)
+        requireKeeping(grant)
         core.write { tables.saveConsent(grant.call, grant.consent) }
     }
 
@@ -661,4 +662,9 @@ internal class RealMessageRepository(private val core: Core, private val tables:
 
 private fun requireActive(grant: RecordingGrant) {
     if (!grant.isActive) throw NoConsentException("Permission to record was withdrawn.")
+    requireKeeping(grant)
+}
+
+private fun requireKeeping(grant: RecordingGrant) {
+    if (!grant.keeps) throw NoConsentException("This permission is not for keeping anything.")
 }

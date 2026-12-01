@@ -9,8 +9,10 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import dev.smartdialer.feature.calls.assistant.LiveAssistant
+import dev.smartdialer.feature.calls.captions.LiveCaptions
 import dev.smartdialer.feature.calls.state.CallSupport
 import dev.smartdialer.model.CallId
+import dev.smartdialer.model.LineId
 import dev.smartdialer.model.Portrait
 import dev.smartdialer.model.TranscriptLine
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,11 +57,20 @@ data class LiveCaller(val signals: CallerSignals? = null, val picture: CallerPic
 /** Why no more words of a call are being written down. */
 enum class LiveWordsProblem { ModelMissing, Failed }
 
-/** The words of one call heard while it was recorded. */
+/** The words of one call heard while it was recorded or captioned. */
 @Immutable
-data class LiveCallWords(val lines: List<TranscriptLine> = emptyList(), val problem: LiveWordsProblem? = null)
+data class LiveCallWords(
+    /** Oldest first. Some may be [TranscriptLine.isGap] marks of speech that was missed. */
+    val lines: List<TranscriptLine> = emptyList(),
+    val problem: LiveWordsProblem? = null,
+    /** The lines whose words are still being worked out. */
+    val unfinished: Set<LineId> = emptySet(),
+)
 
-/** The live transcript of real calls. It writes words down only while a call is recorded. */
+/**
+ * The live words of real calls. They are written down only while a call is recorded, or captioned
+ * through [LiveCaptions].
+ */
 interface LiveTranscripts {
     val words: StateFlow<Map<CallId, LiveCallWords>>
 
@@ -99,6 +110,8 @@ class LiveCallSupport(
     val notes: LiveNotes? = null,
     /** The user's own text replies for declining a call. Empty where the usual ones are offered. */
     val replies: StateFlow<List<String>> = MutableStateFlow(emptyList()),
+    /** Live captions, whose words come through [transcripts]. Null where there are none. */
+    val captions: LiveCaptions? = null,
 )
 
 /** Provided by the app around the real call screen. Without it, the screen shows the phone alone. */

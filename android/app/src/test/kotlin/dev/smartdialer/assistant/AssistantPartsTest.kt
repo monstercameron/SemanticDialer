@@ -172,6 +172,13 @@ class AssistantAbilityTest {
     }
 
     @Test
+    fun `a phone that can only speak into calls can type to speak`() {
+        hears = emptySet()
+        assertEquals(PauseReason.NoCallAudio, screening())
+        assertNull(typingBlocker(facts, emergency = false))
+    }
+
+    @Test
     fun `a paused feature gives the reason at the bottom of it`() {
         states[FeatureId.ManualScreening] =
             CapabilityState.Paused(PauseReason.DependencyPaused(FeatureId.TakeMessage))

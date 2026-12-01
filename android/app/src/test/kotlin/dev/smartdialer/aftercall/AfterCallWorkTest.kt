@@ -14,6 +14,7 @@ import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallSummary
 import dev.smartdialer.model.ConsentRecord
 import dev.smartdialer.model.FileRef
+import dev.smartdialer.model.GAP_LINE_PREFIX
 import dev.smartdialer.model.LineId
 import dev.smartdialer.model.ModelKind
 import dev.smartdialer.model.NextStep
@@ -66,6 +67,9 @@ class AfterCallWorkTest {
         /** Recordings whose file name ends like a key fail with its problem. */
         val failing = mutableMapOf<String, EngineProblem>()
 
+        /** Nobody says anything in the recordings. */
+        var silent = false
+
         /** The run stops here, after the first piece, while set. */
         var stuck: CompletableDeferred<Unit>? = null
 
@@ -82,6 +86,7 @@ class AfterCallWorkTest {
             log += "transcribe"
             val file = audio.sides.first().file.value
             failing.entries.firstOrNull { it.key + "#" in file }?.let { throw EngineException(it.value) }
+            if (silent) return emptyList()
             val lines = listOf(0L, 10L).mapIndexed { index, at ->
                 TranscriptLine(LineId("stt-$index-$file"), Duration.ofSeconds(at), Speaker.Them, "piece $index")
             }
@@ -399,6 +404,41 @@ class AfterCallWorkTest {
         assertEquals(listOf("piece 0", "piece 1", "live-second"), lines().map { it.text })
         // The summary covers the words of both.
         assertEquals(listOf("transcribe", "transcribe", "summarize 3"), log)
+    }
+
+    private suspend fun heardLive(id: String, at: Long) {
+        val line = TranscriptLine(LineId(id), Duration.ofSeconds(at), Speaker.Them, id)
+        data.transcripts.append(CALL, line, TranscriptProof.StoredRecording(RECORDING))
+    }
+
+    @Test
+    fun speechMissedLiveIsFilledInFromItsRecording() = runTest {
+        recorded()
+        recorded(SECOND, after = 40)
+        heardLive("${GAP_LINE_PREFIX}first", 6)
+        heardLive("${GAP_LINE_PREFIX}second", 42)
+        speech.failing[SECOND.value] = EngineProblem.UnreadableAudio
+        val (work, _) = process()
+        work.add(RECORDING, CALL)
+        work.add(SECOND, CALL)
+        runCurrent()
+
+        // The mark of the recording that could not be read stays, and is summed up by nobody.
+        assertEquals(listOf("piece 0", "piece 1", "${GAP_LINE_PREFIX}second"), lines().map { it.text })
+        assertEquals(listOf("transcribe", "transcribe", "summarize 2"), log)
+    }
+
+    @Test
+    fun aMarkGoesOnceItsRecordingIsWrittenDownEvenWithNothingSaid() = runTest {
+        recorded()
+        heardLive("live-words", 6)
+        heardLive("${GAP_LINE_PREFIX}first", 8)
+        speech.silent = true
+        val (work, _) = process()
+        work.add(RECORDING, CALL)
+        runCurrent()
+
+        assertEquals(listOf("live-words"), lines().map { it.text })
     }
 
     @Test

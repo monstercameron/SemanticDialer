@@ -20,6 +20,12 @@ sealed interface RecordingGrant {
     /** Why recording was allowed. It never says that anyone agreed. */
     val consent: ConsentRecord
 
+    /**
+     * False for a permission asked only to hear the call, as for live captions. The rules and the
+     * notice are the same, and nothing heard under it may be saved, the [consent] record included.
+     */
+    val keeps: Boolean
+
     /** False once withdrawn. Nothing may be captured or kept after that. */
     val active: StateFlow<Boolean>
 
@@ -66,7 +72,7 @@ sealed interface RecordingState {
     /** The user stopped it, which cancels a notice in progress. */
     data object Stopped : RecordingState
 
-    /** The call is over. [consent] has one entry for each time recording was allowed to start. */
+    /** The call is over. [consent] has one entry for each time recording was allowed to start and keep. */
     data class Ended(val consent: List<ConsentRecord>) : RecordingState {
         val recorded: Boolean get() = consent.isNotEmpty()
     }
@@ -86,8 +92,12 @@ interface RecordingController {
      * Asks for recording, by hand, by a rule or for the assistant. A notice already being spoken
      * and a recording already running are left alone, unless the assistant takes over a recording
      * that was made without a notice.
+     *
+     * With [keeping] false the permission asked for only hears the call
+     * ([RecordingGrant.keeps]). One kind of permission is never turned into the other: asking for the
+     * other kind ends what is running, and begins again with its own notice.
      */
-    fun start(call: CallId, occasion: NoticeOccasion = NoticeOccasion.Recording)
+    fun start(call: CallId, occasion: NoticeOccasion = NoticeOccasion.Recording, keeping: Boolean = true)
 
     /** Stops recording, or cancels the notice. Starting again begins with a new notice. */
     fun stop(call: CallId)

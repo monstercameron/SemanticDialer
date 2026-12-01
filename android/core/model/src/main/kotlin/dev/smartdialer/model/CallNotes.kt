@@ -29,7 +29,19 @@ data class TranscriptLine(
 ) {
     /** The wording to show and search. */
     val shownText: String get() = correction ?: text
+
+    /**
+     * Whether this line is no speech at all, but marks where live transcription missed some. Its
+     * [text] says so to the reader. Writing the recording down afterwards replaces it.
+     */
+    val isGap: Boolean get() = id.value.startsWith(GAP_LINE_PREFIX)
 }
+
+/**
+ * How the id of a [TranscriptLine.isGap] line starts. It begins like the id of every line written
+ * down live, which `live-` marks as one to be replaced from the recording.
+ */
+const val GAP_LINE_PREFIX = "live-gap-"
 
 /** What a summarizer makes from a transcript. */
 data class CallSummary(val points: List<String>, val nextSteps: List<String> = emptyList())

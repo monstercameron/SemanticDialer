@@ -85,12 +85,14 @@ internal fun featureSpecs(probes: DeviceProbes): List<FeatureSpec> {
         ),
         on(FeatureId.ManualScreening, requires = needing(FeatureId.TakeMessage)),
         on(FeatureId.AutoScreening, requires = needing(FeatureId.ManualScreening)),
-        // Typed words need no capture of their own, only speech into the call and a voice.
+        // Typed words need only speech into the call and a voice. Not CallAudio, which asks for
+        // capture of both sides: a phone that can speak into calls and not record them can type.
+        // The speech check covers Shizuku.
         on(
             FeatureId.TypeToSpeak,
             probes.speech(),
             probes.model(ModelKind.Voice),
-            requires = needing(FeatureId.CallAudio),
+            requires = needing(FeatureId.Calls),
         ),
         // The export file carries recordings, transcripts and notes, whatever this phone can record.
         on(FeatureId.RecordingBackup, probes.savedData(), requires = needing(FeatureId.Backup)),

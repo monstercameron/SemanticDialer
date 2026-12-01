@@ -1,6 +1,7 @@
-// Recording on real calls. It tells the recording controller what is true about each call, asks it
-// to record where the user's choices or the Record button say so, and captures sound only while the
-// controller's grant lasts. It decides nothing about consent: that is the controller's.
+// Recording and live captions on real calls. It tells the recording controller what is true about
+// each call, asks it for permission where the user's choices, the Record button or the captions
+// button say so, and captures sound only while the controller's grant lasts. It decides nothing
+// about consent: that is the controller's. A grant asked for captions alone saves nothing.
 
 package dev.smartdialer.recording
 
@@ -8,6 +9,7 @@ import dev.smartdialer.domain.location.PlaceFinding
 import dev.smartdialer.domain.location.callTag
 import dev.smartdialer.domain.location.located
 import dev.smartdialer.domain.platform.TimeSource
+import dev.smartdialer.domain.recording.CallAudioCapture
 import dev.smartdialer.domain.recording.CallAudioChunk
 import dev.smartdialer.domain.recording.CallConditions
 import dev.smartdialer.domain.recording.CallPhase
@@ -19,8 +21,11 @@ import dev.smartdialer.domain.recording.RecordingGrant
 import dev.smartdialer.domain.recording.RecordingState
 import dev.smartdialer.domain.recording.RemoteParty
 import dev.smartdialer.domain.recording.Whereabouts
+import dev.smartdialer.domain.recording.captureWhileGranted
 import dev.smartdialer.domain.telecom.membersOf
 import dev.smartdialer.domain.telecom.separateCalls
+import dev.smartdialer.feature.calls.captions.CaptionsUi
+import dev.smartdialer.feature.calls.captions.LiveCaptions
 import dev.smartdialer.feature.calls.recording.CallRecorder
 import dev.smartdialer.feature.calls.recording.RecordingPause
 import dev.smartdialer.feature.calls.recording.RecordingUi
@@ -37,11 +42,15 @@ import dev.smartdialer.model.SavedCall
 import dev.smartdialer.models.KeepAlive
 import dev.smartdialer.platform.audio.AudioCall
 import dev.smartdialer.platform.audio.AudioFailure
+import dev.smartdialer.platform.audio.CallAudioException
+import dev.smartdialer.platform.audio.CallOutput
 import dev.smartdialer.platform.audio.record.RecordingResult
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -67,6 +76,9 @@ internal interface RecordingWorld {
     /** The call audio test is using a call. */
     val testing: StateFlow<Boolean>
 
+    /** Whether a live transcription model is imported, or null while that is not known. */
+    val captionModel: StateFlow<Boolean?>
+
     suspend fun party(number: PhoneNumber): PartyFacts
 
     suspend fun locate(places: Reading<List<Place>>): PlaceFinding
@@ -78,10 +90,23 @@ internal fun interface GrantRecorder {
     suspend fun record(grant: RecordingGrant, call: SavedCall, tap: (CallAudioChunk) -> Unit): RecordingResult
 }
 
-/** Whoever follows the sound of a recording as it happens, for the live transcript. */
+/** Whoever follows the sound of a call as it happens, for the live transcript and captions. */
 internal interface RecordingListener {
-    /** A grant is about to be captured. The result takes its sound, on any thread. */
+    /** A recording's grant is about to be captured. The result takes its sound, on any thread. */
     fun begin(grant: RecordingGrant, connectedAt: java.time.Instant, save: Boolean): (CallAudioChunk) -> Unit
+
+    /**
+     * A grant asked for captions alone is about to be captured. The result takes the other person's
+     * sound, on any thread. It is written down at once and nothing of it is saved. [lost] is called,
+     * on any thread, when no more words can be written.
+     */
+    fun caption(grant: RecordingGrant, connectedAt: java.time.Instant, lost: () -> Unit): (CallAudioChunk) -> Unit
+
+    /** The user wants to read [call] along, also while it is recorded. */
+    fun open(call: CallId)
+
+    /** The user turned captions off: the words heard for captions alone are no longer kept. */
+    fun closeCaptions(call: CallId)
 
     /** Capturing for the grant is over. */
     fun end(grant: RecordingGrant)
@@ -100,8 +125,13 @@ private const val LOCATE_MILLIS = 12_000L
 private const val END_GRACE_MILLIS = 2_000L
 
 /**
- * The [CallRecorder] of real calls. Every function is for the main thread, which [scope] runs on;
- * capturing runs on [work].
+ * The [CallRecorder] and [LiveCaptions] of real calls. Every function is for the main thread, which
+ * [scope] runs on; capturing runs on [work].
+ *
+ * The one controller gives a call one grant at a time, asked for either a recording or captions
+ * alone, which [keeps][RecordingGrant.keeps] nothing. A recording comes first: asking for it ends a
+ * captions grant, and begins with a notice of its own. While there is a recording, captions show its
+ * words.
  */
 internal class LiveRecording(
     private val calls: StateFlow<List<PhoneCall>>,
@@ -109,6 +139,8 @@ internal class LiveRecording(
     private val controller: RecordingController,
     private val world: RecordingWorld,
     private val recorder: GrantRecorder,
+    /** The other person's sound, for captions that save nothing. */
+    private val captioner: CallAudioCapture,
     private val listener: RecordingListener,
     /** Held while call audio is in use. */
     private val inUse: KeepAlive,
@@ -122,7 +154,11 @@ internal class LiveRecording(
      * and captures the sound, itself. Call [refresh] when this changes.
      */
     private val assistantHas: (CallId) -> Boolean = { false },
-) : CallRecorder {
+) : CallRecorder,
+    LiveCaptions {
+    /** What the controller was last asked for on a call. */
+    private enum class Purpose { Recording, Captions }
+
     private class Tracked(val id: CallId) {
         var call: PhoneCall? = null
         var conditions: CallConditions? = null
@@ -141,12 +177,29 @@ internal class LiveRecording(
         var grant: RecordingGrant? = null
         var watching: Job? = null
         var capturing: Job? = null
+        var purpose = Purpose.Recording
+
+        /** What the screen said of recording when the controller was turned over to captions. */
+        var beforeCaptions: RecordingUi = RecordingUi.Off
+
+        /** The user has captions on. */
+        var captions = false
+
+        /** Permission for captions is still to be asked for. */
+        var captionsDue = false
+
+        /** Captions stopped by themselves. */
+        var captionsLost = false
+
+        /** Why captions alone cannot be used now, or null. */
+        var captionsPause: CaptionsUi? = null
     }
 
     private val tracked = LinkedHashMap<CallId, Tracked>()
     private val everRecorded = LinkedHashSet<CallId>()
     private val busy = HashSet<CallId>()
     private val shown = MutableStateFlow<Map<CallId, RecordingUi>>(emptyMap())
+    private val captionsShown = MutableStateFlow<Map<CallId, CaptionsUi>>(emptyMap())
 
     private val parties = HashMap<PhoneNumber, PartyFacts>()
     private val looking = HashSet<PhoneNumber>()
@@ -161,11 +214,12 @@ internal class LiveRecording(
 
     override val absent: RecordingUi = RecordingUi.Off
     override val states: StateFlow<Map<CallId, RecordingUi>> = shown.asStateFlow()
+    override val captions: StateFlow<Map<CallId, CaptionsUi>> = captionsShown.asStateFlow()
 
     init {
         scope.launch {
-            combine(calls, audio, world.saved, world.phone, world.testing) { _, _, _, _, _ -> }
-                .collect { refresh() }
+            val facts = combine(calls, audio, world.saved, world.phone, world.testing) { _, _, _, _, _ -> }
+            combine(facts, world.captionModel) { _, _ -> }.collect { refresh() }
         }
     }
 
@@ -175,6 +229,8 @@ internal class LiveRecording(
         if (running(state)) {
             state.stoppedByUser = true
             state.asked = false
+            // Stop means stop listening: captions do not ask again unprompted.
+            closeCaptions(state)
             controller.stop(call)
         } else {
             state.stoppedByUser = false
@@ -183,6 +239,32 @@ internal class LiveRecording(
             refresh()
         }
         publish(state)
+    }
+
+    override fun toggleCaptions(call: CallId) {
+        val state = tracked[call] ?: return
+        if (assistantHas(call)) return
+        if (state.captions) {
+            closeCaptions(state)
+            if (state.purpose == Purpose.Captions) controller.stop(call)
+        } else {
+            // Nothing is heard of a call that has not been answered.
+            if (state.call?.state == CallState.Ringing) return
+            state.captions = true
+            state.captionsDue = true
+            state.captionsLost = false
+            listener.open(call)
+            refresh()
+        }
+        publish(state)
+    }
+
+    private fun closeCaptions(state: Tracked) {
+        if (!state.captions) return
+        state.captions = false
+        state.captionsDue = false
+        state.captionsLost = false
+        listener.closeCaptions(state.id)
     }
 
     override fun assist(call: CallId, occasion: NoticeOccasion) {
@@ -239,16 +321,25 @@ internal class LiveRecording(
         } else {
             recordingPause(saved, world.phoneNow, output, world.testing.value)
         }
+        state.captionsPause = if (emergency || saved == null || output == null) {
+            null
+        } else {
+            captionsBlocker(saved, output)
+        }
         val assisted = assistantHas(call.id)
         if (assisted) {
             // What was asked before the assistant took the call no longer stands.
             state.asked = false
             state.started = false
             state.assistantHad = true
+            state.purpose = Purpose.Recording
+            closeCaptions(state)
         }
-        if (!assisted && pause != null && controllerRuns(state.id)) {
+        val captioning = state.purpose == Purpose.Captions
+        val blocked = if (captioning) state.captionsPause != null else pause != null
+        if (!assisted && blocked && controllerRuns(state.id)) {
             // No notice is given and nothing is captured. It may start again once it can.
-            state.started = false
+            if (captioning) state.captionsDue = state.captions else state.started = false
             controller.stop(state.id)
         }
         state.pause = pause
@@ -258,7 +349,10 @@ internal class LiveRecording(
             return
         }
         // A call that was used for the test is not recorded without being asked afterwards.
-        if (pause == RecordingPause.Testing) state.stoppedByUser = true
+        if (pause == RecordingPause.Testing) {
+            state.stoppedByUser = true
+            closeCaptions(state)
+        }
         // Nothing is asked of a call until audio hears the same about it as the screen does.
         val behind = !emergency &&
             call.state != CallState.Disconnected &&
@@ -274,23 +368,59 @@ internal class LiveRecording(
         val over = call.state == CallState.Disconnecting || call.state == CallState.Disconnected
         if (emergency) {
             state.asked = false
-        } else if (!assisted && pause == null && !over) {
-            if (state.asked) {
-                state.asked = false
-                start(state)
-            } else if (connected && !state.stoppedByUser && automatic(call, all, saved)) {
-                // A call that was refused is asked again only when what it was refused for changed.
-                val refused = controller.state(state.id).value is RecordingState.Blocked
-                if (!state.started || (refused && before?.consent != conditions.consent)) start(state)
+            state.captionsDue = false
+        } else if (!assisted && !over) {
+            if (pause == null) {
+                if (state.asked) {
+                    state.asked = false
+                    start(state)
+                } else if (connected && !state.stoppedByUser && automatic(call, all, saved)) {
+                    // A call that was refused is asked again only when what it was refused for changed.
+                    val again = refused(state) && before?.consent != conditions.consent
+                    if (!state.started || again) start(state)
+                }
             }
+            if (state.captionsDue) askForCaptions(state)
         }
         publish(state)
     }
 
+    private fun askForCaptions(state: Tracked) {
+        if (running(state)) {
+            // They show the recording's words. Should it end, nothing is asked again unprompted.
+            state.captionsDue = false
+        } else if (state.captionsPause == null) {
+            startCaptions(state)
+        }
+    }
+
+    /** Whether the rules refused the last recording asked for. */
+    private fun refused(state: Tracked) = if (state.purpose == Purpose.Captions) {
+        state.beforeCaptions is RecordingUi.Blocked
+    } else {
+        controller.state(state.id).value is RecordingState.Blocked
+    }
+
     private fun start(state: Tracked) {
+        // Where captions have the controller, it ends their permission and gives a new notice.
+        state.purpose = Purpose.Recording
         state.started = true
+        state.captionsDue = false
+        state.captionsLost = false
         controller.start(state.id, NoticeOccasion.Recording)
     }
+
+    /** Asks for captions alone, under the same rules and with the same notice as a recording. */
+    private fun startCaptions(state: Tracked) {
+        if (state.purpose == Purpose.Recording) state.beforeCaptions = recordingOutcome(state)
+        state.purpose = Purpose.Captions
+        state.captionsDue = false
+        state.captionsLost = false
+        controller.start(state.id, NoticeOccasion.Recording, keeping = false)
+    }
+
+    private fun captionsBlocker(saved: SavedFacts, output: CallOutput): CaptionsUi? =
+        captionsPause(saved, world.phoneNow, output, world.testing.value, world.captionModel.value)
 
     private fun send(state: Tracked, conditions: CallConditions) {
         if (state.conditions == conditions) return
@@ -320,7 +450,7 @@ internal class LiveRecording(
         call: PhoneCall,
         all: List<PhoneCall>,
         saved: SavedFacts?,
-        output: dev.smartdialer.platform.audio.CallOutput?,
+        output: CallOutput?,
         emergency: Boolean,
     ): CallConditions? {
         val phase = when (call.state) {
@@ -426,10 +556,11 @@ internal class LiveRecording(
             controller.state(id).collect { raw ->
                 if (raw is RecordingState.Recording &&
                     raw.grant !== state.grant &&
+                    raw.grant.isActive &&
                     !assistantHas(state.id) &&
                     !raw.grant.isAssistants()
                 ) {
-                    capture(state, raw.grant)
+                    if (raw.grant.keeps) capture(state, raw.grant) else caption(state, raw.grant)
                 }
                 noteUse(state)
                 publish(state)
@@ -468,12 +599,83 @@ internal class LiveRecording(
         job.start()
     }
 
-    /** Capturing ended. If the grant still stands, nothing is being recorded, and that is said. */
-    private suspend fun settle(state: Tracked, grant: RecordingGrant, failure: AudioFailure?) {
+    /** Captures the other person under a grant asked for captions alone. Nothing is saved. */
+    private fun caption(state: Tracked, grant: RecordingGrant) {
+        state.grant = grant
+        state.captionsLost = false
+        val previous = state.capturing
+        val connectedAt = state.call?.connectedAt ?: time.now()
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            // An earlier capture of this call lets go of the audio first.
+            previous?.join()
+            if (!grant.isActive) return@launch
+            val lost = CompletableDeferred<Unit>()
+            val tap = listener.caption(grant, connectedAt) { lost.complete(Unit) }
+            val failure = try {
+                withContext(work) { hear(grant, tap, lost) }
+            } finally {
+                listener.end(grant)
+            }
+            captionsOver(state, grant, failure)
+        }
+        state.capturing = job
+        job.invokeOnCompletion { scope.launch { noteUse(state) } }
+        keepPlaceFresh()
+        job.start()
+    }
+
+    /** Gives [tap] the sound while [grant] lasts, or until [lost]. Returns why it failed, or null. */
+    private suspend fun hear(
+        grant: RecordingGrant,
+        tap: (CallAudioChunk) -> Unit,
+        lost: CompletableDeferred<Unit>,
+    ): AudioFailure? = try {
+        coroutineScope {
+            val hearing = launch { captioner.captureWhileGranted(grant).collect { tap(it) } }
+            val givingUp = launch {
+                lost.await()
+                hearing.cancel()
+            }
+            hearing.join()
+            givingUp.cancel()
+        }
+        AudioFailure.Failed.takeIf { lost.isCompleted }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failed: CallAudioException) {
+        failed.failure
+    } catch (_: Exception) {
+        AudioFailure.Failed
+    }
+
+    /** Captioning ended. If the grant still stands, nothing is being heard, and that is said. */
+    private suspend fun captionsOver(state: Tracked, grant: RecordingGrant, failure: AudioFailure?) {
+        if (!stillStands(state, grant, failure)) return
+        val output = audio.value.firstOrNull { it.id == state.id }?.output
+        val saved = world.saved.value
+        val pause = if (saved == null || output == null) null else captionsBlocker(saved, output)
+        if (pause == null) {
+            // Not started again by itself: that would give the notice over and over.
+            state.captionsLost = true
+        } else {
+            state.captionsPause = pause
+            state.captionsDue = state.captions
+        }
+        controller.stop(state.id)
+        publish(state)
+    }
+
+    /** Whether [grant] still stands once there has been time to hear of an ordinary end. */
+    private suspend fun stillStands(state: Tracked, grant: RecordingGrant, failure: AudioFailure?): Boolean {
         if (failure == null || failure in ORDINARY_ENDS) {
             withTimeoutOrNull(END_GRACE_MILLIS) { grant.active.first { !it } }
         }
-        if (!grant.isActive || tracked[state.id] !== state) return
+        return grant.isActive && tracked[state.id] === state
+    }
+
+    /** Capturing ended. If the grant still stands, nothing is being recorded, and that is said. */
+    private suspend fun settle(state: Tracked, grant: RecordingGrant, failure: AudioFailure?) {
+        if (!stillStands(state, grant, failure)) return
         val output = audio.value.firstOrNull { it.id == state.id }?.output
         val saved = world.saved.value
         val pause = if (saved == null || output == null) {
@@ -534,6 +736,7 @@ internal class LiveRecording(
         controller.end(id)
         state.watching?.cancel()
         shown.update { it - id }
+        captionsShown.update { it - id }
         noteUse(state)
         val connectedAt = state.call?.connectedAt
         val ended = time.now()
@@ -554,39 +757,69 @@ internal class LiveRecording(
             raw == RecordingState.Waiting
     }
 
-    private fun running(state: Tracked) = state.asked || controllerRuns(state.id)
+    /** Whether a recording is asked for or under way. */
+    private fun running(state: Tracked) =
+        state.asked || (state.purpose == Purpose.Recording && controllerRuns(state.id))
 
     private fun publish(state: Tracked) {
         if (tracked[state.id] !== state) return
         val ui = shownFor(state)
         shown.update { it + (state.id to ui) }
+        val words = captionsFor(state)
+        captionsShown.update { it + (state.id to words) }
     }
 
     private fun shownFor(state: Tracked): RecordingUi {
         if (state.emergency) return RecordingUi.Blocked(ConsentReason.EmergencyCall)
+        val own = state.purpose == Purpose.Recording
         val raw = controller.state(state.id).value
-        if (raw is RecordingState.Recording) {
+        if (own && raw is RecordingState.Recording) {
             return RecordingUi.On(raw.grant.consent is ConsentRecord.NoticeGiven)
         }
-        if (raw is RecordingState.GivingNotice) return RecordingUi.Telling
+        if (own && raw is RecordingState.GivingNotice) return RecordingUi.Telling
         state.cutShort?.let { return RecordingUi.CutShort(it) }
         state.pause?.let { return RecordingUi.Paused(it) }
         if (state.asked) return RecordingUi.Waiting
+        return if (own) recordingOutcome(state) else state.beforeCaptions
+    }
+
+    /** What to say of a recording that is neither being made nor announced. */
+    private fun recordingOutcome(state: Tracked): RecordingUi = when (val raw = controller.state(state.id).value) {
+        RecordingState.Waiting -> RecordingUi.Waiting
+
+        is RecordingState.Blocked -> RecordingUi.Blocked(raw.decision.reason)
+
+        RecordingState.NoticeFailed -> RecordingUi.NoticeFailed
+
+        // The assistant's own stop is not one the user asked for.
+        RecordingState.Stopped -> if (state.assistantHad && !state.stoppedByUser && !state.recorded) {
+            RecordingUi.Off
+        } else {
+            RecordingUi.Stopped(state.recorded)
+        }
+
+        else -> RecordingUi.Off
+    }
+
+    private fun captionsFor(state: Tracked): CaptionsUi {
+        if (!state.captions) return CaptionsUi.Off
+        if (state.emergency) return CaptionsUi.Blocked(ConsentReason.EmergencyCall)
+        val raw = controller.state(state.id).value
+        if (raw is RecordingState.Recording) {
+            return CaptionsUi.On(
+                recording = state.purpose == Purpose.Recording,
+                noticeGiven = raw.grant.consent is ConsentRecord.NoticeGiven,
+            )
+        }
+        if (raw is RecordingState.GivingNotice) return CaptionsUi.Telling
+        if (state.captionsLost) return CaptionsUi.Stopped
+        state.captionsPause?.let { return it }
+        if (state.captionsDue || state.asked) return CaptionsUi.Waiting
         return when (raw) {
-            RecordingState.Waiting -> RecordingUi.Waiting
-
-            is RecordingState.Blocked -> RecordingUi.Blocked(raw.decision.reason)
-
-            RecordingState.NoticeFailed -> RecordingUi.NoticeFailed
-
-            // The assistant's own stop is not one the user asked for.
-            RecordingState.Stopped -> if (state.assistantHad && !state.stoppedByUser && !state.recorded) {
-                RecordingUi.Off
-            } else {
-                RecordingUi.Stopped(state.recorded)
-            }
-
-            else -> RecordingUi.Off
+            RecordingState.Waiting -> CaptionsUi.Waiting
+            is RecordingState.Blocked -> CaptionsUi.Blocked(raw.decision.reason)
+            RecordingState.NoticeFailed -> CaptionsUi.NoticeFailed
+            else -> CaptionsUi.Stopped
         }
     }
 

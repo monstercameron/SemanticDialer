@@ -17,7 +17,10 @@ import kotlinx.coroutines.flow.Flow
  * needed and the call still up, except from a recording that was made that way.
  */
 sealed interface TranscriptProof {
-    /** Words heard on a call that may be recorded now. [grant] must be that call's and still active. */
+    /**
+     * Words heard on a call that may be recorded now. [grant] must be that call's, still active, and
+     * one that [keeps][RecordingGrant.keeps].
+     */
     data class LiveCall(val grant: RecordingGrant) : TranscriptProof
 
     /** Words written down from a stored recording of the call, which has its consent record. */
@@ -33,7 +36,7 @@ class NoConsentException(message: String) : IllegalStateException(message)
  */
 fun TranscriptProof.requireFor(call: CallId, callOf: (RecordingId) -> CallId?) {
     val allowed = when (this) {
-        is TranscriptProof.LiveCall -> grant.call == call && grant.isActive
+        is TranscriptProof.LiveCall -> grant.call == call && grant.isActive && grant.keeps
         is TranscriptProof.StoredRecording -> callOf(recording) == call
     }
     if (!allowed) throw NoConsentException("There is no permission to save words of this call.")

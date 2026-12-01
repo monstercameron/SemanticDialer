@@ -22,8 +22,9 @@ import dev.smartdialer.ui.components.ActionStyle
 import dev.smartdialer.ui.components.Avatar
 
 /**
- * One call in progress, which may be a conference: who it is, the eight controls and End call.
- * Where recording is unavailable the reason stands under the controls.
+ * One call in progress, which may be a conference: who it is, the eight controls, the captions
+ * switch and End call. While captions are on they take the place of the caller's picture. Where
+ * recording is unavailable the reason stands under the controls.
  */
 @Composable
 internal fun InCallScreen(
@@ -35,6 +36,7 @@ internal fun InCallScreen(
     onKeypad: () -> Unit,
     onText: () -> Unit,
     modifier: Modifier = Modifier,
+    captions: CaptionsView? = null,
 ) {
     val notice = rememberNotice()
     val recording = view.recording
@@ -47,7 +49,9 @@ internal fun InCallScreen(
                 Spacer(Modifier.height(if (size.tight) 4.dp else 16.dp))
                 val picture = extras.picture
                 val side = size.avatar(140.dp, asking = recording == RecordingUi.Telling)
-                if (picture != null) {
+                if (captions?.on == true) {
+                    CaptionsPanel(captions, call, size)
+                } else if (picture != null) {
                     SmallPortrait(picture, side)
                 } else {
                     Avatar(call.title.avatarName, size = side, shaped = true, spam = call.spam)
@@ -58,10 +62,12 @@ internal fun InCallScreen(
                 val unusable = recording == RecordingUi.Unavailable || recording is RecordingUi.Paused
                 if (!unusable) {
                     RecordingCard(recording, size, extras.onRecordingRules)
-                    if (recording is RecordingUi.On) extras.transcriptPeek?.invoke()
+                    // The captions already show the latest words.
+                    if (recording is RecordingUi.On && captions?.on != true) extras.transcriptPeek?.invoke()
                 }
                 TextCard(view.rtt, call.id, actions, onText)
                 ControlGrid(controls, layout, size)
+                captions?.let { CaptionsButton(it) }
                 PauseCard(view.waitingToSend) { actions.continuePostDial(call.id, it) }
                 if (extras.noteOpen) extras.note?.invoke()
                 if (view.members.isNotEmpty()) {

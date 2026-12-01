@@ -43,6 +43,8 @@ internal fun CallScreens(
     onText: () -> Unit = {},
     /** False where the caller keeps [CallAnnouncements] composed itself, across all its pages. */
     announce: Boolean = true,
+    /** Live captions of the call in front. Null where there are none. */
+    captions: CaptionsView? = null,
 ) {
     val front = view.front ?: return
     Box(modifier) {
@@ -56,14 +58,30 @@ internal fun CallScreens(
 
             CallScreen.SimChoice -> key(front.id) { SimChoiceScreen(view, front, actions) }
 
-            CallScreen.Keypad -> KeypadScreen(view, front, actions, onHide = { onKeypad(false) })
+            CallScreen.Keypad ->
+                KeypadScreen(view, front, actions, onHide = { onKeypad(false) }, captions = captions)
 
             // Not keyed: after a swap a screen reader keeps its place.
-            CallScreen.InCall ->
-                InCallScreen(view, front, actions, appearance.inCallLayout, extras, { onKeypad(true) }, onText)
+            CallScreen.InCall -> InCallScreen(
+                view,
+                front,
+                actions,
+                appearance.inCallLayout,
+                extras,
+                { onKeypad(true) },
+                onText,
+                captions = captions,
+            )
 
-            CallScreen.SeveralCalls ->
-                SeveralCallsScreen(view, front, actions, extras, onKeypad = { onKeypad(true) }, onText = onText)
+            CallScreen.SeveralCalls -> SeveralCallsScreen(
+                view,
+                front,
+                actions,
+                extras,
+                onKeypad = { onKeypad(true) },
+                onText = onText,
+                captions = captions,
+            )
         }
         // Last, so that nothing lies over it: a covered node is not reported to screen readers.
         if (announce) CallAnnouncements(view)

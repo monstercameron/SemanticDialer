@@ -321,7 +321,8 @@ class TypeToSpeak(
 
     /** Adds what was said to the transcript, if the call was being recorded all along. */
     private suspend fun save(line: TypedLine, at: Duration, grant: RecordingGrant) {
-        if (!grant.isActive) return
+        // A permission for captions keeps nothing.
+        if (!grant.isActive || !grant.keeps) return
         try {
             withTimeoutOrNull(limit.toMillis()) {
                 val written = TranscriptLine(line.id, at, Speaker.Me, line.text)

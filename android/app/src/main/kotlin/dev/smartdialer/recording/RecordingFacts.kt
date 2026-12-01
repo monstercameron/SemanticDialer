@@ -9,6 +9,7 @@ import dev.smartdialer.domain.location.PlaceFinding
 import dev.smartdialer.domain.location.PlaceResolution
 import dev.smartdialer.domain.recording.ConsentInput
 import dev.smartdialer.domain.recording.Reading
+import dev.smartdialer.feature.calls.captions.CaptionsUi
 import dev.smartdialer.feature.calls.recording.RecordingPause
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.Place
@@ -58,6 +59,8 @@ internal data class PhoneAudioFacts(
     val record: Set<CallOutput> = emptySet(),
     /** The outputs on which speech is known to reach the other people of the calls there are now. */
     val speak: Set<CallOutput> = emptySet(),
+    /** The outputs on which the other people of the calls there are now can be captured. */
+    val hear: Set<CallOutput> = emptySet(),
 )
 
 /** Why recording cannot be used on a call heard on [output], or null when it can. */
@@ -75,6 +78,24 @@ internal fun recordingPause(
     output !in phone.record -> RecordingPause.OutputNotTested
     else -> null
 }
+
+/**
+ * What stands in the way of captions on a call heard on [output], or null when nothing does. Captions
+ * need only to hear the other person, and a live transcription [model]; a null model is not yet known
+ * of. Whether captions are allowed is decided, as for recording, by the recording rules.
+ */
+internal fun captionsPause(
+    saved: SavedFacts,
+    phone: PhoneAudioFacts,
+    output: CallOutput,
+    testing: Boolean,
+    model: Boolean?,
+): CaptionsUi? = recordingPause(saved, phone.copy(record = phone.hear), output, testing)?.let(CaptionsUi::Paused)
+    ?: when (model) {
+        true -> null
+        false -> CaptionsUi.NoModel
+        null -> CaptionsUi.Waiting
+    }
 
 /**
  * Whether the user's choices ask for a call with [others] to be recorded without being asked.

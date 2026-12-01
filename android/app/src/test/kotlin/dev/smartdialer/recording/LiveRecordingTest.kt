@@ -4,10 +4,12 @@ import dev.smartdialer.domain.location.PlaceFinding
 import dev.smartdialer.domain.location.PlaceResolution
 import dev.smartdialer.domain.recording.CallAudioChunk
 import dev.smartdialer.domain.recording.ConsentReason
+import dev.smartdialer.domain.recording.InjectResult
 import dev.smartdialer.domain.recording.NoticeRecordingController
 import dev.smartdialer.domain.recording.Reading
 import dev.smartdialer.domain.recording.RecordingGrant
 import dev.smartdialer.domain.recording.RecordingState
+import dev.smartdialer.feature.calls.captions.CaptionsUi
 import dev.smartdialer.feature.calls.recording.RecordingPause
 import dev.smartdialer.feature.calls.recording.RecordingUi
 import dev.smartdialer.model.CallAudio
@@ -33,6 +35,7 @@ import dev.smartdialer.platform.audio.record.RecordingResult
 import dev.smartdialer.platform.audio.shizuku.ShizukuState
 import dev.smartdialer.testing.platform.TestTimeSource
 import dev.smartdialer.testing.recording.EVERYONE_NUMBER
+import dev.smartdialer.testing.recording.FakeCallAudioCapture
 import dev.smartdialer.testing.recording.FakeCallAudioInjector
 import dev.smartdialer.testing.recording.FakeConnectedAt
 import dev.smartdialer.testing.recording.FakeNoticeAudio
@@ -83,6 +86,7 @@ private val proven = PhoneAudioFacts(
     ShizukuState.Ready,
     record = setOf(CallOutput.Earpiece),
     speak = setOf(CallOutput.Earpiece),
+    hear = setOf(CallOutput.Earpiece),
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -91,6 +95,7 @@ class LiveRecordingTest {
         override val saved = MutableStateFlow<SavedFacts?>(facts)
         override val phone = MutableStateFlow(proven)
         override val testing = MutableStateFlow(false)
+        override val captionModel = MutableStateFlow<Boolean?>(true)
         var contacts = emptySet<PhoneNumber>()
         var resolution: PlaceResolution = PlaceResolution.Certain(listOf(HOME))
 
@@ -156,6 +161,30 @@ class LiveRecordingTest {
         val begun = mutableListOf<CallId>()
         val forgotten = mutableListOf<CallId>()
 
+        /** The grants captions were captured under. */
+        val captioned = mutableListOf<RecordingGrant>()
+        val heard = mutableListOf<CallAudioChunk>()
+        val closed = mutableListOf<CallId>()
+
+        /** Says that no more words can be written. */
+        var lose: () -> Unit = {}
+
+        override fun caption(
+            grant: RecordingGrant,
+            connectedAt: java.time.Instant,
+            lost: () -> Unit,
+        ): (CallAudioChunk) -> Unit {
+            captioned += grant
+            lose = lost
+            return { heard += it }
+        }
+
+        override fun open(call: CallId) = Unit
+
+        override fun closeCaptions(call: CallId) {
+            closed += call
+        }
+
         override fun begin(
             grant: RecordingGrant,
             connectedAt: java.time.Instant,
@@ -190,6 +219,7 @@ class LiveRecordingTest {
         val world = World()
         val recorder = Recorder()
         val listener = Listener()
+        val captioner = FakeCallAudioCapture()
         val holds = Holds()
         val injector = FakeCallAudioInjector()
         val notice = FakeNoticeAudio()
@@ -209,6 +239,7 @@ class LiveRecordingTest {
                 controller,
                 world,
                 recorder,
+                captioner,
                 listener,
                 holds,
                 { call, lasted -> over += call to lasted },
@@ -233,6 +264,7 @@ class LiveRecordingTest {
         }
 
         val ui: RecordingUi? get() = recording.states.value[ID]
+        val captions: CaptionsUi? get() = recording.captions.value[ID]
     }
 
     private fun TestScope.phone() = Phone(this).also { it.recording }
@@ -683,5 +715,273 @@ class LiveRecordingTest {
         phone.show(call())
         runCurrent()
         assertEquals(RecordingUi.Telling, phone.ui)
+    }
+
+    /** A connected call that the choices do not record by themselves. */
+    private fun TestScope.unrecorded(number: String = EVERYONE_NUMBER): Phone {
+        val phone = phone()
+        phone.world.contacts = setOf(PhoneNumber(number))
+        phone.show(call(number))
+        runCurrent()
+        assertTrue(phone.injector.playbacks.isEmpty())
+        return phone
+    }
+
+    @Test
+    fun captionsHearNothingUntilTheNoticeHasFinishedAndSaveNothing() = runTest {
+        val phone = unrecorded()
+        phone.recording.toggleCaptions(ID)
+        runCurrent()
+        assertEquals(CaptionsUi.Telling, phone.captions)
+        assertEquals(RecordingUi.Off, phone.ui)
+        assertTrue(phone.captioner.captured.isEmpty())
+        assertEquals(1, phone.holds.held)
+
+        phone.injector.playbacks.single().finish()
+        runCurrent()
+        assertEquals(CaptionsUi.On(recording = false, noticeGiven = true), phone.captions)
+        assertEquals(RecordingUi.Off, phone.ui)
+        assertEquals(1, phone.captioner.listeners)
+        assertFalse(phone.listener.captioned.single().keeps)
+        phone.captioner.hear(CallAudioChunk(ByteArray(640), 16_000))
+        runCurrent()
+        assertEquals(1, phone.listener.heard.size)
+
+        phone.recording.toggleCaptions(ID)
+        runCurrent()
+        assertEquals(CaptionsUi.Off, phone.captions)
+        assertEquals(0, phone.captioner.listeners)
+        assertFalse(phone.listener.captioned.single().isActive)
+        assertEquals(listOf(ID), phone.listener.closed)
+        assertEquals(0, phone.holds.held)
+        phone.show()
+        runCurrent()
+        // Nothing was saved, and nothing follows the call.
+        assertTrue(phone.recorder.grants.isEmpty())
+        assertTrue(phone.listener.begun.isEmpty())
+        assertFalse(phone.recording.wasRecorded(ID))
+        assertTrue(phone.over.isEmpty())
+    }
+
+    @Test
+    fun captionsNeedNoNoticeOnlyWhereEverySideIsOneParty() = runTest {
+        val phone = unrecorded(ONE_PARTY_NUMBER)
+        phone.recording.toggleCaptions(ID)
+        runCurrent()
+        assertTrue(phone.injector.playbacks.isEmpty())
+        assertEquals(CaptionsUi.On(recording = false, noticeGiven = false), phone.captions)
+        assertTrue(phone.recorder.grants.isEmpty())
+    }
+
+    @Test
+    fun captionsAreRefusedWhereTheRulesRefuseRecording() = runTest {
+        val phone = unrecorded()
+        phone.world.resolution = PlaceResolution.Certain(
+            listOf(Place(PlaceId("sydney"), "Sydney", region = RegionCode("AU"))),
+        )
+        // The place is asked for again when the choices about places change.
+        phone.world.saved.value = facts.copy(places = Reading.Value(emptyList()))
+        runCurrent()
+        phone.recording.toggleCaptions(ID)
+        runCurrent()
+        val shown = phone.captions as CaptionsUi.Blocked
+        assertTrue(shown.reason is ConsentReason.RecordingOffRegion)
+        assertTrue(phone.injector.playbacks.isEmpty())
+        assertTrue(phone.captioner.captured.isEmpty())
+    }
+
+    @Test
+    fun captionsAreRefusedOnAPhoneThatCannotSpeakTheNotice() = runTest {
+        val phone = unrecorded()
+        phone.world.phone.value = proven.copy(speak = emptySet())
+        runCurrent()
+        phone.recording.toggleCaptions(ID)
+        runCurrent()
+        assertEquals(CaptionsUi.Blocked(ConsentReason.CannotSpeakNotice), phone.captions)
+        assertTrue(phone.captioner.captured.isEmpty())
+    }
+
+    @Test
+    fun anEmergencyCallbackIsNeverCaptioned() = runTest {
+        val phone = phone()
+        phone.show(call(callback = true))
+        runCurrent()
+        phone.recording.toggleCaptions(ID)
+        runCurrent()
+        assertEquals(CaptionsUi.Blocked(ConsentReason.EmergencyCall), phone.captions)
+        assertTrue(phone.injector.playbacks.isEmpty())
+        assertTrue(phone.captioner.captured.isEmpty())
+    }
+
+    @Test
+    fun aRingingCallCannotBeCaptioned() = runTest {
+        val phone = phone()
+        phone.show(call(state = CallState.Ringing))
+        runCurrent()
+        phone.recording.toggleCaptions(ID)
+        runCurrent()
+        assertEquals(CaptionsUi.Off, phone.captions)
+    }
+
+    @Test
+    fun aCaptionNoticeThatFailsHearsNothingAndCanBeTriedAgain() = runTest {
+        val phone = unrecorded()
+        phone.recording.toggleCaptions(ID)
+        runCurrent()
+        phone.injector.playbacks.single().finish(InjectResult.Interrupted)
+        runCurrent()
+        assertEquals(CaptionsUi.NoticeFailed, phone.captions)
+        assertTrue(phone.captioner.captured.isEmpty())
+
+        phone.recording.toggleCaptions(ID)
+        phone.recording.toggleCaptions(ID)
+        runCurrent()
+        assertEquals(CaptionsUi.Telling, phone.captions)
+        assertEquals(2, phone.injector.playbacks.size)
+    }
+
+    @Test
+    fun aHeldCallIsToldAgainBeforeCaptionsGoOn() = runTest {
+        val phone = unrecorded()
+        phone.recording.toggleCaptions(ID)
+        runCurrent()
+        phone.injector.playbacks.single().finish()
+        runCurrent()
+        phone.show(call(state = CallState.Holding))
+        runCurrent()
+        assertEquals(CaptionsUi.Waiting, phone.captions)
+        assertEquals(0, phone.captioner.listeners)
+
+        phone.show(call())
+        runCurrent()
+        assertEquals(CaptionsUi.Telling, phone.captions)
+        assertEquals(0, phone.captioner.listeners)
+        assertEquals(2, phone.injector.playbacks.size)
+    }
+
+    @Test
+    fun recordingWhileCaptionedBeginsWithItsOwnNotice() = runTest {
+        val phone = unrecorded()
+        phone.recording.toggleCaptions(ID)
+        runCurrent()
+        phone.injector.playbacks.single().finish()
+        runCurrent()
+
+        phone.recording.toggle(ID)
+        runCurrent()
+        // The captions' permission is gone before anything is saved.
+        assertFalse(phone.listener.captioned.single().isActive)
+        assertEquals(0, phone.captioner.listeners)
+        assertEquals(RecordingUi.Telling, phone.ui)
+        assertEquals(CaptionsUi.Telling, phone.captions)
+        assertTrue(phone.recorder.grants.isEmpty())
+
+        phone.injector.playbacks.last().finish()
+        runCurrent()
+        assertEquals(RecordingUi.On(noticeGiven = true), phone.ui)
+        assertEquals(CaptionsUi.On(recording = true, noticeGiven = true), phone.captions)
+        assertTrue(phone.recorder.grants.single() !== phone.listener.captioned.single())
+        assertEquals(1, phone.captioner.captured.size)
+
+        // Stop stops all listening.
+        phone.recording.toggle(ID)
+        runCurrent()
+        assertEquals(CaptionsUi.Off, phone.captions)
+        assertEquals(RecordingUi.Stopped(hadRecorded = true), phone.ui)
+        assertEquals(0, phone.recorder.running)
+        assertEquals(2, phone.injector.playbacks.size)
+    }
+
+    @Test
+    fun captionsOfARecordedCallShareItsCapture() = runTest {
+        val phone = phone()
+        phone.show(call())
+        runCurrent()
+        phone.injector.playbacks.single().finish()
+        runCurrent()
+        phone.recording.toggleCaptions(ID)
+        runCurrent()
+        assertEquals(CaptionsUi.On(recording = true, noticeGiven = true), phone.captions)
+        assertEquals(1, phone.injector.playbacks.size)
+        assertTrue(phone.captioner.captured.isEmpty())
+
+        // Turning captions off leaves the recording alone.
+        phone.recording.toggleCaptions(ID)
+        runCurrent()
+        assertEquals(RecordingUi.On(noticeGiven = true), phone.ui)
+        assertEquals(1, phone.recorder.running)
+    }
+
+    @Test
+    fun aRecordingThatEndsByItselfDoesNotTurnIntoCaptionsUnasked() = runTest {
+        val phone = phone()
+        phone.show(call())
+        runCurrent()
+        phone.injector.playbacks.single().finish()
+        runCurrent()
+        phone.recording.toggleCaptions(ID)
+        runCurrent()
+
+        phone.recorder.failure.complete(RecordingResult.Nothing(AudioFailure.Stalled))
+        runCurrent()
+        phone.recording.refresh()
+        runCurrent()
+        assertEquals(CaptionsUi.Stopped, phone.captions)
+        assertEquals(1, phone.injector.playbacks.size)
+        assertTrue(phone.captioner.captured.isEmpty())
+    }
+
+    @Test
+    fun captionsNeedOnlyToHearTheOtherPerson() = runTest {
+        val phone = unrecorded()
+        phone.world.phone.value = proven.copy(record = emptySet())
+        runCurrent()
+        assertEquals(RecordingUi.Paused(RecordingPause.NotTested), phone.ui)
+        phone.recording.toggleCaptions(ID)
+        runCurrent()
+        phone.injector.playbacks.single().finish()
+        runCurrent()
+        assertEquals(CaptionsUi.On(recording = false, noticeGiven = true), phone.captions)
+        assertEquals(RecordingUi.Paused(RecordingPause.NotTested), phone.ui)
+        assertEquals(1, phone.captioner.listeners)
+
+        // No longer proven: nothing is heard.
+        phone.world.phone.value = proven.copy(record = emptySet(), hear = emptySet())
+        runCurrent()
+        assertEquals(CaptionsUi.Paused(RecordingPause.NotTested), phone.captions)
+        assertEquals(0, phone.captioner.listeners)
+    }
+
+    @Test
+    fun withoutAModelNoNoticeIsGivenForCaptions() = runTest {
+        val phone = unrecorded()
+        phone.world.captionModel.value = false
+        runCurrent()
+        phone.recording.toggleCaptions(ID)
+        runCurrent()
+        assertEquals(CaptionsUi.NoModel, phone.captions)
+        assertTrue(phone.injector.playbacks.isEmpty())
+
+        phone.world.captionModel.value = true
+        runCurrent()
+        assertEquals(CaptionsUi.Telling, phone.captions)
+    }
+
+    @Test
+    fun captionsThatCanWriteNoMoreStopListeningAndStayStopped() = runTest {
+        val phone = unrecorded()
+        phone.recording.toggleCaptions(ID)
+        runCurrent()
+        phone.injector.playbacks.single().finish()
+        runCurrent()
+
+        phone.listener.lose()
+        runCurrent()
+        assertEquals(CaptionsUi.Stopped, phone.captions)
+        assertEquals(0, phone.captioner.listeners)
+        assertFalse(phone.listener.captioned.single().isActive)
+        phone.recording.refresh()
+        runCurrent()
+        assertEquals(1, phone.injector.playbacks.size)
     }
 }

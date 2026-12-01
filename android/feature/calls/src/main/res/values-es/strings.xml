@@ -308,4 +308,30 @@
     <string name="calls_typed_earlier">No se dijo, porque la línea anterior falló</string>
     <!-- Una línea escrita y lo que le pasó. %1$s es la línea, %2$s su estado. -->
     <string name="calls_typed_with_state">%1$s · %2$s</string>
-    <string name="calls_typing_stop">Dejar de hablar</string></resources>
+    <string name="calls_typing_stop">Dejar de hablar</string>
+    <!-- Live captions -->
+    <string name="calls_captions">Subtítulos</string>
+    <string name="calls_captions_title">Subtítulos en vivo</string>
+    <string name="calls_captions_line">%1$s: %2$s</string>
+    <string name="calls_captions_waiting">Esperando para empezar.</string>
+    <string name="calls_captions_telling">Se le está dando el aviso de grabación. Los subtítulos empiezan después, si sigue en la línea.</string>
+    <string name="calls_captions_on_notice">Activados. La otra persona oyó el aviso de grabación y siguió en la línea.</string>
+    <string name="calls_captions_on_no_notice">Activados. En esta llamada no hace falta aviso.</string>
+    <string name="calls_captions_on_recording">Activados, a partir de la grabación de esta llamada.</string>
+    <string name="calls_captions_keep_nothing">Los subtítulos no conservan nada: no se guarda sonido ni texto. Las reglas de grabación se aplican igual, con su aviso.</string>
+    <string name="calls_captions_saved">Esta llamada se está grabando y la grabación se guarda.</string>
+    <string name="calls_captions_blocked">Los subtítulos siguen las reglas de grabación y no se pueden usar. %1$s.</string>
+    <string name="calls_captions_notice_failed">El aviso no terminó, así que no se escuchó nada. Desactiva y activa los subtítulos para volver a intentarlo.</string>
+    <string name="calls_captions_stopped">Los subtítulos se han detenido. Desactívalos y actívalos para volver a intentarlo.</string>
+    <string name="calls_captions_no_model">Los subtítulos necesitan un modelo de transcripción en vivo. Importa uno en Datos sin conexión.</string>
+    <string name="calls_captions_no_words">Ya no se pueden escribir las palabras.</string>
+    <string name="calls_captions_pause_saved_data">No se pueden abrir los datos guardados de la aplicación, así que no se pueden aplicar las reglas de grabación.</string>
+    <string name="calls_captions_pause_not_tested">Ninguna prueba ha demostrado que se pueda oír a la otra persona en este tipo de llamada (SIM, red, altavoz o auriculares). Pruébalo en Configuración.</string>
+    <string name="calls_captions_pause_output">Ninguna prueba ha demostrado que se pueda oír a la otra persona con este altavoz o estos auriculares. Vuelve al anterior o pruébalo en Configuración.</string>
+    <string name="calls_captions_pause_testing">Los subtítulos esperan mientras se ejecuta la prueba de audio de llamadas.</string>
+    <!-- A line of a live transcript or captions, where speech was missed. -->
+    <plurals name="calls_live_words_missed">
+        <item quantity="one">[No se escribió alrededor de %1$d segundo de lo dicho]</item>
+        <item quantity="other">[No se escribieron alrededor de %1$d segundos de lo dicho]</item>
+    </plurals>
+</resources>

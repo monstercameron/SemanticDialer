@@ -69,8 +69,6 @@ import dev.smartdialer.domain.speech.ModelStore
 import dev.smartdialer.domain.telecom.TelecomGateway
 import dev.smartdialer.engine.speech.models.androidModelStore
 import dev.smartdialer.engine.speech.tts.deviceVoice
-import dev.smartdialer.feature.calls.LiveTranscripts
-import dev.smartdialer.feature.calls.recording.CallRecorder
 import dev.smartdialer.feature.places.PlacesDevice
 import dev.smartdialer.feature.portraits.PortraitMediaStore
 import dev.smartdialer.feature.portraits.callPortraitRenderer
@@ -102,6 +100,7 @@ import dev.smartdialer.platform.telecom.screening.ScreeningRole
 import dev.smartdialer.portraits.AppPortraitMedia
 import dev.smartdialer.portraits.notificationPictureSide
 import dev.smartdialer.recording.AssistantOnCalls
+import dev.smartdialer.recording.CallScreenRecording
 import dev.smartdialer.recording.RecordingHub
 import dev.smartdialer.recording.RecordingParts
 import dev.smartdialer.recording.SealedRecordings
@@ -574,10 +573,7 @@ internal class AppGraph(private val app: Application) {
     fun screeningRole(): ScreeningRole? = (app as? CallModuleOwner)?.callModule?.screeningRole
 
     /** What one window's real call screen shows beyond the phone. */
-    fun callScreenModel(): CallScreenViewModel {
-        val (recorder, transcripts) = recording.forCallScreen()
-        return callScreenModel(recorder, transcripts)
-    }
+    fun callScreenModel(): CallScreenViewModel = callScreenModel(recording.forCallScreen())
 
     /** The assistant for the call screens, or null should it not start: the screens work without it. */
     @Suppress("TooGenericExceptionCaught")
@@ -589,7 +585,7 @@ internal class AppGraph(private val app: Application) {
         null
     }
 
-    private fun callScreenModel(recorder: CallRecorder, transcripts: LiveTranscripts?) = CallScreenViewModel(
+    private fun callScreenModel(shown: CallScreenRecording) = CallScreenViewModel(
         assistant = startedAssistant(),
         gateway = telecom(DataOrigin.Real),
         contacts = realData.repositories.contacts,
@@ -598,8 +594,9 @@ internal class AppGraph(private val app: Application) {
         spam = ScreeningBoard.spam,
         touchBlocked = ScreeningBoard.touchBlocked,
         renderer = callPortraitRenderer(portraitMedia(DataOrigin.Real)),
-        recorder = recorder,
-        transcripts = transcripts,
+        recorder = shown.recorder,
+        transcripts = shown.transcripts,
+        captions = shown.captions,
         notes = liveNotes,
         replies = realData.repositories.settings.replies.value,
     )

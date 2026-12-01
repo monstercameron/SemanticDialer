@@ -52,7 +52,7 @@ private const val TONES_SHOWN = 18
 
 /**
  * Send tones and pick where the sound goes. A muted microphone can be turned on again from here, as
- * from every call screen.
+ * from every call screen. Captions that are on stay in view.
  */
 @Composable
 internal fun KeypadScreen(
@@ -61,6 +61,7 @@ internal fun KeypadScreen(
     actions: CallActions,
     onHide: () -> Unit,
     modifier: Modifier = Modifier,
+    captions: CaptionsView? = null,
 ) {
     CallSurface(modifier) {
         CallLayout(
@@ -69,6 +70,7 @@ internal fun KeypadScreen(
                 StatusLine(callStatus(call, withSim = true))
                 val typed = view.typed.takeLast(TONES_SHOWN)
                 CallerName(if (typed.isEmpty()) titleText(call.title) else isolateLtr(typed), size)
+                if (captions?.on == true) CaptionsPanel(captions, call, size)
             },
             controls = { size ->
                 PauseCard(view.waitingToSend) { actions.continuePostDial(call.id, it) }

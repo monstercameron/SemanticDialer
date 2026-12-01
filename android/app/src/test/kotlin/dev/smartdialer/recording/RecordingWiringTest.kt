@@ -23,11 +23,14 @@ import dev.smartdialer.model.CallAudio
 import dev.smartdialer.model.CallDirection
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
+import dev.smartdialer.model.ConsentRecord
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.LineId
 import dev.smartdialer.model.ModelKind
 import dev.smartdialer.model.Party
 import dev.smartdialer.model.PhoneCall
+import dev.smartdialer.model.Recording
+import dev.smartdialer.model.RecordingId
 import dev.smartdialer.model.Speaker
 import dev.smartdialer.model.TranscriptLine
 import dev.smartdialer.platform.audio.CallOutput
@@ -37,6 +40,7 @@ import dev.smartdialer.testing.data.FakeRepositories
 import dev.smartdialer.testing.platform.TestTimeSource
 import dev.smartdialer.testing.recording.FakeConnectedAt
 import dev.smartdialer.testing.recording.grantRecording
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -55,8 +59,10 @@ import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.time.Duration
 
 private val ID = CallId("live:1")
+private val CONSENT = ConsentRecord.NoNotice(Duration.ZERO)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecordingWiringTest {
@@ -177,7 +183,7 @@ class RecordingWiringTest {
                 number++
                 val line = TranscriptLine(
                     LineId("live-${speaker.name}-$number"),
-                    java.time.Duration.ZERO,
+                    Duration.ZERO,
                     speaker,
                     "$speaker $number",
                 )
@@ -187,20 +193,187 @@ class RecordingWiringTest {
 
         override suspend fun transcribe(
             audio: AudioSource,
-            resumeAt: java.time.Duration,
+            resumeAt: Duration,
             onProgress: (TranscriptionProgress) -> Unit,
         ): List<TranscriptLine> = emptyList()
     }
 
-    private fun TestScope.words(ear: Ear, data: FakeRepositories) = LiveWords(
-        { ear },
+    private fun TestScope.words(engine: SpeechToText, data: FakeRepositories) = LiveWords(
+        { engine },
         data.repositories.transcripts,
         CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
         UnconfinedTestDispatcher(testScheduler),
         TestTimeSource(testScheduler, FakeConnectedAt.plusSeconds(30)),
+        { "missed ${it.toMillis()}" },
     )
 
     private fun sound() = CallAudioChunk(ByteArray(640), 16_000, side = AudioSide.Them)
+
+    /** A tenth of a second of the other person. */
+    private fun tenth() = CallAudioChunk(ByteArray(3_200), 16_000, side = AudioSide.Them)
+
+    /**
+     * An engine that takes no sound until it is [ready]. It then writes a line for each piece, timed
+     * as engines do: by the sound it was given. It can report sound it skipped, or fail.
+     */
+    private class SlowEar(
+        val ready: CompletableDeferred<Unit> = CompletableDeferred(Unit),
+        val skipsAfter: Int = -1,
+        val failsAfter: Int = -1,
+    ) : SpeechToText {
+        override fun live(audio: Flow<AudioChunk>, speaker: Speaker): Flow<TranscriptEvent> = flow {
+            ready.await()
+            var given = Duration.ZERO
+            var number = 0
+            audio.collect { chunk ->
+                val id = LineId("live-${speaker.name}-${given.toMillis()}")
+                emit(TranscriptEvent.Final(TranscriptLine(id, given, speaker, "said")))
+                given += chunk.duration
+                number++
+                if (number == skipsAfter) {
+                    emit(TranscriptEvent.Skipped(Duration.ofMillis(200), Duration.ofSeconds(1)))
+                }
+                if (number == failsAfter) throw EngineException(EngineProblem.Failed)
+            }
+        }
+
+        override suspend fun transcribe(
+            audio: AudioSource,
+            resumeAt: Duration,
+            onProgress: (TranscriptionProgress) -> Unit,
+        ): List<TranscriptLine> = emptyList()
+    }
+
+    private fun List<TranscriptLine>.gaps() = filter { it.isGap }.map { it.at.toMillis() to it.text }
+
+    @Test
+    fun whatASlowEngineMissesIsShownSavedAndKeepsItsPlace() = runTest {
+        val data = FakeRepositories()
+        val ready = CompletableDeferred<Unit>()
+        val words = words(SlowEar(ready), data)
+        words.open(ID)
+        val tap = words.begin(grantRecording(ID).grant, FakeConnectedAt, save = true)
+        // Thirty seconds, and room for twenty to wait.
+        repeat(300) { tap(tenth()) }
+        runCurrent()
+        // Eleven seconds were let go of, which is said at once, in one line.
+        val expected = listOf(30_000L to "missed 11000")
+        assertEquals(expected, words.words.value.getValue(ID).lines.gaps())
+        assertEquals(expected, data.transcripts.lines(ID).first().gaps())
+
+        ready.complete(Unit)
+        runCurrent()
+        val shown = words.words.value.getValue(ID).lines
+        val said = shown.filterNot { it.isGap }
+        assertEquals(190, said.size)
+        // The words stand where they were said, not where the engine counts them.
+        assertEquals(41_000L, said.first().at.toMillis())
+        assertEquals(59_900L, said.last().at.toMillis())
+        assertEquals(shown, data.transcripts.lines(ID).first())
+    }
+
+    @Test
+    fun aTranscriptOpenedLateSaysWhatWentBefore() = runTest {
+        val data = FakeRepositories()
+        val words = words(SlowEar(), data)
+        val tap = words.begin(grantRecording(ID).grant, FakeConnectedAt, save = true)
+        repeat(50) { tap(tenth()) }
+        words.open(ID)
+        tap(tenth())
+        runCurrent()
+        val lines = data.transcripts.lines(ID).first()
+        assertEquals(listOf(30_000L to "missed 5000"), lines.gaps())
+        assertEquals(35_000L, lines.single { !it.isGap }.at.toMillis())
+    }
+
+    @Test
+    fun soundTheEngineSkipsIsMarkedWhereItWas() = runTest {
+        val data = FakeRepositories()
+        val words = words(SlowEar(skipsAfter = 3), data)
+        val tap = words.begin(grantRecording(ID).grant, FakeConnectedAt, save = true)
+        repeat(50) { tap(tenth()) }
+        words.open(ID)
+        repeat(3) { tap(tenth()) }
+        runCurrent()
+        // The engine counts from the sound it was given, which began five seconds in.
+        val expected = listOf(30_000L to "missed 5000", 35_200L to "missed 1000")
+        assertEquals(expected, words.words.value.getValue(ID).lines.gaps())
+        assertEquals(expected, data.transcripts.lines(ID).first().gaps())
+    }
+
+    @Test
+    fun afterTheEngineFailsEverythingIsMarkedAsMissed() = runTest {
+        val data = FakeRepositories()
+        val words = words(SlowEar(failsAfter = 2), data)
+        words.open(ID)
+        val tap = words.begin(grantRecording(ID).grant, FakeConnectedAt, save = true)
+        repeat(32) { tap(tenth()) }
+        runCurrent()
+        assertEquals(LiveWordsProblem.Failed, words.words.value.getValue(ID).problem)
+        // From the last line that was finished, and growing with the call.
+        assertEquals(listOf(30_100L to "missed 3100"), data.transcripts.lines(ID).first().gaps())
+    }
+
+    @Test
+    fun soundStillWaitingWhenTheRecordingIsSavedIsMarkedInItsTranscript() = runTest {
+        val data = FakeRepositories()
+        val words = words(SlowEar(CompletableDeferred()), data)
+        val allowed = grantRecording(ID)
+        words.open(ID)
+        val tap = words.begin(allowed.grant, FakeConnectedAt, save = true)
+        repeat(50) { tap(tenth()) }
+        runCurrent()
+        assertTrue(data.transcripts.lines(ID).first().isEmpty())
+
+        // The recording is over, so the grant is gone; the saved sound is what allows the mark.
+        allowed.controller.stop(ID)
+        val saved = RecordingId("one")
+        data.recordings.put(
+            Recording(saved, ID, FakeConnectedAt.plusSeconds(30), Duration.ofSeconds(5), FileRef("a"), CONSENT),
+        )
+        words.saved(ID, saved)
+        words.end(allowed.grant)
+        runCurrent()
+        assertEquals(listOf(30_000L to "missed 5000"), data.transcripts.lines(ID).first().gaps())
+        // On screen the words may still come.
+        assertTrue(words.words.value[ID]?.lines.orEmpty().isEmpty())
+    }
+
+    @Test
+    fun captionsHearOnlyTheOtherPersonAndKeepNothing() = runTest {
+        val data = FakeRepositories()
+        val words = words(SlowEar(), data)
+        var lost = false
+        val tap = words.caption(grantRecording(ID, keeping = false).grant, FakeConnectedAt) { lost = true }
+        repeat(2) { tap(tenth()) }
+        tap(CallAudioChunk(ByteArray(3_200), 16_000, side = AudioSide.Me))
+        runCurrent()
+        val lines = words.words.value.getValue(ID).lines
+        assertEquals(listOf(Speaker.Them, Speaker.Them), lines.map { it.speaker })
+        assertTrue(data.transcripts.lines(ID).first().isEmpty())
+
+        words.closeCaptions(ID)
+        tap(tenth())
+        runCurrent()
+        assertTrue(words.words.value.getValue(ID).lines.isEmpty())
+        assertTrue(data.transcripts.lines(ID).first().isEmpty())
+        assertTrue(!lost)
+    }
+
+    @Test
+    fun captionsThatCannotBeWrittenSaySoAndGiveUp() = runTest {
+        val data = FakeRepositories()
+        val words = words(SlowEar(failsAfter = 1), data)
+        var lost = false
+        val tap = words.caption(grantRecording(ID, keeping = false).grant, FakeConnectedAt) { lost = true }
+        repeat(20) { tap(tenth()) }
+        runCurrent()
+        assertTrue(lost)
+        val shown = words.words.value.getValue(ID)
+        assertEquals(LiveWordsProblem.Failed, shown.problem)
+        assertTrue(shown.lines.any { it.isGap })
+        assertTrue(data.transcripts.lines(ID).first().isEmpty())
+    }
 
     @Test
     fun liveWordsComeOnlyWhenAskedForAndAreSavedOnlyUnderTheGrant() = runTest {

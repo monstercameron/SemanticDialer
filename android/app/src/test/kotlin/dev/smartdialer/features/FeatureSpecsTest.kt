@@ -133,6 +133,39 @@ class FeatureSpecsTest {
     }
 
     @Test
+    fun typingNeedsOnlySpeechIntoCallsAndAVoice() = runTest {
+        // A phone that can speak into calls and cannot capture them.
+        dialer = true
+        granted += DATA_READ_PERMISSIONS + CALL_PERMISSIONS
+        imported.value = setOf(ModelKind.Voice)
+        val registry = DefaultFeatureRegistry(
+            featureSpecs(probes(StandardTestDispatcher(testScheduler))),
+            backgroundScope,
+        )
+        val typing = registry.state(FeatureId.TypeToSpeak)
+        val recording = registry.state(FeatureId.Recording)
+        runCurrent()
+        assertEquals(CapabilityState.Paused(PauseReason.NoSpeechIntoCalls, Fix.RunAudioTest), typing.value)
+
+        speaks.value = CapabilityState.Available
+        runCurrent()
+        assertEquals(CapabilityState.Available, typing.value)
+        assertEquals(
+            CapabilityState.Paused(PauseReason.DependencyPaused(FeatureId.CallAudio), Fix.RunAudioTest),
+            recording.value,
+        )
+
+        // It is still a thing only the phone app does.
+        dialer = false
+        changes.changed()
+        runCurrent()
+        assertEquals(
+            CapabilityState.Paused(PauseReason.DependencyPaused(FeatureId.Calls), Fix.BecomeDefaultDialer),
+            typing.value,
+        )
+    }
+
+    @Test
     fun recordingIsAvailableOnlyAfterTheCallAudioTest() = runTest {
         dialer = true
         granted += DATA_READ_PERMISSIONS + CALL_PERMISSIONS

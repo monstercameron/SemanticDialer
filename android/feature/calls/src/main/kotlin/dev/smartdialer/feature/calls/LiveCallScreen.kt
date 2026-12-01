@@ -39,6 +39,7 @@ import dev.smartdialer.feature.calls.assistant.notStartedText
 import dev.smartdialer.feature.calls.assistant.refusalOf
 import dev.smartdialer.feature.calls.assistant.typeRefusalText
 import dev.smartdialer.feature.calls.assistant.typedStatusText
+import dev.smartdialer.feature.calls.captions.CaptionsUi
 import dev.smartdialer.feature.calls.preview.LivePeek
 import dev.smartdialer.feature.calls.preview.LiveTranscript
 import dev.smartdialer.feature.calls.preview.LiveTranscriptScreen
@@ -54,6 +55,7 @@ import dev.smartdialer.feature.calls.ui.CallExtras
 import dev.smartdialer.feature.calls.ui.CallScreens
 import dev.smartdialer.feature.calls.ui.CallSurface
 import dev.smartdialer.feature.calls.ui.CallerArtwork
+import dev.smartdialer.feature.calls.ui.CaptionsView
 import dev.smartdialer.feature.calls.ui.IncomingExtras
 import dev.smartdialer.feature.calls.ui.LocalCallClock
 import dev.smartdialer.feature.calls.ui.PortraitBackdrop
@@ -205,6 +207,18 @@ fun LiveCallScreen(
                 onNote = { noting = if (noting == id.value) null else id.value },
             )
         }
+        // Captions are of a conversation, so not offered while a call rings or waits for a SIM.
+        val captions = live.captions?.let { source ->
+            val states by source.captions.collectAsState()
+            val talking = front?.takeIf { !ringing && it.state != CallState.ChoosingSim }
+            if (talking == null || transcripts == null) {
+                null
+            } else {
+                CaptionsView(states[talking.id] ?: CaptionsUi.Off, transcripts.words) {
+                    source.toggleCaptions(talking.id)
+                }
+            }
+        }
         val problem = replyProblem
         if (front != null && assistant != null) {
             // Why the assistant did not take this call, if it was asked to.
@@ -236,6 +250,7 @@ fun LiveCallScreen(
                 extras = shown,
                 onText = text.open,
                 announce = false,
+                captions = captions,
             )
         }
         if (problem != null && ringing) shown = shown.withWarning(problem)
@@ -353,7 +368,7 @@ private fun CallExtras.withPeek(call: CallId, transcripts: LiveTranscripts, onOp
     incoming = incoming,
     transcriptPeek = {
         val words by transcripts.words.collectAsState()
-        LivePeek(words[call]?.lines?.lastOrNull { it.speaker == Speaker.Them }?.shownText) {
+        LivePeek(words[call]?.lines?.lastOrNull { it.speaker == Speaker.Them && !it.isGap }?.shownText) {
             transcripts.open(call)
             onOpen()
         }
