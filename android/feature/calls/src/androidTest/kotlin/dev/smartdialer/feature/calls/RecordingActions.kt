@@ -45,4 +45,15 @@ internal class RecordingActions : CallActions {
     override fun continuePostDial(call: CallId, proceed: Boolean) = ask("pause ${call.value} $proceed")
 
     override fun toggleRecording(call: CallId) = ask("record ${call.value}")
+
+    override fun requestText(call: CallId) = ask("text request ${call.value}")
+
+    override fun answerTextRequest(call: CallId, accept: Boolean) = ask("text answer ${call.value} $accept")
+
+    override fun stopText(call: CallId) = ask("text stop ${call.value}")
+
+    override fun sendText(call: CallId, text: String): Boolean {
+        ask("text type ${call.value} $text")
+        return true
+    }
 }

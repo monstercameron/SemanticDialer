@@ -43,6 +43,7 @@ import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.feature.everyday.LocalNumberLookups
 import dev.smartdialer.feature.everyday.NumberLookups
 import dev.smartdialer.feature.places.LocalPlacesDevice
+import dev.smartdialer.feature.settings.home.LocalHearingPhone
 import dev.smartdialer.feature.settings.ports.LocalSettingsPorts
 import dev.smartdialer.feature.settings.setup.LocalSetupExtras
 import dev.smartdialer.model.CallId
@@ -55,6 +56,7 @@ import dev.smartdialer.phone.DialerInCallService
 import dev.smartdialer.phone.LiveCalls
 import dev.smartdialer.phone.PhoneSetup
 import dev.smartdialer.phone.clearCallNotifications
+import dev.smartdialer.settings.AndroidHearingPhone
 import dev.smartdialer.storage.AppStorage
 import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.ActionSize
@@ -116,6 +118,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val state = storage.state
             val callAudio = remember { setupExtras(graph) }
+            val hearing = remember { AndroidHearingPhone(applicationContext) }
             val lookups = remember { NumberLookups(graph::lookUpNumber) }
             val permissionStep by permissions.step.collectAsState()
             LaunchedEffect(permissionStep) { permissionStep?.let(fixes::perform) }
@@ -134,6 +137,7 @@ class MainActivity : ComponentActivity() {
                 LocalSettingsPorts provides ports,
                 LocalPlacesDevice provides graph.placesDevice,
                 LocalSetupExtras provides callAudio,
+                LocalHearingPhone provides hearing,
             ) {
                 SmartDialerTheme(theme) {
                     // Reading the saved data takes a moment. Until it is in place the window

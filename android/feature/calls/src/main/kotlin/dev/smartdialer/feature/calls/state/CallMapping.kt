@@ -23,6 +23,7 @@ import dev.smartdialer.model.Party
 import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.RegionCode
+import dev.smartdialer.model.RttSession
 import dev.smartdialer.model.Sim
 
 /** What a phone says at one moment, and what the app knows beside it. */
@@ -40,6 +41,7 @@ data class CallInputs(
     val routeBeforeSpeaker: AudioRouteId? = null,
     /** The calls marked as likely spam. */
     val spam: Set<CallId> = emptySet(),
+    val rtt: Map<CallId, RttSession> = emptyMap(),
 )
 
 /** What the call screens draw for [inputs]. */
@@ -83,6 +85,7 @@ fun callsView(inputs: CallInputs): CallsView {
             emptyList()
         },
         recording = inputs.recording[front.id] ?: inputs.noRecording,
+        rtt = inputs.rtt[front.id] ?: RttSession(),
     )
 }
 

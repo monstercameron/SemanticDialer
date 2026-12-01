@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.smartdialer.designsystem.ThemeSettings
 import dev.smartdialer.domain.assistant.AssistantState
@@ -47,6 +48,7 @@ import dev.smartdialer.feature.calls.state.CallActions
 import dev.smartdialer.feature.calls.state.CallSupport
 import dev.smartdialer.feature.calls.state.CallViewModel
 import dev.smartdialer.feature.calls.state.CallerView
+import dev.smartdialer.feature.calls.ui.CallAnnouncements
 import dev.smartdialer.feature.calls.ui.CallAppearance
 import dev.smartdialer.feature.calls.ui.CallExtras
 import dev.smartdialer.feature.calls.ui.CallScreens
@@ -58,8 +60,10 @@ import dev.smartdialer.feature.calls.ui.PortraitBackdrop
 import dev.smartdialer.feature.calls.ui.PortraitPauseButton
 import dev.smartdialer.feature.calls.ui.PortraitThemed
 import dev.smartdialer.feature.calls.ui.ReplyChoices
+import dev.smartdialer.feature.calls.ui.TextScreen
 import dev.smartdialer.feature.calls.ui.TouchGuard
 import dev.smartdialer.feature.calls.ui.portraitTheme
+import dev.smartdialer.feature.calls.ui.rememberTextPage
 import dev.smartdialer.model.AnswerStyle
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
@@ -139,18 +143,25 @@ fun LiveCallScreen(
     // something covers a ringing phone: the ringing screen then ignores touches.
     val taken = assisted?.takeIf { front != null && it.call == front.id && !it.isOver }
     val handedOver = front != null && assistant != null && taken != null && !(ringing && covered && !callback)
+    val text = rememberTextPage(front, view.rtt, ringing)
     val transcriptShown = reading && !ringing && front != null && (transcripts != null || assistant != null)
     // The portrait that fills the screen now, behind the ringing or the in-call page.
     val filling = front?.let { callers[it.id] }
-        ?.takeUnless { handedOver || transcriptShown }
+        ?.takeUnless { handedOver || text.isShown || transcriptShown }
         ?.let { fillingPicture(it, ringing) }
     val portraitShown = filling != null
     LaunchedEffect(portraitShown) { onPortrait(portraitShown) }
     // Movement behind a call under way, stopped by the user for that call.
     var stillBehind by rememberSaveable(front?.id?.value) { mutableStateOf(false) }
     CompositionLocalProvider(LocalCallClock provides time) {
+        // One for all the pages below, drawn over them so that screen readers are told.
+        CallAnnouncements(view, Modifier.zIndex(1f))
         if (handedOver && front != null && assistant != null && taken != null) {
             AssistantScreen(front, taken, assistant, modifier.then(insets))
+            return@CompositionLocalProvider
+        }
+        if (front != null && text.isShown) {
+            TextScreen(front, view.rtt, model, text.close, modifier.then(insets))
             return@CompositionLocalProvider
         }
         if (transcriptShown && front != null) {
@@ -223,6 +234,8 @@ fun LiveCallScreen(
                 onKeypad = { keypad = it },
                 modifier = place,
                 extras = shown,
+                onText = text.open,
+                announce = false,
             )
         }
         if (problem != null && ringing) shown = shown.withWarning(problem)

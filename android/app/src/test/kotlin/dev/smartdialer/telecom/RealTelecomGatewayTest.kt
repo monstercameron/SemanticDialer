@@ -12,6 +12,7 @@ import dev.smartdialer.model.CallAudio
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.model.RttSession
 import dev.smartdialer.model.Sim
 import dev.smartdialer.model.SimId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -66,6 +67,7 @@ class RealTelecomGatewayTest {
         override val keypad = MutableStateFlow(emptyMap<CallId, KeypadState>())
         override val events = emptyFlow<TelecomEvent>()
         override val accounts = MutableStateFlow(emptyList<Sim>())
+        override val rtt = MutableStateFlow(emptyMap<CallId, RttSession>())
         val sent = mutableListOf<Pair<CallId, CallAction>>()
 
         override fun send(id: CallId, action: CallAction): ActionResult {

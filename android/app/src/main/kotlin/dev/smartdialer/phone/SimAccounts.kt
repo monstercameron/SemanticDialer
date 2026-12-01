@@ -75,6 +75,9 @@ internal class AccountReader(context: Context) {
         idOf(handle)?.takeIf { label != null }?.let { Sim(it, name = label) }
     }
 
+    /** The account's `PhoneAccount` capability bits, or 0 when Android does not give the account. */
+    fun capabilities(handle: PhoneAccountHandle): Int = account(handle)?.capabilities ?: 0
+
     private fun idOf(handle: PhoneAccountHandle): SimId? = simIdOf(handle.componentName.flattenToString(), handle.id)
 
     @SuppressLint("MissingPermission")

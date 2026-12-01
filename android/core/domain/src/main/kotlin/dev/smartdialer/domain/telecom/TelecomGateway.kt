@@ -10,10 +10,16 @@ import dev.smartdialer.model.CallAudio
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.model.RttSession
 import dev.smartdialer.model.Sim
 import dev.smartdialer.model.SimId
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+private val NO_RTT: StateFlow<Map<CallId, RttSession>> =
+    MutableStateFlow(emptyMap<CallId, RttSession>()).asStateFlow()
 
 /**
  * The calls Android has handed to the app, and what can be asked of them.
@@ -36,6 +42,12 @@ interface TelecomGateway {
 
     /** The keys sent during each live call. A call with nothing to tell may be missing. */
     val keypad: StateFlow<Map<CallId, KeypadState>>
+
+    /**
+     * The real-time text of each live call. A call with nothing to tell may be missing, and a phone
+     * without real-time text tells nothing.
+     */
+    val rtt: StateFlow<Map<CallId, RttSession>> get() = NO_RTT
 
     /** Things that happen once. Nothing is replayed to a later collector. */
     val events: Flow<TelecomEvent>

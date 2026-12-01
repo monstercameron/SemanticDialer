@@ -92,7 +92,12 @@ internal fun SwipeToAnswer(
         ) {
             Track(onAnswer, onDecline, short, hintsInside = !large, touchBlocked = touchBlocked)
         }
-        if (large) Hints()
+        // Under the track they may lie on a caller's picture, so they get a ground of their own.
+        if (large) {
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = colors.surfaceBright) {
+                Hints(Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+            }
+        }
     }
 }
 

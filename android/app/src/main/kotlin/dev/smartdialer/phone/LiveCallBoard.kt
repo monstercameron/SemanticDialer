@@ -13,6 +13,7 @@ import dev.smartdialer.model.CallEnd
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
 import dev.smartdialer.model.PhoneCall
+import dev.smartdialer.model.RttSession
 import dev.smartdialer.model.Sim
 import dev.smartdialer.model.SimId
 import dev.smartdialer.telecom.LiveCallControl
@@ -58,6 +59,18 @@ internal interface LiveHandle {
 
     /** Places a waiting call with [sim]. False when this call does not offer it. */
     fun choose(sim: SimId, remember: Boolean): Boolean
+
+    /** The call's real-time text now. */
+    val rtt: RttSession get() = RttSession()
+
+    fun requestRtt() = Unit
+
+    fun answerRttRequest(accept: Boolean) = Unit
+
+    fun stopRtt() = Unit
+
+    /** Sends [text] as real-time text. False when there is no channel to send it on. */
+    fun typeRtt(text: String): Boolean = false
 }
 
 /** What can be asked about the audio of the calls. Each returns false when nothing could be asked. */
@@ -80,6 +93,7 @@ internal class LiveCallBoard(private val sound: LiveAudio) : LiveCallControl {
     private val audioState = MutableStateFlow(CallAudio())
     private val keypadState = MutableStateFlow<Map<CallId, KeypadState>>(emptyMap())
     private val accountState = MutableStateFlow<List<Sim>>(emptyList())
+    private val textState = MutableStateFlow<Map<CallId, RttSession>>(emptyMap())
     private val eventFlow =
         MutableSharedFlow<TelecomEvent>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
@@ -87,6 +101,7 @@ internal class LiveCallBoard(private val sound: LiveAudio) : LiveCallControl {
     override val audio: StateFlow<CallAudio> = audioState.asStateFlow()
     override val keypad: StateFlow<Map<CallId, KeypadState>> = keypadState.asStateFlow()
     override val accounts: StateFlow<List<Sim>> = accountState.asStateFlow()
+    override val rtt: StateFlow<Map<CallId, RttSession>> = textState.asStateFlow()
     override val events: Flow<TelecomEvent> = eventFlow.asSharedFlow()
 
     /** Takes the calls as they are now. [named] are the accounts the calls speak of, with labels. */
@@ -97,7 +112,16 @@ internal class LiveCallBoard(private val sound: LiveAudio) : LiveCallControl {
         audioState.value = audio
         keypadState.value = now.associate { (call, handle) -> call.id to handle.keypad }
         accountState.value = named
+        textState.value = now.associate { (call, handle) -> call.id to handle.rtt }
         callState.value = now.map { it.first }
+    }
+
+    /**
+     * Takes the real-time text of the calls as it is now. It changes with every character, and
+     * nothing else about the calls does then.
+     */
+    fun textChanged() {
+        textState.value = handles.mapValues { it.value.rtt }
     }
 
     /** Reports that the call [id], which is no longer in the list, is over. */
@@ -114,7 +138,8 @@ internal class LiveCallBoard(private val sound: LiveAudio) : LiveCallControl {
     override fun send(id: CallId, action: CallAction): ActionResult {
         val waiting = keypadState.value[id]?.waitingToSend != null
         val sims = accountState.value.map { it.id }.toSet()
-        refusalFor(action, id, callState.value, sims, waiting)?.let { return ActionResult.Refused(it) }
+        val text = textState.value[id] ?: RttSession()
+        refusalFor(action, id, callState.value, sims, waiting, text)?.let { return ActionResult.Refused(it) }
         val handle = handles[id] ?: return ActionResult.Refused(ActionRefusal.NoSuchCall)
         return try {
             perform(id, handle, action)
@@ -162,9 +187,20 @@ internal class LiveCallBoard(private val sound: LiveAudio) : LiveCallControl {
             is CallAction.ChooseSim -> if (!handle.choose(action.sim, action.remember)) {
                 return ActionResult.Refused(ActionRefusal.UnknownSim)
             }
+
+            CallAction.RequestRtt -> handle.requestRtt()
+
+            is CallAction.AnswerRttRequest -> handle.answerRttRequest(action.accept)
+
+            CallAction.StopRtt -> handle.stopRtt()
+
+            is CallAction.TypeRtt -> if (!handle.typeRtt(action.text)) {
+                return ActionResult.Refused(ActionRefusal.Failed)
+            }
         }
-        // Keys are the app's own record; everything else comes back from Android.
+        // Keys and text are the app's own record; everything else comes back from Android.
         keypadState.value = keypadState.value + (id to handle.keypad)
+        textChanged()
         return ActionResult.Requested
     }
 

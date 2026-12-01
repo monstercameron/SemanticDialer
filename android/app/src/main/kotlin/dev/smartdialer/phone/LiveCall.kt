@@ -1,6 +1,7 @@
 package dev.smartdialer.phone
 
 import android.graphics.Bitmap
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.telecom.Call
@@ -11,6 +12,7 @@ import dev.smartdialer.callscreen.CallLook
 import dev.smartdialer.domain.telecom.KeypadState
 import dev.smartdialer.model.CallBearer
 import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.model.RttSession
 import dev.smartdialer.model.SimId
 import dev.smartdialer.platform.telecom.screening.CallEmergency
 import dev.smartdialer.platform.telecom.screening.EmergencyStanding
@@ -45,7 +47,12 @@ internal class LiveCall(
     /** The accounts offered while a SIM has to be chosen, best first. */
     var simChoices: List<SimAccount> = emptyList()
 
+    /** The `PhoneAccount` capabilities of the call's account, read while real-time text may matter. */
+    private var accountCapabilities = 0
+
     private val handler = Handler(Looper.getMainLooper())
+
+    private val text = RttLink(post = { handler.post(it) }, changed = { LiveCalls.textChanged() })
     private val tones = ToneSender(
         play = { call.playDtmfTone(it) },
         stop = { call.stopDtmfTone() },
@@ -58,6 +65,7 @@ internal class LiveCall(
             this@LiveCall.state = state
             details = call.details
             lookAtEmergency()
+            lookAtAccount()
             LiveCalls.changed()
         }
 
@@ -65,8 +73,17 @@ internal class LiveCall(
             this@LiveCall.details = details
             state = details.state
             lookAtEmergency()
+            lookAtAccount()
             LiveCalls.changed()
         }
+
+        override fun onRttRequest(call: Call, id: Int) = text.requested(id)
+
+        override fun onRttStatusChanged(call: Call, enabled: Boolean, rttCall: Call.RttCall?) {
+            if (enabled && rttCall != null) connectText(rttCall) else text.disconnect()
+        }
+
+        override fun onRttInitiationFailure(call: Call, reason: Int) = text.failed(rttProblem(reason))
 
         override fun onParentChanged(call: Call, parent: Call?) = LiveCalls.changed()
 
@@ -106,12 +123,54 @@ internal class LiveCall(
         }
     }
 
-    fun watch() = call.registerCallback(callback)
+    fun watch() {
+        call.registerCallback(callback)
+        lookAtAccount()
+        // A call that arrives with text already on, as after the app is bound again, says no more.
+        if (call.isRttActive) call.rttCall?.let(::connectText)
+    }
 
     fun forget() {
         tones.finish()
+        text.close()
         call.unregisterCallback(callback)
     }
+
+    private fun connectText(channel: Call.RttCall) = text.connect(channel, AndroidRttPipe(channel))
+
+    /** Asks about the account only for a call that is under way, which is when text can be asked for. */
+    private fun lookAtAccount() {
+        if (state != Call.STATE_ACTIVE && state != Call.STATE_HOLDING) return
+        accountCapabilities = details.accountHandle?.let(LiveCalls::accountCapabilities) ?: 0
+    }
+
+    override val rtt: RttSession
+        get() = rttSession(
+            text.session,
+            rttOffer(
+                sdk = Build.VERSION.SDK_INT,
+                state = state,
+                account = accountCapabilities,
+                call = details.callCapabilities,
+                conference = isConference,
+                video = VideoProfile.isVideo(details.videoState),
+                textElsewhere = LiveCalls.calls.any { it !== this && it.text.session.active },
+            ),
+            offeredAtRing = state == Call.STATE_RINGING && details.hasProperty(Call.Details.PROPERTY_RTT),
+        )
+
+    override fun requestRtt() {
+        text.asked()
+        call.sendRttRequest()
+    }
+
+    override fun answerRttRequest(accept: Boolean) {
+        text.takeRequest()?.let { call.respondToRttRequest(it, accept) }
+    }
+
+    override fun stopRtt() = call.stopRtt()
+
+    override fun typeRtt(text: String): Boolean = this.text.type(text)
 
     /** The other party's number, or null when it is withheld or unknown. */
     val number: String?

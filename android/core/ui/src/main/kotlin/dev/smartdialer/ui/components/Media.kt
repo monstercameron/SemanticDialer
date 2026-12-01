@@ -277,7 +277,6 @@ fun TranscriptBubble(text: String, fromMe: Boolean, modifier: Modifier = Modifie
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = (if (fromMe) colors.onPrimaryContainer else colors.onSurface).copy(alpha = 0.75f),
                         )
                     }
                     Text(text, style = MaterialTheme.typography.bodyLarge)

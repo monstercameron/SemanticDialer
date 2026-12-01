@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Real-time text on the call screens, and what screen readers are told about a call. -->
+<resources>
+    <string name="calls_text_title">Real-time text</string>
+    <string name="calls_text_start">Start real-time text</string>
+    <string name="calls_text_open">Open real-time text</string>
+    <string name="calls_text_show">Show what was typed</string>
+    <!-- A request from the other side, with Accept and Decline under it. -->
+    <string name="calls_text_request">The other person wants to use real-time text</string>
+    <string name="calls_text_accept">Accept text</string>
+    <string name="calls_text_decline">Decline text</string>
+    <string name="calls_text_asking">Asking for real-time text…</string>
+    <string name="calls_text_on">Real-time text is on</string>
+    <string name="calls_text_ended">Real-time text has ended</string>
+    <string name="calls_text_declined">Real-time text was declined</string>
+    <string name="calls_text_timed_out">No answer to the request for real-time text</string>
+    <string name="calls_text_failed">Real-time text could not be started</string>
+    <string name="calls_text_send_failed">Something you typed could not be sent</string>
+    <string name="calls_text_other_side">Real-time text: Android does not report that the other phone supports it</string>
+    <!-- On a ringing call. -->
+    <string name="calls_text_incoming">This call uses real-time text</string>
+    <string name="calls_text_empty">Nothing has been typed yet. The other person sees your text as you type it.</string>
+    <string name="calls_text_field">Type to the other person</string>
+    <string name="calls_text_new_line">New line</string>
+    <string name="calls_text_stop">Stop real-time text</string>
+    <string name="calls_text_stays_on">This phone and carrier keep real-time text on until the call ends.</string>
+    <string name="calls_text_back_description">Back to call</string>
+    <!-- Above a line the user typed. Lines of the other side carry their name or number. -->
+    <string name="calls_text_you">You</string>
+
+    <!-- Said by a screen reader when a call changes. %1$s is its state, such as "On hold", %2$s who. -->
+    <string name="calls_announce_call">%1$s, %2$s</string>
+    <!-- Said when recording changes. %1$s is the heading, such as "Not recording", %2$s why. -->
+    <string name="calls_announce_recording">%1$s. %2$s</string>
+</resources>

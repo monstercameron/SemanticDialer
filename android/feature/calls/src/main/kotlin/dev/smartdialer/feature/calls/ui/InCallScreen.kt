@@ -33,6 +33,7 @@ internal fun InCallScreen(
     layout: InCallLayout,
     extras: CallExtras,
     onKeypad: () -> Unit,
+    onText: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val notice = rememberNotice()
@@ -59,6 +60,7 @@ internal fun InCallScreen(
                     RecordingCard(recording, size, extras.onRecordingRules)
                     if (recording is RecordingUi.On) extras.transcriptPeek?.invoke()
                 }
+                TextCard(view.rtt, call.id, actions, onText)
                 ControlGrid(controls, layout, size)
                 PauseCard(view.waitingToSend) { actions.continuePostDial(call.id, it) }
                 if (extras.noteOpen) extras.note?.invoke()

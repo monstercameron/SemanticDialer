@@ -54,7 +54,7 @@ Some engine unit tests compare the model catalog with downloaded files, where pr
 ## Device tests
 
 Start a virtual phone first (`.\tools\start-phone.ps1`). `test-all.ps1 -Device` runs only the
-**app's** tests, and [tools/README.md](../../tools/README.md) notes a failing accessibility check
+**app's** tests, and [tools/README.md](../../tools/README.md) has a note on one accessibility check
 among them. For a library module, build its test APK, install it and start it, as described in
 [device-tests.md](../testing/device-tests.md):
 

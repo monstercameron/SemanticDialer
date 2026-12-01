@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texto en tiempo real en las pantallas de llamada, y lo que oyen los lectores de pantalla. -->
+<resources>
+    <string name="calls_text_title">Texto en tiempo real</string>
+    <string name="calls_text_start">Iniciar texto en tiempo real</string>
+    <string name="calls_text_open">Abrir texto en tiempo real</string>
+    <string name="calls_text_show">Ver lo escrito</string>
+    <!-- Una petición de la otra persona, con Aceptar y Rechazar debajo. -->
+    <string name="calls_text_request">La otra persona quiere usar texto en tiempo real</string>
+    <string name="calls_text_accept">Aceptar texto</string>
+    <string name="calls_text_decline">Rechazar texto</string>
+    <string name="calls_text_asking">Pidiendo texto en tiempo real…</string>
+    <string name="calls_text_on">El texto en tiempo real está activado</string>
+    <string name="calls_text_ended">El texto en tiempo real ha terminado</string>
+    <string name="calls_text_declined">Se rechazó el texto en tiempo real</string>
+    <string name="calls_text_timed_out">Sin respuesta a la petición de texto en tiempo real</string>
+    <string name="calls_text_failed">No se pudo iniciar el texto en tiempo real</string>
+    <string name="calls_text_send_failed">No se pudo enviar algo que escribiste</string>
+    <string name="calls_text_other_side">Texto en tiempo real: Android no indica que el otro teléfono lo admita</string>
+    <!-- En una llamada que está sonando. -->
+    <string name="calls_text_incoming">Esta llamada usa texto en tiempo real</string>
+    <string name="calls_text_empty">Aún no se ha escrito nada. La otra persona ve tu texto mientras lo escribes.</string>
+    <string name="calls_text_field">Escribe a la otra persona</string>
+    <string name="calls_text_new_line">Nueva línea</string>
+    <string name="calls_text_stop">Detener texto en tiempo real</string>
+    <string name="calls_text_stays_on">Este teléfono y operadora mantienen el texto en tiempo real hasta que termine la llamada.</string>
+    <string name="calls_text_back_description">Volver a la llamada</string>
+    <!-- Encima de una línea escrita por el usuario. Las del otro lado llevan su nombre o número. -->
+    <string name="calls_text_you">Tú</string>
+
+    <!-- Lo dice un lector de pantalla cuando cambia una llamada. %1$s es su estado, como "En espera", %2$s quién. -->
+    <string name="calls_announce_call">%1$s, %2$s</string>
+    <!-- Se dice cuando cambia la grabación. %1$s es el encabezado, como "Sin grabar", %2$s el motivo. -->
+    <string name="calls_announce_recording">%1$s. %2$s</string>
+</resources>

@@ -36,8 +36,8 @@ It works offline; add `-Online` when Gradle has to download something.
   a change of its own, then let `ktlintCheck` fail the run. The style is in `android\.editorconfig`.
 - The module rules are in `android\gradle\module-rules.gradle.kts`; every `check`, `assemble` and
   `bundle` task runs them. A new kind of module needs a rule there.
-- `homePassesAccessibilityChecks` fails today: Google's check finds a 40dp touch target under the
-  page, where the "All pages" review button is, and asks for 48dp.
+- `homePassesAccessibilityChecks` failed on a review button smaller than 48dp under the page.
+  The review buttons are 48dp now; the test has not been run on a virtual phone since.
 - Device tests start the app on its saved data. They must only look, or put back what they change.
 
 ## Never run Gradle's device tasks on the app

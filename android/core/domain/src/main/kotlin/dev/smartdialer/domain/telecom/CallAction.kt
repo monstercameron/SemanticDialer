@@ -46,6 +46,23 @@ sealed interface CallAction {
 
     /** Chooses the SIM for a waiting call. [remember] also makes it the phone's default. */
     data class ChooseSim(val sim: SimId, val remember: Boolean = false) : CallAction
+
+    /** Asks the other side to start real-time text. */
+    data object RequestRtt : CallAction
+
+    /** Answers the other side's request to start real-time text. */
+    data class AnswerRttRequest(val accept: Boolean) : CallAction
+
+    /** Turns real-time text off, leaving the call on. */
+    data object StopRtt : CallAction
+
+    /**
+     * Sends [text] as real-time text, exactly as given: new characters, erases and line ends (see
+     * [rttEdit]). What is typed is private, so it is left out of anything printed.
+     */
+    data class TypeRtt(val text: String) : CallAction {
+        override fun toString(): String = "TypeRtt"
+    }
 }
 
 /** What became of a request about live calls or their audio. */

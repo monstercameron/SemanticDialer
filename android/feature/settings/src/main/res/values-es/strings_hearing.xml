@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TTY y texto en tiempo real en la página de Configuración. -->
+<resources>
+    <string name="settings_hearing_title">Audición y habla</string>
+    <string name="settings_hearing_tty">TTY (teletipo)</string>
+    <string name="settings_hearing_rtt">Texto en tiempo real (RTT)</string>
+    <string name="settings_hearing_reading">Comprobando…</string>
+    <string name="settings_hearing_tty_yes">Este teléfono indica que admite TTY. Android no permite que esta aplicación vea ni cambie el modo TTY: compruébalo en los ajustes de accesibilidad de llamadas.</string>
+    <string name="settings_hearing_tty_no">Este teléfono indica que no admite TTY.</string>
+    <string name="settings_hearing_tty_unknown">Android no ha indicado si este teléfono admite TTY. Concede el permiso de teléfono o mira en los ajustes de accesibilidad de llamadas.</string>
+    <string name="settings_hearing_rtt_yes">Este teléfono indica que lo admite. Durante una llamada aparece un botón cuando tu cuenta y el otro teléfono también lo admiten.</string>
+    <string name="settings_hearing_rtt_no">Este teléfono indica que no lo admite. Puede depender de la SIM, la operadora y los ajustes de llamadas.</string>
+    <string name="settings_hearing_rtt_unknown">Android no ha indicado si este teléfono admite texto en tiempo real.</string>
+    <string name="settings_hearing_call_settings">Accesibilidad de las llamadas</string>
+    <string name="settings_hearing_call_settings_supporting">Los interruptores de Android para TTY y texto en tiempo real, si tu teléfono los tiene</string>
+    <string name="settings_hearing_accessibility">Accesibilidad de Android</string>
+    <string name="settings_hearing_accessibility_supporting">Lector de pantalla, tamaño del texto, animaciones y subtítulos</string>
+    <string name="settings_hearing_no_screen">Este teléfono no tiene ninguna pantalla que se pueda abrir para esto.</string>
+</resources>

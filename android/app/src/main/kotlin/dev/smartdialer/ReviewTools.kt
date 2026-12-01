@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -73,7 +74,8 @@ internal fun PreviewMark(onExit: () -> Unit, modifier: Modifier = Modifier, stac
     val surface = MaterialTheme.colorScheme.tertiaryContainer
     val exit: @Composable () -> Unit = {
         Box(
-            Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onExit).heightIn(min = 32.dp)
+            Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onExit)
+                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                 .padding(horizontal = 8.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -107,19 +109,16 @@ internal fun PreviewMark(onExit: () -> Unit, modifier: Modifier = Modifier, stac
     }
 }
 
-/**
- * A small button that opens the list of pages. It is drawn smaller than 48dp; Compose still
- * gives it a 48dp touch target.
- */
+/** A small button that opens the list of pages, at least 48 x 48 dp. */
 @Composable
 internal fun AllPagesButton(onClick: () -> Unit, modifier: Modifier = Modifier, showText: Boolean = true) {
     Row(
         modifier = modifier
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 32.dp)
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .padding(horizontal = if (showText) 12.dp else 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(

@@ -201,6 +201,10 @@ class SimulatedTelecom(
                 if (action.remember) defaultSim = action.sim
                 change(id) { it.copy(state = CallState.Dialing, sim = action.sim, simChoices = emptyList()) }
             }
+
+            // The pretend phone has no real-time text.
+            CallAction.RequestRtt, CallAction.StopRtt, is CallAction.AnswerRttRequest, is CallAction.TypeRtt ->
+                return ActionResult.Refused(ActionRefusal.NotSupported)
         }
         publish()
         return ActionResult.Requested

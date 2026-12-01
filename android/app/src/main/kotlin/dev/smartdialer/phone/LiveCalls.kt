@@ -98,6 +98,12 @@ internal object LiveCalls {
         onChanged?.invoke()
     }
 
+    /** Only the real-time text of a call changed, which neither notifications nor ringing show. */
+    fun textChanged() = board.textChanged()
+
+    /** The capabilities of the account behind [account], or 0 when it cannot be read. */
+    fun accountCapabilities(account: PhoneAccountHandle): Int = accounts?.capabilities(account) ?: 0
+
     fun showingCallScreen(shown: Boolean) {
         callScreenShown = shown
         changed()

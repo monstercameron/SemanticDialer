@@ -52,7 +52,7 @@ internal fun IncomingScreen(
     val controls: @Composable (CallSize) -> Unit = { size ->
         TouchGuard(extras.incoming.touchBlocked) {
             AnswerControls(answerStyle, size, answers, touchBlocked = extras.incoming.touchBlocked) {
-                if (extras.incoming.touchBlocked) CoveredLine()
+                if (extras.incoming.touchBlocked) CoveredLine(onArtwork = extras.incoming.artwork != null)
                 extras.incoming.above?.invoke()
                 // Only where a button can need it.
                 val unfinished = extras.onScreen == null || extras.onTakeMessage == null || extras.onReply == null
@@ -60,7 +60,8 @@ internal fun IncomingScreen(
             }
         }
     }
-    val found = signalLines(extras.incoming.signals)
+    val textCall = stringResource(R.string.calls_text_incoming).takeIf { view.rtt.offeredAtRing }
+    val found = listOfNotNull(textCall) + signalLines(extras.incoming.signals)
     val artwork = extras.incoming.artwork
     if (artwork != null) {
         val lines = listOfNotNull(verificationLine(view.verification)) + found

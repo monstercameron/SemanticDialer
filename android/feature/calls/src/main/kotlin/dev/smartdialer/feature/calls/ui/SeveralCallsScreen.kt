@@ -44,6 +44,7 @@ internal fun SeveralCallsScreen(
     extras: CallExtras,
     onKeypad: () -> Unit,
     modifier: Modifier = Modifier,
+    onText: () -> Unit = {},
 ) {
     CallSurface(modifier) {
         CallLayout(
@@ -67,6 +68,7 @@ internal fun SeveralCallsScreen(
             controls = { size ->
                 // The two-call design has no Record control, but recording is never out of sight.
                 if (view.recording.isRunning) RecordingCard(view.recording, size, extras.onRecordingRules)
+                TextCard(view.rtt, call.id, actions, onText)
                 val allHeld = view.others.all { it.state == CallState.Holding }
                 CallList(
                     stringResource(if (allHeld) R.string.calls_status_on_hold else R.string.calls_other_calls),

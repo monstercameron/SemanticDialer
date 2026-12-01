@@ -12,6 +12,7 @@ import dev.smartdialer.feature.portraits.LocalPortraitMedia
 import dev.smartdialer.feature.records.LocalCallWork
 import dev.smartdialer.feature.records.LocalSealedAudio
 import dev.smartdialer.feature.records.LocalVoicemail
+import dev.smartdialer.feature.settings.home.LocalHearingPhone
 import dev.smartdialer.feature.settings.setup.LocalSetupExtras
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.PhoneNumber
@@ -46,7 +47,10 @@ internal fun PageEnvironment(graph: AppGraph, route: Route, content: @Composable
     val voicemail = if (route.origin == DataOrigin.Real && route.page.area == Area.Records) graph.voicemail else null
     // What the app adds to Setup acts on the real phone, so a sample preview does not get it.
     val setupExtras = LocalSetupExtras.current.takeIf { route.origin == DataOrigin.Real }
+    // Likewise the TTY and real-time text rows of Settings.
+    val hearing = LocalHearingPhone.current.takeIf { route.origin == DataOrigin.Real }
     CompositionLocalProvider(
+        LocalHearingPhone provides hearing,
         LocalVoicemail provides voicemail,
         LocalSetupExtras provides setupExtras,
         LocalSealedAudio provides sealed,

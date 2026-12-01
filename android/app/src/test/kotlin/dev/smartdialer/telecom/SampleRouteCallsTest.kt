@@ -12,6 +12,7 @@ import dev.smartdialer.model.CallAudio
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.model.RttSession
 import dev.smartdialer.model.Sim
 import dev.smartdialer.model.SimId
 import dev.smartdialer.sample.telecom.SimulatedTelecom
@@ -72,6 +73,7 @@ class SampleRouteCallsTest {
         override val keypad = MutableStateFlow(emptyMap<CallId, KeypadState>())
         override val events = emptyFlow<TelecomEvent>()
         override val accounts = MutableStateFlow(emptyList<Sim>())
+        override val rtt = MutableStateFlow(emptyMap<CallId, RttSession>())
 
         override fun send(id: CallId, action: CallAction): ActionResult = ActionResult.Requested
 

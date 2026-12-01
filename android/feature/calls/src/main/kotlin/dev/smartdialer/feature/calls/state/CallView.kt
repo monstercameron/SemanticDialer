@@ -9,6 +9,7 @@ import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
 import dev.smartdialer.model.CallerVerification
 import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.model.RttSession
 import dev.smartdialer.model.SimId
 import java.time.Instant
 
@@ -110,4 +111,6 @@ data class CallsView(
     /** The SIMs offered while the front call waits for one. */
     val sims: List<SimOption> = emptyList(),
     val recording: RecordingUi = RecordingUi.Unavailable,
+    /** The front call's real-time text. */
+    val rtt: RttSession = RttSession(),
 )

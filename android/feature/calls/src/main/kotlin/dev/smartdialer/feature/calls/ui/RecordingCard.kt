@@ -59,7 +59,9 @@ internal fun RecordingCard(
         icon: ImageVector? = Icons.Rounded.MicOff,
         color: Color = colors.surfaceBright,
         content: Color = colors.onSurface,
-    ) = StatusCard(title, detail, size, modifier, icon, color, content) { onRules?.let { RulesButton(it) } }
+        // Changes are said by CallAnnouncements, which stays when this card moves or goes.
+        announce: Boolean = false,
+    ) = StatusCard(title, detail, size, modifier, icon, color, content, announce) { onRules?.let { RulesButton(it) } }
     when (recording) {
         RecordingUi.Unavailable -> card(
             stringResource(R.string.calls_recording_unavailable_title),
@@ -162,8 +164,8 @@ internal fun reasonText(reason: ConsentReason): String = when (reason) {
 private fun regionName(code: RegionCode): String = RecordingRegions.byCode(code)?.name ?: code.value
 
 /**
- * One card about recording: a dot while recording, otherwise [icon]. A screen reader hears it again
- * when it changes.
+ * One card about recording: a dot while recording, otherwise [icon]. With [announce] a screen reader
+ * hears it again when it changes.
  */
 @Composable
 internal fun StatusCard(
@@ -174,6 +176,7 @@ internal fun StatusCard(
     icon: ImageVector? = null,
     color: Color = MaterialTheme.colorScheme.surfaceBright,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    announce: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = color, contentColor = contentColor) {
@@ -187,7 +190,8 @@ internal fun StatusCard(
             } else {
                 Box(Modifier.size(10.dp).background(contentColor, CircleShape))
             }
-            Column(Modifier.weight(1f).padding(vertical = 6.dp).announceChanges().semantics(true) {}) {
+            val words = Modifier.weight(1f).padding(vertical = 6.dp)
+            Column((if (announce) words.announceChanges() else words).semantics(true) {}) {
                 Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 Text(detail, style = MaterialTheme.typography.bodySmall)
             }

@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.smartdialer.designsystem.ColorSource
+import dev.smartdialer.designsystem.PICTURE_SCRIM_ALPHA
 import dev.smartdialer.designsystem.SeedColor
 import dev.smartdialer.designsystem.SmartDialerTheme
 import dev.smartdialer.designsystem.ThemeMode
@@ -41,7 +42,7 @@ import dev.smartdialer.ui.components.PortraitView
  */
 internal object PortraitScrim {
     /** The dark pill behind a short line of text on a ringing screen. */
-    const val PILL = 0.65f
+    const val PILL = PICTURE_SCRIM_ALPHA
 
     /** The pill behind the large name, which needs less contrast than small text. */
     const val NAME_PILL = 0.55f

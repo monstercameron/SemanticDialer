@@ -106,6 +106,7 @@ internal fun SettingsHomePage(navigator: Navigator, modifier: Modifier) {
                 onClick = { editingReplies = true },
             )
         }
+        HearingSection()
         PhoneAndSystem(navigator)
     }
 

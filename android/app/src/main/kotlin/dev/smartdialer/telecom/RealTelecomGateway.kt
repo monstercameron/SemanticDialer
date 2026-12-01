@@ -18,6 +18,7 @@ import dev.smartdialer.model.CallAudio
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.model.RttSession
 import dev.smartdialer.model.Sim
 import dev.smartdialer.model.SimId
 import kotlinx.coroutines.CoroutineDispatcher
@@ -52,6 +53,9 @@ internal interface LiveCallControl {
 
     /** The accounts the live calls use or offer, with the labels the calls themselves give. */
     val accounts: StateFlow<List<Sim>>
+
+    /** The real-time text of each live call. */
+    val rtt: StateFlow<Map<CallId, RttSession>>
 
     fun send(id: CallId, action: CallAction): ActionResult
 
@@ -90,6 +94,9 @@ internal class RealTelecomGateway(
     private var reading: Job? = null
 
     override val sims: StateFlow<List<Sim>> = simList.asStateFlow()
+
+    // Said here as well, because the gateway has a default of its own.
+    override val rtt: StateFlow<Map<CallId, RttSession>> = live.rtt
 
     init {
         scope.launch { combine(readList, live.accounts, ::withNamed).collect { simList.value = it } }

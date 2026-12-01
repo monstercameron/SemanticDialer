@@ -7,18 +7,20 @@ import androidx.compose.ui.Modifier
 import dev.smartdialer.feature.calls.state.CallActions
 import dev.smartdialer.feature.calls.state.CallsView
 import dev.smartdialer.model.CallState
-import dev.smartdialer.ui.a11y.Announcement
 
 /** Which screen the live calls need. */
 internal enum class CallScreen { None, Incoming, SimChoice, Keypad, InCall, SeveralCalls }
 
-/** A ringing call and a call waiting for a SIM take the screen from the keypad. */
+/**
+ * A ringing call and a call waiting for a SIM take the screen from the keypad, and so does a request
+ * for real-time text, which needs an answer.
+ */
 internal fun screenFor(view: CallsView, keypad: Boolean): CallScreen {
     val front = view.front ?: return CallScreen.None
     return when {
         front.state == CallState.Ringing -> CallScreen.Incoming
         front.state == CallState.ChoosingSim -> CallScreen.SimChoice
-        keypad -> CallScreen.Keypad
+        keypad && view.rtt.request == null -> CallScreen.Keypad
         view.others.isEmpty() -> CallScreen.InCall
         else -> CallScreen.SeveralCalls
     }
@@ -37,6 +39,10 @@ internal fun CallScreens(
     onKeypad: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     extras: CallExtras = CallExtras(),
+    /** Opens the real-time text of the front call. */
+    onText: () -> Unit = {},
+    /** False where the caller keeps [CallAnnouncements] composed itself, across all its pages. */
+    announce: Boolean = true,
 ) {
     val front = view.front ?: return
     Box(modifier) {
@@ -54,12 +60,12 @@ internal fun CallScreens(
 
             // Not keyed: after a swap a screen reader keeps its place.
             CallScreen.InCall ->
-                InCallScreen(view, front, actions, appearance.inCallLayout, extras, { onKeypad(true) })
+                InCallScreen(view, front, actions, appearance.inCallLayout, extras, { onKeypad(true) }, onText)
 
             CallScreen.SeveralCalls ->
-                SeveralCallsScreen(view, front, actions, extras, onKeypad = { onKeypad(true) })
+                SeveralCallsScreen(view, front, actions, extras, onKeypad = { onKeypad(true) }, onText = onText)
         }
-        // Says that the call was answered, held and so on. The running timer is never announced.
-        Announcement(if (front.state == CallState.Ringing) "" else stateWords(front.state))
+        // Last, so that nothing lies over it: a covered node is not reported to screen readers.
+        if (announce) CallAnnouncements(view)
     }
 }

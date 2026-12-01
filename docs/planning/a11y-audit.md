@@ -4,6 +4,27 @@ Scope: `android/**/*.kt`, read by grep plus targeted reads of the files cited be
 
 Ranked by severity (High, Medium, Low).
 
+## Status, 2026-12-01 (finding C-034)
+
+The findings below describe the code when the audit was made. Read again today:
+
+| Finding | Now |
+|---|---|
+| 1, 2 keypad height | Closed: the cited clamp and fixed height are gone |
+| 3 shape animations | Closed: each uses `orSnap`; `MotionUseTest` keeps it so |
+| 4 banner text | Closed: two lines |
+| 5 row role | Closed |
+| 6 colors on pictures | Commented; call portrait and gallery grounds darkened and tested on white |
+| 7 recording announced | Closed: said once on start and stop |
+
+Found and closed with C-034: recording changes were silent where their card moved or was hidden;
+a swap between two calls in the same state and a second call arriving were not said; the preview's
+exit and "All pages" buttons were under 48dp; text under a covered or portrait ringing call lay
+straight on the picture; call page columns had no reading order of their own.
+
+Still not checked: anything with TalkBack on a device (see section 6 of
+[i18n-and-a11y.md](../i18n-and-a11y.md)).
+
 ## High
 
 1. **Keypad keys can be 36 dp tall, under the 48 dp target.** `feature/everyday/src/main/kotlin/dev/smartdialer/feature/everyday/Keypad.kt:74` clamps key height with `coerceIn(36.dp, 48.dp)`. Fix: change the lower bound to 48.dp, or drop the fixed height for `heightIn(min = 48.dp)`.

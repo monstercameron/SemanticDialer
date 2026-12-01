@@ -132,8 +132,62 @@ Each screen passes all of these. Say which were checked only by reading the code
 - With a device: try TalkBack, 200% font and a right-to-left language. Without one, say it was not
   done.
 
-## 5. Still open (integrator)
+## 5. Call pages
 
-- The app manifest does not set `android:supportsRtl="true"`, so layouts do not mirror yet.
-- To test text expansion and mirroring, set `isPseudoLocalesEnabled = true` on the app's debug build
-  type and choose a pseudolocale on the device.
+- Changes are said by `CallAnnouncements` (state and name of the front call, recording, real-time
+  text). It is composed once for all pages of a real call. Do not add live regions to cards that move
+  between pages, and never to a timer.
+- Each side of a call page is a traversal group, so a screen reader reads the caller through before
+  the controls.
+- Text on a picture sits on a ground of `PICTURE_SCRIM_ALPHA`, which keeps it readable on white.
+- `ContrastTest` checks every generated color scheme. `MotionUseTest` fails when a shape, size or
+  position animation lacks `orSnap`. `CallAccessibilityTest` (device) checks targets, contrast,
+  announcements, large text and the text page.
+
+## 6. TTY and real-time text
+
+References are to the Android SDK, platform 37.1.
+
+**TTY.** An ordinary default phone app can only report support and open the system's settings.
+
+| Need | API | What the app does |
+|---|---|---|
+| Is TTY supported | `TelecomManager.isTtySupported()` (API 28, `READ_PHONE_STATE`) | Shown on Settings |
+| Current mode | `TelephonyManager.getCurrentTtyMode()` (API 37) needs `READ_PRIVILEGED_PHONE_STATE`, which only system apps get; `TelecomManager` has no public equivalent | Says that Android does not give it |
+| Change the mode | No public API | Opens `TelecomManager.ACTION_SHOW_CALL_ACCESSIBILITY_SETTINGS`, else `ACTION_SHOW_CALL_SETTINGS` |
+
+**Real-time text** uses the public in-call API (API 26 and later): `Call.sendRttRequest`,
+`respondToRttRequest`, `stopRtt`, `getRttCall`, `Call.RttCall.read` and `write`, and
+`Call.Callback.onRttRequest`, `onRttStatusChanged` and `onRttInitiationFailure`.
+
+- It is offered only on an active call whose account has `PhoneAccount.CAPABILITY_RTT` and whose
+  `Call.Details` has `CAPABILITY_REMOTE_PARTY_SUPPORTS_RTT` (API 33). With the first and not the
+  second the call page says so.
+- Turning it off is offered only with `PhoneAccount.CAPABILITY_CHANGE_RTT_CALL_TO_AUDIO_CALL`
+  (API 37). Otherwise the page says it stays on until the call ends.
+- One thread per channel reads and one writes. Characters follow ITU-T T.140: backspace erases, a
+  newline ends a line. The text is kept in memory for the call only; it is not saved or logged.
+- Not built: starting an outgoing call with text (`EXTRA_START_CALL_WITH_RTT`; switch text on after
+  the call connects), choosing the audio mode (`RttCall.setRttMode`), and RTT while the assistant
+  has the call.
+
+### Needs a carrier or a real device
+
+None of this has run against a real channel. The virtual phone offers no real-time text.
+
+- Whether each SIM and carrier sets the two capability flags, and on which of Wi-Fi, 4G and 5G.
+- That Android hands the `RttCall` to this app as the default phone app, including after the call
+  service is bound again in the middle of a call.
+- A request in each direction, accepted, declined and unanswered; text both ways, with corrections
+  and emoji, against another maker's phone; ending the call with text on; a held second call.
+- `getPhoneAccount` giving the SIM accounts to the default phone app without further permission.
+- TTY: the support report, and which system screen opens on each target phone. A TTY device on a
+  headset socket.
+- Never test with an emergency number.
+- TalkBack: reading order, the announcements over a ringing sound and on the lock screen, how the
+  keyboard behaves on the text page; 200% font on each target phone; wallpaper colors' contrast.
+
+## 7. Still open
+
+- With a device: choose a pseudolocale (the debug build enables them) to test expansion and
+  mirroring.

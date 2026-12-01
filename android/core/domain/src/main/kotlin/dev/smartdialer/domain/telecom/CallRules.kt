@@ -13,6 +13,7 @@ import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
 import dev.smartdialer.model.Party
 import dev.smartdialer.model.PhoneCall
+import dev.smartdialer.model.RttSession
 import dev.smartdialer.model.SimId
 
 /** The keys that can be sent as tones. */
@@ -67,8 +68,8 @@ fun mergeAction(call: PhoneCall, calls: List<PhoneCall>): CallAction.Merge? {
 /**
  * Why [action] may not be asked of the call [id], or null when it may.
  *
- * [calls] are all live calls, [sims] the SIMs in the phone, and [waitingToSend] says that keys of
- * this call wait for the user's go-ahead.
+ * [calls] are all live calls, [sims] the SIMs in the phone, [waitingToSend] says that keys of
+ * this call wait for the user's go-ahead, and [rtt] is the call's real-time text.
  */
 fun refusalFor(
     action: CallAction,
@@ -76,6 +77,7 @@ fun refusalFor(
     calls: List<PhoneCall>,
     sims: Set<SimId> = emptySet(),
     waitingToSend: Boolean = false,
+    rtt: RttSession = RttSession(),
 ): ActionRefusal? {
     val call = calls.firstOrNull { it.id == id } ?: return ActionRefusal.NoSuchCall
     val state = call.state
@@ -132,6 +134,16 @@ fun refusalFor(
         is CallAction.ChooseSim -> needs(state == CallState.ChoosingSim)
             // Android does not always name the SIMs; then any one in the phone may be chosen.
             ?: if (action.sim in call.simChoices.ifEmpty { sims }) null else ActionRefusal.UnknownSim
+
+        CallAction.RequestRtt -> needs(state == CallState.Active && !rtt.active && !rtt.asking)
+            ?: if (rtt.canRequest) null else ActionRefusal.NotSupported
+
+        is CallAction.AnswerRttRequest -> needs(rtt.request != null)
+
+        CallAction.StopRtt -> needs(rtt.active) ?: if (rtt.canStop) null else ActionRefusal.NotSupported
+
+        is CallAction.TypeRtt -> needs(rtt.active)
+            ?: if (action.text.isEmpty()) ActionRefusal.InvalidInput else null
     }
 }
 

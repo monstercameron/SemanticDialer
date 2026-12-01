@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TTY and real-time text on the Settings page. -->
+<resources>
+    <string name="settings_hearing_title">Hearing and speech</string>
+    <string name="settings_hearing_tty">TTY (teletypewriter)</string>
+    <string name="settings_hearing_rtt">Real-time text (RTT)</string>
+    <string name="settings_hearing_reading">Checking…</string>
+    <string name="settings_hearing_tty_yes">This phone reports that it supports TTY. Android does not let this app see or change the TTY mode: check it in the call accessibility settings.</string>
+    <string name="settings_hearing_tty_no">This phone reports that it does not support TTY.</string>
+    <string name="settings_hearing_tty_unknown">Android did not say whether this phone supports TTY. Allow the phone permission, or look in the call accessibility settings.</string>
+    <string name="settings_hearing_rtt_yes">This phone reports support. During a call, a button appears when your account and the other phone support it too.</string>
+    <string name="settings_hearing_rtt_no">This phone reports no support. It can depend on the SIM, the carrier and the call settings.</string>
+    <string name="settings_hearing_rtt_unknown">Android did not say whether this phone supports real-time text.</string>
+    <string name="settings_hearing_call_settings">Call accessibility settings</string>
+    <string name="settings_hearing_call_settings_supporting">Android’s TTY and real-time text switches, where your phone has them</string>
+    <string name="settings_hearing_accessibility">Android accessibility settings</string>
+    <string name="settings_hearing_accessibility_supporting">Screen reader, text size, animations and captions</string>
+    <string name="settings_hearing_no_screen">This phone has no screen that could be opened for this.</string>
+</resources>

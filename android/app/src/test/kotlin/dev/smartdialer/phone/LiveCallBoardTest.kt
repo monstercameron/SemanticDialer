@@ -9,6 +9,7 @@ import dev.smartdialer.domain.telecom.CallAction
 import dev.smartdialer.domain.telecom.KeypadState
 import dev.smartdialer.model.AudioRouteId
 import dev.smartdialer.model.CallAudio
+import dev.smartdialer.model.RttSession
 import dev.smartdialer.model.Sim
 import dev.smartdialer.model.SimId
 import org.junit.Assert.assertEquals
@@ -21,12 +22,24 @@ class LiveCallBoardTest {
 
     private inner class FakeCall(var data: RawCall) : LiveHandle {
         override var keypad = KeypadState()
+        override var rtt = RttSession()
 
         private fun did(what: String) {
             log += "${data.key} $what"
         }
 
         override fun raw() = data
+
+        override fun requestRtt() = did("request text")
+
+        override fun answerRttRequest(accept: Boolean) = did("answer text $accept")
+
+        override fun stopRtt() = did("stop text")
+
+        override fun typeRtt(text: String): Boolean {
+            did("type $text")
+            return true
+        }
 
         override fun answer() = did("answer")
 
@@ -144,6 +157,39 @@ class LiveCallBoardTest {
         board.send(callId(1), CallAction.ChooseSim(SimId("a")))
         // For this call only: nothing is remembered.
         assertEquals(listOf("1 choose a false"), log)
+    }
+
+    @Test
+    fun textRequestsReachTheCallAndOnlyWhenTheyFit() {
+        val one = call(1, Call.STATE_ACTIVE)
+        board.publish(listOf(one), CallAudio())
+        assertEquals(
+            ActionResult.Refused(ActionRefusal.NotSupported),
+            board.send(callId(1), CallAction.RequestRtt),
+        )
+        one.rtt = RttSession(canRequest = true)
+        board.textChanged()
+        assertEquals(ActionResult.Requested, board.send(callId(1), CallAction.RequestRtt))
+        one.rtt = RttSession(request = 3)
+        board.textChanged()
+        board.send(callId(1), CallAction.AnswerRttRequest(false))
+        one.rtt = RttSession(active = true, canStop = true)
+        board.textChanged()
+        board.send(callId(1), CallAction.TypeRtt("hi"))
+        board.send(callId(1), CallAction.StopRtt)
+        assertEquals(listOf("1 request text", "1 answer text false", "1 type hi", "1 stop text"), log)
+    }
+
+    @Test
+    fun aChangeOfTextIsPublishedForTheCall() {
+        val one = call(1, Call.STATE_ACTIVE)
+        board.publish(listOf(one), CallAudio())
+        one.rtt = RttSession(active = true)
+        assertEquals(RttSession(), board.rtt.value.getValue(callId(1)))
+        board.textChanged()
+        assertEquals(one.rtt, board.rtt.value.getValue(callId(1)))
+        board.publish(emptyList(), CallAudio())
+        assertEquals(emptyMap<Any, Any>(), board.rtt.value)
     }
 
     @Test

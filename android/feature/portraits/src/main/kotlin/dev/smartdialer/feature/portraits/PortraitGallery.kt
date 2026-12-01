@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
@@ -41,10 +42,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.smartdialer.designsystem.PICTURE_SCRIM_ALPHA
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.ui.a11y.orSnap
 import dev.smartdialer.ui.a11y.rememberAnimationsRemoved
 import dev.smartdialer.ui.components.DialerTopBar
+
+/** Above a tile's words, where its dark ground fades in. */
+private val NameFade = 24.dp
 
 /** Everyone's portraits in one place. */
 @Composable
@@ -139,8 +144,12 @@ private fun PortraitTile(
             Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f))))
-                .padding(start = 12.dp, top = 24.dp, end = 12.dp, bottom = 12.dp),
+                // The fade ends above the words, so that they stay readable even on a white picture.
+                .drawBehind {
+                    val dark = Color.Black.copy(alpha = PICTURE_SCRIM_ALPHA)
+                    drawRect(Brush.verticalGradient(listOf(Color.Transparent, dark), endY = NameFade.toPx()))
+                }
+                .padding(start = 12.dp, top = NameFade, end = 12.dp, bottom = 12.dp),
         ) {
             Text(
                 entry.name,

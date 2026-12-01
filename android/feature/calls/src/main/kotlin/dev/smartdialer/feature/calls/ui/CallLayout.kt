@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -144,12 +145,12 @@ internal fun CallLayout(
                         // With equal gaps above and below, the caller sits in the middle of the free space.
                         if (placement == CallerPlacement.Center) Spacer(Modifier)
                         Column(
-                            Modifier.fillMaxWidth().padding(bottom = size.gap),
+                            Modifier.fillMaxWidth().padding(bottom = size.gap).readTogether(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             content = { caller(size) },
                         )
                         Column(
-                            Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+                            Modifier.widthIn(max = 480.dp).fillMaxWidth().readTogether(),
                             verticalArrangement = spaced,
                         ) {
                             controls(size)
@@ -160,7 +161,7 @@ internal fun CallLayout(
                 }
                 if (fixed != null) {
                     Column(
-                        Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+                        Modifier.widthIn(max = 480.dp).fillMaxWidth().readTogether(),
                         verticalArrangement = spaced,
                         content = { fixed(size) },
                     )
@@ -213,7 +214,7 @@ private fun CallerSide(
     caller: @Composable ColumnScope.(CallSize) -> Unit,
     extra: (@Composable ColumnScope.(CallSize) -> Unit)?,
 ) {
-    ScrollingSide(modifier, placement) {
+    ScrollingSide(modifier.readTogether(), placement) {
         Column(
             Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -239,7 +240,7 @@ private fun ControlsSide(
     extra: (@Composable ColumnScope.(CallSize) -> Unit)? = null,
 ) {
     val spaced = Arrangement.spacedBy(size.gap)
-    Box(modifier, contentAlignment = Alignment.Center) {
+    Box(modifier.readTogether(), contentAlignment = Alignment.Center) {
         Column(Modifier.widthIn(max = 420.dp).fillMaxWidth(), verticalArrangement = spaced) {
             Column(
                 Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
@@ -299,3 +300,6 @@ internal fun CallerLine(text: String, modifier: Modifier = Modifier) {
         textAlign = TextAlign.Center,
     )
 }
+
+/** Has a screen reader read this part through before the next, however the parts are placed. */
+private fun Modifier.readTogether(): Modifier = semantics { isTraversalGroup = true }

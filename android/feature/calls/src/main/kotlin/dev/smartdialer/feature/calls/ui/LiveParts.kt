@@ -4,8 +4,11 @@ package dev.smartdialer.feature.calls.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,8 +40,16 @@ internal fun signalLines(signals: CallerSignals?): List<String> {
     return listOfNotNull(spam, name, registry)
 }
 
+/** With [onArtwork] the line gets a ground of its own, since it lies on a picture. */
 @Composable
-internal fun CoveredLine() = CallerLine(stringResource(R.string.calls_covered))
+internal fun CoveredLine(onArtwork: Boolean = false) {
+    val line = @Composable { CallerLine(stringResource(R.string.calls_covered), Modifier.padding(horizontal = 12.dp)) }
+    if (onArtwork) {
+        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) { line() }
+    } else {
+        line()
+    }
+}
 
 /**
  * [content] that ignores touches while [blocked]. Hardware keys and accessibility actions are not

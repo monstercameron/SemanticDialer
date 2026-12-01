@@ -73,6 +73,18 @@ interface CallActions {
     fun continuePostDial(call: CallId, proceed: Boolean)
 
     fun toggleRecording(call: CallId)
+
+    /** Asks the other side to start real-time text. */
+    fun requestText(call: CallId) = Unit
+
+    /** Answers the other side's request to start real-time text. */
+    fun answerTextRequest(call: CallId, accept: Boolean) = Unit
+
+    /** Turns real-time text off, leaving the call on. */
+    fun stopText(call: CallId) = Unit
+
+    /** Sends [text] as real-time text: new characters, erases and line ends. False when it cannot be. */
+    fun sendText(call: CallId, text: String): Boolean = false
 }
 
 /** A call that the user ended here, leaving no call behind. */
@@ -95,6 +107,7 @@ class CallViewModel(private val gateway: TelecomGateway, private val support: Ca
         combine(gateway.calls, gateway.audio, gateway.keypad, gateway.sims) { calls, audio, keys, sims ->
             CallInputs(calls, audio, keys, sims)
         }.combine(support.spam) { now, spam -> now.copy(spam = spam) }
+            .combine(gateway.rtt) { now, text -> now.copy(rtt = text) }
 
     /** What to draw. It starts with the calls as they are now. */
     val view: StateFlow<CallsView> =
@@ -122,6 +135,7 @@ class CallViewModel(private val gateway: TelecomGateway, private val support: Ca
         recording = support.recorder.states.value,
         noRecording = support.recorder.absent,
         spam = support.spam.value,
+        rtt = gateway.rtt.value,
     )
 
     private fun remember(route: AudioRouteId?, kind: AudioRouteKind?) {
@@ -212,4 +226,20 @@ class CallViewModel(private val gateway: TelecomGateway, private val support: Ca
     }
 
     override fun toggleRecording(call: CallId) = support.recorder.toggle(call)
+
+    override fun requestText(call: CallId) {
+        send(call, CallAction.RequestRtt)
+    }
+
+    override fun answerTextRequest(call: CallId, accept: Boolean) {
+        send(call, CallAction.AnswerRttRequest(accept))
+    }
+
+    override fun stopText(call: CallId) {
+        send(call, CallAction.StopRtt)
+    }
+
+    // Straight to the phone: typing changes nothing the recorder looks at.
+    override fun sendText(call: CallId, text: String): Boolean =
+        gateway.send(call, CallAction.TypeRtt(text)) == ActionResult.Requested
 }
