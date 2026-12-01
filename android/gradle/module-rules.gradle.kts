@@ -104,6 +104,8 @@ abstract class TestModuleRules : DefaultTask() {
             Triple(":checks:engines", "implementation", ":engine:speech"),
             Triple(":engine:speech", "implementation", "ai.moonshine:moonshine-voice"),
             Triple(":feature:calls", "implementation", "androidx.core:core-ktx"),
+            Triple(":platform:audio", "api", ":core:domain"),
+            Triple(":platform:audio", "testImplementation", ":core:testing"),
         )
         val forbidden = listOf(
             Triple(":feature:calls", "implementation", ":feature:records"),
@@ -133,6 +135,8 @@ abstract class TestModuleRules : DefaultTask() {
             Triple(":engine:summary", "implementation", "com.google.firebase:firebase-common"),
             Triple(":feature:calls", "implementation", "com.google.android.play:review"),
             Triple(":app", "testImplementation", "com.google.android.play:core"),
+            Triple(":platform:audio", "implementation", ":platform:telecom"),
+            Triple(":platform:audio", "implementation", ":core:storage"),
         )
         val wrong = allowed.filter { ModuleRules.problem(it.first, it.second, it.third) != null }
             .map { "rejected but allowed: $it" } +
