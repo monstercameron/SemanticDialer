@@ -7,11 +7,13 @@ import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.Connection
 import android.telecom.DisconnectCause
+import android.telephony.TelephonyManager
 import dev.smartdialer.model.AudioRoute
 import dev.smartdialer.model.AudioRouteId
 import dev.smartdialer.model.AudioRouteKind
 import dev.smartdialer.model.CallAbility
 import dev.smartdialer.model.CallAudio
+import dev.smartdialer.model.CallBearer
 import dev.smartdialer.model.CallDirection
 import dev.smartdialer.model.CallEnd
 import dev.smartdialer.model.CallEndReason
@@ -43,6 +45,7 @@ internal data class RawCall(
     val parent: Int? = null,
     val children: List<Int> = emptyList(),
     val conferenceable: List<Int> = emptyList(),
+    val bearer: CallBearer = CallBearer.Unknown,
 )
 
 private const val ID_PREFIX = "live:"
@@ -104,7 +107,45 @@ internal fun phoneCall(raw: RawCall): PhoneCall {
         children = raw.children.map(::callId),
         mergeableWith = raw.conferenceable.map(::callId),
         emergencyCallback = raw.properties and Call.Details.PROPERTY_EMERGENCY_CALLBACK_MODE != 0,
+        bearer = raw.bearer,
     )
+}
+
+/**
+ * The network that carries a call: Wi-Fi when the call is marked so, else the voice network of its
+ * SIM ([voiceNetwork], one of `TelephonyManager`'s network types, or null when not known). An account
+ * that is no SIM has none.
+ */
+internal fun callBearer(properties: Int, voiceNetwork: Int?): CallBearer {
+    if (properties and Call.Details.PROPERTY_WIFI != 0) return CallBearer.WifiCalling
+    return when (voiceNetwork) {
+        TelephonyManager.NETWORK_TYPE_IWLAN -> CallBearer.WifiCalling
+
+        TelephonyManager.NETWORK_TYPE_LTE -> CallBearer.Lte
+
+        TelephonyManager.NETWORK_TYPE_NR -> CallBearer.Nr
+
+        TelephonyManager.NETWORK_TYPE_UMTS,
+        TelephonyManager.NETWORK_TYPE_HSDPA,
+        TelephonyManager.NETWORK_TYPE_HSUPA,
+        TelephonyManager.NETWORK_TYPE_HSPA,
+        TelephonyManager.NETWORK_TYPE_HSPAP,
+        TelephonyManager.NETWORK_TYPE_TD_SCDMA,
+        TelephonyManager.NETWORK_TYPE_EVDO_0,
+        TelephonyManager.NETWORK_TYPE_EVDO_A,
+        TelephonyManager.NETWORK_TYPE_EVDO_B,
+        TelephonyManager.NETWORK_TYPE_EHRPD,
+        -> CallBearer.ThirdGeneration
+
+        TelephonyManager.NETWORK_TYPE_GPRS,
+        TelephonyManager.NETWORK_TYPE_EDGE,
+        TelephonyManager.NETWORK_TYPE_GSM,
+        TelephonyManager.NETWORK_TYPE_CDMA,
+        TelephonyManager.NETWORK_TYPE_1xRTT,
+        -> CallBearer.SecondGeneration
+
+        else -> CallBearer.Unknown
+    }
 }
 
 /** How a call ended, from Android's disconnect cause. */
@@ -133,12 +174,17 @@ private val ROUTES = listOf(
 
 private fun routeId(kind: AudioRouteKind) = AudioRouteId("$ID_PREFIX${kind.name}")
 
-/** The outputs Android reports. Bluetooth device names would need a permission. */
-internal fun callAudio(muted: Boolean, current: Int, supportedMask: Int): CallAudio {
+/**
+ * The outputs Android reports. Bluetooth device names would need a permission; the address of the
+ * device in use ([bluetooth]) does not, and tells two headsets apart.
+ */
+@Suppress("DEPRECATION")
+internal fun callAudio(muted: Boolean, current: Int, supportedMask: Int, bluetooth: String? = null): CallAudio {
     val available = ROUTES.filter { (route, _) -> supportedMask and route != 0 }
         .map { (_, kind) -> AudioRoute(routeId(kind), kind) }
     val inUse = ROUTES.firstOrNull { it.first == current }?.second
-    return CallAudio(muted, available.firstOrNull { it.kind == inUse }, available)
+    val device = bluetooth?.takeIf { current == CallAudioState.ROUTE_BLUETOOTH }
+    return CallAudio(muted, available.firstOrNull { it.kind == inUse }, available, device)
 }
 
 /** Android's number for the output [id], or null for an id that names none. */

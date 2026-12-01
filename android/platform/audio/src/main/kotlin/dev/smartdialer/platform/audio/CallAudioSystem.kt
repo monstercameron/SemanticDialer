@@ -14,7 +14,9 @@ import dev.smartdialer.domain.recording.CallAudioChunk
 import dev.smartdialer.domain.recording.CallAudioInjector
 import dev.smartdialer.domain.recording.RecordingGrant
 import dev.smartdialer.model.CallId
+import dev.smartdialer.platform.audio.capability.CallSetups
 import dev.smartdialer.platform.audio.capability.PhoneAudioCapabilities
+import dev.smartdialer.platform.audio.capability.SystemIdentity
 import dev.smartdialer.platform.audio.capture.PrivilegedCallCapture
 import dev.smartdialer.platform.audio.privileged.CAPTURE_RATE
 import dev.smartdialer.platform.audio.privileged.CaptureSide
@@ -56,18 +58,19 @@ class CallAudioSystem(
     val shizuku: ShizukuAccess = ShizukuAccess(AndroidShizukuApi(application))
 
     private val provider = ShizukuAudioProvider(application, shizuku, dispatchers.main, dispatchers.io)
-    private val results = ProbeResults(
-        DiskProbeFile(File(application.filesDir, "call-audio-test.txt")),
-        Build.FINGERPRINT,
+    private val results = ProbeResults(DiskProbeFile(File(application.filesDir, "call-audio-test.txt")))
+    private val setups = CallSetups(
+        SystemIdentity(Build.FINGERPRINT, Build.VERSION.SECURITY_PATCH),
+        shizuku.server,
     )
 
     /** What tests on this phone have proven, and the probes for the feature registry. */
-    val capabilities: PhoneAudioCapabilities = PhoneAudioCapabilities(results, shizuku.state)
+    val capabilities: PhoneAudioCapabilities = PhoneAudioCapabilities(results, shizuku.state, setups, calls)
 
-    private val player = SpeechPlayer(provider, calls, mute, AndroidCallAudioFocus(application))
+    private val player = SpeechPlayer(provider, calls, mute, AndroidCallAudioFocus(application), setups)
 
     /** The guided test, run during a real call. */
-    val probe: AudioProbe = AudioProbe(provider, calls, player, results, shizuku.state, mute, time)
+    val probe: AudioProbe = AudioProbe(provider, calls, player, results, shizuku.state, mute, time, setups)
 
     /** Both sides of a call, for recording and live transcription. */
     val capture: CallAudioCapture =

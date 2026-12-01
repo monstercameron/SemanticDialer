@@ -17,6 +17,21 @@ enum class CallEndReason { Local, Remote, Missed, Rejected, Busy, Restricted, Er
 /** How a call ended. [systemMessage] is Android's own explanation of a failure, if it gave one. */
 data class CallEnd(val reason: CallEndReason, val systemMessage: String? = null)
 
+/** The network that carries a call's voice. A change of it changes how the call's sound travels. */
+enum class CallBearer {
+    /** Android did not say, or what it said cannot be understood. */
+    Unknown,
+    WifiCalling,
+
+    /** Voice over 4G (VoLTE). */
+    Lte,
+
+    /** Voice over 5G. */
+    Nr,
+    ThirdGeneration,
+    SecondGeneration,
+}
+
 /** A call that exists right now. */
 data class PhoneCall(
     val id: CallId,
@@ -42,6 +57,7 @@ data class PhoneCall(
     val emergencyCallback: Boolean = false,
     /** Set once the call is over. */
     val end: CallEnd? = null,
+    val bearer: CallBearer = CallBearer.Unknown,
 )
 
 /** The kind of output a call's sound can go to. */
@@ -56,4 +72,9 @@ data class CallAudio(
     /** The output in use, or null before Android has said. */
     val route: AudioRoute? = null,
     val available: List<AudioRoute> = emptyList(),
+    /**
+     * Which device the output in use is, where two of one kind differ: for Bluetooth, the device's
+     * address. Null when that does not apply or is not known. Never shown or saved as it is.
+     */
+    val device: String? = null,
 )

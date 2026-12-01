@@ -40,6 +40,7 @@ import dev.smartdialer.data.simDiallingPlan
 import dev.smartdialer.data.spamNumbers
 import dev.smartdialer.domain.assistant.CallOpenings
 import dev.smartdialer.domain.assistant.SpeechTurns
+import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.DefaultFeatureRegistry
 import dev.smartdialer.domain.capability.FeatureRegistry
 import dev.smartdialer.domain.data.CallFilter
@@ -289,7 +290,9 @@ internal class AppGraph(private val app: Application) {
      * the recording notice can be spoken into a call.
      */
     val placesDevice by lazy {
-        PlacesDevice(location, currentPlace, recording.phone.map { it.speak.isNotEmpty() })
+        // Whether any kind of call has proven it. Each call is checked again when it is used.
+        val spoken = recording.system.capabilities.speechProbe().state().map { it == CapabilityState.Available }
+        PlacesDevice(location, currentPlace, spoken)
     }
 
     private val lazyRecording = lazy {

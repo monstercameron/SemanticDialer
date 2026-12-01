@@ -32,8 +32,14 @@ enum class AudioFailure {
     /** The permission to record is for another call. */
     GrantForOtherCall,
 
-    /** No test on this phone, build and audio output has shown that this works. */
+    /** No test of this phone in the call's configuration has shown that this works. */
     NotProven,
+
+    /** Part of the call's configuration cannot be told, so nothing can be proven for it. */
+    UnknownSetup,
+
+    /** The SIM, network, headset, system or Shizuku changed while in use. */
+    SetupChanged,
 
     /** The phone is not in a phone call's audio mode. */
     WrongAudioMode,

@@ -3,7 +3,8 @@
  * Probe plan). The user runs it during a real call, one step for each tap.
  *
  * It keeps no sound: while listening, only loudness comes back from the user service. It is the only
- * code that can say a phone is able to hear a call or to speak into it.
+ * code that can say a phone is able to hear a call or to speak into it, and it says so only for the
+ * configuration of the call it tested (capability/CallSetup.kt).
  */
 package dev.smartdialer.platform.audio.probe
 
@@ -12,10 +13,11 @@ import dev.smartdialer.domain.recording.CallAudioChunk
 import dev.smartdialer.model.CallId
 import dev.smartdialer.platform.audio.AudioFailure
 import dev.smartdialer.platform.audio.CallAudioException
-import dev.smartdialer.platform.audio.CallOutput
 import dev.smartdialer.platform.audio.LiveAudioCalls
 import dev.smartdialer.platform.audio.MicrophoneMute
 import dev.smartdialer.platform.audio.audioBlocker
+import dev.smartdialer.platform.audio.capability.CallSetup
+import dev.smartdialer.platform.audio.capability.CallSetups
 import dev.smartdialer.platform.audio.privileged.CaptureRoute
 import dev.smartdialer.platform.audio.privileged.CaptureSide
 import dev.smartdialer.platform.audio.privileged.Measurement
@@ -33,8 +35,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
@@ -162,9 +165,11 @@ class AudioProbe internal constructor(
     private val shizuku: StateFlow<ShizukuState>,
     private val mute: MicrophoneMute?,
     private val time: TimeSource,
+    private val setups: CallSetups,
     private val random: Random = Random.Default,
 ) {
-    private class Run(val call: CallId, val output: CallOutput, val voice: ProbeVoice) {
+    /** One test, of one call in one configuration. */
+    private class Run(val call: CallId, val setup: CallSetup, val voice: ProbeVoice) {
         var theySpoke: Listening = emptyMap()
         val found = mutableListOf<AbilityResult>()
         var route = 0
@@ -204,13 +209,18 @@ class AudioProbe internal constructor(
         return report
     }
 
-    /** Starts a test of the connected [call]. Null when it began, else why it did not. */
+    /**
+     * Starts a test of the connected [call]. Null when it began, else why it did not. A call with an
+     * unknown part in its configuration is not tested: no result could count for it.
+     */
     fun begin(call: CallId, confirmation: ProbeConfirmation, voice: ProbeVoice): AudioFailure? {
         if (!confirmation.otherPersonAgreed || !confirmation.notAnEmergencyNumber) return AudioFailure.NotProven
         if (running.isLocked) return AudioFailure.Busy
         val now = calls.calls.value
         now.audioBlocker(call)?.let { return it }
-        run = Run(call, now.first { it.id == call }.output, voice)
+        if (setups.server.value == null) return AudioFailure.ShizukuUnavailable
+        val setup = setups.of(now.first { it.id == call }) ?: return AudioFailure.UnknownSetup
+        run = Run(call, setup, voice)
         current.value = ProbeState.Waiting(ProbeStep.TheySpeak)
         return null
     }
@@ -266,7 +276,10 @@ class AudioProbe internal constructor(
     private suspend fun guarded(test: Run, step: suspend () -> ProbeState): ProbeState = coroutineScope {
         check(test)
         val disturbed = CompletableDeferred<AudioFailure>()
-        val watcher = launch { calls.calls.mapNotNull { blocker(test) }.first().let(disturbed::complete) }
+        val watcher = launch {
+            val changes = combine(calls.calls, setups.server) { _, _ -> blocker(test) }
+            changes.filterNotNull().first().let(disturbed::complete)
+        }
         val work = async { step() }
         val result = select {
             test.stopped.onAwait {
@@ -285,8 +298,13 @@ class AudioProbe internal constructor(
 
     private fun blocker(test: Run): AudioFailure? {
         val now = calls.calls.value
-        return now.audioBlocker(test.call)
-            ?: AudioFailure.RouteChanged.takeIf { now.first { it.id == test.call }.output != test.output }
+        now.audioBlocker(test.call)?.let { return it }
+        val current = now.first { it.id == test.call }
+        return when {
+            current.output != test.setup.output -> AudioFailure.RouteChanged
+            setups.of(current) != test.setup -> AudioFailure.SetupChanged
+            else -> null
+        }
     }
 
     private fun check(test: Run) {
@@ -296,6 +314,8 @@ class AudioProbe internal constructor(
     /** Measures both sides, the caller's by each of its ways in turn. */
     private suspend fun listen(test: Run): Listening {
         val audio = provider.connect()
+        // Connecting may have found another Shizuku.
+        check(test)
         val found = LinkedHashMap<Pair<CaptureSide, CaptureRoute>, Measurement>()
         val callerRoutes = captureRoutes(CaptureSide.Caller)
         coroutineScope {
@@ -345,7 +365,7 @@ class AudioProbe internal constructor(
     }
 
     private fun save(test: Run, ability: AudioAbility, route: String?, failure: AudioFailure?) {
-        val result = AbilityResult(ability, test.output, route != null, route, failure, time.now(), results.build)
+        val result = AbilityResult(ability, test.setup, route != null, route, failure, time.now())
         results.save(result)
         test.found.removeAll { it.ability == ability }
         test.found += result
@@ -365,7 +385,7 @@ class AudioProbe internal constructor(
                 }
                 .onEach { length += it.duration }
                 .onCompletion { whole = it == null }
-            val failure = player.play(test.call, test.output, route, audio, muteMicrophone = true)
+            val failure = player.play(test.call, test.setup, route, audio, muteMicrophone = true)
             if (failure == null) {
                 // Too short to have held the sentence: the voice failed, not the phone.
                 if (!whole || length < SHORTEST_TEST_SPEECH) throw Disturbed(AudioFailure.BadAudio)
@@ -417,7 +437,9 @@ class AudioProbe internal constructor(
     /** The results as text to keep or share. It holds no phone number, name or sound. */
     fun report(): String = buildString {
         appendLine("Smart Dialer call audio test")
-        appendLine("System build: ${results.build}")
+        appendLine("System build: ${setups.system.build}")
+        appendLine("Security patch: ${setups.system.securityPatch}")
+        appendLine("Shizuku server: ${setups.server.value ?: "unknown"}")
         setup?.let { found ->
             appendLine("Shizuku: ${found.shizuku}")
             appendLine("Service runs as shell: ${found.shell ?: "unknown"}")
@@ -428,9 +450,13 @@ class AudioProbe internal constructor(
         }
         if (results.all.value.isEmpty()) appendLine("Nothing tested yet.")
         results.all.value.sortedBy { it.testedAt }.forEach {
-            val old = if (it.build == results.build) "" else " (earlier system build: no longer counts)"
+            val old = if (setups.current(it.setup)) "" else " (other system or Shizuku: does not count now)"
             val how = if (it.works) "works by ${it.route}" else "does not work: ${it.failure}"
-            appendLine("${it.ability} heard on ${it.output}: $how, tested ${it.testedAt}$old")
+            val device = it.setup.device?.let { code -> ", device $code" }.orEmpty()
+            appendLine(
+                "${it.ability} heard on ${it.setup.output}, ${it.setup.bearer}, SIM ${it.setup.sim}$device: " +
+                    "$how, tested ${it.testedAt}$old",
+            )
         }
     }
 }

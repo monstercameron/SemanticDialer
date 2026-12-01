@@ -5,6 +5,7 @@ import dev.smartdialer.domain.capability.Fix
 import dev.smartdialer.domain.capability.PauseReason
 import dev.smartdialer.domain.recording.CallAudioChunk
 import dev.smartdialer.platform.audio.capability.AbilityStatus
+import dev.smartdialer.platform.audio.capability.CallSetups
 import dev.smartdialer.platform.audio.privileged.CaptureRoute
 import dev.smartdialer.platform.audio.privileged.CaptureSide
 import dev.smartdialer.platform.audio.privileged.Measurement
@@ -47,7 +48,7 @@ class AudioProbeTest {
     private val mute = FakeMute()
     private val file = FakeProbeFile()
     private val store = results(file)
-    private val abilities = capabilities(store)
+    private val abilities = capabilities(store, calls = calls)
 
     private val sentences = mutableListOf<String>()
     private val voice = ProbeVoice { text ->
@@ -61,11 +62,12 @@ class AudioProbeTest {
     private fun TestScope.probe() = AudioProbe(
         audio,
         calls,
-        SpeechPlayer(audio, calls, mute, FakeFocus()),
+        SpeechPlayer(audio, calls, mute, FakeFocus(), setups()),
         store,
         MutableStateFlow(ShizukuState.Ready),
         mute,
         TestTimeSource(testScheduler),
+        setups(),
         Random(1),
     )
 
@@ -121,9 +123,9 @@ class AudioProbeTest {
         assertTrue(probe.state.value is ProbeState.Finished)
         assertTrue(abilities.canSpeakNotice(CallOutput.Earpiece))
         assertEquals(false, abilities.canSpeakNotice(CallOutput.Bluetooth))
-        assertEquals(SpeechRoute.Redirect, abilities.routes.speechRoute(CallOutput.Earpiece))
+        assertEquals(SpeechRoute.Redirect, abilities.routes.speechRoute(setupOf()))
         // The first way that worked for the caller.
-        assertEquals(CaptureRoute.Redirect, abilities.routes.captureRoute(CaptureSide.Caller, CallOutput.Earpiece))
+        assertEquals(CaptureRoute.Redirect, abilities.routes.captureRoute(CaptureSide.Caller, setupOf()))
         // The microphone was muted while speaking and is open again.
         assertEquals(false, mute.muted)
         assertEquals(listOf(true, false), mute.changes)
@@ -140,7 +142,7 @@ class AudioProbeTest {
         assertEquals(SpeechRoute.DirectTelephony, audio.speeches.last().route)
         probe.answer(SpeechAnswer("", heardFromThisPhone = false))
         assertTrue(probe.state.value is ProbeState.Finished)
-        assertEquals(AbilityStatus.DoesNotWork, abilities.status(AudioAbility.SpeakToCaller, CallOutput.Earpiece))
+        assertEquals(AbilityStatus.DoesNotWork, abilities.status(AudioAbility.SpeakToCaller, setupOf()))
     }
 
     @Test
@@ -164,7 +166,7 @@ class AudioProbeTest {
         val probe = probe()
         toSpeech(probe)
         assertTrue(probe.state.value is ProbeState.Finished)
-        assertEquals(AbilityStatus.DoesNotWork, abilities.status(AudioAbility.SpeakToCaller, CallOutput.Earpiece))
+        assertEquals(AbilityStatus.DoesNotWork, abilities.status(AudioAbility.SpeakToCaller, setupOf()))
     }
 
     @Test
@@ -262,7 +264,7 @@ class AudioProbeTest {
         step(probe)
         step(probe)
         assertEquals(ProbeState.Interrupted(ProbeStep.Speech, AudioFailure.BadAudio), probe.state.value)
-        assertEquals(AbilityStatus.NotTested, abilities.status(AudioAbility.SpeakToCaller, CallOutput.Earpiece))
+        assertEquals(AbilityStatus.NotTested, abilities.status(AudioAbility.SpeakToCaller, setupOf()))
     }
 
     @Test
@@ -274,8 +276,9 @@ class AudioProbeTest {
         probe.answer(SpeechAnswer(code(), heardFromThisPhone = false))
         val report = probe.report()
         assertTrue(report.contains(BUILD))
-        assertTrue(report.contains("SpeakToCaller heard on Earpiece: works by Redirect"))
+        assertTrue(report.contains("SpeakToCaller heard on Earpiece, Lte, SIM ${setupOf().sim}: works by Redirect"))
         assertTrue(!report.contains(CALL.value))
+        assertTrue(!report.contains("sim-account-1"))
     }
 
     @Test
@@ -293,7 +296,10 @@ class CapabilitiesTest {
     private val file = FakeProbeFile()
     private val shizuku = MutableStateFlow(ShizukuState.Ready)
 
-    private fun phone(store: ProbeResults = results(file)) = capabilities(store, shizuku)
+    private val calls = FakeCalls()
+
+    private fun phone(store: ProbeResults = results(file), setups: CallSetups = setups()) =
+        capabilities(store, shizuku, calls, setups)
 
     @Test
     fun nothingIsAbleBeforeATest() {
@@ -308,11 +314,11 @@ class CapabilitiesTest {
     fun resultsSurviveARestartButNotASystemUpdate() {
         results(file).prove()
         assertTrue(phone().canSpeakNotice(CallOutput.Earpiece))
-        val updated = phone(results(file, "maker/phone:17/NEW/2"))
+        val updated = phone(setups = setups(build = "maker/phone:17/NEW/2"))
         assertEquals(false, updated.canSpeakNotice(CallOutput.Earpiece))
         assertEquals(
-            AbilityStatus.UpdatedSinceTest,
-            updated.status(AudioAbility.SpeakToCaller, CallOutput.Earpiece),
+            AbilityStatus.ChangedSinceTest,
+            updated.qualification(ordinaryCall()).abilities[AudioAbility.SpeakToCaller],
         )
     }
 
@@ -379,8 +385,11 @@ private class Api : ShizukuApi {
     var dies = false
     var asked = 0
     var changed: () -> Unit = {}
+    var identity: String? = SERVER
 
     override fun installed() = installed
+
+    override fun identity() = identity
 
     override fun running() = running
 
@@ -420,6 +429,23 @@ class ShizukuAccessTest {
                 dies = true
             },
         )
+    }
+
+    @Test
+    fun namesTheServerOnlyWhileReadyAndSeesItChange() {
+        val access = ShizukuAccess(api)
+        assertEquals(SERVER, access.server.value)
+        api.identity = "uid 0, api 13.5, app 1100"
+        api.changed()
+        assertEquals("uid 0, api 13.5, app 1100", access.server.value)
+        api.running = false
+        api.changed()
+        assertNull(access.server.value)
+        api.running = true
+        api.identity = null
+        api.changed()
+        assertEquals(ShizukuState.Ready, access.state.value)
+        assertNull(access.server.value)
     }
 
     @Test

@@ -103,7 +103,7 @@ private fun <T> remote(block: () -> T): T = try {
 }
 
 /** The user service over its binder. Audio goes through pipes. */
-private class BinderPrivilegedAudio(
+internal class BinderPrivilegedAudio(
     private val service: ICallAudioService,
     private val client: IBinder,
     private val io: CoroutineDispatcher,

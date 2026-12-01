@@ -6,13 +6,15 @@ import dev.smartdialer.domain.recording.CallAudioCapture
 import dev.smartdialer.domain.recording.CallAudioChunk
 import dev.smartdialer.domain.recording.RecordingGrant
 import dev.smartdialer.model.CallId
+import dev.smartdialer.platform.audio.AudioCall
 import dev.smartdialer.platform.audio.AudioFailure
 import dev.smartdialer.platform.audio.CallAudioException
-import dev.smartdialer.platform.audio.CallOutput
 import dev.smartdialer.platform.audio.LiveAudioCalls
 import dev.smartdialer.platform.audio.audioBlocker
+import dev.smartdialer.platform.audio.capability.CallSetup
 import dev.smartdialer.platform.audio.capability.ProvenRoutes
 import dev.smartdialer.platform.audio.privileged.CAPTURE_RATE
+import dev.smartdialer.platform.audio.privileged.CaptureRoute
 import dev.smartdialer.platform.audio.privileged.CaptureSession
 import dev.smartdialer.platform.audio.privileged.CaptureSide
 import dev.smartdialer.platform.audio.privileged.PrivilegedAudioProvider
@@ -46,8 +48,9 @@ private data class End(val failure: AudioFailure?)
 
 /**
  * The sound of a call through the user service. It starts only with an active grant for that call,
- * on an output that a test proved, and ends when the grant or the call does. Every side is needed:
- * when one fails, the whole capture fails.
+ * in a call configuration that a test proved, and ends when the grant or the call does, or when the
+ * configuration becomes one that does not prove the same routes. Every side is needed: when one
+ * fails, the whole capture fails.
  */
 internal class PrivilegedCallCapture(
     private val provider: PrivilegedAudioProvider,
@@ -59,57 +62,64 @@ internal class PrivilegedCallCapture(
     override fun capture(call: CallId, grant: RecordingGrant): Flow<CallAudioChunk> = channelFlow {
         if (grant.call != call) throw CallAudioException(AudioFailure.GrantForOtherCall)
         if (!grant.isActive) return@channelFlow
-        val output = usableOutput(call) ?: return@channelFlow
+        val first = usableCall(call) ?: return@channelFlow
+        val setup = proven.setup(first) ?: throw CallAudioException(AudioFailure.NotProven)
         val routes = sides.map { side ->
-            side to (proven.captureRoute(side, output) ?: throw CallAudioException(AudioFailure.NotProven))
+            side to (proven.captureRoute(side, setup) ?: throw CallAudioException(AudioFailure.NotProven))
         }
         val audio = provider.connect()
         val open = mutableListOf<Pair<CaptureSide, CaptureSession>>()
         try {
             for ((side, route) in routes) {
-                // Asked before each side: both can change while the service answers.
-                if (!grant.isActive || usableOutput(call) == null) return@channelFlow
+                // Asked before each side: all can change while the service answers.
+                if (!grant.isActive) return@channelFlow
+                val now = usableCall(call) ?: return@channelFlow
+                if (!stillProven(now, routes)) throw CallAudioException(AudioFailure.NotProven)
                 open += side to audio.openCapture(side, route, CAPTURE_RATE)
             }
-            move(call, grant, output, open)
+            move(call, grant, setup, routes, open)
         } finally {
             open.forEach { it.second.close() }
         }
     }
 
-    /** The call's output, or null when the call is simply over or held. */
-    private fun usableOutput(call: CallId): CallOutput? {
+    /** The call, or null when it is simply over or held. */
+    private fun usableCall(call: CallId): AudioCall? {
         val now = calls.calls.value
-        val blocker = now.audioBlocker(call) ?: return now.first { it.id == call }.output
+        val blocker = now.audioBlocker(call) ?: return now.first { it.id == call }
         if (blocker.isOrdinaryEnd()) return null
         throw CallAudioException(blocker)
     }
 
     private fun AudioFailure.isOrdinaryEnd() = this == AudioFailure.CallEnded || this == AudioFailure.CallNotConnected
 
-    /** Waits until the grant or the call no longer allows capturing on [output]. */
-    private suspend fun over(call: CallId, grant: RecordingGrant, output: CallOutput): End =
-        combine(grant.active, calls.calls) { active, now ->
+    /** Whether the configuration [call] is in now proves exactly the [routes] that are in use. */
+    private fun stillProven(call: AudioCall, routes: List<Pair<CaptureSide, CaptureRoute>>): Boolean {
+        val setup = proven.setup(call) ?: return false
+        return routes.all { (side, route) -> proven.captureRoute(side, setup) == route }
+    }
+
+    /** Waits until the grant or the call no longer allows capturing by [routes]. */
+    private suspend fun over(call: CallId, grant: RecordingGrant, routes: List<Pair<CaptureSide, CaptureRoute>>): End =
+        combine(grant.active, calls.calls, proven.server) { active, now, _ ->
             val blocker = now.audioBlocker(call)
             when {
                 !active -> End(null)
 
                 blocker != null -> End(blocker.takeUnless { it.isOrdinaryEnd() })
 
-                // Moved to an output that no test covers.
-                now.first { it.id == call }.output.let { it != output && sides.any { side -> unproven(side, it) } } ->
-                    End(AudioFailure.NotProven)
+                // The SIM, network, device or Shizuku became one that no test covers.
+                !stillProven(now.first { it.id == call }, routes) -> End(AudioFailure.NotProven)
 
                 else -> null
             }
         }.first { it != null }!!
 
-    private fun unproven(side: CaptureSide, output: CallOutput) = proven.captureRoute(side, output) == null
-
     private suspend fun ProducerScope<CallAudioChunk>.move(
         call: CallId,
         grant: RecordingGrant,
-        output: CallOutput,
+        setup: CallSetup,
+        routes: List<Pair<CaptureSide, CaptureRoute>>,
         open: List<Pair<CaptureSide, CaptureSession>>,
     ) {
         val ending = CompletableDeferred<End>()
@@ -130,7 +140,7 @@ internal class PrivilegedCallCapture(
                         if (read < 0) {
                             val why = session.failure()
                             // The service often notices the end of a call before the app is told.
-                            val ordinary = withTimeoutOrNull(END_GRACE_MILLIS) { over(call, grant, output) }
+                            val ordinary = withTimeoutOrNull(END_GRACE_MILLIS) { over(call, grant, routes) }
                             ending.complete(ordinary ?: End(why ?: AudioFailure.Failed))
                             break
                         }
@@ -144,9 +154,15 @@ internal class PrivilegedCallCapture(
                             ending.complete(End(null))
                             break
                         }
-                        val blocker = calls.calls.value.audioBlocker(call)
+                        val now = calls.calls.value
+                        val blocker = now.audioBlocker(call)
                         if (blocker != null) {
                             ending.complete(End(blocker.takeUnless { it.isOrdinaryEnd() }))
+                            break
+                        }
+                        // Asked at the last moment: nothing passes on after the configuration changed.
+                        if (!stillProven(now.first { it.id == call }, routes)) {
+                            ending.complete(End(AudioFailure.NotProven))
                             break
                         }
                         val pcm = joined.copyOf(whole)
@@ -163,7 +179,7 @@ internal class PrivilegedCallCapture(
                     }
                 }
             }
-            launch { ending.complete(over(call, grant, output)) }
+            launch { ending.complete(over(call, grant, routes)) }
             launch {
                 while (true) {
                     delay(WATCH_MILLIS)
@@ -178,17 +194,17 @@ internal class PrivilegedCallCapture(
             open.forEach { it.second.close() }
             coroutineContext.cancelChildren()
             end.failure?.let { failure ->
-                if (failure == AudioFailure.RouteNotTelephony) disprove(output)
+                if (failure == AudioFailure.RouteNotTelephony) disprove(setup)
                 throw CallAudioException(failure)
             }
         }
     }
 
-    private fun disprove(output: CallOutput) {
+    private fun disprove(setup: CallSetup) {
         // The side is not told, so each captured side has to be tested again.
         sides.forEach {
             val ability = if (it == CaptureSide.Caller) AudioAbility.HearCaller else AudioAbility.CaptureOwn
-            proven.disprove(ability, output, AudioFailure.RouteNotTelephony)
+            proven.disprove(ability, setup, AudioFailure.RouteNotTelephony)
         }
     }
 }

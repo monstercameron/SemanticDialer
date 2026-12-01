@@ -99,7 +99,7 @@ class CaptureTest {
 
     @Test
     fun needsBothSidesProven() = runTest {
-        store.disprove(AudioAbility.CaptureOwn, CallOutput.Earpiece, AudioFailure.NoSound)
+        store.disprove(AudioAbility.CaptureOwn, setupOf(), AudioFailure.NoSound)
         assertEquals(AudioFailure.NotProven, listen(grantRecording(CALL).grant).failure)
     }
 

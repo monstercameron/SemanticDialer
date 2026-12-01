@@ -47,7 +47,7 @@ class InjectorTest {
     private val focus = FakeFocus()
     private val store = results().apply { prove() }
     private val failure = MutableStateFlow<AudioFailure?>(null)
-    private val player = SpeechPlayer(audio, calls, mute, focus)
+    private val player = SpeechPlayer(audio, calls, mute, focus, setups())
 
     private fun injector(muting: Boolean = true) =
         PrivilegedCallInjector(player, calls, capabilities(store).routes, muting, failure)
@@ -177,7 +177,7 @@ class InjectorTest {
         audio.prepareSpeech = { it.ending = AudioFailure.RouteNotTelephony }
         assertEquals(InjectResult.Unavailable, injector().play(CALL, flowOf(words())))
         assertTrue(store.all.value.single { it.ability == AudioAbility.SpeakToCaller }.works.not())
-        assertEquals(false, capabilities(store).canSpeakNotice(CallOutput.Earpiece))
+        assertEquals(false, capabilities(store, calls = calls).canSpeakNotice(CallOutput.Earpiece))
     }
 
     @Test

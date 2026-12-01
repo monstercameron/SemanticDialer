@@ -114,13 +114,16 @@
     <string name="setup_shizuku_open">Open Shizuku</string>
     <string name="setup_audio_test">Test call audio</string>
     <!-- %1$s and %2$s are lists of places a call is heard, or "none yet". -->
-    <string name="setup_audio_proven">Both sides can be recorded with: %1$s. The notice can be spoken with: %2$s.</string>
+    <string name="setup_audio_proven">Proven for recording both sides: %1$s. For speaking the notice: %2$s. Each counts only for the SIM, network and headset it was tested with.</string>
     <string name="setup_audio_none">none yet</string>
     <string name="setup_notices">Open source notices</string>
 
     <!-- Call audio test -->
     <string name="audio_test_title">Call audio test</string>
-    <string name="audio_test_what">This finds out whether this phone can record both sides of a call and speak into it. It keeps no sound, only how loud each side was. Recording stays off until it has passed, and a system update means testing again.</string>
+    <string name="audio_test_what">This finds out whether this phone can record both sides of a call and speak into it. A pass counts only for the same SIM, network (such as VoLTE or Wi-Fi calling) and speaker or headset. Test each one you use, and test again after a system update or a change of Shizuku.</string>
+    <string name="audio_test_no_sound_kept">No sound is stored. In steps 1 and 2, Shizuku’s service measures how loud each side is, gives the app only that number and throws the sound away. Nothing is recorded, saved or sent. In step 3 the app speaks three numbers into the call.</string>
+    <string name="audio_test_this_call">This call: %1$s, %2$s</string>
+    <string name="audio_test_unknown_parts">This call can’t be tested or used, because these can’t be told: %1$s.</string>
     <string name="audio_test_safety">Call your own second phone, or someone who has agreed to a recording test. Never test on an emergency number.</string>
     <string name="audio_test_check_setup">Check the setup (no call needed)</string>
     <string name="audio_test_agreed">The other end is my own phone, or someone who agreed to this test</string>
@@ -147,11 +150,32 @@
     <string name="audio_test_results">What was found</string>
     <string name="audio_test_nothing_yet">Nothing has been tested yet.</string>
     <!-- %1$s is what was tested, %2$s where the call was heard. -->
-    <string name="audio_test_result">%1$s · %2$s</string>
+    <string name="audio_test_result">%1$s · %2$s · %3$s</string>
     <string name="audio_test_works">Works</string>
     <!-- %1$s is why. -->
     <string name="audio_test_does_not_work">Does not work. %1$s</string>
-    <string name="audio_test_old_build">Tested before a system update. Test again.</string>
+    <string name="audio_test_not_current">Does not count now: the system or Shizuku differs from when it was tested.</string>
+    <!-- %1$s and %2$s are short codes that tell SIMs and headsets apart. -->
+    <string name="audio_test_sim">SIM code %1$s</string>
+    <string name="audio_test_sim_and_device">SIM code %1$s, headset code %2$s</string>
+    <string name="audio_status_proven">Proven</string>
+    <string name="audio_status_failed">Tested: does not work</string>
+    <string name="audio_status_needs_test">Needs testing</string>
+    <string name="audio_status_changed">Needs testing again: the system or Shizuku changed</string>
+    <!-- %1$s is where the call is heard, %2$s the network. -->
+    <string name="audio_kind_of_call">%1$s on %2$s</string>
+    <string name="network_unknown">unknown network</string>
+    <string name="network_wifi">Wi-Fi calling</string>
+    <string name="network_lte">VoLTE (4G)</string>
+    <string name="network_nr">5G voice</string>
+    <string name="network_3g">3G</string>
+    <string name="network_2g">2G</string>
+    <string name="setup_part_system">system version</string>
+    <string name="setup_part_shizuku">which Shizuku is running</string>
+    <string name="setup_part_sim">SIM</string>
+    <string name="setup_part_network">network</string>
+    <string name="setup_part_output">audio output</string>
+    <string name="setup_part_bluetooth">Bluetooth device</string>
     <string name="audio_test_copy_report">Copy the report (no numbers or sound)</string>
     <string name="audio_setup_permissions_ok">Shizuku’s shell has the permissions.</string>
     <!-- %1$s is a list of Android permission names. -->
@@ -178,6 +202,8 @@
     <string name="audio_failure_aloud">The voice came out of this phone instead.</string>
     <string name="audio_failure_voice">The voice made no usable sound. Check the phone’s offline voice.</string>
     <string name="audio_failure_storage">The result could not be saved.</string>
+    <string name="audio_failure_unknown_setup">The SIM, network or headset of this call can’t be told.</string>
+    <string name="audio_failure_setup_changed">The SIM, network, headset, system or Shizuku changed. Switch back, or stop and start the test again.</string>
     <string name="audio_failure_phone">This phone does not allow it.</string>
 
     <!-- Setup -->

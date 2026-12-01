@@ -4,10 +4,11 @@
  */
 package dev.smartdialer.platform.audio
 
+import dev.smartdialer.model.CallBearer
 import dev.smartdialer.model.CallId
 import kotlinx.coroutines.flow.StateFlow
 
-/** Where the user hears the call. A test result counts only for the output it was made with. */
+/** Where the user hears the call. */
 enum class CallOutput { Earpiece, Speaker, WiredHeadset, Bluetooth, Other }
 
 /** One live call, as far as audio cares. */
@@ -19,6 +20,12 @@ data class AudioCall(
     /** An emergency call, or a callback after one. When in doubt, true. */
     val emergency: Boolean = false,
     val output: CallOutput = CallOutput.Earpiece,
+    /** A name for the SIM or phone account that carries the call, or null when not known. */
+    val account: String? = null,
+    /** The network that carries the call. */
+    val bearer: CallBearer = CallBearer.Unknown,
+    /** A name for the Bluetooth device in use, or null when not known or not on Bluetooth. */
+    val device: String? = null,
 )
 
 /** The calls that exist now. A call that is over leaves the list. A conference is listed once. */

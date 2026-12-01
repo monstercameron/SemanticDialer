@@ -61,6 +61,9 @@ internal interface RecordingWorld {
     val saved: StateFlow<SavedFacts?>
     val phone: StateFlow<PhoneAudioFacts>
 
+    /** [phone] as it is this moment, which the flow may be about to say. */
+    val phoneNow: PhoneAudioFacts get() = phone.value
+
     /** The call audio test is using a call. */
     val testing: StateFlow<Boolean>
 
@@ -234,7 +237,7 @@ internal class LiveRecording(
         val pause = if (emergency || saved == null || output == null) {
             null
         } else {
-            recordingPause(saved, world.phone.value, output, world.testing.value)
+            recordingPause(saved, world.phoneNow, output, world.testing.value)
         }
         val assisted = assistantHas(call.id)
         if (assisted) {
@@ -333,7 +336,7 @@ internal class LiveRecording(
             whereabouts = Reading.Value(Whereabouts()),
             settings = saved.rules,
             emergency = false,
-            canSpeakNotice = output != null && output in world.phone.value.speak,
+            canSpeakNotice = output != null && output in world.phoneNow.speak,
         ).located(place.resolution, place.guess).withChosenPlace(saved.places, saved.chosen)
         return CallConditions(phase, call.connectedAt, input)
     }
@@ -471,7 +474,7 @@ internal class LiveRecording(
         val pause = if (saved == null || output == null) {
             null
         } else {
-            recordingPause(saved, world.phone.value, output, world.testing.value)
+            recordingPause(saved, world.phoneNow, output, world.testing.value)
         }
         if (pause == null) {
             state.cutShort = if (failure == AudioFailure.StorageFailed) {

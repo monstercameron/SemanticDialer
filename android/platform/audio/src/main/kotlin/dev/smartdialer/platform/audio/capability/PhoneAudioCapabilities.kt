@@ -4,8 +4,10 @@ import dev.smartdialer.domain.capability.CapabilityProbe
 import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.Fix
 import dev.smartdialer.domain.capability.PauseReason
+import dev.smartdialer.platform.audio.AudioCall
 import dev.smartdialer.platform.audio.AudioFailure
 import dev.smartdialer.platform.audio.CallOutput
+import dev.smartdialer.platform.audio.LiveAudioCalls
 import dev.smartdialer.platform.audio.privileged.CaptureRoute
 import dev.smartdialer.platform.audio.privileged.CaptureSide
 import dev.smartdialer.platform.audio.privileged.SpeechRoute
@@ -23,78 +25,141 @@ import kotlinx.coroutines.flow.map
 enum class AbilityStatus {
     NotTested,
 
-    /** Tested before a system update: the test has to be run again. */
-    UpdatedSinceTest,
+    /**
+     * Tested with this SIM, network and output, but before the system or Shizuku changed: the test
+     * has to be run again.
+     */
+    ChangedSinceTest,
     Works,
     DoesNotWork,
 }
 
+/** What is proven for one call as it is now, and what needs testing. */
+data class CallQualification(
+    /** Null while any part is unknown, and then nothing counts for the call. */
+    val setup: CallSetup?,
+    /** The parts that are unknown. */
+    val unknown: Set<SetupPart>,
+    val abilities: Map<AudioAbility, AbilityStatus>,
+)
+
 /** The routes that tests have proven. Live use takes no other. */
 internal interface ProvenRoutes {
-    fun captureRoute(side: CaptureSide, output: CallOutput): CaptureRoute?
+    /** The configuration of [call] now, or null while any part of it is unknown. */
+    fun setup(call: AudioCall): CallSetup?
 
-    fun speechRoute(output: CallOutput): SpeechRoute?
+    /** Changes when Shizuku's server does, which changes every configuration. */
+    val server: StateFlow<String?>
+
+    fun captureRoute(side: CaptureSide, setup: CallSetup): CaptureRoute?
+
+    fun speechRoute(setup: CallSetup): SpeechRoute?
 
     /** Real use found that a proven ability does not work after all. */
-    fun disprove(ability: AudioAbility, output: CallOutput, failure: AudioFailure)
+    fun disprove(ability: AudioAbility, setup: CallSetup, failure: AudioFailure)
 }
 
 /**
  * What this phone is known to be able to do with call audio. It only becomes able through a test of
- * this module on this build of the system ([dev.smartdialer.platform.audio.probe.AudioProbe]).
+ * this module ([dev.smartdialer.platform.audio.probe.AudioProbe]), and only for calls in exactly
+ * the configuration that was tested ([CallSetup]).
  */
 class PhoneAudioCapabilities internal constructor(
     private val store: ProbeResults,
     private val shizuku: StateFlow<ShizukuState>,
+    private val setups: CallSetups,
+    private val calls: LiveAudioCalls,
 ) {
-    /** Every stored result, of this build and of earlier ones. */
+    /** Every stored result, whether or not it counts now. */
     val results: StateFlow<List<AbilityResult>> get() = store.all
 
-    fun status(ability: AudioAbility, output: CallOutput): AbilityStatus {
-        val matching = store.all.value.filter { it.ability == ability && it.output == output }
-        val current = matching.firstOrNull { it.build == store.build }
+    /** Whether [result] was made on the system and Shizuku of now. */
+    fun countsNow(result: AbilityResult): Boolean = setups.current(result.setup)
+
+    fun status(ability: AudioAbility, setup: CallSetup): AbilityStatus {
+        val matching = store.all.value.filter { it.ability == ability && it.setup.sameLine(setup) }
+        val exact = matching.firstOrNull { it.setup == setup }
         return when {
-            current != null -> if (current.works) AbilityStatus.Works else AbilityStatus.DoesNotWork
-            matching.isNotEmpty() -> AbilityStatus.UpdatedSinceTest
+            exact != null -> if (exact.works) AbilityStatus.Works else AbilityStatus.DoesNotWork
+            matching.isNotEmpty() -> AbilityStatus.ChangedSinceTest
             else -> AbilityStatus.NotTested
         }
     }
 
-    private fun usable(ability: AudioAbility, output: CallOutput) =
-        shizuku.value == ShizukuState.Ready && status(ability, output) == AbilityStatus.Works
+    /** What is proven for [call] as it is now. */
+    fun qualification(call: AudioCall): CallQualification {
+        val setup = setups.of(call)
+        return CallQualification(
+            setup,
+            setups.missing(call),
+            AudioAbility.entries.associateWith { ability ->
+                setup?.let { status(ability, it) } ?: AbilityStatus.NotTested
+            },
+        )
+    }
 
     /**
-     * The one source of `ConsentInput.canSpeakNotice`: true only when a test with the call heard on
-     * [output] proved that the other person hears speech sent into the call, and Shizuku is ready.
+     * The tested configurations in which all of [abilities] work on the system and Shizuku of now.
+     * This says what was proven, not that a call there is now is in one of them.
      */
-    fun canSpeakNotice(output: CallOutput): Boolean = usable(AudioAbility.SpeakToCaller, output)
+    fun proven(vararg abilities: AudioAbility): List<CallSetup> = store.all.value
+        .filter { it.works && countsNow(it) }
+        .groupBy({ it.setup }, { it.ability })
+        .filterValues { it.containsAll(abilities.toList()) }
+        .keys.toList()
 
-    /** Both sides of a call heard on [output] can be captured. */
-    fun canRecord(output: CallOutput): Boolean =
-        usable(AudioAbility.HearCaller, output) && usable(AudioAbility.CaptureOwn, output)
+    /**
+     * Whether every call that [output] is a question about now is heard there, in a configuration in
+     * which all of [abilities] work. Those are the connected calls that are not held, or, while
+     * there is none, as when one rings, every call. No call means no.
+     */
+    private fun usable(output: CallOutput, vararg abilities: AudioAbility): Boolean {
+        if (shizuku.value != ShizukuState.Ready) return false
+        val all = calls.calls.value
+        val asked = all.filter { it.connected && !it.held }.ifEmpty { all }
+        return asked.isNotEmpty() && asked.all { call ->
+            val setup = setups.of(call)
+            call.output == output && setup != null && abilities.all { status(it, setup) == AbilityStatus.Works }
+        }
+    }
 
-    /** The caller alone can be heard, as for a message. */
-    fun canHearCaller(output: CallOutput): Boolean = usable(AudioAbility.HearCaller, output)
+    /**
+     * The one source of `ConsentInput.canSpeakNotice`: true only when a test proved that the other
+     * person hears speech sent into a call configured as the one now heard on [output], and Shizuku
+     * is ready.
+     */
+    fun canSpeakNotice(output: CallOutput): Boolean = usable(output, AudioAbility.SpeakToCaller)
 
-    private fun route(ability: AudioAbility, output: CallOutput): String? = store.all.value.firstOrNull {
-        it.ability == ability && it.output == output && it.build == store.build && it.works
-    }?.route
+    /** Both sides of the call now heard on [output] can be captured. */
+    fun canRecord(output: CallOutput): Boolean = usable(output, AudioAbility.HearCaller, AudioAbility.CaptureOwn)
+
+    /** The caller alone can be heard on the call now on [output], as for a message. */
+    fun canHearCaller(output: CallOutput): Boolean = usable(output, AudioAbility.HearCaller)
+
+    private fun route(ability: AudioAbility, setup: CallSetup): String? {
+        if (!setups.current(setup)) return null
+        return store.all.value.firstOrNull { it.ability == ability && it.setup == setup && it.works }?.route
+    }
 
     /** What live capture and speech may use. */
     internal val routes: ProvenRoutes = object : ProvenRoutes {
-        override fun captureRoute(side: CaptureSide, output: CallOutput): CaptureRoute? {
+        override fun setup(call: AudioCall): CallSetup? = setups.of(call)
+
+        override val server: StateFlow<String?> get() = setups.server
+
+        override fun captureRoute(side: CaptureSide, setup: CallSetup): CaptureRoute? {
             val ability = if (side == CaptureSide.Caller) AudioAbility.HearCaller else AudioAbility.CaptureOwn
-            val name = route(ability, output) ?: return null
+            val name = route(ability, setup) ?: return null
             return CaptureRoute.entries.firstOrNull { it.name == name }
         }
 
-        override fun speechRoute(output: CallOutput): SpeechRoute? {
-            val name = route(AudioAbility.SpeakToCaller, output) ?: return null
+        override fun speechRoute(setup: CallSetup): SpeechRoute? {
+            val name = route(AudioAbility.SpeakToCaller, setup) ?: return null
             return SpeechRoute.entries.firstOrNull { it.name == name }
         }
 
-        override fun disprove(ability: AudioAbility, output: CallOutput, failure: AudioFailure) =
-            store.disprove(ability, output, failure)
+        override fun disprove(ability: AudioAbility, setup: CallSetup, failure: AudioFailure) =
+            store.disprove(ability, setup, failure)
     }
 
     /** Whether Shizuku is ready. Call audio needs it on every use. */
@@ -102,20 +167,17 @@ class PhoneAudioCapabilities internal constructor(
         shizuku.map { pause(it) ?: CapabilityState.Available }.distinctUntilChanged()
     }
 
-    /** Whether some tested output can record both sides. Which one is checked during the call. */
+    /** Whether some tested kind of call can record both sides. Each call is checked when it is used. */
     fun recordingProbe(): CapabilityProbe =
-        proven(PauseReason.NoCallAudio, listOf(AudioAbility.HearCaller, AudioAbility.CaptureOwn))
+        proven(PauseReason.NoCallAudio, AudioAbility.HearCaller, AudioAbility.CaptureOwn)
 
-    fun hearingProbe(): CapabilityProbe = proven(PauseReason.NoCallAudio, listOf(AudioAbility.HearCaller))
+    fun hearingProbe(): CapabilityProbe = proven(PauseReason.NoCallAudio, AudioAbility.HearCaller)
 
-    fun speechProbe(): CapabilityProbe = proven(PauseReason.NoSpeechIntoCalls, listOf(AudioAbility.SpeakToCaller))
+    fun speechProbe(): CapabilityProbe = proven(PauseReason.NoSpeechIntoCalls, AudioAbility.SpeakToCaller)
 
-    private fun proven(reason: PauseReason, needed: List<AudioAbility>) = CapabilityProbe {
-        val state: Flow<CapabilityState> = combine(shizuku, store.all) { now, _ ->
-            pause(now) ?: if (CallOutput.entries.any { output ->
-                    needed.all { status(it, output) == AbilityStatus.Works }
-                }
-            ) {
+    private fun proven(reason: PauseReason, vararg needed: AudioAbility) = CapabilityProbe {
+        val state: Flow<CapabilityState> = combine(shizuku, setups.server, store.all) { now, _, _ ->
+            pause(now) ?: if (proven(*needed).isNotEmpty()) {
                 CapabilityState.Available
             } else {
                 CapabilityState.Paused(reason, Fix.RunAudioTest)

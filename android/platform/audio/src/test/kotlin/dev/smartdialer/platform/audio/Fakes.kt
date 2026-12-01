@@ -1,7 +1,11 @@
 package dev.smartdialer.platform.audio
 
+import dev.smartdialer.model.CallBearer
 import dev.smartdialer.model.CallId
+import dev.smartdialer.platform.audio.capability.CallSetup
+import dev.smartdialer.platform.audio.capability.CallSetups
 import dev.smartdialer.platform.audio.capability.PhoneAudioCapabilities
+import dev.smartdialer.platform.audio.capability.SystemIdentity
 import dev.smartdialer.platform.audio.privileged.CaptureRoute
 import dev.smartdialer.platform.audio.privileged.CaptureSession
 import dev.smartdialer.platform.audio.privileged.CaptureSide
@@ -27,7 +31,16 @@ import java.time.Instant
 
 val CALL = CallId("call-1")
 
-class FakeCalls(vararg initial: AudioCall = arrayOf(AudioCall(CALL, connected = true))) : LiveAudioCalls {
+/** A connected call whose configuration is all known. */
+fun ordinaryCall(
+    id: CallId = CALL,
+    output: CallOutput = CallOutput.Earpiece,
+    account: String? = "sim-account-1",
+    bearer: CallBearer = CallBearer.Lte,
+    device: String? = null,
+) = AudioCall(id, connected = true, output = output, account = account, bearer = bearer, device = device)
+
+class FakeCalls(vararg initial: AudioCall = arrayOf(ordinaryCall())) : LiveAudioCalls {
     override val calls = MutableStateFlow(initial.toList())
 
     fun change(change: (AudioCall) -> AudioCall) {
@@ -74,22 +87,35 @@ internal class FakeProbeFile(var text: String? = null) : ProbeFile {
 }
 
 internal const val BUILD = "maker/phone:17/ABC/1:user/release-keys"
+internal const val PATCH = "2026-11-05"
+internal const val SERVER = "uid 2000, api 13.5, app 1100"
 
-internal fun results(file: ProbeFile = FakeProbeFile(), build: String = BUILD) = ProbeResults(file, build)
+internal fun results(file: ProbeFile = FakeProbeFile()) = ProbeResults(file)
 
-/** Results as a passed test would leave them. */
+internal fun setups(
+    build: String = BUILD,
+    patch: String = PATCH,
+    server: MutableStateFlow<String?> = MutableStateFlow(SERVER),
+) = CallSetups(SystemIdentity(build, patch), server)
+
+/** The configuration of [call] on the usual system and Shizuku. */
+internal fun setupOf(call: AudioCall = ordinaryCall()): CallSetup = checkNotNull(setups().of(call))
+
+/** Results as a passed test of [call] would leave them. */
 internal fun ProbeResults.prove(
     vararg abilities: AudioAbility = AudioAbility.entries.toTypedArray(),
-    output: CallOutput = CallOutput.Earpiece,
+    call: AudioCall = ordinaryCall(),
 ) = abilities.forEach {
     val route = if (it == AudioAbility.SpeakToCaller) SpeechRoute.Redirect.name else CaptureRoute.Direct.name
-    save(AbilityResult(it, output, true, route, null, Instant.EPOCH, build))
+    save(AbilityResult(it, setupOf(call), true, route, null, Instant.EPOCH))
 }
 
 internal fun capabilities(
     store: ProbeResults,
     shizuku: MutableStateFlow<ShizukuState> = MutableStateFlow(ShizukuState.Ready),
-) = PhoneAudioCapabilities(store, shizuku)
+    calls: LiveAudioCalls = FakeCalls(),
+    setups: CallSetups = setups(),
+) = PhoneAudioCapabilities(store, shizuku, setups, calls)
 
 /** A capture the test feeds. Closing it ends it. */
 internal class FakeCaptureSession(val side: CaptureSide, val route: CaptureRoute) : CaptureSession {

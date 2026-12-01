@@ -143,7 +143,7 @@
     <string name="calls_recording_pause_saved_data">No se pueden abrir los datos guardados de la app, así que no se puede grabar nada</string>
     <string name="calls_recording_pause_shizuku">Shizuku no está en ejecución. Abre Configuración para iniciarlo</string>
     <string name="calls_recording_pause_shizuku_allow">Shizuku no ha permitido Smart Dialer. Abre Configuración para permitirlo</string>
-    <string name="calls_recording_pause_not_tested">Ninguna prueba de audio de llamada en este teléfono ha demostrado que se puedan grabar ambas partes. Ejecútala desde Configuración</string>
+    <string name="calls_recording_pause_not_tested">No se ha demostrado que la grabación funcione en este tipo de llamada (SIM, red, altavoz o auricular). Pruébalo desde Configuración</string>
     <string name="calls_recording_pause_output">No se ha demostrado que la grabación funcione con este altavoz o auricular. Vuelve atrás o pruébalo desde Configuración</string>
     <string name="calls_recording_pause_testing">La grabación espera mientras se ejecuta la prueba de audio de la llamada</string>
     <string name="calls_recording_pause_capture">El sonido de la llamada ha dejado de llegar. Lo guardado se conserva, marcado como incompleto</string>

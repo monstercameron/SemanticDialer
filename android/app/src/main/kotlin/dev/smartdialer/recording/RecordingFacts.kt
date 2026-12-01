@@ -51,9 +51,12 @@ internal data class PartyFacts(
 /** What tests on this phone and the state of Shizuku allow with call audio now. */
 internal data class PhoneAudioFacts(
     val shizuku: ShizukuState,
-    /** The outputs on which both sides of a call can be captured now. */
+    /**
+     * The outputs on which both sides of the calls there are now can be captured: proven for their
+     * SIM, network and device, on this system and this Shizuku. Empty without a call.
+     */
     val record: Set<CallOutput> = emptySet(),
-    /** The outputs on which speech is known to reach the other person now. */
+    /** The outputs on which speech is known to reach the other people of the calls there are now. */
     val speak: Set<CallOutput> = emptySet(),
 )
 

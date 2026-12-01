@@ -1,14 +1,20 @@
 package dev.smartdialer.phone
 
 import android.annotation.SuppressLint
+import android.os.Handler
+import android.os.Looper
 import android.telecom.Call
 import android.telecom.CallAudioState
+import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import androidx.compose.runtime.mutableStateListOf
 import dev.smartdialer.model.CallAudio
 import dev.smartdialer.model.CallEnd
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.Sim
+
+/** How often the networks of the calls are looked at again. */
+private const val NETWORK_MILLIS = 1_000L
 
 /**
  * The calls Android has handed to this app: the one process-wide holder of its `Call` objects.
@@ -58,6 +64,20 @@ internal object LiveCalls {
             callback(live.call)
     }
 
+    /** The voice network of the SIM behind [account], or null when it cannot be told. */
+    fun voiceNetwork(account: PhoneAccountHandle): Int? = accounts?.voiceNetwork(account)
+
+    private val handler by lazy { Handler(Looper.getMainLooper()) }
+
+    // Android says nothing of a call when its voice moves to another network, so it is asked.
+    private val watchNetworks = object : Runnable {
+        override fun run() {
+            if (calls.isEmpty()) return
+            if (calls.map { it.bearer } != board.calls.value.map { it.bearer }) changed()
+            handler.postDelayed(this, NETWORK_MILLIS)
+        }
+    }
+
     fun keyOf(call: Call?): Int? = call?.let { wanted -> calls.firstOrNull { it.call == wanted }?.key }
 
     fun changed() {
@@ -78,6 +98,8 @@ internal object LiveCalls {
         it.watch()
         calls.add(it)
         publish()
+        handler.removeCallbacks(watchNetworks)
+        handler.postDelayed(watchNetworks, NETWORK_MILLIS)
     }
 
     /** Lets go of [call], which Android has removed. [end] says how it ended, if known. */
@@ -98,6 +120,7 @@ internal object LiveCalls {
     }
 
     fun clear() {
+        if (calls.isNotEmpty()) handler.removeCallbacks(watchNetworks)
         calls.forEach { it.forget() }
         calls.clear()
         audio = null
@@ -121,7 +144,8 @@ internal object LiveCalls {
             if (heard == null) {
                 CallAudio()
             } else {
-                callAudio(heard.isMuted, heard.route, heard.supportedRouteMask)
+                val headset = heard.activeBluetoothDevice?.address
+                callAudio(heard.isMuted, heard.route, heard.supportedRouteMask, headset)
             },
             named(reader),
         )

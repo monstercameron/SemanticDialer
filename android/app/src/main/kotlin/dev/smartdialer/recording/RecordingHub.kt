@@ -227,7 +227,12 @@ internal class RecordingHub(private val parts: RecordingParts) {
 
     /** What tests have proven, as it changes. */
     val phone: StateFlow<PhoneAudioFacts> by lazy {
-        combine(system.shizuku.state, system.capabilities.results) { _, _ -> phoneFacts() }
+        combine(
+            system.shizuku.state,
+            system.shizuku.server,
+            system.capabilities.results,
+            audioCalls.calls,
+        ) { _, _, _, _ -> phoneFacts() }
             .stateIn(main, SharingStarted.Eagerly, phoneFacts())
     }
 
@@ -248,6 +253,9 @@ internal class RecordingHub(private val parts: RecordingParts) {
     private val world = object : RecordingWorld {
         override val saved: StateFlow<SavedFacts?> = savedFacts
         override val phone: StateFlow<PhoneAudioFacts> get() = this@RecordingHub.phone
+
+        // Asked afresh, so that a call that just changed is never judged by what it was before.
+        override val phoneNow: PhoneAudioFacts get() = phoneFacts()
         override val testing: StateFlow<Boolean> get() = this@RecordingHub.testing
 
         override suspend fun party(number: PhoneNumber): PartyFacts = partyFacts(number)

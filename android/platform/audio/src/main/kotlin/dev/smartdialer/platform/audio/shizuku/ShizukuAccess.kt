@@ -34,6 +34,12 @@ internal interface ShizukuApi {
 
     fun requestPermission()
 
+    /**
+     * Which server is running and which Shizuku app is installed, so that a change of either is
+     * seen, while a restart of the same is not. Null when it cannot be told. Asked only when ready.
+     */
+    fun identity(): String?
+
     /** Runs [changed] when Shizuku starts, stops or answers a permission request. */
     fun watch(changed: () -> Unit)
 }
@@ -44,6 +50,11 @@ class ShizukuAccess internal constructor(private val api: ShizukuApi) {
 
     val state: StateFlow<ShizukuState> = current.asStateFlow()
 
+    private val running = MutableStateFlow<String?>(null)
+
+    /** Which Shizuku is ready, or null while none is or it cannot be told. */
+    val server: StateFlow<String?> = running.asStateFlow()
+
     init {
         runCatching { api.watch(::refresh) }
         refresh()
@@ -52,7 +63,9 @@ class ShizukuAccess internal constructor(private val api: ShizukuApi) {
     /** Looks again. Call it when the app's screen returns: installing Shizuku sends no signal. */
     @Synchronized
     fun refresh() {
-        current.value = read()
+        val state = read()
+        running.value = if (state == ShizukuState.Ready) runCatching { api.identity() }.getOrNull() else null
+        current.value = state
     }
 
     /** Asks Shizuku to allow the app. Does nothing unless that is what is missing. */

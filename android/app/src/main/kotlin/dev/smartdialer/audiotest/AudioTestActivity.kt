@@ -45,7 +45,9 @@ import dev.smartdialer.SystemBarIcons
 import dev.smartdialer.appGraph
 import dev.smartdialer.designsystem.SmartDialerTheme
 import dev.smartdialer.designsystem.isDark
+import dev.smartdialer.platform.audio.AudioCall
 import dev.smartdialer.platform.audio.AudioFailure
+import dev.smartdialer.platform.audio.capability.CallQualification
 import dev.smartdialer.platform.audio.probe.AbilityResult
 import dev.smartdialer.platform.audio.probe.ProbeConfirmation
 import dev.smartdialer.platform.audio.probe.ProbeState
@@ -95,8 +97,10 @@ private fun AudioTestScreen(hub: RecordingHub, onClose: () -> Unit, modifier: Mo
     val probe = hub.system.probe
     val state by probe.state.collectAsState()
     val calls by hub.audioCalls.calls.collectAsState()
-    val results by hub.system.capabilities.results.collectAsState()
+    val capabilities = hub.system.capabilities
+    val results by capabilities.results.collectAsState()
     val shizuku by hub.system.shizuku.state.collectAsState()
+    val server by hub.system.shizuku.server.collectAsState()
     val scope = rememberCoroutineScope()
     var setup by remember { mutableStateOf<SetupReport?>(null) }
     var problem by remember { mutableStateOf<AudioFailure?>(null) }
@@ -110,6 +114,8 @@ private fun AudioTestScreen(hub: RecordingHub, onClose: () -> Unit, modifier: Mo
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Banner(stringResource(R.string.audio_test_what), Icons.Rounded.Info)
+            // Said before anything is run: what happens to the sound the test listens to.
+            Banner(stringResource(R.string.audio_test_no_sound_kept), Icons.Rounded.Info)
             Banner(stringResource(R.string.audio_test_safety), Icons.Rounded.Warning, kind = BannerKind.Warning)
             Text(stringResource(shizukuText(shizuku)))
             ActionButton(
@@ -118,11 +124,13 @@ private fun AudioTestScreen(hub: RecordingHub, onClose: () -> Unit, modifier: Mo
                 Modifier.fillMaxWidth(),
             )
             setup?.let { Text(setupText(it)) }
+            // One connected call that is not an emergency, and never a choice among several.
+            val call = calls.singleOrNull { it.connected && !it.held && !it.emergency }
+                ?.takeIf { calls.none { other -> other.emergency } }
+            val qualification = remember(call, results, server) { call?.let(capabilities::qualification) }
+            if (call != null && qualification != null) ThisCall(call, qualification)
             when (val now = state) {
                 ProbeState.Idle -> {
-                    // One connected call that is not an emergency, and never a choice among several.
-                    val call = calls.singleOrNull { it.connected && !it.held && !it.emergency }
-                        ?.takeIf { calls.none { other -> other.emergency } }
                     SegmentedGroup {
                         SwitchRow(stringResource(R.string.audio_test_agreed), agreed, { agreed = it })
                         SwitchRow(stringResource(R.string.audio_test_not_emergency), ordinary, { ordinary = it })
@@ -141,7 +149,7 @@ private fun AudioTestScreen(hub: RecordingHub, onClose: () -> Unit, modifier: Mo
                         },
                         Modifier.fillMaxWidth(),
                         size = ActionSize.Medium,
-                        enabled = call != null && agreed && ordinary,
+                        enabled = qualification?.setup != null && agreed && ordinary,
                     )
                     problem?.let { Text(stringResource(failureText(it))) }
                 }
@@ -188,7 +196,7 @@ private fun AudioTestScreen(hub: RecordingHub, onClose: () -> Unit, modifier: Mo
                     Modifier.fillMaxWidth(),
                 )
             }
-            Results(results)
+            Results(results, remember(results, server) { results.filter(capabilities::countsNow).toSet() })
             ReportButton(probe::report)
         }
     }
@@ -197,6 +205,25 @@ private fun AudioTestScreen(hub: RecordingHub, onClose: () -> Unit, modifier: Mo
 @Composable
 private fun Heading(text: String) {
     Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+}
+
+/** What is proven for the call there is now, and what needs testing. */
+@Composable
+private fun ThisCall(call: AudioCall, qualification: CallQualification) {
+    val title = stringResource(
+        R.string.audio_test_this_call,
+        stringResource(outputText(call.output)),
+        stringResource(bearerText(call.bearer)),
+    )
+    SegmentedGroup(title = title) {
+        qualification.abilities.forEach { (ability, status) ->
+            ListRow(stringResource(abilityText(ability)), supporting = stringResource(statusText(status)))
+        }
+    }
+    if (qualification.unknown.isNotEmpty()) {
+        val parts = qualification.unknown.map { stringResource(setupPartText(it)) }
+        Text(stringResource(R.string.audio_test_unknown_parts, parts.joinToString()))
+    }
 }
 
 /** What the user heard. The numbers are not shown: only the other person can know them. */
@@ -229,9 +256,9 @@ private fun Answer(answer: (SpeechAnswer) -> Unit) {
     )
 }
 
-/** What has been found on this build of the system, and before the last update. */
+/** Everything found, each for its own kind of call, and whether it still counts. */
 @Composable
-private fun Results(results: List<AbilityResult>) {
+private fun Results(results: List<AbilityResult>, counting: Set<AbilityResult>) {
     if (results.isEmpty()) {
         Text(stringResource(R.string.audio_test_nothing_yet))
         return
@@ -239,7 +266,7 @@ private fun Results(results: List<AbilityResult>) {
     SegmentedGroup(title = stringResource(R.string.audio_test_results)) {
         results.sortedByDescending { it.testedAt }.forEach { result ->
             val outcome = when {
-                result.build != android.os.Build.FINGERPRINT -> stringResource(R.string.audio_test_old_build)
+                result !in counting -> stringResource(R.string.audio_test_not_current)
 
                 result.works -> stringResource(R.string.audio_test_works)
 
@@ -248,13 +275,18 @@ private fun Results(results: List<AbilityResult>) {
                     result.failure?.let { stringResource(failureText(it)) }.orEmpty(),
                 )
             }
+            val setup = result.setup
+            val sim = setup.sim.short()
+            val line = setup.device?.let { stringResource(R.string.audio_test_sim_and_device, sim, it.short()) }
+                ?: stringResource(R.string.audio_test_sim, sim)
             ListRow(
                 stringResource(
                     R.string.audio_test_result,
                     stringResource(abilityText(result.ability)),
-                    stringResource(outputText(result.output)),
+                    stringResource(outputText(setup.output)),
+                    stringResource(bearerText(setup.bearer)),
                 ),
-                supporting = outcome,
+                supporting = "$outcome\n$line",
             )
         }
     }
@@ -273,6 +305,11 @@ private fun ReportButton(report: () -> String) {
         Modifier.fillMaxWidth().padding(bottom = 16.dp),
     )
 }
+
+/** Enough of a code to tell two SIMs or headsets apart. */
+private fun String.short() = take(SHORT_CODE)
+
+private const val SHORT_CODE = 4
 
 private fun stepTitle(step: ProbeStep): Int = when (step) {
     ProbeStep.TheySpeak -> R.string.audio_test_step_they

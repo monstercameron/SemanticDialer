@@ -7,6 +7,7 @@ import android.telecom.PhoneAccount
 import android.telecom.PhoneAccountHandle
 import android.telecom.PhoneAccountSuggestion
 import android.telecom.TelecomManager
+import android.telephony.TelephonyManager
 import androidx.core.os.BundleCompat
 import dev.smartdialer.androiddata.sims.simIdOf
 import dev.smartdialer.model.Sim
@@ -27,6 +28,7 @@ internal class SimAccount(val id: SimId, val handle: PhoneAccountHandle, val lab
 /** Reads accounts from Android, remembering what each is called. */
 internal class AccountReader(context: Context) {
     private val telecom = context.getSystemService(TelecomManager::class.java)
+    private val telephony = context.getSystemService(TelephonyManager::class.java)
     private val subscriptions = HashMap<PhoneAccountHandle, Sim?>()
     private var offered: Pair<Call.Details, List<SimAccount>>? = null
 
@@ -54,6 +56,16 @@ internal class AccountReader(context: Context) {
         }
         offered = details to accounts
         return accounts
+    }
+
+    /** The voice network of the SIM behind [handle], or null for no SIM or a refusal. */
+    @SuppressLint("MissingPermission")
+    fun voiceNetwork(handle: PhoneAccountHandle): Int? = try {
+        telephony?.createForPhoneAccountHandle(handle)?.voiceNetworkType
+    } catch (refused: SecurityException) {
+        null
+    } catch (none: UnsupportedOperationException) {
+        null
     }
 
     /** The calling SIM's name, if Android gives it without any permission; otherwise null. */

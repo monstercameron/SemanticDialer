@@ -5,8 +5,12 @@ package dev.smartdialer.audiotest
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import dev.smartdialer.R
+import dev.smartdialer.model.CallBearer
 import dev.smartdialer.platform.audio.AudioFailure
 import dev.smartdialer.platform.audio.CallOutput
+import dev.smartdialer.platform.audio.capability.AbilityStatus
+import dev.smartdialer.platform.audio.capability.CallSetup
+import dev.smartdialer.platform.audio.capability.SetupPart
 import dev.smartdialer.platform.audio.probe.AudioAbility
 import dev.smartdialer.platform.audio.probe.SetupReport
 import dev.smartdialer.platform.audio.shizuku.ShizukuState
@@ -60,6 +64,10 @@ internal fun failureText(failure: AudioFailure): Int = when (failure) {
 
     AudioFailure.StorageFailed -> R.string.audio_failure_storage
 
+    AudioFailure.UnknownSetup -> R.string.audio_failure_unknown_setup
+
+    AudioFailure.SetupChanged -> R.string.audio_failure_setup_changed
+
     AudioFailure.GrantInactive,
     AudioFailure.GrantForOtherCall,
     AudioFailure.NotProven,
@@ -72,6 +80,43 @@ internal fun failureText(failure: AudioFailure): Int = when (failure) {
     AudioFailure.Failed,
     -> R.string.audio_failure_phone
 }
+
+internal fun bearerText(bearer: CallBearer): Int = when (bearer) {
+    CallBearer.Unknown -> R.string.network_unknown
+    CallBearer.WifiCalling -> R.string.network_wifi
+    CallBearer.Lte -> R.string.network_lte
+    CallBearer.Nr -> R.string.network_nr
+    CallBearer.ThirdGeneration -> R.string.network_3g
+    CallBearer.SecondGeneration -> R.string.network_2g
+}
+
+internal fun setupPartText(part: SetupPart): Int = when (part) {
+    SetupPart.System -> R.string.setup_part_system
+    SetupPart.Shizuku -> R.string.setup_part_shizuku
+    SetupPart.Sim -> R.string.setup_part_sim
+    SetupPart.Network -> R.string.setup_part_network
+    SetupPart.Output -> R.string.setup_part_output
+    SetupPart.BluetoothDevice -> R.string.setup_part_bluetooth
+}
+
+internal fun statusText(status: AbilityStatus): Int = when (status) {
+    AbilityStatus.Works -> R.string.audio_status_proven
+    AbilityStatus.DoesNotWork -> R.string.audio_status_failed
+    AbilityStatus.NotTested -> R.string.audio_status_needs_test
+    AbilityStatus.ChangedSinceTest -> R.string.audio_status_changed
+}
+
+/** The kinds of call in [setups], such as "Earpiece on VoLTE (4G)", each once. */
+@Composable
+internal fun kindsOfCall(setups: List<CallSetup>): String {
+    val kinds = setups.map {
+        stringResource(R.string.audio_kind_of_call, stringResource(outputText(it.output)), bearerName(it.bearer))
+    }
+    return kinds.distinct().joinToString().ifEmpty { stringResource(R.string.setup_audio_none) }
+}
+
+@Composable
+private fun bearerName(bearer: CallBearer): String = stringResource(bearerText(bearer))
 
 /** What the check without a call found. */
 @Composable

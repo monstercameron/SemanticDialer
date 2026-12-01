@@ -6,6 +6,7 @@ import android.telecom.Call
 import android.telecom.VideoProfile
 import dev.smartdialer.androiddata.sims.simIdOf
 import dev.smartdialer.domain.telecom.KeypadState
+import dev.smartdialer.model.CallBearer
 import dev.smartdialer.model.SimId
 
 /** One real call. It belongs to [LiveCalls]; nothing outside `phone/` sees the Android object. */
@@ -77,6 +78,10 @@ internal class LiveCall(val call: Call) : LiveHandle {
     val sim: SimId?
         get() = details.accountHandle?.let { simIdOf(it.componentName.flattenToString(), it.id) }
 
+    /** Read anew each time: the network can change without Android saying anything of the call. */
+    val bearer: CallBearer
+        get() = callBearer(details.callProperties, details.accountHandle?.let(LiveCalls::voiceNetwork))
+
     /** What the notifications need to know about this call. */
     fun snapshot() = CallSnapshot(
         key = key,
@@ -102,6 +107,7 @@ internal class LiveCall(val call: Call) : LiveHandle {
         parent = LiveCalls.keyOf(call.parent),
         children = call.children.mapNotNull(LiveCalls::keyOf),
         conferenceable = call.conferenceableCalls.mapNotNull(LiveCalls::keyOf),
+        bearer = bearer,
     )
 
     override val keypad: KeypadState get() = KeypadState(typed, waiting)

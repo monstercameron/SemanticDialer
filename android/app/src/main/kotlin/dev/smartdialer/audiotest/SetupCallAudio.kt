@@ -14,11 +14,13 @@ import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.smartdialer.R
 import dev.smartdialer.notices.NoticesActivity
+import dev.smartdialer.platform.audio.probe.AudioAbility
 import dev.smartdialer.platform.audio.shizuku.ShizukuState
 import dev.smartdialer.recording.RecordingHub
 import dev.smartdialer.ui.components.ListRow
@@ -40,7 +42,9 @@ internal fun SetupCallAudio(hub: RecordingHub) {
     val context = LocalContext.current
     val shizuku = hub.system.shizuku
     val state by shizuku.state.collectAsState()
-    val phone by hub.phone.collectAsState()
+    val capabilities = hub.system.capabilities
+    val results by capabilities.results.collectAsState()
+    val server by shizuku.server.collectAsState()
     // Installing or starting Shizuku sends no signal.
     LifecycleResumeEffect(shizuku) {
         shizuku.refresh()
@@ -66,16 +70,13 @@ internal fun SetupCallAudio(hub: RecordingHub) {
                 onClick = { openShizuku(context) },
             )
         }
-        val record = phone.record.map { stringResource(outputText(it)) }
-        val speak = phone.speak.map { stringResource(outputText(it)) }
-        val none = stringResource(R.string.setup_audio_none)
+        val record = remember(results, server) {
+            capabilities.proven(AudioAbility.HearCaller, AudioAbility.CaptureOwn)
+        }
+        val speak = remember(results, server) { capabilities.proven(AudioAbility.SpeakToCaller) }
         ListRow(
             stringResource(R.string.setup_audio_test),
-            supporting = stringResource(
-                R.string.setup_audio_proven,
-                record.joinToString().ifEmpty { none },
-                speak.joinToString().ifEmpty { none },
-            ),
+            supporting = stringResource(R.string.setup_audio_proven, kindsOfCall(record), kindsOfCall(speak)),
             icon = Icons.Rounded.GraphicEq,
             onClick = { context.startActivity(Intent(context, AudioTestActivity::class.java)) },
         )

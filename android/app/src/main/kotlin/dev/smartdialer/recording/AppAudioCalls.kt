@@ -5,6 +5,7 @@ package dev.smartdialer.recording
 import dev.smartdialer.domain.telecom.membersOf
 import dev.smartdialer.model.AudioRouteKind
 import dev.smartdialer.model.CallAudio
+import dev.smartdialer.model.CallBearer
 import dev.smartdialer.model.CallState
 import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.platform.audio.AudioCall
@@ -43,6 +44,10 @@ internal fun audioCalls(calls: List<PhoneCall>, audio: CallAudio, emergency: (Ph
                 held = call.state == CallState.Holding,
                 emergency = (members + call).any(emergency),
                 output = callOutput(audio),
+                // A conference whose calls differ in either has no one answer.
+                account = (members + call).map { it.sim }.distinct().singleOrNull()?.value,
+                bearer = (members + call).map { it.bearer }.distinct().singleOrNull() ?: CallBearer.Unknown,
+                device = audio.device,
             )
         }
 }

@@ -49,7 +49,12 @@ flowchart TD
 The phone must be proven
 ([RecordingFacts.kt](../../android/app/src/main/kotlin/dev/smartdialer/recording/RecordingFacts.kt)):
 saved data is usable, Shizuku is running and allowed, and the call audio test (opened from Setup)
-has heard both sides on the audio output now in use. A test result is void after a system update.
+has heard both sides on a call configured like the one now in progress. A test result counts only
+for the same system build and security patch, Shizuku server and app, SIM or phone account, network
+(VoLTE, 5G, 3G, 2G or Wi-Fi calling), audio output and Bluetooth device. If any of these changes or
+cannot be told, the call is not qualified
+([CallSetup.kt](../../android/platform/audio/src/main/kotlin/dev/smartdialer/platform/audio/capability/CallSetup.kt)).
+Two wired headsets are not told apart.
 
 The test itself needs a real call with your own second phone or a person who agreed, never an
 emergency number. It keeps no sound
