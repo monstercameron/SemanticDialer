@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="places_save_failed">No se pudo guardar. No se cambió nada.</string>
+    <string name="places_sample_preview">Vista previa de muestra. Todo lo que aparece aquí es ficticio.</string>
+    <string name="places_location_unavailable">Ubicación no disponible</string>
+    <string name="places_unknown_region">Región desconocida</string>
+    <string name="places_joined">%1$s · %2$s</string>
+
+    <string name="places_list_title">Lugares y etiquetas</string>
+    <string name="places_list_tagging">Etiquetar las llamadas con el lugar</string>
+    <string name="places_list_tagging_supporting">Guarda el nombre del lugar, no las coordenadas</string>
+    <string name="places_list_here_simulated">Estás aquí (simulado)</string>
+    <string name="places_list_here">Dónde estás</string>
+    <string name="places_list_saved">Lugares guardados</string>
+    <string name="places_list_empty">No hay lugares guardados</string>
+    <string name="places_list_unreadable">No se pudieron leer los lugares guardados</string>
+    <string name="places_list_unreadable_supporting">Las llamadas no se graban mientras esto dure.</string>
+    <string name="places_list_settings_unreadable">No se pudieron leer las opciones de lugar, así que el etiquetado se muestra como desactivado.</string>
+    <string name="places_list_add">Añadir un lugar</string>
+    <string name="places_list_footnote_sample">Tu ubicación también se usa para las reglas de grabación, incluso con el etiquetado desactivado. Esta vista previa nunca lee tu ubicación real.</string>
+    <string name="places_list_footnote">Tu ubicación también se usa para las reglas de grabación, incluso con el etiquetado desactivado.</string>
+    <string name="places_list_summary_tag">etiqueta “%1$s”</string>
+    <string name="places_list_summary_never_record">no grabar nunca</string>
+    <string name="places_list_summary_no_location">sin ubicación guardada</string>
+    <string name="places_list_check_again_action">Comprobar de nuevo</string>
+
+    <string name="places_here_at">En %1$s</string>
+    <string name="places_here_maybe">Puede que estés en %1$s</string>
+    <string name="places_here_nowhere">No estás en un lugar guardado</string>
+
+    <string name="places_location_not_yet">Comprobando dónde estás</string>
+    <string name="places_location_denied">No se ha concedido el permiso de ubicación</string>
+    <string name="places_location_off">La ubicación está desactivada en este teléfono</string>
+    <string name="places_location_no_provider">La app no puede leer la ubicación en este teléfono</string>
+    <string name="places_location_no_fix">El teléfono no dio ninguna posición. Inténtalo de nuevo.</string>
+    <string name="places_location_stale">La posición era demasiado antigua. Inténtalo de nuevo.</string>
+    <string name="places_location_no_accuracy">La posición llegó sin precisión. Inténtalo de nuevo.</string>
+    <string name="places_location_failed">No se pudo leer la posición</string>
+    <string name="places_location_places_unreadable">No se pudieron leer los lugares guardados</string>
+
+    <string name="places_kind_home">Casa</string>
+    <string name="places_kind_work">Trabajo</string>
+    <string name="places_kind_gym">Gimnasio</string>
+    <string name="places_kind_school">Colegio</string>
+    <string name="places_kind_hospital">Hospital</string>
+    <string name="places_kind_flight">Vuelo</string>
+    <string name="places_kind_travel">Viaje</string>
+    <string name="places_kind_other">Otro lugar</string>
+
+    <string name="places_editor_title_edit">Editar lugar</string>
+    <string name="places_editor_title_new">Nuevo lugar</string>
+    <string name="places_editor_name_placeholder">Nombre, por ejemplo Estudio</string>
+    <string name="places_editor_name_description">Nombre del lugar</string>
+    <string name="places_editor_icon">Icono</string>
+    <string name="places_editor_region">Estado o país</string>
+    <string name="places_editor_region_description">Estado o país: %1$s</string>
+    <string name="places_editor_location">Ubicación</string>
+    <string name="places_editor_location_use">Usar mi ubicación actual</string>
+    <string name="places_editor_location_reading">Leyendo tu ubicación…</string>
+    <string name="places_editor_location_allow">Permitir la ubicación</string>
+    <string name="places_editor_location_remove">Quitar la ubicación</string>
+    <string name="places_editor_location_saved">Este lugar tiene una ubicación.</string>
+    <string name="places_editor_location_none">Sin ubicación, la app no puede saber cuándo estás aquí.</string>
+    <string name="places_editor_location_none_never_record">Sin ubicación, no se puede descartar este lugar, así que no se graba ninguna llamada en ningún sitio.</string>
+    <string name="places_editor_location_taken">Ubicación obtenida, con un margen de %1$s. Guarda el lugar para conservarla.</string>
+    <string name="places_editor_location_simulated">Ubicación simulada obtenida. Esta vista previa nunca lee tu ubicación real.</string>
+    <string name="places_editor_location_needs_precise">Se necesita la ubicación precisa para guardar dónde está un lugar.</string>
+    <string name="places_editor_location_too_rough">Solo se conoce con un margen de %1$s. Se necesita %2$s o mejor. Prueba cerca de una ventana o al aire libre.</string>
+    <string name="places_editor_location_unavailable">Esta app todavía no puede leer tu ubicación.</string>
+    <string name="places_editor_tag">Etiqueta añadida a las llamadas aquí</string>
+    <string name="places_editor_tag_placeholder">Opcional, por ejemplo Trabajo</string>
+    <string name="places_editor_size">Tamaño</string>
+    <string name="places_editor_radius_description">Radio</string>
+    <string name="places_editor_never_record">No grabar nunca las llamadas aquí</string>
+    <string name="places_editor_save">Guardar lugar</string>
+    <string name="places_editor_name_needed">Ponle un nombre al lugar para guardarlo.</string>
+    <string name="places_editor_delete">Eliminar lugar</string>
+    <string name="places_editor_unreadable">No se pudo leer este lugar, así que no se puede cambiar. Las llamadas no se graban mientras no se puedan leer los lugares guardados.</string>
+
+    <string name="places_picker_not_known">No se conoce</string>
+    <string name="places_picker_us">Estados Unidos</string>
+    <string name="places_picker_other">Otros países</string>
+    <string name="places_picker_cancel">Cancelar</string>
+
+    <string name="places_search_placeholder">Buscar estados y países</string>
+    <string name="places_search_none">No aparece en la lista</string>
+    <string name="places_search_none_supporting">Se trata como desconocido</string>
+    <plurals name="places_search_found">
+        <item quantity="one">%d región encontrada</item>
+        <item quantity="many">%d regiones encontradas</item>
+        <item quantity="other">%d regiones encontradas</item>
+    </plurals>
+
+    <string name="places_rules_title">Reglas de grabación</string>
+    <string name="places_rules_not_advice">Información, no asesoramiento legal. Revisa la legislación vigente antes de grabar.</string>
+    <string name="places_rules_banner">Información, no asesoramiento legal. Revisa la legislación vigente antes de grabar. Los resúmenes se leyeron el %1$s; muchas de las páginas de origen tienen años.</string>
+    <string name="places_rules_unreadable">No se pudieron leer las opciones de grabación guardadas, así que no se graba nada.</string>
+
+    <string name="places_rules_call_with">Una llamada con %1$s en este momento</string>
+    <string name="places_rules_call_unknown">Una llamada en este momento</string>
+    <string name="places_rules_side_you">Tú: %1$s</string>
+    <string name="places_rules_side_number">Ellos, según el número: %1$s</string>
+    <string name="places_rules_side_set">Ellos, según lo que indicaste: %1$s</string>
+    <string name="places_rules_side_set_supporting">Indicado por ti</string>
+    <string name="places_rules_side_number_guess">Estimación según el número</string>
+    <string name="places_rules_side_number_none">El número no indica ninguna región</string>
+    <string name="places_rules_side_could_be">También podría ser %1$s</string>
+
+    <string name="places_rules_reason_one_party">Todas las partes parecen de consentimiento de una sola parte</string>
+    <string name="places_rules_reason_unknown">La norma de una de las partes no se conoce</string>
+    <string name="places_rules_reason_everyone">Al menos una parte necesita el consentimiento de todos</string>
+    <string name="places_rules_reason_one_party_off">Todas las partes parecen de consentimiento de una sola parte, y tu elección es no grabar</string>
+    <string name="places_rules_reason_unknown_off">La norma de una de las partes no se conoce, y tu elección es no grabar</string>
+    <string name="places_rules_reason_everyone_off">Al menos una parte necesita el consentimiento de todos, y tu elección es no grabar</string>
+    <string name="places_rules_reason_emergency">Las llamadas de emergencia nunca se graban</string>
+    <string name="places_rules_reason_unreadable">No se pudieron leer las opciones guardadas, los lugares o la región de un contacto</string>
+    <string name="places_rules_reason_place">La grabación está desactivada en %1$s</string>
+    <string name="places_rules_reason_maybe_place">Puede que estés en %1$s, donde la grabación está desactivada</string>
+    <string name="places_rules_reason_region">La grabación está desactivada para las llamadas que implican %1$s</string>
+    <string name="places_rules_reason_cannot_speak">Este teléfono no puede decir el aviso de grabación en una llamada</string>
+
+    <string name="places_rules_action_quiet">Grabar sin aviso</string>
+    <string name="places_rules_action_announce">Dar un aviso y luego grabar</string>
+    <string name="places_rules_action_off">No grabar</string>
+
+    <string name="places_rules_choices">Qué hacer cuando</string>
+    <string name="places_rules_choice_one_party">Ambos extremos de una sola parte</string>
+    <string name="places_rules_choice_everyone">Cualquiera de los extremos necesita el consentimiento de todos</string>
+    <string name="places_rules_choice_unknown">Cualquiera de los extremos es desconocido</string>
+    <string name="places_rules_notice_required">El aviso no se puede desactivar donde alguien debe dar su consentimiento o donde una norma es desconocida.</string>
+
+    <string name="places_rules_notice">El aviso</string>
+    <string name="places_rules_notice_quoted">“%1$s”</string>
+    <string name="places_rules_notice_supporting">La app dice esto. La grabación empieza después si la persona sigue en la línea.</string>
+    <string name="places_rules_notice_preview">Ver una vista previa de un teléfono que no puede decirlo</string>
+    <string name="places_rules_notice_unproven_sample">Decir algo en una llamada todavía no se ha probado en tus teléfonos, así que esta vista previa solo lo simula. En un teléfono que no pueda hacerlo, las llamadas que necesitan el aviso no se graban, y el filtrado y Tomar un mensaje se pausan.</string>
+    <string name="places_rules_notice_unproven">Decir algo en una llamada todavía no se ha probado en este teléfono, así que las llamadas que necesitan el aviso no se graban, y el filtrado y Tomar un mensaje se pausan.</string>
+
+    <string name="places_rules_regions">Regiones</string>
+    <string name="places_rules_badge_one">Una parte</string>
+    <string name="places_rules_badge_all">Todos</string>
+    <string name="places_rules_badge_mixed">En disputa</string>
+    <string name="places_rules_badge_unknown">Desconocido</string>
+    <string name="places_rules_region_expanded">Expandido</string>
+    <string name="places_rules_region_collapsed">Contraído</string>
+    <string name="places_rules_region_stricter_set">Exiges el consentimiento de todos</string>
+    <string name="places_rules_region_stricter">Exigir siempre el consentimiento de todos</string>
+    <string name="places_rules_region_already_strict">Ya se trata como que todos deben dar su consentimiento.</string>
+    <string name="places_rules_region_off">La grabación está siempre desactivada</string>
+    <string name="places_rules_region_off_detail">Aquí la grabación está siempre desactivada. No hay ninguna opción para cambiarlo.</string>
+    <string name="places_rules_region_english">Resumen en inglés, tal como está en la fuente.</string>
+    <string name="places_rules_source_dated">Fuente: %1$s · %2$s</string>
+    <string name="places_rules_source_undated">Fuente: %1$s · página leída %2$s</string>
+</resources>

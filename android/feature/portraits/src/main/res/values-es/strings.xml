@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="portraits_gallery_title">Retratos</string>
+    <string name="portraits_gallery_summary">%1$s de %2$s tienen una foto. Los demás muestran solo tipografía.</string>
+    <plurals name="portraits_gallery_pictured">
+        <item quantity="one">%1$d</item>
+        <item quantity="many">%1$d</item>
+        <item quantity="other">%1$d</item>
+    </plurals>
+    <plurals name="portraits_gallery_people">
+        <item quantity="one">%1$d persona</item>
+        <item quantity="many">%1$d personas</item>
+        <item quantity="other">%1$d personas</item>
+    </plurals>
+    <string name="portraits_gallery_empty">No hay contactos que mostrar. Los retratos son para las personas de tus contactos.</string>
+    <string name="portraits_gallery_edit_action">Editar retrato</string>
+
+    <string name="portraits_kind_typography">Tipografía</string>
+    <string name="portraits_kind_preset">Integrado</string>
+    <string name="portraits_kind_photo">Foto</string>
+    <string name="portraits_kind_gif">GIF</string>
+    <string name="portraits_kind_video">Vídeo</string>
+
+    <string name="portraits_editor_title">Retrato de %1$s</string>
+    <string name="portraits_editor_title_plain">Retrato</string>
+    <string name="portraits_editor_preview_description">Vista previa del retrato de %1$s</string>
+    <string name="portraits_editor_nobody">Elige una persona en la página de Retratos para cambiar su retrato.</string>
+    <string name="portraits_editor_unknown">Esta persona no está en tus contactos.</string>
+    <string name="portraits_editor_crops">Cómo se recorta</string>
+    <string name="portraits_shape_phone">Teléfono</string>
+    <string name="portraits_shape_fold_closed">Plegado</string>
+    <string name="portraits_shape_fold_open">Desplegado</string>
+    <string name="portraits_pause_action">Pausar movimiento</string>
+    <string name="portraits_play_action">Reproducir movimiento</string>
+
+    <string name="portraits_choose_action">Elegir foto, GIF o vídeo</string>
+    <string name="portraits_replace_action">Reemplazar foto, GIF o vídeo</string>
+    <string name="portraits_choose_unavailable">Tus fotos, GIF y vídeos todavía no están disponibles. Llegarán en una actualización posterior.</string>
+    <string name="portraits_choose_note">La app guarda su propia copia. Tu original no cambia.</string>
+    <string name="portraits_copying">Copiando tu archivo…</string>
+    <string name="portraits_use_photo_action">Usar tu foto</string>
+    <string name="portraits_use_gif_action">Usar tu GIF</string>
+    <string name="portraits_use_video_action">Usar tu vídeo</string>
+    <string name="portraits_remove_action">Quitar archivo</string>
+    <string name="portraits_file_missing">El archivo falta o no se puede leer, así que se muestra tipografía.</string>
+    <string name="portraits_problem_unsupported">Este archivo no se puede usar. Elige otra foto, GIF o vídeo.</string>
+    <string name="portraits_problem_too_large">Este archivo es demasiado grande. Las fotos pueden pesar hasta 40 MB, los GIF 20 MB y los vídeos 150 MB. También se rechazan las imágenes de dimensiones muy grandes.</string>
+    <string name="portraits_problem_too_long">Este vídeo es demasiado largo. Elige uno de 10 minutos o menos.</string>
+    <string name="portraits_problem_no_space">No hay suficiente almacenamiento libre para copiar este archivo.</string>
+    <string name="portraits_problem_unreadable">No se pudo leer el archivo. Vuelve a elegirlo.</string>
+    <string name="portraits_problem_not_saved">No se pudo guardar el cambio.</string>
+
+    <string name="portraits_frame_title">Encuadre</string>
+    <string name="portraits_frame_note">Arrastra y pellizca la vista previa, o usa estos controles deslizantes. Lo encuadras una sola vez para cada pantalla.</string>
+    <string name="portraits_frame_zoom">Zoom</string>
+    <string name="portraits_frame_zoom_value">%1$d%%</string>
+    <string name="portraits_frame_horizontal">De izquierda a derecha</string>
+    <string name="portraits_frame_horizontal_value">%1$d%% desde la izquierda</string>
+    <string name="portraits_frame_vertical">De arriba abajo</string>
+    <string name="portraits_frame_vertical_value">%1$d%% desde arriba</string>
+    <string name="portraits_frame_centre_action">Centrar la imagen</string>
+    <string name="portraits_frame_zoom_in_action">Acercar</string>
+    <string name="portraits_frame_zoom_out_action">Alejar</string>
+    <string name="portraits_frame_left_action">Mostrar más a la izquierda</string>
+    <string name="portraits_frame_right_action">Mostrar más a la derecha</string>
+    <string name="portraits_frame_up_action">Mostrar más arriba</string>
+    <string name="portraits_frame_down_action">Mostrar más abajo</string>
+
+    <string name="portraits_video_title">Vídeo, sin sonido</string>
+    <string name="portraits_video_start">El bucle empieza en</string>
+    <string name="portraits_video_earlier_action">1 segundo antes</string>
+    <string name="portraits_video_later_action">1 segundo después</string>
+
+    <string name="portraits_typography">Tipografía</string>
+    <string name="portraits_typography_or">O tipografía, sin necesidad de foto</string>
+    <string name="portraits_backgrounds">O un fondo integrado</string>
+    <string name="portraits_layout_initials">Iniciales</string>
+    <string name="portraits_layout_stack">Apilado</string>
+    <string name="portraits_layout_poster">Póster</string>
+    <string name="portraits_layout_vertical">Vertical</string>
+    <string name="portraits_layout_flow">Fluido</string>
+    <string name="portraits_preset_dusk">Crepúsculo</string>
+    <string name="portraits_preset_lagoon">Laguna</string>
+    <string name="portraits_preset_plum">Ciruela</string>
+    <string name="portraits_preset_slate">Pizarra</string>
+    <string name="portraits_preset_aurora">Aurora</string>
+    <string name="portraits_moving_description">%1$s (en movimiento)</string>
+    <string name="portraits_color_blue">Azul</string>
+    <string name="portraits_color_green">Verde</string>
+    <string name="portraits_color_violet">Violeta</string>
+    <string name="portraits_color_orange">Naranja</string>
+    <string name="portraits_color_rose">Rosa</string>
+    <string name="portraits_letter_style">Estilo de letra</string>
+    <string name="portraits_name">Nombre</string>
+    <string name="portraits_letters_wide">Ancha</string>
+    <string name="portraits_letters_bold">Negrita</string>
+    <string name="portraits_letters_light">Fina</string>
+    <string name="portraits_name_top">Arriba</string>
+    <string name="portraits_name_bottom">Abajo</string>
+
+    <string name="portraits_when_they_call">Cuando te llamen</string>
+    <string name="portraits_full_screen">Pantalla completa mientras usas el teléfono</string>
+    <string name="portraits_full_screen_note">Si no, aparece un aviso</string>
+    <string name="portraits_match_colors">Igualar los colores de la llamada al retrato</string>
+    <string name="portraits_keep_behind">Mantenerlo detrás de la llamada</string>
+    <string name="portraits_preview_call_action">Vista previa de llamada</string>
+    <string name="portraits_contact_action">Contacto</string>
+    <string name="portraits_reset_action">Restablecer</string>
+    <string name="portraits_contact_picture">Foto de contacto</string>
+
+    <string name="portraits_remove_title">¿Quitar este archivo?</string>
+    <string name="portraits_remove_confirm">Quitar</string>
+    <string name="portraits_reset_title">¿Restablecer este retrato?</string>
+    <string name="portraits_reset_confirm">Restablecer</string>
+    <string name="portraits_delete_note">Se borra la copia del archivo en la app. Tu original no cambia.</string>
+    <string name="portraits_cancel_action">Cancelar</string>
+</resources>

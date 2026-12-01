@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="designsystem_mode_system">Sistema</string>
+    <string name="designsystem_mode_light">Claro</string>
+    <string name="designsystem_mode_dark">Oscuro</string>
+
+    <string name="designsystem_source_wallpaper">Fondo de pantalla</string>
+    <string name="designsystem_source_seed">Color elegido</string>
+
+    <string name="designsystem_color_blue">Azul</string>
+    <string name="designsystem_color_green">Verde</string>
+    <string name="designsystem_color_violet">Violeta</string>
+    <string name="designsystem_color_orange">Naranja</string>
+    <string name="designsystem_color_rose">Rosa</string>
+
+    <string name="designsystem_style_tonal">Tonal</string>
+    <string name="designsystem_style_expressive">Expresivo</string>
+    <string name="designsystem_style_vibrant">Vibrante</string>
+    <string name="designsystem_style_neutral">Neutro</string>
+</resources>

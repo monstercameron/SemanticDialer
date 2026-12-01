@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_time_today">Hoy</string>
+    <string name="ui_time_yesterday">Ayer</string>
+    <string name="ui_time_day_and_time">%1$s, %2$s</string>
+
+    <plurals name="ui_count_calls">
+        <item quantity="one">%1$d llamada</item>
+        <item quantity="many">%1$d llamadas</item>
+        <item quantity="other">%1$d llamadas</item>
+    </plurals>
+    <plurals name="ui_count_other_calls">
+        <item quantity="one">%1$d otra llamada</item>
+        <item quantity="many">%1$d otras llamadas</item>
+        <item quantity="other">%1$d otras llamadas</item>
+    </plurals>
+    <plurals name="ui_count_contacts">
+        <item quantity="one">%1$d contacto</item>
+        <item quantity="many">%1$d contactos</item>
+        <item quantity="other">%1$d contactos</item>
+    </plurals>
+    <plurals name="ui_count_messages">
+        <item quantity="one">%1$d mensaje</item>
+        <item quantity="many">%1$d mensajes</item>
+        <item quantity="other">%1$d mensajes</item>
+    </plurals>
+    <plurals name="ui_count_recordings">
+        <item quantity="one">%1$d grabación</item>
+        <item quantity="many">%1$d grabaciones</item>
+        <item quantity="other">%1$d grabaciones</item>
+    </plurals>
+    <plurals name="ui_count_rules">
+        <item quantity="one">%1$d regla</item>
+        <item quantity="many">%1$d reglas</item>
+        <item quantity="other">%1$d reglas</item>
+    </plurals>
+    <plurals name="ui_count_chosen">
+        <item quantity="one">%1$d elegido</item>
+        <item quantity="many">%1$d elegidos</item>
+        <item quantity="other">%1$d elegidos</item>
+    </plurals>
+    <plurals name="ui_count_to_do">
+        <item quantity="one">%1$d pendiente</item>
+        <item quantity="many">%1$d pendientes</item>
+        <item quantity="other">%1$d pendientes</item>
+    </plurals>
+
+    <string name="ui_back_description">Atrás</string>
+    <string name="ui_search_clear_description">Borrar</string>
+    <string name="ui_player_play_description">Reproducir</string>
+    <string name="ui_player_pause_description">Pausar</string>
+    <string name="ui_player_position_description">Posición en la grabación</string>
+    <string name="ui_player_position_state_description">%1$s de %2$s</string>
+    <string name="ui_avatar_spam_description">Probable spam</string>
+    <string name="ui_transcript_own_side_description">Tu parte</string>
+    <string name="ui_transcript_other_side_description">Su parte</string>
+
+    <string name="ui_capability_paused_title">En pausa: %1$s</string>
+    <string name="ui_capability_not_enabled_title">Aún no activada: %1$s</string>
+    <string name="ui_capability_not_enabled_reason">Esta función está desactivada en esta versión de Smart Dialer.</string>
+
+    <string name="ui_capability_reason_unknown">Smart Dialer aún no ha podido comprobar esto.</string>
+    <string name="ui_capability_reason_not_default_dialer">Smart Dialer no es la app de teléfono predeterminada.</string>
+    <string name="ui_capability_reason_permission">Falta un permiso que necesita esta función.</string>
+    <string name="ui_capability_reason_shizuku">Shizuku no está en ejecución.</string>
+    <string name="ui_capability_reason_no_call_audio">Smart Dialer no puede escuchar las llamadas en este teléfono.</string>
+    <string name="ui_capability_reason_no_speech">Smart Dialer no puede hablar en las llamadas en este teléfono.</string>
+    <string name="ui_capability_reason_model_missing">No se ha importado un modelo que necesita esta función.</string>
+    <string name="ui_capability_reason_dependency">Esperando a otra función que está en pausa: %1$s</string>
+
+    <string name="ui_capability_fix_default_dialer">Usar como app de teléfono predeterminada</string>
+    <string name="ui_capability_fix_permissions">Permitir el permiso</string>
+    <string name="ui_capability_fix_shizuku">Configurar Shizuku</string>
+    <string name="ui_capability_fix_audio_test">Hacer la prueba de audio</string>
+    <string name="ui_capability_fix_model_live_transcription">Importar un modelo de transcripción en directo</string>
+    <string name="ui_capability_fix_model_transcription">Importar un modelo de transcripción</string>
+    <string name="ui_capability_fix_model_voice">Importar un modelo de voz</string>
+    <string name="ui_capability_fix_model_summary">Importar un modelo de resúmenes</string>
+
+    <string name="ui_action_see_sample">Ver un ejemplo</string>
+
+    <string name="ui_feature_calls">Llamadas</string>
+    <string name="ui_feature_call_audio">Prueba de audio de llamadas</string>
+    <string name="ui_feature_recents">Recientes y contactos</string>
+    <string name="ui_feature_gestures">Gestos y apariencia</string>
+    <string name="ui_feature_portraits">Retratos</string>
+    <string name="ui_feature_ringtones">Tonos de llamada</string>
+    <string name="ui_feature_vibration">Melodías de vibración</string>
+    <string name="ui_feature_blocking">Bloqueo y reglas</string>
+    <string name="ui_feature_spam_lists">Listas de spam</string>
+    <string name="ui_feature_places">Lugares</string>
+    <string name="ui_feature_backup">Copia de seguridad</string>
+    <string name="ui_feature_recording">Grabación</string>
+    <string name="ui_feature_transcripts">Transcripciones</string>
+    <string name="ui_feature_summaries">Resúmenes</string>
+    <string name="ui_feature_take_message">Tomar un mensaje</string>
+    <string name="ui_feature_manual_screening">Filtrado de llamadas</string>
+    <string name="ui_feature_auto_screening">Filtrado automático</string>
+    <string name="ui_feature_type_to_speak">Escribir para hablar</string>
+    <string name="ui_feature_recording_backup">Copia de grabaciones</string>
+    <string name="ui_feature_watch_and_car">Reloj y coche</string>
+    <string name="ui_feature_caller_names">Nombres de quien llama</string>
+    <string name="ui_feature_visual_voicemail">Buzón de voz visual</string>
+    <string name="ui_feature_translation">Traducción</string>
+
+    <string name="ui_page_home_title">Inicio</string>
+    <string name="ui_page_keypad_title">Teclado</string>
+    <string name="ui_page_search_title">Buscar</string>
+    <string name="ui_page_contacts_title">Contactos</string>
+    <string name="ui_page_contact_title">Contacto</string>
+    <string name="ui_page_history_title">Historial de llamadas</string>
+    <string name="ui_page_portraits_title">Retratos</string>
+    <string name="ui_page_portrait_editor_title">Editor de retratos</string>
+    <string name="ui_page_sounds_title">Sonidos y vibración</string>
+    <string name="ui_page_contact_sound_title">Sonido de una persona</string>
+    <string name="ui_page_ringtones_title">Selector de tonos</string>
+    <string name="ui_page_vibration_title">Melodías de vibración</string>
+    <string name="ui_page_vibration_editor_title">Editor de melodías</string>
+    <string name="ui_page_places_title">Lugares y etiquetas</string>
+    <string name="ui_page_place_editor_title">Editor de lugares</string>
+    <string name="ui_page_recording_rules_title">Reglas de grabación</string>
+    <string name="ui_page_incoming_title">Llamada entrante</string>
+    <string name="ui_page_incoming_portrait_title">Entrante con retrato</string>
+    <string name="ui_page_screening_title">Filtrado</string>
+    <string name="ui_page_in_call_title">En llamada</string>
+    <string name="ui_page_in_call_keypad_title">Teclado y audio durante la llamada</string>
+    <string name="ui_page_live_transcript_title">Transcripción en directo</string>
+    <string name="ui_page_two_calls_title">Dos llamadas</string>
+    <string name="ui_page_after_call_title">Después de la llamada</string>
+    <string name="ui_page_messages_title">Mensajes</string>
+    <string name="ui_page_message_title">Mensaje</string>
+    <string name="ui_page_recordings_title">Grabaciones</string>
+    <string name="ui_page_call_notes_title">Notas de llamada</string>
+    <string name="ui_page_setup_title">Configuración inicial</string>
+    <string name="ui_page_settings_title">Ajustes</string>
+    <string name="ui_page_blocking_title">Spam y bloqueo</string>
+    <string name="ui_page_rule_title">Editor de reglas</string>
+    <string name="ui_page_screening_settings_title">Filtrado de llamadas</string>
+    <string name="ui_page_take_message_title">Tomar un mensaje</string>
+    <string name="ui_page_recording_settings_title">Grabación de llamadas</string>
+    <string name="ui_page_offline_data_title">Datos sin conexión</string>
+    <string name="ui_page_gestures_title">Gestos</string>
+    <string name="ui_page_appearance_title">Apariencia</string>
+</resources>

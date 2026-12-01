@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_same_as_everyone">Igual que todos</string>
+    <string name="sound_same_as_everyone_value">Igual que todos · %1$s</string>
+    <string name="sound_ringtone">Tono de llamada</string>
+    <string name="sound_vibration">Vibración</string>
+    <string name="sound_group_built_in">Integrados</string>
+    <string name="sound_group_yours_files">Tus sonidos</string>
+    <string name="sound_group_phone">En este teléfono</string>
+    <string name="sound_group_yours_melodies">Tuyas</string>
+    <string name="sound_not_found">No se encontró el sonido</string>
+    <string name="sound_save_failed">No se pudo guardar ese cambio.</string>
+    <string name="sound_sample_notice">Vista previa de muestra. Nada de aquí son tus datos.</string>
+    <string name="sound_play_description">Reproducir %1$s</string>
+    <string name="sound_stop_description">Detener %1$s</string>
+
+    <string name="sound_mode_both_short">Ambos</string>
+    <string name="sound_mode_ring_short">Sonar</string>
+    <string name="sound_mode_vibrate_short">Vibrar</string>
+    <string name="sound_mode_silent_short">Silencio</string>
+    <string name="sound_mode_both">Sonar y vibrar</string>
+    <string name="sound_mode_ring">Solo sonar</string>
+    <string name="sound_mode_vibrate">Solo vibrar</string>
+    <string name="sound_mode_silent">Silencio</string>
+
+    <string name="sound_summary_both">%1$s · Vibración %2$s</string>
+    <string name="sound_summary_ring">%1$s</string>
+    <string name="sound_summary_vibrate">Vibración %1$s</string>
+
+    <string name="sound_tone_chime">Campanilla</string>
+    <string name="sound_tone_marimba">Marimba</string>
+    <string name="sound_tone_bell">Campana clásica</string>
+    <string name="sound_tone_lullaby">Nana</string>
+    <string name="sound_tone_beacon">Baliza</string>
+    <string name="sound_pattern_pulse">Pulso</string>
+    <string name="sound_pattern_heartbeat">Latido</string>
+    <string name="sound_pattern_knock">Doble golpe</string>
+    <string name="sound_pattern_waltz">Vals</string>
+    <string name="sound_pattern_sos">SOS</string>
+    <string name="sound_pattern_rise">Ascenso</string>
+
+    <string name="sound_preview_silent">Tu teléfono está en silencio, así que no suena ni vibra nada.</string>
+    <string name="sound_preview_do_not_disturb">No molestar está activado, así que no suena ni vibra nada.</string>
+    <string name="sound_preview_volume_off">El volumen de tono está desactivado, así que no suena nada.</string>
+    <string name="sound_preview_vibrate_only">Tu teléfono está en modo vibración, así que no suena nada.</string>
+    <string name="sound_preview_no_audio">El sonido de este tono no está disponible. Las llamadas suenan con el tono predeterminado del teléfono.</string>
+    <string name="sound_preview_default_instead">El sonido de este tono no está disponible, así que oyes el tono predeterminado del teléfono.</string>
+    <string name="sound_preview_failed">No se puede reproducir este sonido.</string>
+    <string name="sound_preview_no_vibrator">Este teléfono no puede vibrar.</string>
+    <string name="sound_preview_empty">Todavía no hay nada que reproducir. Añade algunos pasos.</string>
+
+    <string name="sound_sounds_title">Sonidos y vibración</string>
+    <string name="sound_sounds_when_calling">Cuando alguien llama</string>
+    <string name="sound_sounds_for_everyone">Para todos</string>
+    <string name="sound_sounds_start_quiet">Empezar bajo, subir después</string>
+    <plurals name="sound_sounds_per_person">
+        <item quantity="one">Por persona · %1$d cambiado</item>
+        <item quantity="many">Por persona · %1$d cambiados</item>
+        <item quantity="other">Por persona · %1$d cambiados</item>
+    </plurals>
+    <string name="sound_sounds_show_more">Mostrar más personas</string>
+    <string name="sound_sounds_footnote">La configuración de silencio y de No molestar del teléfono siempre debe tener prioridad.</string>
+
+    <string name="sound_contact_title">Sonido de %1$s</string>
+    <string name="sound_contact_title_unknown">Sonido</string>
+    <string name="sound_contact_choose">Elige a alguien en la página de Sonidos y vibración.</string>
+    <string name="sound_contact_when_they_call">Cuando te llame</string>
+    <string name="sound_contact_try">Probarlo</string>
+    <string name="sound_contact_stop">Detener</string>
+    <string name="sound_contact_silent">Silencio</string>
+    <string name="sound_contact_reset">Restablecer</string>
+
+    <string name="sound_ringtones_title">Tono de llamada</string>
+    <string name="sound_ringtones_title_person">Tono de llamada para %1$s</string>
+    <string name="sound_ringtones_add_file">Añadir un archivo de sonido</string>
+    <string name="sound_ringtones_add_file_supporting">Canciones y grabaciones de tu dispositivo.</string>
+    <string name="sound_ringtones_add_failed">No se pudo añadir ese archivo.</string>
+    <string name="sound_ringtones_no_picker">Este teléfono no tiene selector de archivos.</string>
+    <string name="sound_ringtones_missing">Las llamadas suenan con el tono predeterminado del teléfono.</string>
+    <string name="sound_ringtones_remove_description">Quitar %1$s</string>
+    <string name="sound_ringtones_remove_title">¿Quitar %1$s?</string>
+    <string name="sound_ringtones_remove_text">Se borra la copia de la app. El archivo original se conserva. Quienes llamaban con él vuelven al tono habitual.</string>
+    <string name="sound_ringtones_remove_confirm">Quitar</string>
+    <string name="sound_ringtones_remove_cancel">Cancelar</string>
+    <string name="sound_ringtones_remove_failed">No se pudo quitar ese archivo.</string>
+
+    <string name="sound_vibration_title">Vibración</string>
+    <string name="sound_vibration_title_person">Vibración para %1$s</string>
+    <string name="sound_vibration_make">Crear una melodía de vibración</string>
+    <string name="sound_vibration_copy_description">Copiar %1$s</string>
+    <string name="sound_vibration_edit_description">Editar %1$s</string>
+    <string name="sound_vibration_footnote">Al reproducirla, vibra y se muestra el paso en curso.</string>
+    <string name="sound_vibration_footnote_no_vibrator">Este teléfono no puede vibrar. Al reproducirla, solo se muestran los pasos.</string>
+    <string name="sound_vibration_footnote_on_off">Este teléfono solo vibra encendido o apagado, así que todas las intensidades se sienten igual.</string>
+
+    <string name="sound_editor_title">Melodía de vibración</string>
+    <string name="sound_editor_name">Nombre de la melodía</string>
+    <string name="sound_editor_new_name">Melodía %1$d</string>
+    <string name="sound_editor_copy_name">%1$s (copia)</string>
+    <string name="sound_editor_unnamed">Mi melodía</string>
+    <string name="sound_editor_step_description">Paso %1$d</string>
+    <string name="sound_editor_strength_off">Apagada</string>
+    <string name="sound_editor_strength_soft">Suave</string>
+    <string name="sound_editor_strength_medium">Media</string>
+    <string name="sound_editor_strength_strong">Fuerte</string>
+    <string name="sound_editor_change_strength_action">Cambiar intensidad</string>
+    <string name="sound_editor_brush">Intensidad con la que dibujar</string>
+    <string name="sound_editor_tap_here">Toca tu ritmo aquí</string>
+    <string name="sound_editor_recording">Grabando… sigue tocando</string>
+    <string name="sound_editor_add_tap_action">Añadir un toque</string>
+    <string name="sound_editor_recording_started">Grabando tu ritmo.</string>
+    <string name="sound_editor_recording_ended">Ritmo grabado.</string>
+    <string name="sound_editor_speed">Velocidad</string>
+    <string name="sound_editor_speed_slow">Lenta</string>
+    <string name="sound_editor_speed_medium">Media</string>
+    <string name="sound_editor_speed_fast">Rápida</string>
+    <string name="sound_editor_length">Duración</string>
+    <string name="sound_editor_length_short">Corta</string>
+    <string name="sound_editor_length_long">Larga</string>
+    <string name="sound_editor_follow">Seguir el tono de llamada</string>
+    <string name="sound_editor_follow_later">Seguir el tono necesita análisis de audio, que llegará más adelante.</string>
+    <string name="sound_editor_clear">Borrar</string>
+    <string name="sound_editor_play">Reproducir</string>
+    <string name="sound_editor_stop">Detener</string>
+    <string name="sound_editor_save">Guardar y usar</string>
+    <string name="sound_editor_delete">Eliminar melodía</string>
+    <string name="sound_backup_channel">Tono de llamada de respaldo</string>
+    <string name="sound_backup_title">Llamada entrante</string>
+</resources>
