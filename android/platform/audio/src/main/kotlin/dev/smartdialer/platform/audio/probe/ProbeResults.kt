@@ -4,9 +4,11 @@ import dev.smartdialer.model.CallBearer
 import dev.smartdialer.platform.audio.AudioFailure
 import dev.smartdialer.platform.audio.CallOutput
 import dev.smartdialer.platform.audio.capability.CallSetup
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -71,19 +73,29 @@ private const val FIELDS = 12
 /**
  * The stored results: the latest for each SIM, network, output, device and ability. A file that
  * cannot be read or understood counts as nothing tested.
+ *
+ * The file is read in [scope], which is to run off the main thread: one of these is made while a
+ * call comes in. Until it has been read [all] is empty, so that nothing counts as proven.
  */
-internal class ProbeResults(private val file: ProbeFile) {
-    private val current = MutableStateFlow(load())
+internal class ProbeResults(private val file: ProbeFile, scope: CoroutineScope) {
+    private val current = MutableStateFlow(emptyList<AbilityResult>())
+    private var loaded = false
 
     val all: StateFlow<List<AbilityResult>> = current.asStateFlow()
+
+    init {
+        scope.launch { loadOnce() }
+    }
 
     /**
      * Keeps [result] in place of an earlier one for the same line, whatever the software was then.
      * If it cannot be written, a good result is not taken on, while a bad one still counts until the
-     * app stops.
+     * app stops. Before the file has been read, this first reads it or waits for that, so that no
+     * saved result is lost.
      */
     @Synchronized
     fun save(result: AbilityResult) {
+        loadOnce()
         val others = current.value.filterNot {
             it.ability == result.ability && it.setup.sameLine(result.setup)
         }
@@ -100,10 +112,18 @@ internal class ProbeResults(private val file: ProbeFile) {
     /** Marks a proven ability as not working. Nothing happens to one that was not proven. */
     @Synchronized
     fun disprove(ability: AudioAbility, setup: CallSetup, failure: AudioFailure) {
+        loadOnce()
         val old = current.value.firstOrNull { it.setup == setup && it.ability == ability && it.works } ?: return
         runCatching {
             save(AbilityResult(ability, setup, false, null, failure, old.testedAt))
         }
+    }
+
+    @Synchronized
+    private fun loadOnce() {
+        if (loaded) return
+        current.value = load()
+        loaded = true
     }
 
     private fun load(): List<AbilityResult> = try {

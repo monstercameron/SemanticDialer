@@ -32,6 +32,7 @@ import dev.smartdialer.platform.audio.speech.PrivilegedCallInjector
 import dev.smartdialer.platform.audio.speech.SpeechPlayer
 import dev.smartdialer.platform.audio.store.EncryptedMediaStore
 import dev.smartdialer.platform.audio.store.recordingFiles
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -58,7 +59,10 @@ class CallAudioSystem(
     val shizuku: ShizukuAccess = ShizukuAccess(AndroidShizukuApi(application))
 
     private val provider = ShizukuAudioProvider(application, shizuku, dispatchers.main, dispatchers.io)
-    private val results = ProbeResults(DiskProbeFile(File(application.filesDir, "call-audio-test.txt")))
+    private val results = ProbeResults(
+        DiskProbeFile(File(application.filesDir, "call-audio-test.txt")),
+        CoroutineScope(dispatchers.io),
+    )
     private val setups = CallSetups(
         SystemIdentity(Build.FINGERPRINT, Build.VERSION.SECURITY_PATCH),
         shizuku.server,

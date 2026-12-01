@@ -43,6 +43,7 @@ import dev.smartdialer.platform.audio.shizuku.ShizukuState
 import dev.smartdialer.platform.audio.store.EncryptedMediaStore
 import dev.smartdialer.platform.audio.store.KeystoreAudioKeyWrapper
 import dev.smartdialer.testing.recording.grantRecording
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -135,6 +136,7 @@ class DeviceBinderTest {
 
                 override fun write(text: String) = Unit
             },
+            CoroutineScope(Dispatchers.Unconfined),
         )
         listOf(AudioAbility.HearCaller, AudioAbility.CaptureOwn).forEach {
             val setup = checkNotNull(setups.of(call))

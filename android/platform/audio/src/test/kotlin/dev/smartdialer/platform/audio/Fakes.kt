@@ -22,6 +22,8 @@ import dev.smartdialer.platform.audio.probe.ProbeResults
 import dev.smartdialer.platform.audio.shizuku.ShizukuState
 import dev.smartdialer.platform.audio.store.AudioKeyWrapper
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -90,7 +92,8 @@ internal const val BUILD = "maker/phone:17/ABC/1:user/release-keys"
 internal const val PATCH = "2026-11-05"
 internal const val SERVER = "uid 2000, api 13.5, app 1100"
 
-internal fun results(file: ProbeFile = FakeProbeFile()) = ProbeResults(file)
+/** Results that have read their file by the time they are returned. */
+internal fun results(file: ProbeFile = FakeProbeFile()) = ProbeResults(file, CoroutineScope(Dispatchers.Unconfined))
 
 internal fun setups(
     build: String = BUILD,
