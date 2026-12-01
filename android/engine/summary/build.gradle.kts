@@ -8,6 +8,9 @@ android {
     defaultConfig {
         minSdk = 33
         consumerProguardFiles("consumer-rules.pro")
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // The phones are arm64; this keeps the test build to that.
+        ndk { abiFilters += "arm64-v8a" }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -20,9 +23,15 @@ android {
 dependencies {
     api(project(":core:domain"))
     api(project(":core:model"))
+    implementation(libs.kotlinx.coroutines.android)
     // Gemma summaries. Google Play libraries are proprietary and can use the network through the
     // Play Store app. Not yet proven on a phone: that LiteRT works without the one it asks for.
     implementation(libs.litertlm.android) {
         exclude(group = "com.google.android.play")
     }
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
 }
