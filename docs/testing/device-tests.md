@@ -212,3 +212,27 @@ call; the Spanish test skips, there is no `es.wav`), `TwoSidedFixtureTest` 3 / 3
 ## To check on a real phone: the assistant's mute before it answers
 
 The assistant now asks Android to mute the microphone while the call still rings, and answers only once Android reports the microphone off; if Android refuses or never reports it, the phone rings as usual and the assistant never answers. Whether a real phone reports a mute before the call is up is not known: on a phone where the assistant never answers, this is the first place to look (AssistantSession.answer).
+
+
+## Run of 2026-12-01 18:00 to 19:00 on the virtual phone (commit bfd250b)
+
+New installed tests written by ChatGPT (reviewed and built by Claude), run by hand with `am instrument`:
+
+| Class | Result |
+|---|---|
+| `OutgoingKeypadDeviceTest` | 3 / 3: typed keypad Call reaches Telecom, saved account used, retry keeps the digits |
+| `BackgroundPlaceTagDeviceTest` | 2 / 2 with location permissions granted (`pm grant` fine, coarse and background): a mocked location tags the history row of a real Telecom call |
+| `TelecomControlsDeviceTest` | 3 / 3: reply text, DTMF, post-dial wait, observed mute across calls |
+| `ModelPickerDeviceTest` | 2 / 2: a picked model folder reaches the engine's damaged-model check |
+| `ProviderWriteDeviceTest` | 3 passed, 1 skipped (the vCard import needs `-e localVcard true` and an empty local Contacts profile) |
+| `ContactPictureDeviceTest` (data:android) | 9 / 9 after two real-provider fixes below |
+| `RttTelecomDeviceTest` | 1 of 3: the two negotiation tests wait 15 s for an active RTT channel; the debug test network may not be able to offer RTT, so this is not shown to be an app bug |
+| `InPlaceWallpaperDeviceTest` | skipped: the existing wallpaper cannot be read and restored on this phone |
+
+Real bugs these found, which fake-provider tests had missed: the Contacts provider rejects the column
+`raw_contact_is_read_only` on the raw contacts table (contact editing, merging and the picture choice
+would have failed on a real phone), and it rewrites the photo row's `DATA14` (the photo file id), so the
+ownership tag moved to `DATA12`. The fake provider now rejects columns the real tables lack.
+
+Leftover contacts of an older run ("Aaa Widget Bo") made contact tests skip; delete them with
+`adb shell content delete --uri content://com.android.contacts/raw_contacts --where '_id=<id>'`.
