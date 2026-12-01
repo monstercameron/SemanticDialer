@@ -22,6 +22,8 @@ class AppState {
     /** The person the current pages are about. */
     var person by mutableStateOf("Ada Okafor")
     var callId by mutableStateOf("ada")
+    /** A number another app asked to dial, waiting for the keypad to take it. */
+    var dialRequest by mutableStateOf<String?>(null)
     /** The record of the call that just ended, when it left notes to show. */
     var endedCallId by mutableStateOf<String?>(null)
     /** Ringtone and vibration pickers edit this person, or everyone when null. */

@@ -2,6 +2,7 @@
 
 package dev.smartdialer.feature.everyday
 
+import android.widget.Toast
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -34,11 +35,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -79,7 +82,15 @@ private fun dialSizes(height: Dp, wide: Boolean): DialSizes = when {
 internal fun KeypadPage(navigator: Navigator, modifier: Modifier = Modifier) {
     val app = LocalAppState.current
     val store = rememberEverydayStore()
+    val request = app.dialRequest
+    LaunchedEffect(request) {
+        if (request != null) {
+            store.dialed = request.take(MaxDigits)
+            app.dialRequest = null
+        }
+    }
     val typed = store.dialed
+    val context = LocalContext.current
     val matches = matchContacts(typed, SampleData.contacts).take(3)
     val open: (String, Page) -> Unit = { name, page ->
         app.person = name
@@ -96,7 +107,10 @@ internal fun KeypadPage(navigator: Navigator, modifier: Modifier = Modifier) {
             Box(Modifier.fillMaxWidth().padding(top = sizes.callGap), contentAlignment = Alignment.Center) {
                 ActionButton(
                     text = "Call",
-                    onClick = { open(contactWithNumber(typed, SampleData.contacts)?.name ?: typed, Page.InCall) },
+                    onClick = {
+                        Toast.makeText(context, "Preview only. No call is placed.", Toast.LENGTH_SHORT).show()
+                        open(contactWithNumber(typed, SampleData.contacts)?.name ?: typed, Page.InCall)
+                    },
                     modifier = Modifier.fillMaxWidth(0.66f),
                     icon = Icons.Rounded.Call,
                     style = ActionStyle.Call,

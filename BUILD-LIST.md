@@ -4,9 +4,13 @@ Order (your choice): build the whole UI first, then enable features one at a tim
 
 ## Stage A: the UI
 
-An installable app showing the designed screens with sample data. It does not become the phone
-app, makes no calls, asks for no permissions and never includes the internet permission (F102).
-Where the mockup and [DECISIONS.md](DECISIONS.md) differ, the decisions win.
+An installable app showing the designed screens with sample data. It asks for no permissions and
+never includes the internet permission (F102). Where the mockup and [DECISIONS.md](DECISIONS.md)
+differ, the decisions win.
+
+It can be set as the default phone app, which brought part of B1 forward. Do this on the virtual
+phone only: it cannot place calls from its own keypad and shows no call notification, so it is
+not ready for a real phone.
 
 Status on 2026-12-01. "Checked" means on the virtual phone only; nothing has run on a real one.
 
@@ -32,7 +36,7 @@ can show a clearly marked sample preview, so sample data never mixes with your r
 
 | # | Feature | IDs | Needs | Done when | Status |
 |---|---|---|---|---|---|
-| B1 | Real calls as the phone app | F003 F011-F013 F016 F032 | A | Reliable locked, on Bluetooth and with two calls | Off |
+| B1 | Real calls as the phone app | F003 F011-F013 F016 F032 | A | Reliable locked, on Bluetooth and with two calls | Started: basic call screen, virtual phone only. Hold unreliable there |
 | B2 | Call audio tests on each phone | none | B1 | We know what each phone allows | Off |
 | B3 | Recents, contacts, name search, favorites, SIM choice, speed dial | F001 F002 F004-F006 F010 | B1 | You can stop using the stock app | Off |
 | B4 | Gestures and appearance | F033 F034 F110 F111 | B1 | Flip to silence works while locked | Off |

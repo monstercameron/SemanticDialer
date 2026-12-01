@@ -12,6 +12,7 @@ Run these from the project folder in PowerShell.
 | `.\tools\stop-phones.ps1` | Closes the virtual phones |
 | `.\tools\gradle.ps1 assembleDebug testDebugUnitTest` | Builds the app and runs its tests, one build at a time |
 | `adb -s emulator-5584 install -r android\app\build\outputs\apk\debug\app-debug.apk` | Installs the build on the virtual OnePlus (run `android-env.ps1` first) |
+| `adb -s emulator-5584 shell cmd role add-role-holder android.app.role.DIALER dev.smartdialer` | Makes the app the virtual phone's default dialer; use `com.android.dialer` to switch back |
 | `node tools/generate-android-data.mjs` | Rebuilds the app's colors and recording-region table from the mockup |
 | `python tools/build_inventory.py` | Rebuilds the feature research files |
 
