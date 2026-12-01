@@ -19,6 +19,19 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
       that caller (chosen so a callback is never hidden). Once contacts access exists, respect Do Not
       Disturb for blocked callers.
 
+## Wiring notes from the contract wave
+
+- [ ] Platform adapters place calls only through `OutgoingCallRouter` (emergency rules).
+- [ ] `AppGraph` gives `SystemTimeSource` Android's elapsed-time clock.
+- [ ] Callers of the recording policy pass "unreadable" when the current place cannot be found, so a
+      deleted place cannot drop a never-record setting.
+- [ ] `CallAudioInjector` takes no recording grant: the caller of the injector must give the notice
+      first. `CallAudioChunk` may duplicate the speech package's `AudioChunk`.
+- [ ] Rules: "Hang up" for spam rings when blocking is off; country rules skip +1 and +7.
+- [ ] The old consent logic in `core:ui` (preview) still has the number gaps fixed in `core:domain`;
+      delete it when screens move to the domain policy.
+- [ ] A bare national `04...` number with an unknown user region is still notice-then-record.
+
 ## Third-party obligations
 
 - [ ] Show third-party notices: sherpa-onnx (Apache-2.0) and ONNX Runtime (MIT) ship no license
