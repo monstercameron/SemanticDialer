@@ -34,26 +34,28 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-private val rawColumns = listOf(RawContacts._ID, RawContacts.CONTACT_ID, RawContacts.RAW_CONTACT_IS_READ_ONLY)
+// AOSP exposes the read-only flags in its SQL views but omits them from the URI projection maps.
+// Filter on the raw-contact flag for write targets and on the separate data flag for field edits.
+private fun rawContactsOf(contacts: List<Long>, writableOnly: Boolean = false): ProviderQuery {
+    val inContacts = inClause(RawContacts.CONTACT_ID, contacts.size)
+    return ProviderQuery(
+        Table.RawContacts,
+        listOf(RawContacts._ID),
+        limit = PAGE_ROWS,
+        selection = if (writableOnly) "$inContacts AND ${RawContacts.RAW_CONTACT_IS_READ_ONLY} = ?" else inContacts,
+        args = contacts.map(Long::toString).let { if (writableOnly) it + "0" else it },
+    )
+}
 
-/** The raw contacts, not yet deleted, that make up these contacts. */
-internal fun rawContactsOf(contacts: List<Long>) = ProviderQuery(
+private fun rawContact(id: Long) = ProviderQuery(
     Table.RawContacts,
-    rawColumns,
-    limit = PAGE_ROWS,
-    selection = inClause(RawContacts.CONTACT_ID, contacts.size),
-    args = contacts.map(Long::toString),
-)
-
-internal fun rawContact(id: Long) = ProviderQuery(
-    Table.RawContacts,
-    rawColumns,
+    listOf(RawContacts.CONTACT_ID),
     limit = 1,
     selection = inClause(RawContacts._ID, 1),
     args = listOf(id.toString()),
 )
 
-internal fun fieldsOf(contact: Long) = ProviderQuery(
+private fun fieldsOf(contact: Long, column: String, value: String) = ProviderQuery(
     Table.Data,
     listOf(
         Data._ID,
@@ -66,19 +68,10 @@ internal fun fieldsOf(contact: Long) = ProviderQuery(
         Data.DATA14,
         Data.DATA_VERSION,
         Data.IS_SUPER_PRIMARY,
-        Data.IS_READ_ONLY,
     ),
     limit = PAGE_ROWS,
-    selection = inClause(Data.CONTACT_ID, 1),
-    args = listOf(contact.toString()),
-)
-
-private data class RawRow(val id: Long, val contact: Long, val readOnly: Boolean)
-
-private fun rawRow(row: Row): RawRow? = RawRow(
-    id = row.number(RawContacts._ID) ?: return null,
-    contact = row.number(RawContacts.CONTACT_ID) ?: return null,
-    readOnly = row.number(RawContacts.RAW_CONTACT_IS_READ_ONLY) == 1L,
+    selection = "${Data.CONTACT_ID} = ? AND $column = ?",
+    args = listOf(contact.toString(), value),
 )
 
 private data class Field(
@@ -88,7 +81,6 @@ private data class Field(
     val value: String?,
     val type: Int?,
     val label: String?,
-    val readOnly: Boolean,
     val pictureRow: Long?,
     val pictureTag: String?,
     val version: Long?,
@@ -105,7 +97,6 @@ private fun field(row: Row): Field? {
         value = row.text(Data.DATA1),
         type = row.number(Data.DATA2)?.toInt(),
         label = row.text(Data.DATA3),
-        readOnly = row.number(Data.IS_READ_ONLY) == 1L,
         pictureRow = if (photo) row.text(Data.DATA13)?.toLongOrNull() else null,
         pictureTag = if (photo) row.text(Data.DATA14) else null,
         version = row.number(Data.DATA_VERSION),
@@ -157,19 +148,14 @@ internal class AndroidContactManager(
 ) : ContactManager {
     private val changingPicture = Mutex()
 
-    /** A contact as stored: its row, its raw contacts and their fields. */
-    private class Stored(val row: ContactRow, val raws: List<RawRow>, val fields: List<Field>) {
-        private val fixed = raws.filter { it.readOnly }.map { it.id }.toSet()
-
+    /** A contact as stored, with its writable raw contacts and data rows. */
+    private class Stored(val row: ContactRow, val writableRaws: List<Long>, val fields: List<Field>) {
         /** The raw contact new fields go to: one that may be changed and already holds some. */
-        val target: Long? = run {
-            val open = raws.map { it.id }.filterNot(fixed::contains)
-            fields.firstOrNull { it.rawContact in open && !it.readOnly && it.mimeType in EDITED }?.rawContact
-                ?: open.firstOrNull()
-        }
+        val target: Long? =
+            fields.firstOrNull { it.rawContact in writableRaws && it.mimeType in EDITED }?.rawContact
+                ?: writableRaws.firstOrNull()
 
-        fun editable(mimeType: String) =
-            fields.filter { it.mimeType == mimeType && !it.readOnly && it.rawContact !in fixed }
+        fun editable(mimeType: String) = fields.filter { it.mimeType == mimeType && it.rawContact in writableRaws }
 
         /** The numbers that may be changed, each once. */
         fun numbers(): List<EditableNumber> = editable(Phone.CONTENT_ITEM_TYPE)
@@ -189,8 +175,10 @@ internal class AndroidContactManager(
     private fun stored(id: PersonId): Stored {
         gateway.blocker(Table.Contacts)?.let { throw Stop(problemOf(it)) }
         val row = contacts.rowNow(id).orStop() ?: throw Stop(ContactProblem.NotFound)
-        val raws = gateway.readEvery(rawContactsOf(listOf(row.rowId)), RawContacts._ID, ::rawRow).orStop()
-        val fields = gateway.readEvery(fieldsOf(row.rowId), Data._ID, ::field).orStop()
+        val raws = gateway.readEvery(rawContactsOf(listOf(row.rowId), writableOnly = true), RawContacts._ID) {
+            it.number(RawContacts._ID)
+        }.orStop()
+        val fields = gateway.readEvery(fieldsOf(row.rowId, Data.IS_READ_ONLY, "0"), Data._ID, ::field).orStop()
         return Stored(row, raws, fields)
     }
 
@@ -271,14 +259,16 @@ internal class AndroidContactManager(
             .map { it.rowId }
             .distinct()
         if (rows.size < 2) throw Stop(ContactProblem.NotFound)
-        val raws = gateway.readEvery(rawContactsOf(rows), RawContacts._ID, ::rawRow).orStop().map { it.id }
+        val raws = gateway.readEvery(rawContactsOf(rows), RawContacts._ID) { it.number(RawContacts._ID) }.orStop()
         if (raws.size < 2) throw Stop(ContactProblem.NotFound)
         // Every pair, so that no rule of Android's takes one of them out again.
         val joins = raws.flatMapIndexed { index, first ->
             raws.drop(index + 1).map { ContactChange.Join(first, it) }
         }
         apply(joins)
-        val after = raws.map { gateway.read(rawContact(it), ::rawRow).orStop().firstOrNull()?.contact }
+        val after = raws.map { raw ->
+            gateway.read(rawContact(raw)) { it.number(RawContacts.CONTACT_ID) }.orStop().firstOrNull()
+        }
         if (after.distinct().size != 1) throw Stop(ContactProblem.NotMerged)
         personOf(raws.first())
     }
@@ -307,12 +297,13 @@ internal class AndroidContactManager(
         }
 
     private suspend fun changePicture(stored: Stored, picture: ByteArray?, onlyIfOwned: Boolean) {
-        val fields = stored.fields.filter { it.mimeType == Photo.CONTENT_ITEM_TYPE }
+        val contact = stored.row.rowId
+        val photos = fieldsOf(contact, Data.MIMETYPE, Photo.CONTENT_ITEM_TYPE)
+        val fields = gateway.readEvery(photos, Data._ID, ::field).orStop()
         val owned = fields.filter { field ->
             field.pictureRow == field.id && field.pictureTag != null && field.version == PORTRAIT_PHOTO_VERSION &&
                 field.pictureTag == pictureOwner(field.rawContact, false)
         }
-        val contact = stored.row.rowId
         val changes = owned.mapTo(mutableListOf<ContactChange>()) {
             ContactChange.RemovePortraitPhoto(
                 it.id,
@@ -346,8 +337,8 @@ internal class AndroidContactManager(
 
     /** The contact the raw contact [raw] is part of now, or null when it cannot be told. */
     private fun personOf(raw: Long): PersonId? {
-        val contact = (gateway.read(rawContact(raw), ::rawRow) as? DataResult.Ready)?.value?.firstOrNull()?.contact
-            ?: return null
+        val result = gateway.read(rawContact(raw)) { it.number(RawContacts.CONTACT_ID) }
+        val contact = (result as? DataResult.Ready)?.value?.firstOrNull() ?: return null
         val rows = gateway.read(contactsByRowQuery(contact), ::contactRow)
         return (rows as? DataResult.Ready)?.value?.firstOrNull()?.let { PersonId(it.lookupKey) }
     }

@@ -15,6 +15,7 @@ import dev.smartdialer.androiddata.provider.ProviderGateway
 import dev.smartdialer.androiddata.provider.ProviderQuery
 import dev.smartdialer.androiddata.provider.Row
 import dev.smartdialer.androiddata.provider.Table
+import dev.smartdialer.androiddata.provider.inClause
 import dev.smartdialer.model.Contact
 import dev.smartdialer.model.NumberKind
 import dev.smartdialer.model.PhoneNumber
@@ -26,9 +27,92 @@ private const val CURSOR_ARGS = 3
 /** The number column of every table, by which whole tables are paged. */
 private const val ID = "_id"
 
+// Columns used by the dialer, checked against the AOSP provider projection maps.
+private val contactColumns = setOf(
+    Contacts._ID,
+    Contacts.DISPLAY_NAME_PRIMARY,
+    Contacts.LOOKUP_KEY,
+    Contacts.PHOTO_ID,
+    Contacts.PHOTO_THUMBNAIL_URI,
+    Contacts.PHOTO_URI,
+    Contacts.STARRED,
+)
+
+private val phoneColumns = setOf(
+    Phone._ID,
+    Phone.CONTACT_ID,
+    Phone.DISPLAY_NAME_PRIMARY,
+    Phone.IS_PRIMARY,
+    Phone.IS_SUPER_PRIMARY,
+    Phone.LABEL,
+    Phone.NUMBER,
+    Phone.PHOTO_THUMBNAIL_URI,
+    Phone.SORT_KEY_PRIMARY,
+    Phone.STARRED,
+    Phone.TYPE,
+)
+
+private val callColumns = setOf(
+    Calls._ID,
+    Calls.DATE,
+    Calls.DURATION,
+    Calls.IS_READ,
+    Calls.NEW,
+    Calls.NUMBER,
+    Calls.NUMBER_PRESENTATION,
+    Calls.PHONE_ACCOUNT_COMPONENT_NAME,
+    Calls.PHONE_ACCOUNT_ID,
+    Calls.TYPE,
+)
+
+private val rawColumns = setOf(
+    RawContacts._ID,
+    RawContacts.ACCOUNT_NAME,
+    RawContacts.ACCOUNT_TYPE,
+    RawContacts.CONTACT_ID,
+    RawContacts.DELETED,
+)
+
+private val dataColumns = setOf(
+    Data._ID,
+    Data.CONTACT_ID,
+    Data.DATA1,
+    Data.DATA2,
+    Data.DATA3,
+    Data.DATA13,
+    Data.DATA14,
+    Data.DATA15,
+    Data.DATA_VERSION,
+    Data.IS_PRIMARY,
+    Data.IS_SUPER_PRIMARY,
+    Data.MIMETYPE,
+    Data.RAW_CONTACT_ID,
+)
+
+private val phoneLookupColumns = setOf(PhoneLookup._ID, PhoneLookup.DISPLAY_NAME, PhoneLookup.LOOKUP_KEY)
+
+private fun projectionColumns(table: Table) = when (table) {
+    Table.Contacts, is Table.Contact, is Table.ContactByKey -> contactColumns
+    Table.Phones -> phoneColumns
+    is Table.PhoneLookup -> phoneLookupColumns
+    Table.Calls -> callColumns
+    Table.RawContacts -> rawColumns
+    Table.Data -> dataColumns
+}
+
+private fun requireColumn(table: Table, column: String, forSelection: Boolean = false) {
+    // These view columns can be used in WHERE with READ_CONTACTS, but cannot be projected.
+    val selectionOnly = forSelection && when (table) {
+        Table.Data -> column == Data.IS_READ_ONLY
+        Table.RawContacts -> column == RawContacts.RAW_CONTACT_IS_READ_ONLY
+        else -> false
+    }
+    require(column in projectionColumns(table) || selectionOnly) { "Invalid column $column" }
+}
+
 /**
- * The contacts and call log of a pretend phone. It understands the selections the module writes:
- * `column IN (?,…)` and `column != ?`, and for pages `_id > n`.
+ * The contacts and call log of a pretend phone. It understands the module's selections:
+ * `IN`, `=`, `!=`, their conjunctions and the paging predicates.
  */
 internal class FakeProvider : ProviderGateway {
     val contacts = mutableListOf<Columns>()
@@ -138,8 +222,13 @@ internal class FakeProvider : ProviderGateway {
     override fun <T : Any> read(query: ProviderQuery, map: (Row) -> T?): DataResult<List<T>> {
         blocker(query.table)?.let { return DataResult.Unavailable(it) }
         if (failing) return DataResult.Unavailable(UnavailableReason.ProviderFailed)
+        val projected = query.columns.toSet()
+        projected.forEach { requireColumn(query.table, it) }
+        query.sort?.split(',')?.forEach { term ->
+            requireColumn(query.table, term.trim().removeSuffix(" ASC").removeSuffix(" DESC"))
+        }
         reads += query
-        val rows = rows(query.table).filter(matcher(query.selection, query.args))
+        val rows = rows(query.table).filter(matcher(query.table, query.selection, query.args))
         val sorted = when (query.table) {
             Table.Calls -> rows.sortedWith(
                 compareByDescending<Columns> { it.long(Calls.DATE) }.thenByDescending { it.long(Calls._ID) },
@@ -148,7 +237,7 @@ internal class FakeProvider : ProviderGateway {
             else -> if (query.sort == ID) rows.sortedBy { it.long(ID) } else rows
         }
         val page = if (ignoresPaging) sorted else sorted.drop(query.offset).take(query.limit)
-        return DataResult.Ready(page.mapNotNull { map(FakeRow(it)) })
+        return DataResult.Ready(page.mapNotNull { map(FakeRow(it, projected)) })
     }
 
     private fun rows(table: Table): List<Columns> = when (table) {
@@ -282,23 +371,20 @@ internal class FakeProvider : ProviderGateway {
         return DataResult.Ready(readable.size)
     }
 
-    private fun matcher(selection: String?, args: List<String>): (Columns) -> Boolean {
+    private fun matcher(table: Table, selection: String?, args: List<String>): (Columns) -> Boolean {
         if (selection == null) return { true }
         // A page that starts past a row already read.
         if (selection.startsWith("$ID > ")) {
+            requireColumn(table, ID, forSelection = true)
             val last = selection.removePrefix("$ID > ").toLong()
             return { row -> repeatsFirstPage || row.long(ID) > last }
-        }
-        val next = " AND $ID > "
-        if (next in selection) {
-            val before = matcher(selection.substringBefore(next), args)
-            val last = selection.substringAfter(next).toLong()
-            return { row -> (repeatsFirstPage || row.long(ID) > last) && before(row) }
         }
         // A page of the call log that starts past a row already read.
         val past = " AND $olderThanCursor"
         if (selection.endsWith(past)) {
-            val before = matcher(selection.removeSuffix(past), args.dropLast(CURSOR_ARGS))
+            requireColumn(table, Calls.DATE, forSelection = true)
+            requireColumn(table, Calls._ID, forSelection = true)
+            val before = matcher(table, selection.removeSuffix(past), args.dropLast(CURSOR_ARGS))
             val (date, sameDate, id) = args.takeLast(CURSOR_ARGS).map(String::toLong)
             check(date == sameDate)
             return { row ->
@@ -306,21 +392,33 @@ internal class FakeProvider : ProviderGateway {
                 before(row) && (at < date || (at == date && row.long(Calls._ID) < id))
             }
         }
+        val conjunction = " AND "
+        if (conjunction in selection) {
+            val first = selection.substringBefore(conjunction)
+            val firstArgCount = first.count { it == '?' }
+            val left = matcher(table, first, args.take(firstArgCount))
+            val right = matcher(table, selection.substringAfter(conjunction), args.drop(firstArgCount))
+            return { row -> left(row) && right(row) }
+        }
         val column = selection.substringBefore(' ')
+        requireColumn(table, column, forSelection = true)
         return when {
+            selection == "$column = ?" -> { row -> row[column]?.toString() == args.single() }
+
             selection == "$column != ?" -> { row -> row[column].toString() != args.single() }
 
-            selection.startsWith("$column IN (") && selection.count { it == '?' } == args.size ->
+            selection == inClause(column, args.size) ->
                 { row -> row[column].toString() in args }
 
-            else -> error("Unexpected selection: $selection")
+            else -> throw IllegalArgumentException("Unexpected selection: $selection")
         }
     }
 
     override fun update(table: Table, values: Map<String, Int>, selection: String?, args: List<String>): WriteResult {
         blocker(table, write = true)?.let { return WriteResult.Unavailable(it) }
         if (failing) return WriteResult.Unavailable(UnavailableReason.ProviderFailed)
-        val rows = rows(table).filter(matcher(selection, args))
+        values.keys.forEach { requireColumn(table, it) }
+        val rows = rows(table).filter(matcher(table, selection, args))
         rows.forEach { it.putAll(values) }
         announce(table == Table.Calls)
         return WriteResult.Done(rows.size)
@@ -330,7 +428,7 @@ internal class FakeProvider : ProviderGateway {
         blocker(table, write = true)?.let { return WriteResult.Unavailable(it) }
         if (failing) return WriteResult.Unavailable(UnavailableReason.ProviderFailed)
         check(table == Table.Calls) { "Only calls are deleted" }
-        val wanted = matcher(selection, args)
+        val wanted = matcher(table, selection, args)
         val before = calls.size
         calls.removeAll(wanted)
         announce(calls = true)
@@ -346,9 +444,11 @@ internal class FakeProvider : ProviderGateway {
 
     private fun Columns.long(column: String) = (this[column] as Number).toLong()
 
-    private class FakeRow(private val columns: Columns) : Row {
-        override fun text(column: String): String? = columns[column]?.toString()
+    private class FakeRow(private val columns: Columns, private val projected: Set<String>) : Row {
+        override fun text(column: String): String? = value(column)?.toString()
 
-        override fun number(column: String): Long? = (columns[column] as? Number)?.toLong()
+        override fun number(column: String): Long? = (value(column) as? Number)?.toLong()
+
+        private fun value(column: String): Any? = if (column in projected) columns[column] else null
     }
 }

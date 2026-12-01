@@ -5,9 +5,12 @@ import android.provider.ContactsContract.CommonDataKinds.Photo
 import android.provider.ContactsContract.CommonDataKinds.StructuredName
 import android.provider.ContactsContract.Contacts
 import android.provider.ContactsContract.Data
+import android.provider.ContactsContract.RawContacts
 import dev.smartdialer.androiddata.contacts.AndroidContactRepository
 import dev.smartdialer.androiddata.provider.ContactChange
 import dev.smartdialer.androiddata.provider.PORTRAIT_PHOTO_VERSION
+import dev.smartdialer.androiddata.provider.ProviderQuery
+import dev.smartdialer.androiddata.provider.Table
 import dev.smartdialer.domain.data.ContactChangeResult
 import dev.smartdialer.domain.data.ContactDraft
 import dev.smartdialer.domain.data.ContactProblem
@@ -24,6 +27,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -42,6 +46,32 @@ class ContactManagerTest {
     private fun add(id: String, name: String, number: String): Long = phone.addContact(
         Contact(PersonId(id), name, listOf(PersonNumber(PhoneNumber(number)))),
     )
+
+    @Test
+    fun theProviderRejectsProjectingReadOnlyFlags() {
+        val flags = listOf(
+            Table.RawContacts to RawContacts.RAW_CONTACT_IS_READ_ONLY,
+            Table.Data to Data.IS_READ_ONLY,
+        )
+        for ((table, flag) in flags) {
+            val query = ProviderQuery(table, listOf(flag), limit = 1)
+            val error = assertThrows(IllegalArgumentException::class.java) { phone.read(query) { it.number(flag) } }
+            assertEquals("Invalid column $flag", error.message)
+        }
+    }
+
+    @Test
+    fun theProviderRejectsSelectingAColumnFromTheWrongTable() {
+        val query = ProviderQuery(
+            Table.RawContacts,
+            listOf(RawContacts._ID),
+            limit = 1,
+            selection = "${Data.IS_READ_ONLY} = ?",
+            args = listOf("0"),
+        )
+        val error = assertThrows(IllegalArgumentException::class.java) { phone.read(query) { null } }
+        assertEquals("Invalid column ${Data.IS_READ_ONLY}", error.message)
+    }
 
     @Test
     fun aNewContactIsMadeOnThePhoneWithItsNameAndNumbers() = runTest {
@@ -77,6 +107,7 @@ class ContactManagerTest {
         val first = phone.addField(mine, Phone.CONTENT_ITEM_TYPE, "415 555 0112", Phone.TYPE_MOBILE)
         val copy = phone.addField(mine, Phone.CONTENT_ITEM_TYPE, "4155550112", Phone.TYPE_MOBILE)
         val other = phone.addField(mine, Phone.CONTENT_ITEM_TYPE, "5105550134", Phone.TYPE_HOME)
+        phone.addField(mine, Phone.CONTENT_ITEM_TYPE, "9255550155", readOnly = true)
         phone.addField(theirs, Phone.CONTENT_ITEM_TYPE, "7075550190")
         val manager = manager()
 
