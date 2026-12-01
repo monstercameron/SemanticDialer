@@ -32,6 +32,16 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
       delete it when screens move to the domain policy.
 - [ ] A bare national `04...` number with an unknown user region is still notice-then-record.
 
+## Real database follow-ups
+
+- [ ] The app opens real storage once, gives recording `ConsentReadings`, and calls `acknowledge`
+      from the screen that reports unreadable data.
+- [ ] A lost Keystore key leaves no repositories: the app needs a clear fallback screen.
+- [ ] Voice messages: call `addMessage` during the call, then `finishMessage`.
+- [ ] A consent withdrawal between the last check and the commit is not detected; transcript
+      corrections need no proof; `finishRecording` works after withdrawal (decide if that is right).
+- [ ] No retention enforcement, no portrait file deletion, and search keeps all text in memory.
+
 ## Third-party obligations
 
 - [ ] Show third-party notices: sherpa-onnx (Apache-2.0) and ONNX Runtime (MIT) ship no license
