@@ -1,7 +1,7 @@
 /*
- * A pretend phone for tests and sample previews. Nothing is dialed, rung or sent.
+ * A pretend phone for sample previews and tests. Nothing is dialed, rung or sent.
  */
-package dev.smartdialer.testing.telecom
+package dev.smartdialer.sample.telecom
 
 import dev.smartdialer.domain.telecom.ActionRefusal
 import dev.smartdialer.domain.telecom.ActionResult

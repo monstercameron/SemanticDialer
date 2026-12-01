@@ -1,4 +1,4 @@
-package dev.smartdialer.testing.telecom
+package dev.smartdialer.sample.telecom
 
 import dev.smartdialer.domain.telecom.ActionRefusal
 import dev.smartdialer.domain.telecom.ActionResult
