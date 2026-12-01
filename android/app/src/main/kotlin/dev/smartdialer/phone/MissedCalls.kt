@@ -1,5 +1,6 @@
 package dev.smartdialer.phone
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.KeyguardManager
 import android.app.Notification
@@ -20,6 +21,8 @@ import android.widget.Toast
 import dev.smartdialer.MainActivity
 import dev.smartdialer.R
 import dev.smartdialer.feature.everyday.DialAnswer
+import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.ui.format.phoneNumberFormat
 import java.util.concurrent.Executors
 
 // Missed calls. Android leaves their notification, and marking them as seen, to the default phone
@@ -200,9 +203,10 @@ private class MissedCallNotifications(private val context: Context) {
         val alreadyUp = manager.activeNotifications.any {
             it.id == ID_MISSED && it.tag == caller.tag && it.notification.number >= caller.count
         }
+        val shown = number?.let { phoneNumberFormat(context).display(PhoneNumber(it)) }
         val notification = builder()
             // The number is the title, so that it shows even when notifications are bundled.
-            .setContentTitle(number ?: context.getString(R.string.missed_call_no_number))
+            .setContentTitle(shown ?: context.getString(R.string.missed_call_no_number))
             .setContentText(summary)
             .setNumber(caller.count)
             .setAutoCancel(true)
@@ -256,9 +260,17 @@ private class MissedCallNotifications(private val context: Context) {
             Log.w(TAG, "Could not mark missed calls as seen: ${e.javaClass.simpleName}")
             return
         }
-        if (unseenCalls()?.isEmpty() != true) return
+        if (unseenCalls()?.isEmpty() == true) cancelSystemCount()
+    }
+
+    // Android lets the default phone app call this; its permission, MODIFY_PHONE_STATE, is one no
+    // other app can hold. So the role is checked first, and a refusal is still caught.
+    @SuppressLint("MissingPermission")
+    private fun cancelSystemCount() {
+        val telecom = context.getSystemService(TelecomManager::class.java) ?: return
+        if (telecom.defaultDialerPackage != context.packageName) return
         try {
-            context.getSystemService(TelecomManager::class.java)?.cancelMissedCallsNotification()
+            telecom.cancelMissedCallsNotification()
         } catch (e: SecurityException) {
             Log.w(TAG, "Not allowed to clear missed calls")
         }

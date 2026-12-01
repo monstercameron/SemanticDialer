@@ -20,18 +20,16 @@
     <string name="notification_on_hold">On hold</string>
     <!-- Stands for the caller on a lock screen that hides sensitive content. -->
     <string name="notification_private_caller">Phone call</string>
+    <string name="notification_hidden_number">Hidden number</string>
+    <string name="notification_conference_call">Conference call</string>
+    <string name="notification_caller_verified">Caller verified by carrier</string>
+    <string name="notification_caller_check_failed">Carrier check failed: the number may be faked</string>
     <plurals name="missed_calls">
         <item quantity="one">Missed call</item>
         <item quantity="other">%1$d missed calls</item>
     </plurals>
     <string name="missed_call_no_number">Hidden or unknown number</string>
     <string name="missed_call_back">Call back</string>
-
-    <!-- Choosing a SIM -->
-    <string name="sim_choice_title">Choose a SIM</string>
-    <string name="sim_choice_unnamed">SIM %1$d</string>
-    <string name="sim_choice_none">No SIM is available for this call.</string>
-    <string name="sim_choice_cancel">Cancel call</string>
 
     <!-- Setup -->
     <string name="full_screen_title">Full-screen incoming calls</string>

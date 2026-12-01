@@ -113,5 +113,6 @@ internal fun windowText(window: TimeWindow): String =
 internal fun clockText(time: LocalTime): String {
     // A time of day has no date or zone, so both are the same fixed ones for writing it.
     val format = rememberCallTimeFormat(ZoneOffset.UTC)
-    return format.time(time.atDate(LocalDate.EPOCH).toInstant(ZoneOffset.UTC))
+    // LocalDate.EPOCH needs Android 14; ofEpochDay(0) is the same day on every version.
+    return format.time(time.atDate(LocalDate.ofEpochDay(0)).toInstant(ZoneOffset.UTC))
 }

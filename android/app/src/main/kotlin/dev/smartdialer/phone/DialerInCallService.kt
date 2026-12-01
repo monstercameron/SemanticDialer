@@ -44,7 +44,7 @@ class DialerInCallService : InCallService() {
 
     override fun onCallRemoved(call: Call) {
         val cause = call.details.disconnectCause
-        LiveCalls.remove(call)
+        LiveCalls.remove(call, cause?.let { callEnd(it.code, it.label, it.description) })
         refresh()
         // The screen closes with the call, so a failure has to be said somewhere else.
         if (cause != null) {
@@ -54,7 +54,10 @@ class DialerInCallService : InCallService() {
         }
     }
 
-    override fun onBringToForeground(showDialpad: Boolean) = showCall(this)
+    override fun onBringToForeground(showDialpad: Boolean) {
+        LiveCalls.board.showCallScreen(showDialpad)
+        showCall(this)
+    }
 
     // Deprecated from Android 14, but it also covers Android 13, the oldest this app supports.
     @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")

@@ -1,6 +1,5 @@
 package dev.smartdialer.telecom
 
-import dev.smartdialer.domain.telecom.ActionRefusal
 import dev.smartdialer.domain.telecom.ActionResult
 import dev.smartdialer.domain.telecom.CallAction
 import dev.smartdialer.domain.telecom.EmergencyNumbers
@@ -24,7 +23,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -36,16 +35,17 @@ internal interface PhoneSystem : OutgoingCallSystem {
 
 /**
  * The live calls and their audio: the part of [TelecomGateway] that follows calls Android has
- * handed to the app.
- *
- * This is a seam. `phone/` still owns the real calls and shows them on its own screen, so the only
- * implementation is [NoLiveCalls]. platform:telecom (BUILD-LIST B1) is to implement it.
+ * handed to the app. `phone/` owns the Android calls and implements this seam; platform:telecom
+ * (BUILD-LIST B1) is to take it over.
  */
 internal interface LiveCallControl {
     val calls: StateFlow<List<PhoneCall>>
     val audio: StateFlow<CallAudio>
     val keypad: StateFlow<Map<CallId, KeypadState>>
     val events: Flow<TelecomEvent>
+
+    /** The accounts the live calls use or offer, with the labels the calls themselves give. */
+    val accounts: StateFlow<List<Sim>>
 
     fun send(id: CallId, action: CallAction): ActionResult
 
@@ -56,31 +56,17 @@ internal interface LiveCallControl {
     fun silenceRinger(): ActionResult
 }
 
-/**
- * Reports no calls and refuses every request about them. An empty list here does NOT mean the
- * phone has no call.
- */
-internal object NoLiveCalls : LiveCallControl {
-    private val refused = ActionResult.Refused(ActionRefusal.NoSuchCall)
-
-    override val calls: StateFlow<List<PhoneCall>> = MutableStateFlow(emptyList<PhoneCall>()).asStateFlow()
-    override val audio: StateFlow<CallAudio> = MutableStateFlow(CallAudio()).asStateFlow()
-    override val keypad: StateFlow<Map<CallId, KeypadState>> =
-        MutableStateFlow(emptyMap<CallId, KeypadState>()).asStateFlow()
-    override val events: Flow<TelecomEvent> = emptyFlow()
-
-    override fun send(id: CallId, action: CallAction): ActionResult = refused
-
-    override fun setMuted(muted: Boolean): ActionResult = refused
-
-    override fun setRoute(route: AudioRouteId): ActionResult = refused
-
-    override fun silenceRinger(): ActionResult = refused
+/** The SIMs that were [read], with any name or account only the live calls know of ([named]). */
+internal fun withNamed(read: List<Sim>, named: List<Sim>): List<Sim> {
+    val byId = named.associateBy { it.id }
+    val known = read.map { it.id }.toSet()
+    return read.map { if (it.name == null) it.copy(name = byId[it.id]?.name) else it } +
+        named.filter { it.id !in known }
 }
 
 /**
  * The real phone. Calls are placed through [OutgoingCallRouter], which keeps the emergency call
- * rules. Live calls come from [live], which today has none.
+ * rules. Live calls and their audio come from [live].
  */
 internal class RealTelecomGateway(
     private val system: PhoneSystem,
@@ -88,16 +74,18 @@ internal class RealTelecomGateway(
     private val readSims: suspend () -> List<Sim>,
     private val scope: CoroutineScope,
     private val main: CoroutineDispatcher,
-    live: LiveCallControl = NoLiveCalls,
+    live: LiveCallControl,
 ) : TelecomGateway,
     LiveCallControl by live {
     private val router = OutgoingCallRouter(system, emergency)
+    private val readList = MutableStateFlow<List<Sim>>(emptyList())
     private val simList = MutableStateFlow<List<Sim>>(emptyList())
     private var reading: Job? = null
 
     override val sims: StateFlow<List<Sim>> = simList.asStateFlow()
 
     init {
+        scope.launch { combine(readList, live.accounts, ::withNamed).collect { simList.value = it } }
         refresh()
     }
 
@@ -105,7 +93,7 @@ internal class RealTelecomGateway(
     @Synchronized
     fun refresh() {
         reading?.cancel()
-        reading = scope.launch { simList.value = readSims() }
+        reading = scope.launch { readList.value = readSims() }
     }
 
     override fun placeBlocker() = system.blocker()

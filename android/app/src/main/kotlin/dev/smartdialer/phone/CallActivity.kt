@@ -2,8 +2,6 @@ package dev.smartdialer.phone
 
 import android.content.Intent
 import android.os.Bundle
-import android.telecom.Call
-import android.telecom.VideoProfile
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -12,14 +10,24 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import dev.smartdialer.SystemBarIcons
+import dev.smartdialer.appGraph
 import dev.smartdialer.designsystem.SmartDialerTheme
 import dev.smartdialer.designsystem.isDark
+import dev.smartdialer.domain.data.DataOrigin
+import dev.smartdialer.domain.telecom.CallAction
+import dev.smartdialer.feature.calls.LiveCallScreen
+import dev.smartdialer.model.AnswerStyle
+import dev.smartdialer.model.InCallLayout
 import dev.smartdialer.storage.AppStorage
 
 /** The screen for real calls. It shows over the lock screen and closes when no call is left. */
 class CallActivity : ComponentActivity() {
+    private val gateway by lazy { appGraph.telecom(DataOrigin.Real) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -32,23 +40,23 @@ class CallActivity : ComponentActivity() {
         setContent {
             SmartDialerTheme(saved.shownTheme) {
                 SystemBarIcons(dark = saved.shownTheme.isDark())
-                val front = LiveCalls.front
-                LaunchedEffect(front == null) {
-                    if (front == null) {
+                val calls by gateway.calls.collectAsState()
+                val over = calls.isEmpty()
+                LaunchedEffect(over) {
+                    if (over) {
                         // A closing screen must not keep the next call's banner away.
                         LiveCalls.showingCallScreen(false)
                         finishAndRemoveTask()
                     }
                 }
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
-                    if (front != null) {
-                        RealCallScreen(
-                            front,
-                            Modifier.safeDrawingPadding(),
-                            answerStyle = saved.answerStyle,
-                            inCallLayout = saved.inCallLayout,
-                        )
-                    }
+                    LiveCallScreen(
+                        gateway,
+                        appGraph.time,
+                        Modifier.safeDrawingPadding(),
+                        answerStyle = AnswerStyle.valueOf(saved.answerStyle.name),
+                        inCallLayout = InCallLayout.valueOf(saved.inCallLayout.name),
+                    )
                 }
             }
         }
@@ -74,8 +82,8 @@ class CallActivity : ComponentActivity() {
     private fun follow(intent: Intent) {
         if (LiveCalls.calls.isEmpty()) clearCallNotifications(this)
         if (intent.action != ACTION_ANSWER) return
-        val live = LiveCalls.byKey(intent.getIntExtra(EXTRA_CALL_KEY, 0))
-        if (live?.state == Call.STATE_RINGING) live.call.answer(VideoProfile.STATE_AUDIO_ONLY)
+        // The gateway answers only a call that is still ringing.
+        gateway.send(callId(intent.getIntExtra(EXTRA_CALL_KEY, 0)), CallAction.Answer)
     }
 
     internal companion object {

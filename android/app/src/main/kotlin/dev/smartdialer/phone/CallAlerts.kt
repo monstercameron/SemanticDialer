@@ -9,13 +9,13 @@ import android.telecom.Call
 internal data class CallSnapshot(
     val key: Int,
     val state: Int,
-    val caller: String,
+    /** The other party's number, only when it may be shown. Do Not Disturb matches callers by it. */
+    val number: String?,
+    val conference: Boolean = false,
     /** When the call connected, in wall-clock milliseconds, or 0 before that. */
     val connectedAt: Long = 0,
-    /** What the carrier said about the number, if it said anything. */
-    val verification: String? = null,
-    /** The other party's number, only when it may be shown. Do Not Disturb matches callers by it. */
-    val number: String? = null,
+    /** `Call.Details.getCallerNumberVerificationStatus`: what the carrier said about the number. */
+    val verification: Int = 0,
 )
 
 /** How the phone is being used at this moment. */

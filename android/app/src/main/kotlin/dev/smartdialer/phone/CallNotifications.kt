@@ -12,9 +12,12 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.PowerManager
+import android.telecom.Connection
 import android.telecom.PhoneAccount
 import android.util.Log
 import dev.smartdialer.R
+import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.ui.format.phoneNumberFormat
 
 private const val TAG = "SmartDialerCalls"
 
@@ -24,6 +27,13 @@ private const val CHANNEL_CURRENT = "calls_current"
 private const val ID_ONGOING = 1
 private const val ID_INCOMING_BANNER = 2
 private const val ID_INCOMING_QUIET = 3
+
+/** What to say about the carrier's check, as a string resource. Nothing when it did not check. */
+internal fun verificationText(status: Int): Int? = when (status) {
+    Connection.VERIFICATION_STATUS_PASSED -> R.string.notification_caller_verified
+    Connection.VERIFICATION_STATUS_FAILED -> R.string.notification_caller_check_failed
+    else -> null
+}
 
 /** Removes call notifications left behind by a process that ended during a call. */
 internal fun clearCallNotifications(context: Context) {
@@ -145,7 +155,7 @@ internal class CallNotifications(private val service: Service) {
         )
         val caller = person(call)
         val named = style(caller)
-        call.verification?.let { named.setVerificationText(it) }
+        verificationText(call.verification)?.let { named.setVerificationText(service.getString(it)) }
         val open = screenIntent(call.key)
         return builder(channel)
             .setStyle(named)
@@ -198,9 +208,20 @@ internal class CallNotifications(private val service: Service) {
         .setVisibility(Notification.VISIBILITY_PRIVATE)
 
     private fun person(call: CallSnapshot): Person {
-        val person = Person.Builder().setName(call.caller).setImportant(true)
+        val person = Person.Builder().setName(callerName(call)).setImportant(true)
+        // The address is the number as it is; only what is shown is formatted.
         call.number?.let { person.setUri(Uri.fromParts(PhoneAccount.SCHEME_TEL, it, null).toString()) }
         return person.build()
+    }
+
+    /** The number as the user reads it, or why there is none. */
+    private fun callerName(call: CallSnapshot): String {
+        val number = call.number
+        return when {
+            call.conference -> service.getString(R.string.notification_conference_call)
+            number == null -> service.getString(R.string.notification_hidden_number)
+            else -> phoneNumberFormat(service).display(PhoneNumber(number))
+        }
     }
 
     private fun unnamed() =

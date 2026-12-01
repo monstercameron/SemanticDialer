@@ -23,11 +23,13 @@ import dev.smartdialer.features.DATA_READ_PERMISSIONS
 import dev.smartdialer.features.DATA_WRITE_PERMISSIONS
 import dev.smartdialer.features.DeviceChanges
 import dev.smartdialer.features.featureSpecs
+import dev.smartdialer.phone.LiveCalls
 import dev.smartdialer.sample.SampleIds
 import dev.smartdialer.sample.SampleRepositories
 import dev.smartdialer.storage.AppStorage
 import dev.smartdialer.telecom.AndroidPhoneSystem
 import dev.smartdialer.telecom.RealTelecomGateway
+import dev.smartdialer.telecom.SamplePhone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -77,10 +79,11 @@ internal class AppGraph(private val app: Application) {
             readSims = { androidData.sims.sims().valueOrNull().orEmpty() },
             scope = appScope,
             main = dispatchers.main,
+            live = LiveCalls.board,
         )
     }
 
-    private val sampleTelecom by lazy { newSampleTelecom(time) }
+    private val sampleTelecom by lazy { SamplePhone(newSampleTelecom(time)) }
 
     private val sampleIds by lazy { SampleIds(RandomIds) }
 

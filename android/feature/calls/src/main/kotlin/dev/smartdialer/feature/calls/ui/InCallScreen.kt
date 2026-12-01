@@ -1,0 +1,88 @@
+package dev.smartdialer.feature.calls.ui
+
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CallEnd
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import dev.smartdialer.feature.calls.R
+import dev.smartdialer.feature.calls.recording.RecordingUi
+import dev.smartdialer.feature.calls.state.CallActions
+import dev.smartdialer.feature.calls.state.CallerView
+import dev.smartdialer.feature.calls.state.CallsView
+import dev.smartdialer.feature.calls.state.avatarName
+import dev.smartdialer.model.InCallLayout
+import dev.smartdialer.ui.components.ActionButton
+import dev.smartdialer.ui.components.ActionSize
+import dev.smartdialer.ui.components.ActionStyle
+import dev.smartdialer.ui.components.Avatar
+
+/**
+ * One call in progress, which may be a conference: who it is, the eight controls and End call.
+ * Where recording is unavailable the reason stands under the controls.
+ */
+@Composable
+internal fun InCallScreen(
+    view: CallsView,
+    call: CallerView,
+    actions: CallActions,
+    layout: InCallLayout,
+    extras: CallExtras,
+    onKeypad: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val notice = rememberNotice()
+    val recording = view.recording
+    val controls = inCallControls(view, call, actions, extras, onKeypad, notYet = notice::show)
+    CallSurface(modifier) {
+        CallLayout(
+            caller = { size ->
+                StatusLine(callStatus(call, withSim = true))
+                CallerName(titleText(call.title), size)
+                Spacer(Modifier.height(if (size.tight) 4.dp else 16.dp))
+                Avatar(
+                    call.title.avatarName,
+                    size = size.avatar(140.dp, asking = recording == RecordingUi.Telling),
+                    shaped = true,
+                )
+            },
+            controls = { size ->
+                if (recording != RecordingUi.Unavailable) {
+                    RecordingCard(recording, size, extras.onRecordingRules)
+                    if (recording is RecordingUi.On) extras.transcriptPeek?.invoke()
+                }
+                ControlGrid(controls, layout, size)
+                PauseCard(view.waitingToSend) { actions.continuePostDial(call.id, it) }
+                if (extras.noteOpen) extras.note?.invoke()
+                if (view.members.isNotEmpty()) {
+                    CallList(
+                        stringResource(R.string.calls_in_this_call),
+                        view.members,
+                        onSeparate = actions::separate,
+                    )
+                }
+                if (recording == RecordingUi.Unavailable) RecordingCard(recording, size, onRules = null)
+            },
+            pinned = { size ->
+                if (extras.onNote == null) NoticeLine(notice)
+                EndCallButton(size) { actions.end(call.id) }
+            },
+        )
+    }
+}
+
+@Composable
+internal fun EndCallButton(size: CallSize, onClick: () -> Unit) {
+    ActionButton(
+        stringResource(R.string.calls_end),
+        onClick,
+        Modifier.fillMaxWidth(),
+        icon = Icons.Rounded.CallEnd,
+        style = ActionStyle.End,
+        size = if (size.tight) ActionSize.Medium else ActionSize.Large,
+    )
+}

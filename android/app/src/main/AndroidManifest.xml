@@ -19,6 +19,11 @@
          app. -->
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
+    <!-- The phone permissions above suggest a telephony radio. The app also installs without
+         one, such as on a ChromeOS device. -->
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false" />
     <!-- Lets the phone's own dialer be found, to hand an emergency call to it. -->
     <queries>
         <intent>

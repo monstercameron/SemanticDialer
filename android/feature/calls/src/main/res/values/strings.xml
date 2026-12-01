@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text of the call screens. Every name starts with calls_. How to add text: docs/i18n-and-a11y.md. -->
+<resources>
+    <!-- Who is calling, when there is no name or number to show -->
+    <string name="calls_title_hidden">Hidden number</string>
+    <string name="calls_title_conference">Conference call</string>
+
+    <!-- What a call is doing -->
+    <string name="calls_status_incoming">Incoming call</string>
+    <string name="calls_status_calling">Calling…</string>
+    <string name="calls_status_active">On call</string>
+    <string name="calls_status_on_hold">On hold</string>
+    <!-- %1$s is how long the call has lasted, such as 3:41. -->
+    <string name="calls_status_on_hold_timed">On hold · %1$s</string>
+    <string name="calls_status_choosing_sim">Choose a SIM</string>
+    <string name="calls_status_ending">Ending call</string>
+    <!-- A call listed under the one in front that is talking. -->
+    <string name="calls_status_connected">Connected</string>
+    <!-- %1$s is a call status or timer, %2$s the SIM’s own name: "2:41 · SIM 1". -->
+    <string name="calls_status_with_sim">%1$s · %2$s</string>
+    <!-- A call timer for screen readers. %1$s is the length in words. -->
+    <string name="calls_timer_description">Call length: %1$s</string>
+    <!-- Shown when a call page is opened and there is no call. -->
+    <string name="calls_no_call">No call in progress</string>
+
+    <!-- Incoming call -->
+    <string name="calls_incoming_verified">Caller verified by carrier</string>
+    <string name="calls_incoming_verification_failed">Carrier check failed: the number may be faked</string>
+    <string name="calls_incoming_not_in_contacts">Not in your contacts</string>
+    <string name="calls_incoming_not_in_contacts_verified">Not in your contacts · Caller verified by carrier</string>
+    <!-- %1$s is the name of a state or country. -->
+    <string name="calls_incoming_region_guess">Number suggests %1$s</string>
+    <string name="calls_incoming_region_unknown">Region unknown</string>
+    <!-- %1$s is what is known of the caller’s region, %2$s the name of the place you are at. -->
+    <string name="calls_incoming_region_here">%1$s · you’re at %2$s</string>
+    <!-- Under the name on a portrait. %1$s is the kind of number, such as Mobile. -->
+    <string name="calls_incoming_kind">%1$s · Incoming call</string>
+    <string name="calls_number_mobile">Mobile</string>
+    <string name="calls_number_home">Home</string>
+    <string name="calls_number_work">Work</string>
+    <string name="calls_incoming_screen">Screen</string>
+    <string name="calls_incoming_take_message">Take message</string>
+    <string name="calls_incoming_reply">Reply</string>
+    <string name="calls_incoming_answer">Answer</string>
+    <string name="calls_incoming_decline">Decline</string>
+    <string name="calls_incoming_swipe_description">Answer or decline: swipe toward Answer or toward Decline</string>
+
+    <!-- Ringing preview on sample calls -->
+    <string name="calls_ring_stop">Stop preview (no sound yet)</string>
+    <string name="calls_ring_silent">Silent</string>
+    <!-- %1$s is a ringtone name. -->
+    <string name="calls_ring_tone">%1$s</string>
+    <!-- %1$s is a vibration pattern name. -->
+    <string name="calls_ring_vibration">%1$s vibration</string>
+    <!-- %1$s is a ringtone name, %2$s a vibration pattern name. -->
+    <string name="calls_ring_tone_and_vibration">%1$s · %2$s vibration</string>
+
+    <!-- The call in progress -->
+    <string name="calls_control_keypad">Keypad</string>
+    <string name="calls_control_mute">Mute</string>
+    <string name="calls_control_speaker">Speaker</string>
+    <string name="calls_control_record">Record</string>
+    <string name="calls_control_hold">Hold</string>
+    <string name="calls_control_add_call">Add call</string>
+    <string name="calls_control_type_to_speak">Type to speak</string>
+    <string name="calls_control_note">Note</string>
+    <!-- Read by screen readers for a button that does nothing yet, and shown when it is pressed. -->
+    <string name="calls_not_enabled">Not enabled yet</string>
+    <string name="calls_not_available_description">Not available</string>
+    <string name="calls_speaker_only_output_description">The only sound output</string>
+    <string name="calls_speaker_no_output_description">No speaker to switch to</string>
+    <string name="calls_end">End call</string>
+    <string name="calls_resume">Resume</string>
+    <string name="calls_muted_unmute">Muted · Unmute</string>
+    <string name="calls_in_this_call">In this call</string>
+    <string name="calls_other_calls">Other calls</string>
+    <string name="calls_swap">Swap</string>
+    <string name="calls_merge">Merge</string>
+    <!-- %1$s is a name or number. -->
+    <string name="calls_split_description">Talk to %1$s alone</string>
+    <string name="calls_note_description">Call note</string>
+    <string name="calls_note_hint">Type a note about this call</string>
+
+    <!-- Keys of a dialed number that wait after a pause. %1$s is the keys. -->
+    <string name="calls_pause_title">Waiting to send: %1$s</string>
+    <string name="calls_pause_send">Send</string>
+    <string name="calls_pause_cancel">Don’t send</string>
+
+    <!-- In-call keypad and sound outputs -->
+    <string name="calls_keypad_hide">Hide</string>
+    <string name="calls_audio_title">Audio output</string>
+    <string name="calls_audio_phone">Phone</string>
+    <string name="calls_audio_speaker">Speaker</string>
+    <string name="calls_audio_wired">Wired headset</string>
+    <string name="calls_audio_bluetooth">Bluetooth</string>
+    <string name="calls_audio_other">Other output</string>
+
+    <!-- Choosing a SIM -->
+    <string name="calls_sim_title">Choose a SIM</string>
+    <!-- %1$d is the SIM’s position in the list. -->
+    <string name="calls_sim_unnamed">SIM %1$d</string>
+    <string name="calls_sim_none">No SIM is available for this call.</string>
+    <string name="calls_sim_cancel">Cancel call</string>
+
+    <!-- Recording -->
+    <string name="calls_recording_unavailable_title">Recording unavailable</string>
+    <string name="calls_recording_unavailable_detail">This phone has not been shown to record calls or to speak the recording notice into them. Nothing is recorded.</string>
+    <string name="calls_recording_off_title">Not recording</string>
+    <string name="calls_recording_off_detail">Press Record to ask for recording</string>
+    <string name="calls_recording_waiting_detail">Recording can start once the call is connected</string>
+    <string name="calls_recording_telling_title">Telling them</string>
+    <string name="calls_recording_telling_short">Recording starts after the notice.</string>
+    <!-- %1$s is the recording notice that is being spoken. -->
+    <string name="calls_recording_telling_detail">“%1$s” Not recording yet.</string>
+    <string name="calls_recording_on_title">Recording</string>
+    <string name="calls_recording_on_notice">Notice given; they stayed on the line</string>
+    <string name="calls_recording_on_no_notice">No notice set for this call</string>
+    <string name="calls_recording_stopped_title">Recording stopped</string>
+    <string name="calls_recording_stopped_early">Stopped before the notice finished</string>
+    <string name="calls_recording_failed_detail">The notice did not finish. Nothing was recorded.</string>
+    <string name="calls_recording_rules_description">Why? Open recording rules</string>
+    <string name="calls_recording_why_unknown">One side’s rule is not known</string>
+    <string name="calls_recording_why_everyone">At least one side needs everyone’s consent</string>
+    <string name="calls_recording_why_one_party">Every side looks one-party</string>
+    <string name="calls_recording_why_emergency">Emergency calls and callbacks are never recorded</string>
+    <string name="calls_recording_why_unreadable">The saved recording rules could not be read</string>
+    <!-- %1$s is the name of a saved place. -->
+    <string name="calls_recording_why_place">Recording is off at %1$s</string>
+    <!-- %1$s is the name of a state or country. -->
+    <string name="calls_recording_why_region">Recording is off for calls involving %1$s</string>
+    <string name="calls_recording_why_cannot_speak">This phone cannot speak the recording notice into a call</string>
+
+    <!-- Screening and taking a message (preview) -->
+    <!-- %1$s is how long the assistant has had the call. -->
+    <string name="calls_screening_status">Screening · %1$s</string>
+    <string name="calls_screening_status_recording">Screening · %1$s · Recording</string>
+    <string name="calls_screening_status_paused">Screening · Paused</string>
+    <string name="calls_message_status">Taking a message · %1$s</string>
+    <string name="calls_message_status_recording">Taking a message · %1$s · Recording</string>
+    <string name="calls_message_status_paused">Taking a message · Paused</string>
+    <!-- Spoken by the assistant. %1$s is the recording notice. -->
+    <string name="calls_screening_opening">Hi, this call is being screened. %1$s</string>
+    <string name="calls_screening_opening_refused">Hi, this call is being screened. I won’t record it.</string>
+    <!-- Spoken by the assistant. %1$s is the recording notice. -->
+    <string name="calls_message_opening">Hi, I can’t take your call. %1$s</string>
+    <string name="calls_message_opening_refused">Hi, I can’t take your call.</string>
+    <string name="calls_screening_invitation">Who’s calling, and why?</string>
+    <string name="calls_message_invitation">Please say your message now.</string>
+    <string name="calls_message_refusal">I can’t record a message. Please send a text or call back. Goodbye.</string>
+    <string name="calls_screening_waiting_detail">Nothing is saved. Recording starts after the notice if they stay on the line.</string>
+    <string name="calls_screening_listening">Listening</string>
+    <string name="calls_screening_paused">This phone cannot speak into calls, so Screening is paused. Nothing is said or recorded.</string>
+    <string name="calls_message_paused">This phone cannot speak into calls, so Taking a message is paused. Nothing is said or recorded.</string>
+    <!-- %1$s is why recording is off. -->
+    <string name="calls_screening_refused">%1$s. Not recording or transcribing. Screening stops and the phone rings normally.</string>
+    <!-- %1$s is why recording is off. -->
+    <string name="calls_message_refused">%1$s. Nothing is recorded. Only that this call came is kept.</string>
+    <string name="calls_screening_ring_normally">Ring normally</string>
+    <string name="calls_screening_hang_up">Hang up</string>
+    <string name="calls_screening_report_spam">Report spam</string>
+    <string name="calls_screening_reply_who">Who is this?</string>
+    <string name="calls_screening_reply_urgent">Is it urgent?</string>
+    <string name="calls_screening_reply_call_back">I’ll call you back</string>
+    <string name="calls_screening_reply_message">Please leave a message</string>
+
+    <!-- Live transcript (preview) -->
+    <string name="calls_transcript_back_description">Back to call</string>
+    <!-- %1$s is how long the call has lasted. -->
+    <string name="calls_transcript_recording">Recording · %1$s</string>
+    <string name="calls_transcript_telling">Telling them · not recording yet</string>
+    <string name="calls_transcript_not_recording">Not recording</string>
+    <string name="calls_transcript_waiting">The transcript starts after the recording notice.</string>
+    <string name="calls_transcript_off">No transcript while recording is off.</string>
+    <string name="calls_transcript_check">Check recording on the call screen</string>
+    <string name="calls_transcript_speak_hint">Type to speak into the call</string>
+    <string name="calls_transcript_speak_description">Type to speak</string>
+    <string name="calls_transcript_speak_action">Speak</string>
+    <string name="calls_transcript_you">You</string>
+    <string name="calls_transcript_caller">Caller</string>
+    <string name="calls_transcript_assistant">Assistant</string>
+    <!-- %1$s is who spoke, %2$s the moment in the call: "Ada · 0:14". -->
+    <string name="calls_transcript_label">%1$s · %2$s</string>
+    <string name="calls_transcript_peek">Live transcript</string>
+    <!-- A line someone said. %1$s is their words. -->
+    <string name="calls_transcript_quote">“%1$s”</string>
+    <!-- %1$s is the latest line of the transcript. -->
+    <string name="calls_transcript_open_description">Open live transcript. %1$s</string>
+
+    <!-- After the call (preview) -->
+    <string name="calls_after_title">Call ended</string>
+    <!-- %1$s is a name or number, %2$s the length of the call. -->
+    <string name="calls_after_name_and_length">%1$s · %2$s</string>
+    <string name="calls_after_not_recorded">This call was not recorded, so there is no transcript or summary.</string>
+    <string name="calls_after_rules">Recording rules</string>
+    <string name="calls_after_done">Done</string>
+    <string name="calls_after_no_summary">There is no sample summary for this call.</string>
+    <string name="calls_after_your_notes">Your notes</string>
+    <string name="calls_after_notes_hint">Your notes. Saved as you type.</string>
+    <string name="calls_after_summary_made">Summary made on this phone (sample)</string>
+    <string name="calls_after_what_was_said">What was said</string>
+    <string name="calls_after_call_notes">Call notes</string>
+    <string name="calls_after_discard">Discard</string>
+    <plurals name="calls_after_steps_left">
+        <item quantity="one">Next steps · %1$d to do</item>
+        <item quantity="other">Next steps · %1$d to do</item>
+    </plurals>
+    <string name="calls_after_steps_done">Next steps · all done</string>
+    <string name="calls_after_add_step">Add a next step</string>
+    <string name="calls_after_add_step_action">Add step</string>
+    <!-- %1$s is the text of a next step. -->
+    <string name="calls_after_calendar_description">Add “%1$s” to calendar</string>
+    <!-- %1$s is the text of a next step. -->
+    <string name="calls_after_calendar_note">On the phone, “%1$s” would open in your calendar.</string>
+</resources>

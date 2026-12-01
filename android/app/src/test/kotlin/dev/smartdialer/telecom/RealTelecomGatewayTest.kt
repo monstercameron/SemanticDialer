@@ -1,21 +1,28 @@
 package dev.smartdialer.telecom
 
-import dev.smartdialer.domain.telecom.ActionRefusal
 import dev.smartdialer.domain.telecom.ActionResult
 import dev.smartdialer.domain.telecom.CallAction
+import dev.smartdialer.domain.telecom.KeypadState
 import dev.smartdialer.domain.telecom.PlaceBlocker
 import dev.smartdialer.domain.telecom.PlaceResult
+import dev.smartdialer.domain.telecom.TelecomEvent
 import dev.smartdialer.domain.telecom.VoicemailResult
+import dev.smartdialer.model.AudioRouteId
+import dev.smartdialer.model.CallAudio
 import dev.smartdialer.model.CallId
+import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.Sim
 import dev.smartdialer.model.SimId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 /**
@@ -53,7 +60,28 @@ class RealTelecomGatewayTest {
         }
     }
 
+    private class FakeLive : LiveCallControl {
+        override val calls = MutableStateFlow(emptyList<PhoneCall>())
+        override val audio = MutableStateFlow(CallAudio())
+        override val keypad = MutableStateFlow(emptyMap<CallId, KeypadState>())
+        override val events = emptyFlow<TelecomEvent>()
+        override val accounts = MutableStateFlow(emptyList<Sim>())
+        val sent = mutableListOf<Pair<CallId, CallAction>>()
+
+        override fun send(id: CallId, action: CallAction): ActionResult {
+            sent += id to action
+            return ActionResult.Requested
+        }
+
+        override fun setMuted(muted: Boolean): ActionResult = ActionResult.Requested
+
+        override fun setRoute(route: AudioRouteId): ActionResult = ActionResult.Requested
+
+        override fun silenceRinger(): ActionResult = ActionResult.Requested
+    }
+
     private val phone = FakePhone()
+    private val live = FakeLive()
     private var simsNow = listOf(Sim(SimId("a")))
 
     private fun TestScope.gateway() = RealTelecomGateway(
@@ -62,6 +90,7 @@ class RealTelecomGatewayTest {
         readSims = { simsNow },
         scope = backgroundScope,
         main = StandardTestDispatcher(testScheduler),
+        live = live,
     )
 
     @Test
@@ -101,9 +130,19 @@ class RealTelecomGatewayTest {
     }
 
     @Test
-    fun liveCallsAreNotConnectedYet() = runTest {
+    fun liveCallsComeFromTheLiveControl() = runTest {
         val gateway = gateway()
-        assertEquals(emptyList<Any>(), gateway.calls.value)
-        assertEquals(ActionResult.Refused(ActionRefusal.NoSuchCall), gateway.send(CallId("x"), CallAction.End))
+        assertSame(live.calls, gateway.calls)
+        gateway.send(CallId("x"), CallAction.End)
+        assertEquals(listOf(CallId("x") to CallAction.End), live.sent)
+    }
+
+    @Test
+    fun theSimsIncludeWhatOnlyTheCallsName() = runTest {
+        val gateway = gateway()
+        runCurrent()
+        live.accounts.value = listOf(Sim(SimId("a"), name = "Work"), Sim(SimId("b"), name = "Net"))
+        runCurrent()
+        assertEquals(listOf(Sim(SimId("a"), name = "Work"), Sim(SimId("b"), name = "Net")), gateway.sims.value)
     }
 }

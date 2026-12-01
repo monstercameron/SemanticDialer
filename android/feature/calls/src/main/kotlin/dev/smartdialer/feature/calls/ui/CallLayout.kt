@@ -1,4 +1,4 @@
-package dev.smartdialer.feature.calls
+package dev.smartdialer.feature.calls.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +24,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -31,9 +32,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+/** From this font scale on, controls take more rows and nothing is pinned. */
+private const val LARGE_TEXT_SCALE = 1.5f
+
+/** Whether the user's font scale is large enough to change the arrangement of a call page. */
+@Composable
+internal fun largeText(): Boolean = LocalDensity.current.fontScale >= LARGE_TEXT_SCALE
+
 /** The size of the page, which decides one or two columns and how tall things may be. */
 @Immutable
-internal data class CallSize(val width: Dp, val height: Dp) {
+internal data class CallSize(val width: Dp, val height: Dp, val largeText: Boolean = false) {
     val wide: Boolean get() = width >= 600.dp
     val short: Boolean get() = height < 480.dp
     val tight: Boolean get() = height < 560.dp
@@ -78,8 +86,9 @@ internal enum class CallerPlacement { Top, Center, Bottom }
 
 /**
  * Who is calling, then the controls. Narrow pages stack them; wide pages put the caller on one side
- * and the controls on the other. [pinned] never scrolls away. [extra] follows the controls on narrow
- * pages and sits under the caller on wide ones.
+ * and the controls on the other. [pinned] never scrolls away, except with large text, when it
+ * follows the controls so that it cannot cover them. [extra] follows the controls on narrow pages
+ * and sits under the caller on wide ones. Screen readers meet the parts in this order.
  */
 @Composable
 internal fun CallLayout(
@@ -90,9 +99,12 @@ internal fun CallLayout(
     pinned: (@Composable ColumnScope.(CallSize) -> Unit)? = null,
     extra: (@Composable ColumnScope.(CallSize) -> Unit)? = null,
 ) {
+    val large = largeText()
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val size = CallSize(maxWidth, maxHeight)
+        val size = CallSize(maxWidth, maxHeight, large)
         val spaced = Arrangement.spacedBy(size.gap)
+        val fixed = pinned.takeIf { !large }
+        val scrolled = pinned.takeIf { large }
         if (size.wide) {
             Row(
                 Modifier.fillMaxSize().padding(size.padding),
@@ -117,9 +129,11 @@ internal fun CallLayout(
                         Column(
                             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                             verticalArrangement = spaced,
-                            content = { controls(size) },
-                        )
-                        pinned?.invoke(this, size)
+                        ) {
+                            controls(size)
+                            scrolled?.invoke(this, size)
+                        }
+                        fixed?.invoke(this, size)
                     }
                 }
             }
@@ -134,9 +148,7 @@ internal fun CallLayout(
                     Column(
                         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = viewport),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = if (placement ==
-                            CallerPlacement.Bottom
-                        ) {
+                        verticalArrangement = if (placement == CallerPlacement.Bottom) {
                             Arrangement.Bottom
                         } else {
                             Arrangement.SpaceBetween
@@ -155,14 +167,15 @@ internal fun CallLayout(
                         ) {
                             controls(size)
                             extra?.invoke(this, size)
+                            scrolled?.invoke(this, size)
                         }
                     }
                 }
-                if (pinned != null) {
+                if (fixed != null) {
                     Column(
                         Modifier.widthIn(max = 480.dp).fillMaxWidth(),
                         verticalArrangement = spaced,
-                        content = { pinned(size) },
+                        content = { fixed(size) },
                     )
                 }
             }
