@@ -266,3 +266,113 @@ Left behind:
 - `/sdcard/Download/sd-test-spam.csv` and `/sdcard/Pictures/sd-test-portrait.png`.
 - The app now records that its two setup questions were asked.
 - During the run a test script by mistake loaded an older scratchpad file also named `probe.py` (about 08:16 to 08:19). It restarted the app and tapped rows on sample preview pages until stopped. The call log showed no call from it.
+
+## Retest at 3b65942
+
+Run 2026-12-01, about 10:40 to 11:21, on `emulator-5584` (AVD `OnePlus_15`, Android 17, API 37). APK `main` at `3b65942`, installed 10:41:29 with `adb install -r`, SHA-256 on the phone `b08c805aeefa...` (same as the file). No build, no uninstall, no `pm clear`, no Gradle task, no source change, no commit. Only 555-01xx numbers. Line numbers are for `3b65942`.
+
+**18 PASS, 2 FAIL, 1 BLOCKED** (21 checks).
+
+- **Android 17 audio hardening: ringing was reliable in every hardened case tried.** No ring was muted by hardening.
+- **The app's own ringer can still be silently muted, by Do Not Disturb** (failures 40 and 42, still open). The player starts, Android mutes it, and the app takes it for ringing.
+- 64 of 64 sampled calls that should have sounded outside Do Not Disturb had a sound.
+- 39 locked rings with nothing tapped: none was answered. The only `REQUEST_ACCEPT` in the saved per-call logs is a banner `Answer` tapped on purpose (11:10:11).
+
+Evidence is in `C:\Users\mreca\AppData\Local\Temp\claude\5eadf6a26782eae5\e8256dbf-c5c2-4cd6-9561-409f13a880b1\scratchpad\retest\logs` (`.txt` samples, `.log` logcat per call) and `...\retest\shots` (`.png`). The driver is `...\retest\scripts\rt.py`. A reboot of the computer or a cleanup can clear that folder.
+
+### Audio hardening
+
+`cmd audio set-enable-hardening throw` does nothing on this image: it exits 0 and `dumpsys audio` keeps `mHardeningOverride=0` (so does any unknown subcommand). The command that works is `cmd audio set-hardening throw` (`mHardeningOverride=3`). It was used here. Before: 0. Restored with `cmd audio clear-hardening`. The reboot also resets it, so it was set again afterwards.
+
+Evidence for the 8 rings under `throw`:
+
+- Logcat for the app's ringtone tracks: `AF::AfPlaybackCommon: creating track with enforcement level 2 reason NONE shouldHarden 1`. No `AudioHardening` line. `## Hardening enforcement` in `dumpsys audio` stayed empty.
+- `dumpsys audio`: player of uid 10157, `state:started`, `usage=USAGE_NOTIFICATION_RINGTONE`, `mutedState:none`, `deviceIds:[2]` (speaker); `event:muted updated source:none` through a 29 s ring.
+- `dumpsys media.audio_flinger`: track active, `PortMuted false`, `InternalMute false`.
+- App ops: `CONTROL_AUDIO` used and allowed in states `top`, `fgsvc` and `fg`.
+
+Limits: level 2 also appears with the override cleared (`h10`), so it does not show what `throw` changed natively. Nothing was made to be muted by hardening as a control. Sound was not heard by ear, and no real phone was used.
+
+| # | Check (hardening `throw`) | Actual | Result | Evidence |
+|---|---|---|---|---|
+| H1 | Banner, unlocked, another app in front; warm, then after `am kill` | Unmuted ringtone and vibration | PASS | `h01-cold-banner` (process warm despite the name), `h02-cold-unlocked` |
+| H2 | Locked: after `am kill`, and a 29 s ring | Unmuted to the end | PASS | `h03-cold-locked`, `h04-warm-locked-long` |
+| H3 | Notifications revoked: unlocked and locked (cold) | Unmuted; granted again, same flags | PASS | `h05-revoked-unlocked`, `h06-revoked-locked` |
+| H4 | After `adb reboot`: locked, then banner after `am kill` | Unmuted | PASS | `h07-after-boot-locked`, `h09-boot-cold-banner` |
+| H5 | Control: a ring that hardening does mute | Not produced | BLOCKED: no safe way tried | |
+
+### Earlier failures and new checks
+
+| # | Check | Actual | Result | Evidence |
+|---|---|---|---|---|
+| R2 | A ringtone on every call | 64 of 64, including 12 back to back unlocked and 24 locked | PASS | `u-summary`, `x-summary` |
+| 40 | DND priority, phone in use: repeat and starred callers | First caller quiet (right). **Repeat (2) and starred callers: player muted, no vibration** | FAIL | `d02-unl-repeat`, `d03-unl-starred`, `d05-unl-repeat2` |
+| 42 | The same, locked | Screen opens. **Muted, no vibration** (repeat 2, starred 1) | FAIL | `d07-lck-repeat`, `d08-lck-starred`, `d10-lck-repeat2` |
+| R3 | Notification volume 0, ring volume 5 | Rings and vibrates, locked and unlocked | PASS | `v11` to `v13` |
+| X1 | No call is answered by itself | 39 locked rings, 24 in one series with a screen reader dump during 12: none answered | PASS (not seen; cause was never proven) | `x-summary`, `x-*.log` |
+| R1 | Chosen ringtone with notifications on | Dan on Andromeda: Vorbis, 3000 ms (the length of `ANDROMEDA.ogg`), locked and unlocked; others the 3800 ms `Chime` | PASS | `m01-dan-locked`, `m02-dan-unl`, `dumpsys media.metrics` |
+| N2 | Names in notifications | Banner (also cold, `+1 415-555-0105`), locked, ongoing and missed show the name | PASS | `n01-erin-cold-banner`, `n02-alice-banner`, `n03-alice-incall` |
+| 29 | Missed count per caller | 0197, 0198, 0197: `2 missed calls` and `Missed call`; no shedding | PASS | `m29.log`, `m29-shade` |
+| 33 | Swipe 20 missed notifications, locked | Twice: 20 cancelled, 20 posted again; unseen rows unchanged (85, then 86); no shedding | PASS | `m33-events.log`, `m33-2-events.log` |
+| R6 | Contact `Ring only` | Sound, no vibration, locked and unlocked | PASS | `r01-alice-unl`, `r02-alice-locked` |
+| 53 | Second banner over the incoming screen | None; channel `sound_backup_ringtone` is deleted | PASS | `x-09`, `m01-dan-locked-name` |
+| T1 | `Ring through silent` (Carol), DND off | Silent, vibrate and ring volume 0: alarm-usage sound and vibration. Others: silent stays quiet, vibrate only vibrates | PASS | `t01` to `t06`, `t08` |
+| A1 | `Reply` on a locked ringing screen | Four texts and `Back to the call`; a text rejected the call and an SMS to 5550193 is in the sent box. Delivery cannot be checked | PASS (app) | `c20-reply-choices` |
+| A2 | `Add call` | Keypad opened; first call held, second dialing. `End call` ended the front call; the virtual modem then dropped the held one (`REMOTE`) | PASS (app) | `c05-two-calls`, `c-addcall.log` |
+| A3 | `Note` during a call | Typed text stays on closing and reopening; one row saved in `notes`, timed at the call | PASS | `c02-note-typed` |
+| S1 | Blocked-spam notification | 555-0110, -0111: silent, `1 spam call blocked`, then `2 spam calls blocked`, low importance; tap opens `Spam and blocking` | PASS | `k01-spam1`, `k03-shade`, `k04-blocking-page` |
+
+### Failures 40 and 42: commands, log and likely cause
+
+```text
+adb -s emulator-5584 shell cmd notification set_dnd priority
+netsim gsm call 5550182      # first time: quiet, as it should be
+netsim gsm cancel 5550182
+netsim gsm call 5550182      # repeat caller
+adb -s emulator-5584 shell dumpsys audio
+adb -s emulator-5584 shell dumpsys vibrator_manager
+adb -s emulator-5584 shell dumpsys appops
+netsim gsm cancel 5550182
+netsim gsm call 5550102      # starred contact
+netsim gsm cancel 5550102
+# locked: adb -s emulator-5584 shell "locksettings set-disabled false; input keyevent KEYCODE_SLEEP", then the same calls
+adb -s emulator-5584 shell cmd notification set_dnd off
+```
+
+`netsim` is `%LOCALAPPDATA%\Android\Sdk\emulators\latest\bin\netsim.exe`.
+
+```text
+Telecom: DND not suppressed
+player piid:679 uid 10157 usage=USAGE_NOTIFICATION_RINGTONE state:started mutedState:opPlayAudio
+11:00:29.876 | ignored_app_ops | usage: RINGTONE | dev.smartdialer
+Zen Audio Restriction Mode:
+  op: PLAY_AUDIO, usage: USAGE_NOTIFICATION_RINGTONE: mode: ignore,
+      exceptions: [com.android.systemui, com.android.dialer, com.android.server.telecom, android]
+  op: VIBRATE, usage: USAGE_NOTIFICATION_RINGTONE: the same
+```
+
+The earlier cause is fixed: the app now reads the ringer switch correctly and starts both. What stops them:
+
+- Under this priority mode Android ignores sound and vibration of ringtone usage from every package but the four listed. Being the default dialer does not add `dev.smartdialer`.
+- `feature/sound/.../device/AndroidPlayback.kt:22` (used at `:94`) plays with `USAGE_NOTIFICATION_RINGTONE`; `:147` vibrates with `USAGE_RINGTONE`.
+- `ring/RingPlan.kt:58` gives an allowed caller that ordinary plan. `Ring through silent` does not help (`:55`, only for a silent switch or volume 0): Carol, as a repeat caller, was muted too (`t07-dnd-carol-first`).
+- `ring/AppRinger.kt:238` and `:244-248` only ask `isPlaying`. A muted player is playing, so no fallback runs and no problem is reported.
+- `android/app/.../ringing/AppRinging.kt:318` and `:327` (the last-resort ringer) use the same usages, so it should be muted too (not exercised).
+
+Untested ideas: for a caller Android lets through under DND, use alarm usage (works only where DND allows alarms), or have a system process play the ringtone. Not tried: DND that allows calls from everyone, the quick-settings switch, a real phone (its exception list may differ).
+
+### Smaller observations (not counted)
+
+- Row 41 is unchanged (listed as a choice): a caller Do Not Disturb suppresses still wakes a locked phone (`d06`, `d09`).
+- Sound usually started within 0.7 s of `SET_RINGING`, but took 1.4 to 3.6 s in six sampled calls (locked, newly started, or first after the install). Worst: 3.6 s, cold with notifications revoked, while the call screen was drawing (`Skipped 94 frames`). Likely, not proven: the ringer starts on the main thread (`AppRinger.kt:127`).
+- The contact's call history page did not show the new note.
+- `cmd media_session volume --stream 5 --set 0` left the volume at 5; `cmd audio set-volume 5 0` was used (`v01` to `v03` therefore ran at 5).
+- No crash, ANR or Smart Dialer warning in the saved logs; the crash buffer was empty. The 256 KB logcat buffer rotates, so only the per-call logs are complete.
+
+### Phone state after the retest
+
+No call. App on Home, build `3b65942` left installed, Smart Dialer as dialer, no call screening role (as before), screen lock disabled, Do Not Disturb off, ringer normal, ring and notification volume 5, alarm volume 6 (not changed), hardening override 0, notification permission granted with its earlier flags, all contact sounds `Same as everyone`. Rebooted once (10:47).
+
+Changed and restored: hardening override, screen lock, Do Not Disturb, ringer mode, ring and notification volume, `POST_NOTIFICATIONS`, sounds for Alice, Carol and Dan.
+
+Left behind: call log entries from this run; 86 unseen missed calls and their notifications (earlier runs included); one sent SMS to 5550193; the note `Retest note 3b65942` on Alice's 11:10 call; the `calls_blocked_spam` channel.
