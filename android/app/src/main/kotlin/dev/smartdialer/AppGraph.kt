@@ -90,6 +90,7 @@ import dev.smartdialer.feature.settings.ports.SettingsPorts
 import dev.smartdialer.feature.sound.ring.androidCallRingPreview
 import dev.smartdialer.features.CallAudioProbes
 import dev.smartdialer.features.CheckingProbes
+import dev.smartdialer.features.ControlledFeatures
 import dev.smartdialer.features.DATA_READ_PERMISSIONS
 import dev.smartdialer.features.DATA_WRITE_PERMISSIONS
 import dev.smartdialer.features.DeviceChanges
@@ -751,8 +752,11 @@ internal class AppGraph(private val app: Application) {
             },
             models = { models.models().map { all -> all.map { it.kind }.toSet() } },
         )
-        DefaultFeatureRegistry(featureSpecs(probes), appScope)
+        ControlledFeatures(DefaultFeatureRegistry(featureSpecs(probes), appScope), assistantStateForTests, appScope)
     }
+
+    /** Test seam, always null in the app: installed tests set what the assistant feature reports. */
+    val assistantStateForTests = MutableStateFlow<CapabilityState?>(null)
 
     /** The calls a missed call's notification and the widgets ask for. Main thread only. */
     val outsideCalls by lazy {
