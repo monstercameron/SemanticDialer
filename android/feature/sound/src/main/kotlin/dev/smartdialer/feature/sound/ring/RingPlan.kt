@@ -1,0 +1,49 @@
+// Whether a call may make noise, as plain functions.
+
+package dev.smartdialer.feature.sound.ring
+
+import dev.smartdialer.feature.sound.device.PhoneAudio
+import dev.smartdialer.feature.sound.device.RingerSwitch
+import dev.smartdialer.model.RingMode
+
+/** Whether a call sounds, vibrates, both or neither. */
+internal data class RingPlan(val sound: Boolean = false, val vibrate: Boolean = false) {
+    val quiet: Boolean get() = !sound && !vibrate
+}
+
+internal val RingMode.sounds: Boolean get() = this == RingMode.Both || this == RingMode.Ring
+
+internal val RingMode.vibrates: Boolean get() = this == RingMode.Both || this == RingMode.Vibrate
+
+/**
+ * What a ringing call does. The phone comes first: a request for silence, another call, Do Not
+ * Disturb ([allowedByDoNotDisturb] is false) and the silent switch each end all noise. On vibrate,
+ * every call that is not silent vibrates and none sounds. Otherwise [mode], the person's choice or
+ * everyone's, decides.
+ *
+ * "Ring through silent" is not honoured: Android mutes ringtones in silent mode.
+ */
+internal fun planRing(
+    mode: RingMode,
+    phone: PhoneAudio,
+    allowedByDoNotDisturb: Boolean,
+    silentRequested: Boolean = false,
+    otherCall: Boolean = false,
+): RingPlan = when {
+    silentRequested || otherCall || !allowedByDoNotDisturb -> RingPlan()
+    mode == RingMode.Silent || phone.ringer == RingerSwitch.Silent -> RingPlan()
+    phone.ringer == RingerSwitch.Vibrate -> RingPlan(vibrate = true)
+    else -> RingPlan(sound = mode.sounds && !phone.ringVolumeZero, vibrate = mode.vibrates)
+}
+
+/** How long a ringtone that starts quiet takes to reach full volume. */
+internal const val RAMP_MILLIS = 8_000L
+
+private const val QUIET_VOLUME = 0.15f
+
+/** The volume, as a share of the ring volume, [elapsedMillis] after ringing began. */
+internal fun ringVolume(elapsedMillis: Long, startQuiet: Boolean): Float {
+    if (!startQuiet) return 1f
+    val share = (elapsedMillis.toFloat() / RAMP_MILLIS).coerceIn(0f, 1f)
+    return QUIET_VOLUME + (1f - QUIET_VOLUME) * share
+}

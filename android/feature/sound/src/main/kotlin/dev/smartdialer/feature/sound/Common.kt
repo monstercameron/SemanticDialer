@@ -26,115 +26,37 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import dev.smartdialer.ui.a11y.announceChanges
 import dev.smartdialer.ui.components.DialerTopBar
-import dev.smartdialer.ui.data.AppState
-import dev.smartdialer.ui.data.PersonSound
-import dev.smartdialer.ui.data.SoundStore
-import dev.smartdialer.ui.data.VibrationPattern
-import dev.smartdialer.ui.nav.Navigator
-import kotlinx.coroutines.delay
 
-internal fun firstName(name: String) = name.substringBefore(' ')
-
-/** Changes one person's choices; a person with none left is "same as everyone" again. */
-internal fun SoundStore.change(name: String, edit: (PersonSound) -> PersonSound) {
-    val next = edit(people[name] ?: PersonSound())
-    if (next == PersonSound()) people.remove(name) else people[name] = next
-}
-
-/** Gives a ringtone to the person the pickers are editing, or to everyone. */
-internal fun AppState.pickTone(id: String?) {
-    val target = soundTarget
-    if (target != null) {
-        sounds.change(target) { it.copy(toneId = id) }
-    } else if (id != null) {
-        sounds.toneId = id
-    }
-}
-
-/** Gives a vibration melody to the person the pickers are editing, or to everyone. */
-internal fun AppState.pickPattern(id: String?) {
-    val target = soundTarget
-    if (target != null) {
-        sounds.change(target) { it.copy(patternId = id) }
-    } else if (id != null) {
-        sounds.patternId = id
-    }
-}
-
-/**
- * A silent preview: it only remembers what is "playing" and which step it has reached.
- * One thing plays at a time, and it stops when the page is left.
- */
-@Stable
-internal class Preview {
-    var key by mutableStateOf<String?>(null)
-        private set
-    var step by mutableIntStateOf(-1)
-
-    fun toggle(next: String) {
-        val stopping = key == next
-        stop()
-        if (!stopping) key = next
-    }
-
-    fun stop() {
-        key = null
-        step = -1
-    }
-}
-
-/** [melodyFor] gives the melody that belongs to the thing playing, if it has one. */
-@Composable
-internal fun rememberPreview(melodyFor: (String) -> VibrationPattern? = { null }): Preview {
-    val preview = remember { Preview() }
-    val melody = preview.key?.let(melodyFor)
-    val length = melody?.steps?.size ?: 0
-    val millis = melody?.stepMillis ?: 0
-    LaunchedEffect(preview.key, melody?.id, millis, length) {
-        if (preview.key == null || length == 0) return@LaunchedEffect
-        var index = 0
-        while (true) {
-            preview.step = index
-            index = (index + 1) % length
-            delay(millis.toLong())
-        }
-    }
-    return preview
-}
+/** What a page says above its content, such as that a feature is paused. */
+internal val LocalPageNotice = compositionLocalOf<(@Composable () -> Unit)?> { null }
 
 /** Top bar and a scrolling column that stays readable on wide panes. */
 @Composable
 internal fun SoundScaffold(
     title: String,
-    navigator: Navigator,
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.(short: Boolean) -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val short = maxHeight < 480.dp
         Column(Modifier.fillMaxSize()) {
-            DialerTopBar(title, onBack = if (navigator.canGoBack) ({ navigator.back() }) else null)
+            DialerTopBar(title, onBack = onBack)
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -142,6 +64,7 @@ internal fun SoundScaffold(
                 Column(
                     Modifier.widthIn(max = 632.dp).fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp),
                 ) {
+                    LocalPageNotice.current?.invoke()
                     content(short)
                 }
             }
@@ -167,11 +90,17 @@ internal fun Footnote(text: String, modifier: Modifier = Modifier, announce: Boo
         modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp)
-            .then(if (announce) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
+            .then(if (announce) Modifier.announceChanges() else Modifier),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
     )
+}
+
+/** Says that the last change was lost, when it was. */
+@Composable
+internal fun SaveFailure(failed: Boolean) {
+    if (failed) Footnote(stringResource(R.string.sound_save_failed), announce = true)
 }
 
 /** The steps of a melody as small bars; the bar at [step] is highlighted. Decorative. */
@@ -199,7 +128,7 @@ internal fun Dots(steps: List<Int>, step: Int, modifier: Modifier = Modifier) {
 
 /**
  * A radio row of a segmented group with optional extra and play buttons beside it.
- * [below] draws under the title.
+ * [below] draws under the title. [announce] speaks [supporting] when it appears.
  */
 @Composable
 internal fun PickRow(
@@ -207,6 +136,7 @@ internal fun PickRow(
     title: String,
     onPick: () -> Unit,
     supporting: String? = null,
+    announce: Boolean = false,
     below: (@Composable () -> Unit)? = null,
     playing: Boolean = false,
     onPlay: (() -> Unit)? = null,
@@ -233,6 +163,7 @@ internal fun PickRow(
                     if (supporting != null) {
                         Text(
                             supporting,
+                            if (announce) Modifier.announceChanges() else Modifier,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -245,7 +176,10 @@ internal fun PickRow(
                 IconButton(onClick = onPlay) {
                     Icon(
                         if (playing) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
-                        contentDescription = if (playing) "Stop $title" else "Play $title",
+                        contentDescription = stringResource(
+                            if (playing) R.string.sound_stop_description else R.string.sound_play_description,
+                            title,
+                        ),
                     )
                 }
             }

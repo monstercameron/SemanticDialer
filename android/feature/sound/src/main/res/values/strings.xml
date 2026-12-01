@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text of feature:sound. Every name starts with sound_. How to add text: docs/i18n-and-a11y.md. -->
+<resources>
+    <!-- Shared by the sound pages -->
+    <string name="sound_same_as_everyone">Same as everyone</string>
+    <!-- %1$s is the everyday choice that applies, such as a tone name: "Chime". -->
+    <string name="sound_same_as_everyone_value">Same as everyone · %1$s</string>
+    <string name="sound_ringtone">Ringtone</string>
+    <string name="sound_vibration">Vibration</string>
+    <string name="sound_group_built_in">Built in</string>
+    <string name="sound_group_yours_files">Your sounds</string>
+    <string name="sound_group_phone">On this phone</string>
+    <string name="sound_group_yours_melodies">Yours</string>
+    <string name="sound_not_found">Sound not found</string>
+    <string name="sound_save_failed">That change couldn’t be saved.</string>
+    <string name="sound_sample_notice">Sample preview. Nothing here is your data.</string>
+    <!-- %1$s is a tone, melody or file name, such as "Chime". -->
+    <string name="sound_play_description">Play %1$s</string>
+    <string name="sound_stop_description">Stop %1$s</string>
+
+    <!-- Ring modes, short, for the row of four buttons -->
+    <string name="sound_mode_both_short">Both</string>
+    <string name="sound_mode_ring_short">Ring</string>
+    <string name="sound_mode_vibrate_short">Vibrate</string>
+    <string name="sound_mode_silent_short">Silent</string>
+    <!-- Ring modes, in full -->
+    <string name="sound_mode_both">Ring and vibrate</string>
+    <string name="sound_mode_ring">Ring only</string>
+    <string name="sound_mode_vibrate">Vibrate only</string>
+    <string name="sound_mode_silent">Silent</string>
+
+    <!-- How a call rings. %1$s is a tone name, %2$s a vibration melody name:
+         "Chime · Pulse vibration". -->
+    <string name="sound_summary_both">%1$s · %2$s vibration</string>
+    <!-- %1$s is a tone name. -->
+    <string name="sound_summary_ring">%1$s</string>
+    <!-- %1$s is a vibration melody name. -->
+    <string name="sound_summary_vibrate">%1$s vibration</string>
+
+    <!-- Built-in tones -->
+    <string name="sound_tone_chime">Chime</string>
+    <string name="sound_tone_marimba">Marimba</string>
+    <string name="sound_tone_bell">Classic bell</string>
+    <string name="sound_tone_lullaby">Lullaby</string>
+    <string name="sound_tone_beacon">Beacon</string>
+    <!-- Built-in vibration melodies -->
+    <string name="sound_pattern_pulse">Pulse</string>
+    <string name="sound_pattern_heartbeat">Heartbeat</string>
+    <string name="sound_pattern_knock">Double knock</string>
+    <string name="sound_pattern_waltz">Waltz</string>
+    <string name="sound_pattern_sos">SOS</string>
+    <string name="sound_pattern_rise">Rising</string>
+
+    <!-- Why a preview does less than asked -->
+    <string name="sound_preview_silent">Your phone is silent, so nothing sounds or vibrates.</string>
+    <string name="sound_preview_do_not_disturb">Do Not Disturb is on, so nothing sounds or vibrates.</string>
+    <string name="sound_preview_volume_off">Your ring volume is off, so no sound plays.</string>
+    <string name="sound_preview_vibrate_only">Your phone is on vibrate, so no sound plays.</string>
+    <string name="sound_preview_no_audio">This tone has no sound yet. Calls ring with the phone’s default.</string>
+    <string name="sound_preview_default_instead">This tone has no sound yet, so you hear the phone’s default.</string>
+    <string name="sound_preview_failed">This sound can’t be played.</string>
+    <string name="sound_preview_no_vibrator">This phone can’t vibrate.</string>
+    <string name="sound_preview_empty">Nothing to play yet. Add some steps.</string>
+
+    <!-- Sounds and vibration page -->
+    <string name="sound_sounds_title">Sounds and vibration</string>
+    <string name="sound_sounds_when_calling">When someone calls</string>
+    <string name="sound_sounds_for_everyone">For everyone</string>
+    <string name="sound_sounds_start_quiet">Start quiet, get louder</string>
+    <!-- %1$d is how many people have their own sound settings. -->
+    <plurals name="sound_sounds_per_person">
+        <item quantity="one">Per person · %1$d changed</item>
+        <item quantity="other">Per person · %1$d changed</item>
+    </plurals>
+    <string name="sound_sounds_show_more">Show more people</string>
+    <string name="sound_sounds_footnote">Your phone’s silent and Do Not Disturb settings should always come first.</string>
+
+    <!-- One person’s sound page -->
+    <!-- %1$s is a first name, such as "Maya". -->
+    <string name="sound_contact_title">%1$s’s sound</string>
+    <string name="sound_contact_title_unknown">Sound</string>
+    <string name="sound_contact_choose">Choose someone on the Sounds and vibration page.</string>
+    <string name="sound_contact_when_they_call">When they call</string>
+    <string name="sound_contact_try">Try it</string>
+    <string name="sound_contact_stop">Stop</string>
+    <string name="sound_contact_silent">Silent</string>
+    <string name="sound_contact_reset">Reset</string>
+
+    <!-- Ringtone page -->
+    <string name="sound_ringtones_title">Ringtone</string>
+    <!-- %1$s is a first name, such as "Maya". -->
+    <string name="sound_ringtones_title_person">Ringtone for %1$s</string>
+    <string name="sound_ringtones_add_file">Add a sound file</string>
+    <string name="sound_ringtones_add_file_supporting">Songs and recordings from your device.</string>
+    <string name="sound_ringtones_add_failed">That file couldn’t be added.</string>
+    <string name="sound_ringtones_no_picker">This phone has no file picker.</string>
+    <string name="sound_ringtones_missing">Calls ring with the phone’s default.</string>
+
+    <!-- Vibration page -->
+    <string name="sound_vibration_title">Vibration</string>
+    <!-- %1$s is a first name, such as "Maya". -->
+    <string name="sound_vibration_title_person">Vibration for %1$s</string>
+    <string name="sound_vibration_make">Make a vibration melody</string>
+    <!-- %1$s is a vibration melody name. -->
+    <string name="sound_vibration_copy_description">Copy %1$s</string>
+    <string name="sound_vibration_edit_description">Edit %1$s</string>
+    <string name="sound_vibration_footnote">Playing vibrates and shows the moving step.</string>
+    <string name="sound_vibration_footnote_no_vibrator">This phone can’t vibrate. Playing only shows the steps.</string>
+    <string name="sound_vibration_footnote_on_off">This phone only vibrates on or off, so all strengths feel the same.</string>
+
+    <!-- Vibration melody editor -->
+    <string name="sound_editor_title">Vibration melody</string>
+    <string name="sound_editor_name">Melody name</string>
+    <!-- %1$d numbers the user’s melodies: "Melody 1". -->
+    <string name="sound_editor_new_name">Melody %1$d</string>
+    <!-- %1$s is the name of the melody copied: "Pulse copy". -->
+    <string name="sound_editor_copy_name">%1$s copy</string>
+    <string name="sound_editor_unnamed">My melody</string>
+    <!-- %1$d is the position of a step, from 1. -->
+    <string name="sound_editor_step_description">Step %1$d</string>
+    <string name="sound_editor_strength_off">Off</string>
+    <string name="sound_editor_strength_soft">Soft</string>
+    <string name="sound_editor_strength_medium">Medium</string>
+    <string name="sound_editor_strength_strong">Strong</string>
+    <string name="sound_editor_change_strength_action">Change strength</string>
+    <string name="sound_editor_brush">Strength to draw with</string>
+    <string name="sound_editor_tap_here">Tap your rhythm here</string>
+    <string name="sound_editor_recording">Recording… keep tapping</string>
+    <string name="sound_editor_add_tap_action">Add a tap</string>
+    <string name="sound_editor_recording_started">Recording your rhythm.</string>
+    <string name="sound_editor_recording_ended">Rhythm recorded.</string>
+    <string name="sound_editor_speed">Speed</string>
+    <string name="sound_editor_speed_slow">Slow</string>
+    <string name="sound_editor_speed_medium">Medium</string>
+    <string name="sound_editor_speed_fast">Fast</string>
+    <string name="sound_editor_length">Length</string>
+    <string name="sound_editor_length_short">Short</string>
+    <string name="sound_editor_length_long">Long</string>
+    <string name="sound_editor_follow">Follow ringtone</string>
+    <string name="sound_editor_follow_later">Follow ringtone needs audio analysis, which arrives later.</string>
+    <string name="sound_editor_clear">Clear</string>
+    <string name="sound_editor_play">Play</string>
+    <string name="sound_editor_stop">Stop</string>
+    <string name="sound_editor_save">Save and use</string>
+    <string name="sound_editor_delete">Delete melody</string>
+</resources>
