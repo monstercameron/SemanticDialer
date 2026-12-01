@@ -101,7 +101,10 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
 
 ## After the first wiring (open)
 
-- [ ] Recording, transcripts and summaries: audio platform and the summary engine are not wired.
+- [ ] Recording: link recordings to call-history rows and add a delete button; no-notice recording needs
+      a saved regional place plus location; a failed location refresh keeps the old position (check this
+      cannot loosen rules); retention runs only while the app lives; models run in the main process;
+      verify the Shizuku MIT copyright line and add the other libraries' notices.
 - [ ] Screening, Take a Message and type-to-speak have no real behaviour; their rules just ring.
 - [ ] No place tagging, background-location request, media encryption or third-party notices.
 - [ ] Assistant wiring: implement `AssistantArchive`, `AssistantHistory` and `UserAlert`; the audio
