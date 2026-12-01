@@ -8,6 +8,7 @@ android {
     defaultConfig {
         minSdk = 33
         consumerProguardFiles("consumer-rules.pro")
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -42,4 +43,11 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(project(":core:testing"))
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    // Neither is used. The test libraries alone settle on androidx.annotation 1.7.0, which an
+    // offline build does not have: these raise it, one when running and one when compiling.
+    androidTestRuntimeOnly(libs.androidx.uiautomator)
+    androidTestCompileOnly(libs.androidx.core)
 }

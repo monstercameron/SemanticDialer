@@ -1,0 +1,51 @@
+/* Speech to text on a phone, with the models the user imported. */
+package dev.smartdialer.engine.speech.stt
+
+import android.app.ActivityManager
+import android.content.Context
+import dev.smartdialer.domain.platform.AppDispatchers
+import dev.smartdialer.domain.speech.ModelCoordinator
+import dev.smartdialer.domain.speech.SpeechToText
+import dev.smartdialer.engine.speech.models.InstalledModels
+import dev.smartdialer.engine.speech.models.ModelCatalog
+import dev.smartdialer.engine.speech.models.modelsDirectory
+import dev.smartdialer.model.ModelKind
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/**
+ * The speech to text of this app; make one for each process. [recordings] reads the recorded sides
+ * of a call, for example with [wavRecordings]. [modelsRoot] is where the model store keeps models.
+ *
+ * After-call transcription needs about a gigabyte and minutes of work: run it where Android will not
+ * stop it, preferably in a process of its own (docs/planning/inference.md section 7). When it fails
+ * with `Interrupted`, or the process dies, call it again with the last saved `doneUpTo`.
+ */
+fun androidSpeechToText(
+    context: Context,
+    coordinator: ModelCoordinator,
+    dispatchers: AppDispatchers,
+    recordings: RecordingOpener,
+    modelsRoot: File = modelsDirectory(context),
+): SpeechToText {
+    val catalog = ModelCatalog.builtIn
+    val installed = InstalledModels(modelsRoot, catalog)
+    val activity = context.getSystemService(ActivityManager::class.java)
+
+    /** Finds the model's files and makes sure that there is memory for them. */
+    suspend fun prepare(kind: ModelKind): File = withContext(dispatchers.io) {
+        val folder = modelFolder(installed, kind, catalog)
+        val memory = ActivityManager.MemoryInfo().also(activity::getMemoryInfo)
+        // Loading takes at least the size of the files: a floor, not an estimate.
+        requireMemory(kind, catalog.forKind(kind)?.sizeBytes ?: 0, memory.availMem)
+        folder
+    }
+
+    return OnDeviceSpeechToText(
+        coordinator = coordinator,
+        loadLive = { MoonshineModel.load(prepare(ModelKind.LiveTranscription)) },
+        loadRecorded = { ParakeetModel.load(prepare(ModelKind.Transcription)) },
+        recordings = recordings,
+        dispatchers = dispatchers,
+    )
+}
