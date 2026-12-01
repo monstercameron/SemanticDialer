@@ -115,6 +115,8 @@ dependencies {
     androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.uiautomator)
+    // The backup tests make real consent grants with the helper the unit tests use.
+    androidTestImplementation(project(":core:testing"))
 }
 
 // The app must never be able to reach the internet (feature F102). A library could add the

@@ -50,6 +50,32 @@ suspend fun openRecoveryStorage(context: Context, parts: StorageParts): FreshSto
         )
     }
 
+/**
+ * TEST SEAM, used only by installed tests: opens a second, separate database called [name], with the
+ * same SQLite helper and Keystore wrapping as [openRealStorage] but a key alias of its own, so that
+ * two app instances can exist in one process without touching the user's data. Main-safe.
+ * Remove it with [removeNamedStorage].
+ */
+suspend fun openNamedStorage(context: Context, parts: StorageParts, name: String): OpenResult =
+    withContext(parts.dispatchers.io) {
+        RealStorage.open(
+            AndroidDatabase.opener(context, namedDatabase(name)),
+            KeystoreKeyWrapper(namedAlias(name)),
+            parts,
+            log = { Log.w(LOG_TAG, it) },
+        )
+    }
+
+/** Deletes what [openNamedStorage] made under [name]: the database and its Keystore key. */
+fun removeNamedStorage(context: Context, name: String) {
+    context.deleteDatabase(namedDatabase(name))
+    KeyStore.getInstance(KEYSTORE).apply { load(null) }.deleteEntry(namedAlias(name))
+}
+
+private fun namedDatabase(name: String) = "named-$name.db"
+
+private fun namedAlias(name: String) = "smartdialer.named.$name"
+
 private const val KEYSTORE = "AndroidKeyStore"
 private const val TRANSFORMATION = "AES/GCM/NoPadding"
 private const val WRAPPED_VERSION: Byte = 1
