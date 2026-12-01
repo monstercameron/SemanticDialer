@@ -513,6 +513,8 @@ private fun RealTranscript(
                 null -> null
                 LiveWordsProblem.ModelMissing -> stringResource(R.string.calls_transcript_no_model)
                 LiveWordsProblem.Failed -> stringResource(R.string.calls_transcript_failed)
+                LiveWordsProblem.LanguageModelMissing -> stringResource(R.string.calls_captions_language_no_model)
+                LiveWordsProblem.LanguageFailed -> stringResource(R.string.calls_captions_language_failed)
             },
             typedStates = states,
             speakNotice = notice,

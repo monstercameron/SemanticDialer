@@ -52,10 +52,16 @@ internal interface LiveSession {
     suspend fun close()
 }
 
-/** The after-call recognizer, with its voice activity detector. */
+/**
+ * The recognizer that takes whole pieces of sound, with its voice activity detector. It writes down
+ * recordings, and live speech in the languages the live recognizer does not know.
+ */
 internal interface RecordedModel : LoadedModel {
     /** Where somebody speaks. */
     suspend fun findSpeech(audio: SpeechAudio): List<Span>
+
+    /** Starts cutting one live stream of sound into speech. Not cancellable, so that none is lost. */
+    suspend fun openCutter(): LiveCutter
 
     /** The words in a piece of 16 kHz sound. It cannot be stopped halfway. */
     suspend fun recognize(samples: FloatArray): Recognized

@@ -241,6 +241,88 @@ class CallTranslationsTest {
         assertEquals(Triple("Hello", Language.English, Language.Spanish), engine.asked.single())
     }
 
+    private fun TestScope.translationsWith(captioned: () -> Set<Language>) =
+        CallTranslations(engine, backgroundScope, StandardTestDispatcher(testScheduler), captioned = captioned)
+
+    @Test
+    fun whatCaptionsCanWriteDownFollowsTheModelsThatAreImported() {
+        assertEquals(setOf(Language.English), captionedLanguages(emptySet()))
+        assertEquals(setOf(Language.English), captionedLanguages(setOf(ModelKind.Summary, ModelKind.Voice)))
+        assertEquals(Language.entries.toSet(), captionedLanguages(setOf(ModelKind.Transcription)))
+        // English needs its own model to be heard, which captions check themselves.
+        assertEquals(ModelKind.LiveTranscription, Language.English.captionModel)
+    }
+
+    @Test
+    fun speechWrittenInTheirLanguageIsTranslatedAndWhatWasWrittenInAnotherIsNot() = runTest {
+        val calls = translationsWith { setOf(Language.English, Language.Spanish) }
+        val before = line("before")
+        calls.update(call, CaptionGate.Hearing, lines.toList())
+        calls.choose(call, toEnglish)
+        runCurrent()
+        assertTrue(calls.view()!!.translatesHeard)
+        // The latest earlier line was written down by the English model: it is not Spanish.
+        assertEquals(emptyList<Any>(), engine.asked)
+
+        val spanish = line("hola", "Buenos días")
+        val written = mapOf(spanish.id to Language.Spanish)
+        calls.update(call, CaptionGate.Hearing, lines.toList(), languages = written)
+        runCurrent()
+        assertEquals(listOf(Triple("Buenos días", Language.Spanish, Language.English)), engine.asked)
+        engine.answer("Good morning")
+        runCurrent()
+        assertEquals(Translation.Done("Good morning"), calls.of("hola"))
+        assertNull(calls.of(before.id.value))
+
+        // A line the English model finishes after the switch is not run through the Spanish.
+        line("late", "Hello")
+        calls.update(call, CaptionGate.Hearing, lines.toList(), languages = written)
+        runCurrent()
+        assertNull(calls.of("late"))
+        assertEquals(1, engine.asked.size)
+    }
+
+    @Test
+    fun spanishLinesAreNotTranslatedFromEnglishAndTheLatestOfThemIsWhenChosenAgain() = runTest {
+        val calls = translationsWith { setOf(Language.English, Language.Spanish) }
+        line("one", "hola")
+        line("two", "adiós")
+        val written = mapOf(LineId("one") to Language.Spanish, LineId("two") to Language.Spanish)
+        calls.update(call, CaptionGate.Hearing, lines.toList(), languages = written)
+        calls.choose(call, toSpanish)
+        runCurrent()
+        assertEquals(emptyList<Any>(), engine.asked)
+        assertEquals(emptyMap<LineId, Translation>(), calls.view()?.lines)
+
+        calls.choose(call, null)
+        calls.choose(call, toEnglish)
+        runCurrent()
+        assertEquals(listOf("adiós"), engine.asked.map { it.first })
+    }
+
+    @Test
+    fun choosingTheSameLanguageAgainTakesUpAModelThatCameMeanwhile() = runTest {
+        var languages = setOf(Language.English)
+        val calls = translationsWith { languages }
+        calls.hear()
+        calls.choose(call, toEnglish)
+        runCurrent()
+        assertFalse(calls.view()!!.translatesHeard)
+        assertEquals(TranslationStatus.Ready, calls.view()?.status)
+
+        // Nothing changes while nothing has.
+        calls.choose(call, toEnglish)
+        assertFalse(calls.view()!!.translatesHeard)
+
+        languages = setOf(Language.English, Language.Spanish)
+        calls.choose(call, toEnglish)
+        runCurrent()
+        assertTrue(calls.view()!!.translatesHeard)
+        assertEquals(TranslationStatus.Ready, calls.view()?.status)
+        // One model at a time: the first session let go before the second took its place.
+        assertEquals(1, engine.loaded)
+    }
+
     @Test
     fun anAnswerThatCannotBeATranslationIsAFailure() = runTest {
         val calls = on()

@@ -13,6 +13,7 @@ import dev.smartdialer.domain.speech.ModelCoordinator
 import dev.smartdialer.domain.speech.SpeechToText
 import dev.smartdialer.domain.speech.TranscriptEvent
 import dev.smartdialer.domain.speech.TranscriptionProgress
+import dev.smartdialer.domain.translation.Language
 import dev.smartdialer.engine.speech.models.IMPORT_MARKER
 import dev.smartdialer.engine.speech.models.InstalledModels
 import dev.smartdialer.engine.speech.models.ModelCatalog
@@ -38,7 +39,11 @@ import java.time.Duration
 
 private const val TAG = "SttDeviceTest"
 private const val SOUND = "test_wavs/en.wav"
+private const val SPANISH_SOUND = "test_wavs/es.wav"
 private const val TIMEOUT_MILLIS = 180_000L
+
+/** Words that almost any Spanish sentence has. */
+private val SPANISH_WORDS = Regex("""\b(de|la|el|que|en|y|un|una|los|las|es|se|no|por|con|para|del|al|lo|su)\b""")
 
 /**
  * The real runtimes with the real models, on a phone or emulator. The tests that need a model are
@@ -48,7 +53,7 @@ private const val TIMEOUT_MILLIS = 180_000L
  *
  *     models/moonshine-v2-small-streaming-en-26.11.02/   the eight Moonshine files
  *     models/parakeet-tdt-0.6b-v3-int8/                  the four Parakeet files and silero_vad.onnx
- *     models/test_wavs/en.wav
+ *     models/test_wavs/en.wav, es.wav
  *
  * `models` is looked for in the app's `files` folder, then in its folder on shared storage; the
  * instrumentation argument `modelsDir` names another. Install the test app with `adb install`:
@@ -76,16 +81,16 @@ class SpeechToTextDeviceTest {
         modelsRoot = root,
     )
 
-    /** The folder holding the model of [kind] and the test sound, or skips the test. */
-    private fun rootWith(kind: ModelKind): File {
+    /** The folder holding the model of [kind] and the test sound [sound], or skips the test. */
+    private fun rootWith(kind: ModelKind, sound: String = SOUND): File {
         val model = checkNotNull(catalog.forKind(kind))
         val root = roots.firstOrNull { root ->
             val folder = File(root, model.id.value)
-            model.files.all { File(folder, it.name).length() == it.sizeBytes } && File(root, SOUND).isFile
+            model.files.all { File(folder, it.name).length() == it.sizeBytes } && File(root, sound).isFile
         }
         assumeTrue(
-            "SKIPPED: no ${model.name} and $SOUND. Put the files in <root>/${model.id.value}/ and " +
-                "<root>/$SOUND, where <root> is one of $roots.",
+            "SKIPPED: no ${model.name} and $sound. Put the files in <root>/${model.id.value}/ and " +
+                "<root>/$sound, where <root> is one of $roots.",
             root != null,
         )
         checkNotNull(root)
@@ -138,6 +143,43 @@ class SpeechToTextDeviceTest {
         assertTrue("Heard: $finals", finals.joinToString(" ") { it.text }.split(' ').size >= 3)
         assertTrue(finals.all { it.speaker == Speaker.Me && it.at < Duration.ofSeconds(60) })
         assertEquals(finals.size, finals.map { it.id }.toSet().size)
+        assertEquals(emptySet<ModelKind>(), coordinator.loaded.value)
+    }
+
+    @Test
+    fun writesDownSpanishSpeechAStretchAtATimeWithParakeet() = runBlocking {
+        val root = rootWith(ModelKind.Transcription, SPANISH_SOUND)
+        val recording = WavRecording(File(root, SPANISH_SOUND))
+        val samples = recording.use {
+            FloatArray(it.frameCount.toInt()).also { into -> recording.read(0, into, into.size) }
+        }
+        val rate = recording.sampleRate
+        val step = rate / 10
+        val pause = 3 * rate
+        // The clip twice with a pause between, at the pace of a call, and a second of silence at the end.
+        val sound = samples + FloatArray(pause) + samples + FloatArray(rate)
+        val audio = flow {
+            for (from in sound.indices step step) {
+                emit(AudioChunk(FloatArray(step) { sound.getOrElse(from + it) { 0f } }, rate))
+                delay(100)
+            }
+        }
+
+        val events = withTimeout(TIMEOUT_MILLIS) { engine(root).live(audio, Speaker.Them, Language.Spanish).toList() }
+
+        // Whole lines only, in the order they were said, each placed where its sound began.
+        val lines = events.map { (it as TranscriptEvent.Final).line }
+        Log.i(TAG, "Parakeet, Spanish: ${lines.joinToString(" | ") { "${it.at.toMillis()} ms ${it.text}" }}")
+        assertTrue("Heard: $lines", lines.size >= 2)
+        assertEquals(lines.map { it.at }.sorted(), lines.map { it.at })
+        assertEquals(lines.size, lines.map { it.id }.toSet().size)
+        assertTrue(lines.all { it.speaker == Speaker.Them && it.text.isNotBlank() })
+        val clip = Duration.ofMillis(samples.size * 1_000L / rate)
+        val secondClip = clip + Duration.ofSeconds(3)
+        assertTrue("Heard: $lines", lines.first().at < clip)
+        assertTrue("Heard: $lines", lines.last().at >= secondClip - Duration.ofSeconds(1))
+        val words = lines.joinToString(" ") { it.text.lowercase() }
+        assertTrue("Heard: $lines", SPANISH_WORDS.containsMatchIn(words))
         assertEquals(emptySet<ModelKind>(), coordinator.loaded.value)
     }
 

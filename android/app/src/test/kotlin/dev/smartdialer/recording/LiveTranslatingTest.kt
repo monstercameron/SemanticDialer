@@ -85,4 +85,46 @@ class LiveTranslatingTest {
         assertNull(live.translations.value[call])
         assertEquals(0, loaded)
     }
+
+    @Test
+    fun captionsAreToldTheLanguageToWriteDownOnlyWhileItCanBeAndEnglishOtherwise() = runTest {
+        val told = mutableListOf<Pair<CallId, Language>>()
+        var captioned = setOf(Language.English)
+        val calls = CallTranslations(
+            translator,
+            backgroundScope,
+            StandardTestDispatcher(testScheduler),
+            captioned = { captioned },
+        )
+        val live = LiveTranslating(captions, words, calls, backgroundScope) { call, language ->
+            told += call to language
+        }
+        val spanish = LanguagePair(Language.Spanish, Language.English)
+        captions.value = mapOf(call to CaptionsUi.On(recording = false, noticeGiven = true))
+        runCurrent()
+
+        // Without the model that writes Spanish, captions stay English, and the page says so.
+        live.choose(call, spanish)
+        runCurrent()
+        assertEquals(emptyList<Pair<CallId, Language>>(), told)
+        assertEquals(false, live.translations.value[call]?.translatesHeard)
+
+        captioned = setOf(Language.English, Language.Spanish)
+        live.choose(call, spanish)
+        runCurrent()
+        assertEquals(listOf(call to Language.Spanish), told)
+
+        // Another choice of theirs, and then none, take captions back.
+        live.choose(call, pair)
+        runCurrent()
+        assertEquals(call to Language.English, told.last())
+        live.choose(call, spanish)
+        runCurrent()
+        assertEquals(call to Language.Spanish, told.last())
+        captions.value = mapOf(call to CaptionsUi.Off)
+        runCurrent()
+        assertEquals(call to Language.English, told.last())
+        assertEquals(4, told.size)
+        assertEquals(0, loaded)
+    }
 }

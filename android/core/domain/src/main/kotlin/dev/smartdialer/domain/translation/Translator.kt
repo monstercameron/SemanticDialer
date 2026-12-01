@@ -2,6 +2,7 @@
 package dev.smartdialer.domain.translation
 
 import dev.smartdialer.domain.speech.EngineException
+import dev.smartdialer.model.ModelKind
 
 /** A language of a call. [tag] is its language tag. Add one here once the engines can handle it. */
 enum class Language(val tag: String) {
@@ -9,8 +10,25 @@ enum class Language(val tag: String) {
     Spanish("es"),
 }
 
-/** The languages that live transcription can write down. Speech in another one cannot be translated. */
-val CAPTIONED_LANGUAGES: Set<Language> = setOf(Language.English)
+/**
+ * The kind of imported model that live captions need to write a language down. A new language is
+ * added here with the model that can write it.
+ */
+val Language.captionModel: ModelKind
+    get() = when (this) {
+        Language.English -> ModelKind.LiveTranscription
+
+        // The model that writes down recordings knows several languages, and hears them in stretches.
+        Language.Spanish -> ModelKind.Transcription
+    }
+
+/**
+ * The languages captions can write down while models of these [kinds] are imported. Speech in another
+ * one cannot be translated. English is always among them: captions say themselves when its model is
+ * missing.
+ */
+fun captionedLanguages(kinds: Set<ModelKind>): Set<Language> =
+    Language.entries.filter { it == Language.English || it.captionModel in kinds }.toSet()
 
 /** The languages that the app's voice can say, and so the only ones typed words may be spoken in. */
 val SPOKEN_LANGUAGES: Set<Language> = setOf(Language.English)

@@ -17,6 +17,8 @@ import java.io.File
  * The speech to text of this app; make one for each process. [recordings] reads the recorded sides
  * of a call, for example with [wavRecordings]. [modelsRoot] is where the model store keeps models.
  *
+ * Live speech in a language other than English uses the after-call model too, with the same memory.
+ *
  * After-call transcription needs about a gigabyte and minutes of work: run it where Android will not
  * stop it, preferably in a process of its own (docs/planning/inference.md section 7). When it fails
  * with `Interrupted`, or the process dies, call it again with the last saved `doneUpTo`.

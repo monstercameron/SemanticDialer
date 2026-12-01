@@ -122,9 +122,22 @@ internal class SoundBacklog(private val capacity: Duration = LIVE_WAITING, priva
         changed.trySend(Unit)
     }
 
-    /** Waits for the next piece; null once everything was taken after [close]. */
-    suspend fun take(): Piece? {
+    /** Whether [close] was called and everything has been taken. */
+    val drained: Boolean
+        @Synchronized get() = closed && pieces.isEmpty()
+
+    /** Makes a waiting [take] ask its `until` again. */
+    fun wake() {
+        changed.trySend(Unit)
+    }
+
+    /**
+     * Waits for the next piece; null once everything was taken after [close], or when [until] says
+     * that this taker is to have no more, which leaves the sound for the next one.
+     */
+    suspend fun take(until: () -> Boolean = { false }): Piece? {
         while (true) {
+            if (until()) return null
             synchronized(this) {
                 pieces.removeFirstOrNull()?.let {
                     queued -= it.chunk.duration

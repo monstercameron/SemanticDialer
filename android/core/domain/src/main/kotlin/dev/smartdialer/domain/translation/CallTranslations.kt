@@ -97,7 +97,10 @@ data class CallTranslation(
     val lines: Map<LineId, Translation> = emptyMap(),
     /** The latest typed reply, or null before the first. */
     val reply: ReplyTranslation? = null,
-    /** False where captions cannot write the other person's language down, so nothing heard is translated. */
+    /**
+     * False where captions cannot write the other person's language down, for lack of its model, so
+     * nothing heard is translated. While true, captions write them down in that language.
+     */
     val translatesHeard: Boolean = true,
 )
 
@@ -112,9 +115,17 @@ class CallTranslations(
     private val scope: CoroutineScope,
     private val work: CoroutineContext,
     private val limits: TranslationLimits = TranslationLimits(),
-    private val captioned: Set<Language> = CAPTIONED_LANGUAGES,
+    /** The languages captions can write down now. Asked each time a language is chosen. */
+    private val captioned: () -> Set<Language> = { captionedLanguages(emptySet()) },
 ) {
-    private class Heard(val gate: CaptionGate, val lines: List<TranscriptLine>)
+    private class Heard(
+        val gate: CaptionGate,
+        private val lines: List<TranscriptLine>,
+        private val languages: Map<LineId, Language>,
+    ) {
+        /** The lines written down in [language]. Others cannot be translated from it. */
+        fun linesIn(language: Language) = lines.filter { (languages[it.id] ?: Language.English) == language }
+    }
 
     /** A text to translate: a heard line, or the typed reply when [line] is null. */
     private class Item(val line: LineId?, val text: String)
@@ -149,12 +160,16 @@ class CallTranslations(
         translator.languages.sorted().filter { it != theirs }.map { LanguagePair(theirs, it) }
     }
 
-    /** What captions do on [call], and every line they show. */
+    /**
+     * What captions do on [call], and every line they show. [languages] says what each line was
+     * written down in, where that is not English.
+     */
     fun update(
         call: CallId,
         gate: CaptionGate,
         lines: List<TranscriptLine> = emptyList(),
         unfinished: Set<LineId> = emptySet(),
+        languages: Map<LineId, Language> = emptyMap(),
     ) = synchronized(lock) {
         if (gate == CaptionGate.Off) {
             heard.remove(call)
@@ -164,7 +179,7 @@ class CallTranslations(
         val theirs = lines.filter {
             it.speaker == Speaker.Them && !it.isGap && it.id !in unfinished && it.shownText.isNotBlank()
         }
-        heard[call] = Heard(gate, theirs)
+        heard[call] = Heard(gate, theirs, languages)
         sessions[call]?.let { follow(call, it) }
     }
 
@@ -179,13 +194,14 @@ class CallTranslations(
         }
         val now = heard[call] ?: return@synchronized
         if (pair !in choices) return@synchronized
+        val readable = pair.theirs in captioned()
         val before = sessions[call]
-        if (before != null && before.view.pair == pair && !before.stopped) return@synchronized
+        // The same choice again changes something only after a failure, or once a model came or went.
+        val same = before != null && before.view.pair == pair && before.view.translatesHeard == readable
+        if (same && !before.stopped) return@synchronized
         before?.job?.cancel()
-        val session = Session(
-            CallTranslation(pair, TranslationStatus.Waiting, translatesHeard = pair.theirs in captioned),
-        )
-        now.lines.dropLast(1).forEach { session.seen[it.id] = it.shownText }
+        val session = Session(CallTranslation(pair, TranslationStatus.Waiting, translatesHeard = readable))
+        now.linesIn(pair.theirs).dropLast(1).forEach { session.seen[it.id] = it.shownText }
         sessions[call] = session
         follow(call, session)
     }
@@ -216,7 +232,7 @@ class CallTranslations(
     /** Takes in what was heard, and runs or rests the work as captions allow. */
     private fun follow(call: CallId, session: Session) {
         val now = heard.getValue(call)
-        take(session, now.lines)
+        take(session, now.linesIn(session.view.pair.theirs))
         if (!session.stopped) {
             if (now.gate != CaptionGate.Hearing) {
                 session.job?.cancel()

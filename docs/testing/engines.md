@@ -15,6 +15,7 @@ accuracy in real use.
 |---|---|---|
 | Moonshine, live transcription | `SpeechToTextDeviceTest`, `EngineMeasureDeviceTest` | Works. Garbles words where it cuts long unbroken speech (see open problems) |
 | Parakeet with Silero VAD, after-call transcription | same | Works, after the line-splitting fix |
+| Parakeet with Silero VAD, live Spanish captions a stretch at a time | `SpeechToTextDeviceTest.writesDownSpanishSpeechAStretchAtATimeWithParakeet` | **Assembled only, not run.** Needs `test_wavs/es.wav` beside the models (skipped without it) |
 | Kokoro voice, including the recording notice | `RecordingNoticeVoiceTest`, `EngineMeasureDeviceTest` | Works, after the word-form fix. Refuses names it does not know |
 | Phone's own voice (fallback) | `RecordingNoticeVoiceTest` | **Not tested**: skipped, the emulator image has no text-to-speech engine |
 | Gemma 4 E2B summary, CPU | `GemmaSummaryDeviceTest`, `GemmaMeasureDeviceTest` | Works. Wording can be wrong in ways the checks do not catch |
@@ -139,7 +140,7 @@ pushed folder. Inside the app's `files`:
 |---|---|
 | `models/moonshine-v2-small-streaming-en-26.11.02/` | the eight Moonshine files |
 | `models/parakeet-tdt-0.6b-v3-int8/` | the four Parakeet files and `silero_vad.onnx` |
-| `models/test_wavs/` | `en.wav` from the Parakeet package |
+| `models/test_wavs/` | `en.wav` and `es.wav` from the Parakeet package |
 | `kokoro/` | `model.onnx`, `voices.bin`, `tokens.txt`, `lexicon-us-en.txt` |
 
 The summary model is too large to copy twice; push it straight in:

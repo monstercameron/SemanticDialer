@@ -31,7 +31,7 @@ private const val PAUSE_SECONDS = 1f
 
 private val SPACES = Regex("\\s+")
 
-private fun String.tidy() = replace('▁', ' ').trim().replace(SPACES, " ")
+internal fun String.tidy() = replace('▁', ' ').trim().replace(SPACES, " ")
 
 /**
  * The lines of one piece of sound, cut at pauses, so that two sides of a call can be read in turn

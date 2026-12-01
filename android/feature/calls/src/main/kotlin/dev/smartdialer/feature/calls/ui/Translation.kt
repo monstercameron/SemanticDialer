@@ -109,6 +109,11 @@ internal fun TranslationState(state: CallTranslation) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )
+        } else if (state.pair.theirs != Language.English) {
+            Text(
+                stringResource(R.string.calls_translation_in_stretches, theirs),
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
         Text(
             stringResource(R.string.calls_translation_keep_nothing),

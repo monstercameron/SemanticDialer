@@ -13,6 +13,7 @@ import dev.smartdialer.domain.speech.EngineException
 import dev.smartdialer.domain.speech.EngineProblem
 import dev.smartdialer.domain.speech.SpeechToText
 import dev.smartdialer.domain.speech.TranscriptEvent
+import dev.smartdialer.domain.translation.Language
 import dev.smartdialer.feature.calls.LiveCallWords
 import dev.smartdialer.feature.calls.LiveTranscripts
 import dev.smartdialer.feature.calls.LiveWordsProblem
@@ -25,6 +26,7 @@ import dev.smartdialer.model.TranscriptLine
 import dev.smartdialer.platform.audio.speech.asSpeechAudio
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -51,8 +53,11 @@ import kotlin.coroutines.CoroutineContext
  * place of the words ([TranscriptLine.isGap]), on screen and in a transcript that is being saved, so
  * that writing the recording down afterwards fills it in.
  *
- * [open], [begin], [caption], [closeCaptions], [end] and [forget] are for the main thread, and
- * [saved] and the sound may come on any.
+ * The other person is written down in English until [theySpeak] says otherwise. At a change the
+ * engine in use finishes the sound it was given, and the next one takes up where it ended.
+ *
+ * [open], [begin], [caption], [theySpeak], [closeCaptions], [end] and [forget] are for the main
+ * thread, and [saved] and the sound may come on any.
  */
 internal class LiveWords(
     private val speech: () -> SpeechToText,
@@ -67,7 +72,10 @@ internal class LiveWords(
     /** One speaker's sound in a session. */
     private class Side {
         val sound = SoundBacklog()
-        val timeline = SoundTimeline()
+
+        /** What the sound still to be taken is written down in. */
+        @Volatile
+        var language: Language = Language.English
 
         /** Where in the sound the last finished line began. */
         @Volatile
@@ -88,6 +96,9 @@ internal class LiveWords(
         val key: String = UUID.randomUUID().toString()
         val sides: Map<Speaker, Side> = speakers.associateWith { Side() }
         var listening = false
+
+        /** The work of writing the sides down. */
+        val writing = mutableListOf<Job>()
 
         /** The time in the call at which the sound begins. */
         @Volatile
@@ -113,6 +124,9 @@ internal class LiveWords(
     /** Every session of the calls there are. */
     private val all = HashMap<CallId, MutableList<Session>>()
     private val wanted = HashSet<CallId>()
+
+    /** The calls whose other person speaks something else than English. */
+    private val spoken = HashMap<CallId, Language>()
     private val shown = MutableStateFlow<Map<CallId, LiveCallWords>>(emptyMap())
 
     override val words: StateFlow<Map<CallId, LiveCallWords>> = shown.asStateFlow()
@@ -136,8 +150,20 @@ internal class LiveWords(
         return take
     }
 
+    /**
+     * The other person of [call] speaks [language]: from here on their sound is written down in it.
+     * This changes no permission and starts no capture.
+     */
+    fun theySpeak(call: CallId, language: Language) {
+        if (language == Language.English) spoken.remove(call) else spoken[call] = language
+        val side = sessions[call]?.takeUnless { it.discarded }?.sides?.get(Speaker.Them) ?: return
+        side.language = language
+        side.sound.wake()
+    }
+
     private fun start(session: Session): (CallAudioChunk) -> Unit {
         val call = session.grant.call
+        session.sides[Speaker.Them]?.language = spoken[call] ?: Language.English
         sessions.put(call, session)?.let(::close)
         all.getOrPut(call) { mutableListOf() }.add(session)
         shown.update { map -> map[call]?.let { map + (call to it.copy(problem = null)) } ?: map }
@@ -176,73 +202,101 @@ internal class LiveWords(
 
     override fun closeCaptions(call: CallId) {
         val captions = all[call].orEmpty().filter { it.lost != null }
-        captions.forEach { it.discarded = true }
+        captions.forEach(::discard)
         val lines = captions.flatMap { it.shownLines }.toSet()
         shown.update { map ->
             val words = map[call] ?: return@update map
-            map +
-                (call to LiveCallWords(words.lines.filterNot { it.id in lines }, unfinished = words.unfinished - lines))
+            val kept = LiveCallWords(
+                words.lines.filterNot { it.id in lines },
+                unfinished = words.unfinished - lines,
+                languages = words.languages - lines,
+            )
+            map + (call to kept)
         }
     }
 
     override fun forget(call: CallId) {
         sessions.remove(call)?.let(::close)
-        all.remove(call)?.forEach { it.discarded = true }
+        all.remove(call)?.forEach(::discard)
         wanted.remove(call)
+        spoken.remove(call)
         shown.update { it - call }
     }
 
     private fun close(session: Session) = session.sides.values.forEach { it.sound.close() }
+
+    /** Nothing more of [session] is shown, so its engines stop at once and let their models go. */
+    private fun discard(session: Session) {
+        session.discarded = true
+        session.writing.forEach { it.cancel() }
+    }
 
     private fun listen(session: Session) {
         if (session.listening) return
         session.listening = true
         session.sides.forEach { (speaker, side) ->
             side.sound.listen()?.let { missed(session, speaker, it) }
-            scope.launch(work) { writeDown(session, speaker, side) }
+            session.writing += scope.launch(work) { writeDown(session, speaker, side) }
         }
     }
 
-    /** The side's sound in order, noting where in the call each piece of it lies. */
-    private fun Side.pieces(): Flow<CallAudioChunk> = flow {
+    /**
+     * The side's sound in order, noting on [timeline] where in the call each piece of it lies. It
+     * ends with the sound, or [until] says so.
+     */
+    private fun Side.pieces(timeline: SoundTimeline, until: () -> Boolean): Flow<CallAudioChunk> = flow {
         while (true) {
-            val piece = sound.take() ?: break
+            val piece = sound.take(until) ?: break
             timeline.give(piece)
             emit(piece.chunk)
         }
     }
 
+    /** Writes the side down, with one engine for each language in turn. */
     private suspend fun writeDown(session: Session, speaker: Speaker, side: Side) {
+        var language = side.language
         try {
-            speech().live(side.pieces().asSpeechAudio(), speaker).collect { event ->
-                when (event) {
-                    is TranscriptEvent.Partial -> show(session, session.placed(side, event.line), finished = false)
+            do {
+                language = side.language
+                val current = language
+                var changed = false
+                // The engine counts its times from the start of what it is given.
+                val timeline = SoundTimeline()
+                val sound = side.pieces(timeline) { (side.language != current).also { if (it) changed = true } }
+                speech().live(sound.asSpeechAudio(), speaker, current).collect { event ->
+                    when (event) {
+                        is TranscriptEvent.Partial ->
+                            show(session, session.placed(timeline, event.line), finished = false, current)
 
-                    is TranscriptEvent.Final -> {
-                        side.writtenTo = side.timeline.place(event.line.at)
-                        val line = session.placed(side, event.line)
-                        show(session, line, finished = true)
-                        if (session.save) save(session.grant, line)
-                    }
+                        is TranscriptEvent.Final -> {
+                            side.writtenTo = timeline.place(event.line.at)
+                            val line = session.placed(timeline, event.line)
+                            show(session, line, finished = true, current)
+                            if (session.save) save(session.grant, line)
+                        }
 
-                    is TranscriptEvent.Skipped -> {
-                        val from = side.timeline.place(event.at)
-                        missed(session, speaker, Missed(from, from + event.length))
+                        is TranscriptEvent.Skipped -> {
+                            val from = timeline.place(event.at)
+                            missed(session, speaker, Missed(from, from + event.length))
+                        }
                     }
                 }
-            }
+            } while (changed && !side.sound.drained)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failed: EngineException) {
-            val problem = if (failed.problem is EngineProblem.ModelMissing) {
-                LiveWordsProblem.ModelMissing
-            } else {
-                LiveWordsProblem.Failed
-            }
-            stopped(session, speaker, side, problem)
+            val missing = failed.problem is EngineProblem.ModelMissing
+            stopped(session, speaker, side, problemOf(language, missing))
         } catch (_: Exception) {
-            stopped(session, speaker, side, LiveWordsProblem.Failed)
+            stopped(session, speaker, side, problemOf(language, missing = false))
         }
+    }
+
+    private fun problemOf(language: Language, missing: Boolean) = when {
+        language == Language.English && missing -> LiveWordsProblem.ModelMissing
+        language == Language.English -> LiveWordsProblem.Failed
+        missing -> LiveWordsProblem.LanguageModelMissing
+        else -> LiveWordsProblem.LanguageFailed
     }
 
     private fun stopped(session: Session, speaker: Speaker, side: Side, problem: LiveWordsProblem) {
@@ -258,7 +312,8 @@ internal class LiveWords(
         session.lost?.invoke()
     }
 
-    private fun Session.placed(side: Side, line: TranscriptLine) = line.copy(at = inCall(side.timeline.place(line.at)))
+    private fun Session.placed(timeline: SoundTimeline, line: TranscriptLine) =
+        line.copy(at = inCall(timeline.place(line.at)))
 
     /** Marks [missed] sound of [speaker]. A longer stretch from the same start replaces a shorter one. */
     private fun missed(session: Session, speaker: Speaker, missed: Missed, show: Boolean = true) {
@@ -299,7 +354,12 @@ internal class LiveWords(
         }
     }
 
-    private fun show(session: Session, line: TranscriptLine, finished: Boolean) {
+    private fun show(
+        session: Session,
+        line: TranscriptLine,
+        finished: Boolean,
+        language: Language = Language.English,
+    ) {
         val call = session.grant.call
         // Noted first, so that closing captions meanwhile takes this line away too.
         session.shownLines.add(line.id)
@@ -308,7 +368,13 @@ internal class LiveWords(
             val words = map[call] ?: LiveCallWords()
             val lines = words.lines.filterNot { it.id == line.id } + line
             val unfinished = if (finished) words.unfinished - line.id else words.unfinished + line.id
-            map + (call to words.copy(lines = lines.sortedBy { it.at }, unfinished = unfinished))
+            val languages = if (language == Language.English) {
+                words.languages - line.id
+            } else {
+                words.languages + (line.id to language)
+            }
+            val next = words.copy(lines = lines.sortedBy { it.at }, unfinished = unfinished, languages = languages)
+            map + (call to next)
         }
     }
 }

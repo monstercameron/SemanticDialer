@@ -37,6 +37,8 @@ import dev.smartdialer.domain.speech.Summarizer
 import dev.smartdialer.domain.speech.Voice
 import dev.smartdialer.domain.telecom.TelecomGateway
 import dev.smartdialer.domain.translation.CallTranslations
+import dev.smartdialer.domain.translation.Language
+import dev.smartdialer.domain.translation.captionedLanguages
 import dev.smartdialer.engine.speech.models.installedModels
 import dev.smartdialer.engine.speech.stt.RecordingOpener
 import dev.smartdialer.engine.speech.stt.androidSpeechToText
@@ -287,6 +289,14 @@ internal class RecordingHub(private val parts: RecordingParts) {
             .stateIn(parts.processScope, SharingStarted.Eagerly, null)
     }
 
+    /** The languages captions can write down with the models imported now. */
+    private val captionLanguages: StateFlow<Set<Language>> by lazy {
+        parts.models().models()
+            .map { all -> captionedLanguages(all.map { it.kind }.toSet()) }
+            .catch { emit(captionedLanguages(emptySet())) }
+            .stateIn(parts.processScope, SharingStarted.Eagerly, captionedLanguages(emptySet()))
+    }
+
     private val world = object : RecordingWorld {
         override val saved: StateFlow<SavedFacts?> = savedFacts
         override val phone: StateFlow<PhoneAudioFacts> get() = this@RecordingHub.phone
@@ -331,8 +341,9 @@ internal class RecordingHub(private val parts: RecordingParts) {
     private val translating by lazy {
         val installed = installedModels(app)
         val translator = gemmaTranslator(app, parts.coordinator, { installed.directory(ModelKind.Summary) })
-        val calls = CallTranslations(translator, parts.processScope, dispatchers.compute)
-        LiveTranslating(recording.captions, words.words, calls, main)
+        val languages = captionLanguages
+        val calls = CallTranslations(translator, parts.processScope, dispatchers.compute, captioned = languages::value)
+        LiveTranslating(recording.captions, words.words, calls, main, words::theySpeak)
     }
 
     /**

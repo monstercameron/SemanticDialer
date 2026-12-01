@@ -7,6 +7,8 @@
  */
 package dev.smartdialer.domain.speech
 
+import dev.smartdialer.domain.translation.Language
+import dev.smartdialer.domain.translation.captionModel
 import dev.smartdialer.model.CallSummary
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.ModelKind
@@ -14,6 +16,7 @@ import dev.smartdialer.model.Speaker
 import dev.smartdialer.model.TranscriptLine
 import dev.smartdialer.model.VoiceId
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import java.time.Duration
 
 /**
@@ -65,6 +68,18 @@ interface SpeechToText {
      * finished and the flow completes.
      */
     fun live(audio: Flow<AudioChunk>, speaker: Speaker): Flow<TranscriptEvent>
+
+    /**
+     * [live] for speech in [language]. A language other than English may come a whole stretch of
+     * speech at a time, as finished lines only, from another model. An engine that writes more than
+     * English overrides this; otherwise another language fails with [EngineProblem.ModelMissing].
+     */
+    fun live(audio: Flow<AudioChunk>, speaker: Speaker, language: Language): Flow<TranscriptEvent> =
+        if (language == Language.English) {
+            live(audio, speaker)
+        } else {
+            flow { throw EngineException(EngineProblem.ModelMissing(language.captionModel)) }
+        }
 
     /**
      * Writes down a recording and returns its lines from [resumeAt] on, oldest first. Line ids stay

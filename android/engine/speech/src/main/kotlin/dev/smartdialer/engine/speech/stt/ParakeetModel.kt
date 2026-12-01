@@ -1,4 +1,7 @@
-/* After-call recognition with Parakeet and Silero voice activity detection, both through sherpa-onnx. */
+/*
+ * Recognition with Parakeet and Silero voice activity detection, both through sherpa-onnx: of
+ * recordings, and of live speech a stretch at a time. Parakeet tells the language by itself.
+ */
 package dev.smartdialer.engine.speech.stt
 
 import com.k2fsa.sherpa.onnx.FeatureConfig
@@ -15,14 +18,35 @@ import java.io.File
 
 private const val THREADS = 4
 
-/** The number of samples Silero looks at, at once. */
-private const val VAD_WINDOW = 512
-
 /** How much sound is read from storage at once: a whole number of windows. */
 private const val VAD_BLOCK = 32 * VAD_WINDOW
 
+/** Above these lengths of speech the detector looks harder for a place to cut, in seconds. */
+private const val LONG_RECORDED_SPEECH = 18f
+private const val LONG_LIVE_SPEECH = 8f
+
+private class SileroDetector(private val vad: Vad) : SpeechDetector {
+    override val speaking: Boolean get() = vad.isSpeechDetected()
+
+    override fun accept(window: FloatArray) = vad.acceptWaveform(window)
+
+    override fun ended(): List<SpeechSegment> = buildList {
+        while (!vad.empty()) {
+            val segment = vad.front()
+            add(SpeechSegment(segment.start, segment.samples))
+            vad.pop()
+        }
+    }
+
+    override fun flush() = vad.flush()
+
+    override fun reset() = vad.reset()
+
+    override fun release() = vad.release()
+}
+
 internal class ParakeetModel private constructor(private val native: OnOwnThread<Handles>) : RecordedModel {
-    private class Handles(val recognizer: OfflineRecognizer, val vad: VadModelConfig)
+    private class Handles(val recognizer: OfflineRecognizer, val vad: VadModelConfig, val liveVad: VadModelConfig)
 
     override suspend fun findSpeech(audio: SpeechAudio): List<Span> = native.run { handles ->
         val detector = Vad(assetManager = null, config = handles.vad)
@@ -54,6 +78,17 @@ internal class ParakeetModel private constructor(private val native: OnOwnThread
         }
     }
 
+    override suspend fun openCutter(): LiveCutter {
+        val cutter = native.runToEnd { SegmentCutter(SileroDetector(Vad(assetManager = null, config = it.liveVad))) }
+        return object : LiveCutter {
+            override suspend fun accept(samples: FloatArray) = native.run { cutter.accept(samples) }
+
+            override suspend fun finish() = native.run { cutter.finish() }
+
+            override suspend fun close() = native.runToEnd { cutter.release() }
+        }
+    }
+
     override suspend fun recognize(samples: FloatArray): Recognized = native.run { handles ->
         val stream = handles.recognizer.createStream()
         try {
@@ -81,19 +116,19 @@ internal class ParakeetModel private constructor(private val native: OnOwnThread
 
         private fun create(folder: File): Handles {
             fun path(name: String) = File(folder, name).absolutePath
-            val vad = VadModelConfig(
+            fun detector(longSpeech: Float) = VadModelConfig(
                 sileroVadModelConfig = SileroVadModelConfig(
                     model = path("silero_vad.onnx"),
                     threshold = 0.5f,
                     minSilenceDuration = 0.3f,
                     minSpeechDuration = 0.25f,
                     windowSize = VAD_WINDOW,
-                    // Above this the detector looks harder for a place to cut.
-                    maxSpeechDuration = 18f,
+                    maxSpeechDuration = longSpeech,
                 ),
                 sampleRate = SPEECH_RATE,
                 numThreads = 1,
             )
+            val vad = detector(LONG_RECORDED_SPEECH)
             // Fails now, not halfway through a call, if the detector's file cannot be read.
             Vad(assetManager = null, config = vad).release()
             val config = OfflineRecognizerConfig(
@@ -110,7 +145,7 @@ internal class ParakeetModel private constructor(private val native: OnOwnThread
                 ),
                 decodingMethod = "greedy_search",
             )
-            return Handles(OfflineRecognizer(assetManager = null, config = config), vad)
+            return Handles(OfflineRecognizer(assetManager = null, config = config), vad, detector(LONG_LIVE_SPEECH))
         }
     }
 }

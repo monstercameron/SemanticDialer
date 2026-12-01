@@ -15,6 +15,7 @@ import dev.smartdialer.domain.speech.EngineProblem
 import dev.smartdialer.domain.speech.SpeechToText
 import dev.smartdialer.domain.speech.TranscriptEvent
 import dev.smartdialer.domain.speech.TranscriptionProgress
+import dev.smartdialer.domain.translation.Language
 import dev.smartdialer.feature.calls.LiveWordsProblem
 import dev.smartdialer.model.AudioRoute
 import dev.smartdialer.model.AudioRouteId
@@ -411,5 +412,168 @@ class RecordingWiringTest {
         words.begin(grantRecording(ID).grant, FakeConnectedAt, save = false)
         runCurrent()
         assertEquals(LiveWordsProblem.ModelMissing, words.words.value.getValue(ID).problem)
+    }
+
+    /** Writes a line for each piece of sound, in whatever [language] it was asked for, and says which. */
+    private class LanguageEar(val problems: Map<Language, EngineProblem> = emptyMap()) : SpeechToText {
+        val runs = mutableListOf<Language>()
+        var open = 0
+        var most = 0
+
+        override fun live(audio: Flow<AudioChunk>, speaker: Speaker): Flow<TranscriptEvent> =
+            live(audio, speaker, Language.English)
+
+        override fun live(audio: Flow<AudioChunk>, speaker: Speaker, language: Language): Flow<TranscriptEvent> = flow {
+            runs += language
+            open++
+            most = maxOf(most, open)
+            try {
+                problems[language]?.let { throw EngineException(it) }
+                var given = Duration.ZERO
+                audio.collect { chunk ->
+                    val id = LineId("${language.tag}-${runs.size}-${speaker.name}-${given.toMillis()}")
+                    emit(TranscriptEvent.Final(TranscriptLine(id, given, speaker, language.tag)))
+                    given += chunk.duration
+                }
+            } finally {
+                open--
+            }
+        }
+
+        override suspend fun transcribe(
+            audio: AudioSource,
+            resumeAt: Duration,
+            onProgress: (TranscriptionProgress) -> Unit,
+        ): List<TranscriptLine> = emptyList()
+    }
+
+    @Test
+    fun theOtherPersonIsWrittenDownInTheirLanguageAndNoSoundIsLostAtAChange() = runTest {
+        val ear = LanguageEar()
+        val words = words(ear, FakeRepositories())
+        val tap = words.caption(grantRecording(ID, keeping = false).grant, FakeConnectedAt) {}
+        repeat(3) { tap(tenth()) }
+        runCurrent()
+        words.theySpeak(ID, Language.Spanish)
+        runCurrent()
+        repeat(3) { tap(tenth()) }
+        runCurrent()
+        words.theySpeak(ID, Language.English)
+        repeat(2) { tap(tenth()) }
+        runCurrent()
+
+        val shown = words.words.value.getValue(ID)
+        assertEquals(listOf("en", "en", "en", "es", "es", "es", "en", "en"), shown.lines.map { it.text })
+        // The words stand where they were said, though each engine counts from the sound it was given.
+        assertEquals((0L..7L).map { 30_000 + it * 100 }, shown.lines.map { it.at.toMillis() })
+        assertEquals(listOf(Language.English, Language.Spanish, Language.English), ear.runs)
+        // One engine at a time, so that two models are never held for the same sound.
+        assertEquals(1, ear.most)
+        assertEquals(shown.lines.filter { it.text == "es" }.map { it.id }.toSet(), shown.languages.keys)
+        assertTrue(shown.languages.values.all { it == Language.Spanish })
+        assertNull(shown.problem)
+    }
+
+    @Test
+    fun aLanguageSaidBeforeTheSoundBeginsIsUsedAtOnceAndForgottenWithTheCall() = runTest {
+        val ear = LanguageEar()
+        val words = words(ear, FakeRepositories())
+        words.theySpeak(ID, Language.Spanish)
+        val tap = words.caption(grantRecording(ID, keeping = false).grant, FakeConnectedAt) {}
+        tap(tenth())
+        runCurrent()
+        assertEquals(listOf(Language.Spanish), ear.runs)
+
+        words.forget(ID)
+        runCurrent()
+        assertEquals(0, ear.open)
+        words.caption(grantRecording(ID, keeping = false).grant, FakeConnectedAt) {}
+        runCurrent()
+        assertEquals(listOf(Language.Spanish, Language.English), ear.runs)
+    }
+
+    @Test
+    fun aRecordingChangesOnlyTheOtherPersonAndSavesWhatWasWrittenUnderItsGrant() = runTest {
+        val data = FakeRepositories()
+        val ear = LanguageEar()
+        val words = words(ear, data)
+        val allowed = grantRecording(ID)
+        words.open(ID)
+        val tap = words.begin(allowed.grant, FakeConnectedAt, save = true)
+        repeat(2) { tap(tenth()) }
+        words.theySpeak(ID, Language.Spanish)
+        repeat(2) { tap(tenth()) }
+        tap(CallAudioChunk(ByteArray(3_200), 16_000, side = AudioSide.Me))
+        runCurrent()
+
+        val theirs = words.words.value.getValue(ID).lines.filter { it.speaker == Speaker.Them }
+        assertEquals(listOf("en", "en", "es", "es"), theirs.map { it.text })
+        // Their side went to the other engine; the user's own stayed with the English one.
+        assertEquals(listOf(Language.English, Language.English, Language.Spanish), ear.runs)
+        val saved = data.transcripts.lines(ID).first()
+        assertEquals(listOf("en", "en", "es", "es", "en"), saved.sortedBy { it.speaker == Speaker.Me }.map { it.text })
+        assertEquals(1, saved.count { it.speaker == Speaker.Me })
+
+        // Withdrawn: what the other language writes is not saved either.
+        allowed.controller.stop(ID)
+        tap(tenth())
+        runCurrent()
+        assertEquals(5, data.transcripts.lines(ID).first().size)
+    }
+
+    @Test
+    fun anEngineThatCannotWriteTheirLanguageSaysSoWithoutBlamingEnglishCaptions() = runTest {
+        for ((problem, expected) in listOf(
+            EngineProblem.ModelMissing(ModelKind.Transcription) to LiveWordsProblem.LanguageModelMissing,
+            EngineProblem.Failed to LiveWordsProblem.LanguageFailed,
+        )) {
+            val words = words(LanguageEar(mapOf(Language.Spanish to problem)), FakeRepositories())
+            var lost = false
+            words.theySpeak(ID, Language.Spanish)
+            val tap = words.caption(grantRecording(ID, keeping = false).grant, FakeConnectedAt) { lost = true }
+            repeat(12) { tap(tenth()) }
+            runCurrent()
+            assertTrue(lost)
+            val shown = words.words.value.getValue(ID)
+            assertEquals(expected, shown.problem)
+            // What could not be written is said, in the place of the words.
+            assertTrue(shown.lines.any { it.isGap })
+            words.forget(ID)
+        }
+    }
+
+    @Test
+    fun closingCaptionsStopsTheEngineAtOnceSoThatItsModelIsFreed() = runTest {
+        val ear = LanguageEar()
+        val words = words(ear, FakeRepositories())
+        words.theySpeak(ID, Language.Spanish)
+        val tap = words.caption(grantRecording(ID, keeping = false).grant, FakeConnectedAt) {}
+        tap(tenth())
+        runCurrent()
+        assertEquals(1, ear.open)
+
+        words.closeCaptions(ID)
+        runCurrent()
+
+        assertEquals(0, ear.open)
+        assertTrue(words.words.value.getValue(ID).lines.isEmpty())
+        assertTrue(words.words.value.getValue(ID).languages.isEmpty())
+    }
+
+    @Test
+    fun aChangeAfterTheSoundHasEndedStartsNoEngine() = runTest {
+        val ear = LanguageEar()
+        val words = words(ear, FakeRepositories())
+        val grant = grantRecording(ID, keeping = false).grant
+        val tap = words.caption(grant, FakeConnectedAt) {}
+        tap(tenth())
+        words.end(grant)
+        runCurrent()
+        assertEquals(0, ear.open)
+
+        words.theySpeak(ID, Language.Spanish)
+        runCurrent()
+
+        assertEquals(listOf(Language.English), ear.runs)
     }
 }

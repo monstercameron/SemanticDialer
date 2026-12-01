@@ -27,8 +27,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.dp
 import dev.smartdialer.domain.translation.CallTranslation
+import dev.smartdialer.domain.translation.Language
 import dev.smartdialer.domain.translation.Translation
 import dev.smartdialer.feature.calls.LiveCallWords
 import dev.smartdialer.feature.calls.LiveWordsProblem
@@ -38,6 +40,7 @@ import dev.smartdialer.feature.calls.preview.firstName
 import dev.smartdialer.feature.calls.recording.RecordingPause
 import dev.smartdialer.feature.calls.state.CallerView
 import dev.smartdialer.model.CallId
+import dev.smartdialer.model.LineId
 import dev.smartdialer.model.Speaker
 import dev.smartdialer.model.TranscriptLine
 import dev.smartdialer.ui.a11y.Announcement
@@ -115,7 +118,9 @@ internal fun CaptionsPanel(captions: CaptionsView, call: CallerView, size: CallS
                 }
             }
             val translation = captions.translation?.state
-            if (words.lines.isNotEmpty()) Lines(words.lines.takeLast(LINES_SHOWN), them, size, translation)
+            if (words.lines.isNotEmpty()) {
+                Lines(words.lines.takeLast(LINES_SHOWN), words.languages, them, size, translation)
+            }
             // The user's own words are not read back to them, and unfinished ones would never stop.
             val latest = words.lines.lastOrNull { it.speaker != Speaker.Me && it.id !in words.unfinished }
             Announcement(if (latest == null) "" else lineText(latest, them))
@@ -136,7 +141,13 @@ private fun latestTranslation(lines: List<TranscriptLine>, translation: CallTran
 }
 
 @Composable
-private fun Lines(lines: List<TranscriptLine>, them: String, size: CallSize, translation: CallTranslation?) {
+private fun Lines(
+    lines: List<TranscriptLine>,
+    languages: Map<LineId, Language>,
+    them: String,
+    size: CallSize,
+    translation: CallTranslation?,
+) {
     val scroll = rememberScrollState()
     // The newest words stay in view.
     LaunchedEffect(lines.last(), translation?.lines, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
@@ -153,7 +164,10 @@ private fun Lines(lines: List<TranscriptLine>, them: String, size: CallSize, tra
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                Text(lineText(line, them), style = MaterialTheme.typography.headlineSmall)
+                val style = MaterialTheme.typography.headlineSmall
+                // So that a screen reader says a line in the language it is in.
+                val locale = languages[line.id]?.let { LocaleList(it.tag) }
+                Text(lineText(line, them), style = if (locale == null) style else style.copy(localeList = locale))
                 if (translation != null) {
                     translation.lines[line.id]?.let { TranslatedLine(it, translation.pair.mine) }
                 }
@@ -179,6 +193,8 @@ private fun problemText(problem: LiveWordsProblem): String = stringResource(
     when (problem) {
         LiveWordsProblem.ModelMissing -> R.string.calls_captions_no_model
         LiveWordsProblem.Failed -> R.string.calls_captions_no_words
+        LiveWordsProblem.LanguageModelMissing -> R.string.calls_captions_language_no_model
+        LiveWordsProblem.LanguageFailed -> R.string.calls_captions_language_failed
     },
 )
 

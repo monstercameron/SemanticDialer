@@ -10,6 +10,8 @@ import dev.smartdialer.domain.speech.ModelSlot
 import dev.smartdialer.domain.speech.SpeechToText
 import dev.smartdialer.domain.speech.TranscriptEvent
 import dev.smartdialer.domain.speech.TranscriptionProgress
+import dev.smartdialer.domain.translation.Language
+import dev.smartdialer.domain.translation.captionModel
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.LineId
 import dev.smartdialer.model.ModelKind
@@ -33,9 +35,17 @@ import java.util.UUID
 private const val LIVE_BACKLOG_SECONDS = 5
 
 /**
+ * The sound that may wait where live speech is written down a stretch at a time: enough for the large
+ * model to load, and under 2 MB.
+ */
+private const val SEGMENTED_BACKLOG_SECONDS = 30
+
+/**
  * Speech to text with the two imported models, both loaded through the [ModelCoordinator]: the live
- * one is shared by the sides of a call, and the after-call one is only ever loaded alone. Make one
- * for the whole process, since its model slots stand for the loaded models.
+ * one is shared by the sides of a call, and the after-call one is only ever loaded alone for
+ * recordings. For live speech in a language the live model does not know, that second model also
+ * has a slot that serves calls, so it may then be loaded during one, but never beside the after-call
+ * work. Make one for the whole process, since its model slots stand for the loaded models.
  *
  * After-call transcription works piece by piece through all sides in order of time. A progress
  * report holds the lines that start before its `doneUpTo`, so saving those lines with that time is
@@ -50,15 +60,27 @@ internal class OnDeviceSpeechToText(
     private val dispatchers: AppDispatchers,
     private val maxBacklogSamples: Int = LIVE_BACKLOG_SECONDS * SPEECH_RATE,
     private val rules: ChunkRules = ChunkRules(),
+    private val maxSegmentedBacklogSamples: Int = SEGMENTED_BACKLOG_SECONDS * SPEECH_RATE,
 ) : SpeechToText {
     private val liveSlot = ModelSlot(ModelKind.LiveTranscription, loadLive)
     private val recordedSlot = ModelSlot(ModelKind.Transcription, loadRecorded)
+    private val segmentedSlot = ModelSlot(ModelKind.Transcription, servesCall = true, loadRecorded)
 
     override fun live(audio: Flow<AudioChunk>, speaker: Speaker): Flow<TranscriptEvent> = channelFlow {
         val backlog = LiveBacklog(maxBacklogSamples)
         // Listening starts at once and goes on while the model loads and works.
         launch(start = CoroutineStart.UNDISPATCHED) { listen(audio, backlog) }
         coordinator.use(liveSlot) { model -> write(model, backlog, speaker) }
+    }.flowOn(dispatchers.compute)
+
+    override fun live(audio: Flow<AudioChunk>, speaker: Speaker, language: Language): Flow<TranscriptEvent> =
+        if (language.captionModel == ModelKind.LiveTranscription) live(audio, speaker) else segmented(audio, speaker)
+
+    /** The model tells the language by itself, so it is not told which one was chosen. */
+    private fun segmented(audio: Flow<AudioChunk>, speaker: Speaker): Flow<TranscriptEvent> = channelFlow {
+        val backlog = LiveBacklog(maxSegmentedBacklogSamples)
+        launch(start = CoroutineStart.UNDISPATCHED) { listen(audio, backlog) }
+        coordinator.use(segmentedSlot) { model -> writeSegments(model, backlog, speaker) { send(it) } }
     }.flowOn(dispatchers.compute)
 
     private suspend fun listen(audio: Flow<AudioChunk>, backlog: LiveBacklog) {

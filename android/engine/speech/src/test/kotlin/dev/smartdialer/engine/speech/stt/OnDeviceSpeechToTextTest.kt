@@ -68,6 +68,8 @@ private class FakeRecorded(private val stepMillis: Long) : RecordedModel {
             .map { Span(it, it + block) }
     }
 
+    override suspend fun openCutter(): LiveCutter = throw UnsupportedOperationException("Not used here.")
+
     override suspend fun recognize(samples: FloatArray): Recognized {
         delay(stepMillis)
         failure?.let { throw it }

@@ -326,6 +326,8 @@
     <string name="calls_captions_stopped">Los subtítulos se han detenido. Desactívalos y actívalos para volver a intentarlo.</string>
     <string name="calls_captions_no_model">Los subtítulos necesitan un modelo de transcripción en vivo. Importa uno en Datos sin conexión.</string>
     <string name="calls_captions_no_words">Ya no se pueden escribir las palabras.</string>
+    <string name="calls_captions_language_no_model">Su idioma necesita Parakeet TDT 0.6B v3, el modelo de transcripción. Impórtalo en Datos sin conexión y después desactiva y activa los subtítulos.</string>
+    <string name="calls_captions_language_failed">Ya no se pueden escribir sus palabras en su idioma, quizá por falta de memoria. Desactiva y activa los subtítulos para volver a intentarlo.</string>
     <string name="calls_captions_pause_saved_data">No se pueden abrir los datos guardados de la aplicación, así que no se pueden aplicar las reglas de grabación.</string>
     <string name="calls_captions_pause_not_tested">Ninguna prueba ha demostrado que se pueda oír a la otra persona en este tipo de llamada (SIM, red, altavoz o auriculares). Pruébalo en Configuración.</string>
     <string name="calls_captions_pause_output">Ninguna prueba ha demostrado que se pueda oír a la otra persona con este altavoz o estos auriculares. Vuelve al anterior o pruébalo en Configuración.</string>
@@ -345,7 +347,9 @@
     <!-- %1$s es el idioma de la otra persona. -->
     <string name="calls_translation_on_replies">Activada para tus respuestas, traducidas al %1$s en este teléfono. La traducción automática puede equivocarse.</string>
     <!-- %1$s es el idioma de la otra persona. -->
-    <string name="calls_translation_not_heard">Los subtítulos solo pueden escribir en inglés, así que lo que diga en %1$s sale mal y no se traduce.</string>
+    <string name="calls_translation_not_heard">Para subtitular y traducir lo que diga en %1$s, importa Parakeet TDT 0.6B v3, el modelo de transcripción, en Datos sin conexión y vuelve a pulsar el idioma. Mientras tanto, los subtítulos solo escriben en inglés, así que sus palabras salen mal y no se traducen.</string>
+    <!-- %1$s es el idioma de la otra persona. -->
+    <string name="calls_translation_in_stretches">Los subtítulos de lo que diga en %1$s llegan más o menos frase a frase, unos segundos después, con el modelo de transcripción más grande.</string>
     <string name="calls_translation_no_model">La traducción necesita el modelo de lenguaje, el que hace los resúmenes. Impórtalo en Datos sin conexión y vuelve a pulsar el idioma.</string>
     <string name="calls_translation_load_failed">No se pudo cargar el modelo de lenguaje, quizá por falta de memoria. Vuelve a pulsar el idioma para reintentarlo.</string>
     <string name="calls_translation_stopped">La traducción se detuvo tras varios fallos. Vuelve a pulsar el idioma para reintentarlo.</string>

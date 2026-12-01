@@ -8,6 +8,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import dev.smartdialer.domain.translation.Language
 import dev.smartdialer.feature.calls.assistant.LiveAssistant
 import dev.smartdialer.feature.calls.captions.LiveCaptions
 import dev.smartdialer.feature.calls.state.CallSupport
@@ -60,8 +61,11 @@ data class LiveCaller(
     val pictureLoading: Boolean = false,
 )
 
-/** Why no more words of a call are being written down. */
-enum class LiveWordsProblem { ModelMissing, Failed }
+/**
+ * Why no more words of a call are being written down. The `Language` ones are about the other
+ * person's speech in a language that is not English, which another model writes down.
+ */
+enum class LiveWordsProblem { ModelMissing, Failed, LanguageModelMissing, LanguageFailed }
 
 /** The words of one call heard while it was recorded or captioned. */
 @Immutable
@@ -71,6 +75,8 @@ data class LiveCallWords(
     val problem: LiveWordsProblem? = null,
     /** The lines whose words are still being worked out. */
     val unfinished: Set<LineId> = emptySet(),
+    /** The language each line was written down in, where that is not English. */
+    val languages: Map<LineId, Language> = emptyMap(),
 )
 
 /**
