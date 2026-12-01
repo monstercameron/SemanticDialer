@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -245,6 +246,28 @@ class CallRingingTest {
         ready.complete(Unit)
         ringing().update(listOf(facts("a", Call.STATE_ACTIVE), facts("b")))
         assertTrue(ringer.asked.single().otherCallInProgress)
+    }
+
+    @Test
+    fun aCallThatWaitedBehindAnotherRingsAgainWhenItIsTheOnlyOne() = runTest {
+        ready.complete(Unit)
+        val calls = ringing()
+        calls.update(listOf(facts("a", Call.STATE_ACTIVE), facts("b")))
+        assertTrue(ringer.asked.last().otherCallInProgress)
+        // The call in progress ends: the one that waited is told, so that it rings in full.
+        calls.update(listOf(facts("b")))
+        assertEquals(2, ringer.asked.size)
+        assertFalse(ringer.asked.last().otherCallInProgress)
+    }
+
+    @Test
+    fun aCallTheUserSilencedStaysQuietWhenTheOtherCallEnds() = runTest {
+        ready.complete(Unit)
+        val calls = ringing()
+        calls.update(listOf(facts("a", Call.STATE_ACTIVE), facts("b")))
+        calls.silence()
+        calls.update(listOf(facts("b")))
+        assertEquals(1, ringer.asked.size)
     }
 
     @Test

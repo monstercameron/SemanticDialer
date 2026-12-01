@@ -14,6 +14,7 @@ import dev.smartdialer.model.CallId
 import dev.smartdialer.model.Sim
 import dev.smartdialer.platform.telecom.screening.CallEmergency
 import dev.smartdialer.platform.telecom.screening.EmergencyStanding
+import java.security.SecureRandom
 
 /** How often the networks of the calls are looked at again. */
 private const val NETWORK_MILLIS = 1_000L
@@ -55,8 +56,8 @@ internal object LiveCalls {
     @Suppress("DEPRECATION")
     val route: Int? get() = audio?.route
 
-    // Starts from the clock, so a button left over from an earlier process matches no call.
-    private var lastKey = (System.currentTimeMillis() / 1000).toInt()
+    // Starts from a random number, so a button left over from an earlier process, even one that\n    // started in the same second, matches no call of this one (two processes agree on a key only\n    // by a chance of about one in a billion).
+    private var lastKey = SecureRandom().nextInt(1 shl 30)
 
     fun newKey(): Int = ++lastKey
 

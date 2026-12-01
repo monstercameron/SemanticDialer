@@ -146,6 +146,10 @@ internal class CallRinging(
             forget(it.id)
             if (ruleSilenced.remove(it.id)) silenced.remove(it.id)
         }
+        // What was known when a call began to ring may have changed: a call that waited behind
+        // another is now the only one, or Do Not Disturb changed its mind. It rings anew, unless
+        // the user silenced it.
+        now.filter { it.id !in silenced && ringing[it.id]?.staleFor(it, calls) == true }.forEach { forget(it.id) }
         val fresh = now.filter { it.id !in ringing }
         // After one stops, another that still rings takes its turn.
         val again = if (gone.isEmpty()) emptyList() else now.filter { it.id in ringing && it.id !in silenced }
@@ -208,6 +212,13 @@ internal class CallRinging(
         null
     }
 
+    private fun othersInProgress(facts: RingingFacts, calls: List<RingingFacts>) =
+        calls.any { it.id != facts.id && it.state !in notInProgress }
+
+    /** Whether what the ringer was told about [now] when it began no longer holds. */
+    private fun RingingCall.staleFor(now: RingingFacts, calls: List<RingingFacts>) =
+        otherCallInProgress != othersInProgress(now, calls) ||
+            suppressedByDoNotDisturb != now.suppressedByDoNotDisturb
     private fun ring(facts: RingingFacts, calls: List<RingingFacts>) {
         val callback = callbackOf(facts)
         val request = RingingCall(
@@ -215,7 +226,7 @@ internal class CallRinging(
             number = facts.number,
             silentRingingRequested = facts.silentRingingRequested,
             suppressedByDoNotDisturb = facts.suppressedByDoNotDisturb,
-            otherCallInProgress = calls.any { it.id != facts.id && it.state !in notInProgress },
+            otherCallInProgress = othersInProgress(facts, calls),
             emergencyCallback = callback,
         )
         ringing[facts.id] = request

@@ -20,8 +20,11 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.time.Instant
 
-/** More calls than this in the time rules look at are not read. */
+/** The calls read in one query. */
 private const val MOST_CALLS = 500
+
+/** More calls than this in the time rules look at are too many to be sure about. */
+private const val MOST_CALLS_IN_ALL = 5000
 
 private fun Context.has(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
@@ -47,10 +50,30 @@ internal class AndroidEmergencyNumbers(private val context: Context) : Emergency
 }
 
 internal class AndroidRecentCalls(private val context: Context, private val io: CoroutineDispatcher) : RecentCalls {
+    /**
+     * Every call since [since], read a page at a time so that none is left out (the interface promises
+     * every call, and an emergency call hidden behind newer ones must not be missed). A history
+     * longer than [MOST_CALLS_IN_ALL] in the time asked about is too long to be sure about, so it is
+     * reported as unreadable, which every caller treats cautiously.
+     */
     override suspend fun since(since: Instant): List<CallEntry> = withContext(io) {
         if (!context.has(Manifest.permission.READ_CALL_LOG)) throw SecurityException("No call history access.")
+        val all = ArrayList<CallEntry>()
+        var offset = 0
+        while (true) {
+            val page = page(since, offset)
+            all += page
+            if (page.size < MOST_CALLS) break
+            offset += MOST_CALLS
+            check(offset < MOST_CALLS_IN_ALL) { "The call history is too long to be sure about." }
+        }
+        all
+    }
+
+    private fun page(since: Instant, offset: Int): List<CallEntry> {
         val address = Calls.CONTENT_URI.buildUpon()
             .appendQueryParameter(Calls.LIMIT_PARAM_KEY, MOST_CALLS.toString())
+            .appendQueryParameter(Calls.OFFSET_PARAM_KEY, offset.toString())
             .build()
         val cursor = context.contentResolver.query(
             address,
@@ -59,7 +82,7 @@ internal class AndroidRecentCalls(private val context: Context, private val io: 
             arrayOf(since.toEpochMilli().toString()),
             "${Calls.DATE} DESC",
         )
-        checkNotNull(cursor) { "The call history did not answer." }.use {
+        return checkNotNull(cursor) { "The call history did not answer." }.use {
             buildList {
                 while (it.moveToNext()) {
                     add(callEntry(it.getLong(0), it.getString(1), it.getInt(2), it.getInt(3), it.getLong(4)))
