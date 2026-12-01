@@ -1,0 +1,144 @@
+package dev.smartdialer.feature.records.messages
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Inbox
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Voicemail
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.smartdialer.domain.capability.CapabilityState
+import dev.smartdialer.domain.capability.FeatureId
+import dev.smartdialer.feature.records.R
+import dev.smartdialer.feature.records.common.FailedRow
+import dev.smartdialer.feature.records.common.FeatureNotice
+import dev.smartdialer.feature.records.common.Load
+import dev.smartdialer.feature.records.common.LoadingRow
+import dev.smartdialer.feature.records.common.OnPageHidden
+import dev.smartdialer.feature.records.common.PageOptions
+import dev.smartdialer.feature.records.common.ReadableList
+import dev.smartdialer.feature.records.common.RecordsTabs
+import dev.smartdialer.feature.records.common.SampleLabel
+import dev.smartdialer.feature.records.common.StatusLine
+import dev.smartdialer.feature.records.common.UndoBar
+import dev.smartdialer.feature.records.common.noticeText
+import dev.smartdialer.feature.records.common.rememberNow
+import dev.smartdialer.feature.records.common.segmentGap
+import dev.smartdialer.ui.components.DialerTopBar
+import dev.smartdialer.ui.components.FilterChipRow
+import dev.smartdialer.ui.components.ListRow
+import dev.smartdialer.ui.components.SegmentedGroup
+import dev.smartdialer.ui.format.rememberCallTimeFormat
+import dev.smartdialer.ui.format.rememberDurationFormat
+import dev.smartdialer.ui.format.rememberPhoneNumberFormat
+import dev.smartdialer.ui.nav.Destination
+import dev.smartdialer.ui.nav.Navigator
+import dev.smartdialer.ui.nav.Page
+
+@Composable
+internal fun MessagesScreen(
+    viewModel: MessagesViewModel,
+    deletions: MessageDeletions,
+    navigator: Navigator,
+    options: PageOptions,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val removal by deletions.state.collectAsStateWithLifecycle()
+    val notice by viewModel.notice.collectAsStateWithLifecycle()
+    OnPageHidden(viewModel, viewModel::hidden)
+
+    Column(modifier.fillMaxSize()) {
+        DialerTopBar(stringResource(R.string.records_messages_title), large = true) {
+            IconButton(onClick = { navigator.open(Destination.Plain(Page.TakeMessage)) }) {
+                Icon(
+                    Icons.Rounded.Settings,
+                    contentDescription = stringResource(R.string.records_messages_greetings_description),
+                )
+            }
+        }
+        ReadableList(Modifier.weight(1f)) {
+            item(key = "tabs") { RecordsTabs(Page.Messages, navigator) }
+            item(key = "filters") {
+                SampleLabel(options)
+                FilterChipRow(
+                    MessageChoice.entries.map { stringResource(it.label) },
+                    state.choice.ordinal,
+                    { viewModel.choose(MessageChoice.entries[it]) },
+                    Modifier.padding(bottom = 12.dp),
+                )
+            }
+            if (state.capability != CapabilityState.Available) {
+                item(key = "capability") {
+                    FeatureNotice(FeatureId.TakeMessage, state.capability, Page.Messages, navigator, options)
+                }
+            }
+            messageItems(state, viewModel, navigator)
+            item(key = "voicemail") {
+                SegmentedGroup(title = stringResource(R.string.records_voicemail_section)) {
+                    ListRow(
+                        stringResource(R.string.records_voicemail_call),
+                        supporting = stringResource(R.string.records_voicemail_unconfirmed),
+                        icon = Icons.Rounded.Voicemail,
+                        onClick = viewModel::callVoicemail,
+                    )
+                }
+                notice?.let { StatusLine(noticeText(it)) }
+            }
+        }
+        if (removal.failed) {
+            StatusLine(stringResource(R.string.records_messages_delete_failed), Modifier.padding(8.dp))
+        }
+        if (removal.undoable != null) {
+            UndoBar(stringResource(R.string.records_messages_deleted), deletions::undo, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+private fun LazyListScope.messageItems(state: MessagesState, viewModel: MessagesViewModel, navigator: Navigator) {
+    when (val load = state.load) {
+        Load.Loading -> item(key = "loading") { LoadingRow() }
+
+        Load.Failed -> item(key = "failed") { FailedRow(viewModel::retry) }
+
+        is Load.Ready -> {
+            val items = load.value
+            // A feature that is switched off has no list to call empty.
+            if (items.isEmpty() && state.capability != CapabilityState.NotEnabled) {
+                item(key = "empty") {
+                    SegmentedGroup {
+                        ListRow(stringResource(R.string.records_messages_empty), icon = Icons.Rounded.Inbox)
+                    }
+                }
+            }
+            itemsIndexed(items, key = { _, item -> "message-" + item.message.id.value }) { index, item ->
+                MessageRow(
+                    item,
+                    index,
+                    items.size,
+                    Modifier.segmentGap(index, items.size),
+                ) { navigator.open(Destination.Message(item.message.id)) }
+            }
+            if (state.hasMore) {
+                item(key = "more") {
+                    TextButton(onClick = viewModel::showMore, Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.records_show_more))
+                    }
+                }
+            }
+        }
+    }
+}

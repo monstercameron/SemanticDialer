@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text of feature:records. Every name starts with records_. See docs/i18n-and-a11y.md. -->
+<resources>
+    <!-- Shared by the pages of this module -->
+    <string name="records_tab_messages">Messages</string>
+    <string name="records_tab_recordings">Recordings</string>
+    <!-- Two short facts side by side. %1$s and %2$s, for example "Today" and "0:14". -->
+    <string name="records_meta_pair">%1$s · %2$s</string>
+    <!-- Between the items of a short list, such as tags in copied text. -->
+    <string name="records_list_separator">", "</string>
+    <string name="records_hidden_number">Hidden number</string>
+    <string name="records_sample_label">Sample data</string>
+    <string name="records_loading_description">Loading</string>
+    <string name="records_load_failed">This could not be loaded</string>
+    <string name="records_retry_action">Try again</string>
+    <string name="records_show_more">Show more</string>
+    <string name="records_undo">Undo</string>
+
+    <!-- What became of an action. %1$s is a next step, for example "Bring printouts". -->
+    <string name="records_preview_calendar">On the phone, “%1$s” would open in your calendar.</string>
+    <string name="records_preview_text">On the phone, this would open your messaging app.</string>
+    <string name="records_preview_voicemail">On the phone, this would call your voicemail.</string>
+    <string name="records_no_messaging_app">No messaging app was found.</string>
+    <string name="records_no_calendar_app">No calendar app was found.</string>
+    <string name="records_share_failed">This could not be shared. It may be too long.</string>
+    <string name="records_call_not_default">Smart Dialer is not the default phone app, so it cannot call.</string>
+    <string name="records_call_no_permission">Permission to make calls is off.</string>
+    <string name="records_call_failed">The call could not be made.</string>
+    <string name="records_voicemail_not_set">No voicemail number is set up.</string>
+    <string name="records_voicemail_setting_open">No voicemail number is set up. Its setting is open.</string>
+    <string name="records_save_failed">This could not be saved.</string>
+
+    <!-- Messages -->
+    <string name="records_messages_title">Messages</string>
+    <string name="records_messages_greetings_description">Greetings</string>
+    <string name="records_messages_filter_all">All</string>
+    <string name="records_messages_filter_taken">Taken here</string>
+    <string name="records_messages_filter_screened">Screened</string>
+    <string name="records_messages_filter_voicemail">Voicemail</string>
+    <string name="records_messages_empty">No messages</string>
+    <string name="records_messages_unread_state">Unread</string>
+    <string name="records_messages_open_action">Open message</string>
+    <string name="records_messages_deleted">Message deleted</string>
+    <string name="records_messages_delete_failed">The message could not be deleted.</string>
+    <string name="records_voicemail_section">Carrier voicemail</string>
+    <string name="records_voicemail_call">Call voicemail</string>
+    <string name="records_voicemail_unconfirmed">Visual voicemail not yet confirmed</string>
+
+    <!-- One message -->
+    <string name="records_message_title">Message</string>
+    <string name="records_message_delete_description">Delete</string>
+    <string name="records_message_gone">This message is no longer here</string>
+    <!-- %1$s is when the message arrived, for example "Today, 3:05 PM". -->
+    <string name="records_message_origin_taken">%1$s · taken on this phone</string>
+    <string name="records_message_origin_screened">%1$s · screened on this phone</string>
+    <string name="records_message_origin_voicemail">%1$s · voicemail</string>
+    <string name="records_message_transcript">Transcript</string>
+    <string name="records_message_no_transcript">No transcript for this message.</string>
+    <string name="records_message_no_audio">No audio is saved for this message.</string>
+    <string name="records_message_call_back">Call back</string>
+    <string name="records_message_text">Text</string>
+    <string name="records_message_block">Block</string>
+
+    <!-- Player -->
+    <string name="records_player_play_description">Play</string>
+    <string name="records_player_pause_description">Pause</string>
+    <string name="records_player_position_description">Position in the recording</string>
+    <!-- %1$s is the position and %2$s the length, both spoken, for example "5 seconds". -->
+    <string name="records_player_position_state">%1$s of %2$s</string>
+    <plurals name="records_player_back_description">
+        <item quantity="one">Back %1$d second</item>
+        <item quantity="other">Back %1$d seconds</item>
+    </plurals>
+    <plurals name="records_player_forward_description">
+        <item quantity="one">Forward %1$d second</item>
+        <item quantity="other">Forward %1$d seconds</item>
+    </plurals>
+    <!-- %1$s is a number, for example "1.5". -->
+    <string name="records_player_speed">%1$s×</string>
+    <!-- %1$s is the speed as shown, for example "1.5×". -->
+    <string name="records_player_speed_description">Playback speed %1$s</string>
+    <string name="records_player_speed_action">Change speed</string>
+    <string name="records_player_failed">This recording cannot be played.</string>
+    <string name="records_player_busy">Sound is in use by something else. Try again.</string>
+
+    <!-- Recordings -->
+    <string name="records_recordings_title">Recordings</string>
+    <string name="records_recordings_settings_description">Recording settings</string>
+    <string name="records_recordings_search">Search notes and transcripts</string>
+    <string name="records_recordings_no_match">No calls match</string>
+    <string name="records_recordings_empty">No recordings</string>
+    <string name="records_recordings_footnote">Stored only on this phone</string>
+    <string name="records_recordings_open_action">Open call notes</string>
+    <!-- The end of a longer text. %1$s is that end. -->
+    <string name="records_recordings_snippet_cut">…%1$s</string>
+
+    <!-- Call notes -->
+    <string name="records_notes_title">Call notes</string>
+    <string name="records_notes_edit_description">Edit</string>
+    <string name="records_notes_finish_description">Finish editing</string>
+    <string name="records_notes_share_menu_description">Copy or share notes and transcript</string>
+    <string name="records_notes_copy">Copy notes and transcript</string>
+    <string name="records_notes_share">Share notes and transcript</string>
+    <string name="records_notes_copied">Copied the notes and transcript.</string>
+    <string name="records_notes_copy_blocked">Copy was blocked. Select the text below.</string>
+    <string name="records_notes_copy_too_long">Copy was blocked. The text may be too long.</string>
+    <string name="records_notes_export_field">Notes and transcript</string>
+    <string name="records_notes_search">Search this call</string>
+    <plurals name="records_notes_found_transcript">
+        <item quantity="one">%1$d in the transcript</item>
+        <item quantity="other">%1$d in the transcript</item>
+    </plurals>
+    <plurals name="records_notes_found_notes">
+        <item quantity="one">%1$d in notes</item>
+        <item quantity="other">%1$d in notes</item>
+    </plurals>
+    <string name="records_notes_tab_notes">Notes</string>
+    <string name="records_notes_tab_transcript">Transcript</string>
+    <string name="records_notes_tab_transcript_edited">Transcript · edited</string>
+    <!-- %1$s is a time in the call, for example "1:05". -->
+    <string name="records_notes_note_at">Note at %1$s</string>
+    <!-- %1$s is a time in the call, spoken, for example "1 minute, 5 seconds". -->
+    <string name="records_notes_note_at_description">Add a note at %1$s</string>
+    <string name="records_notes_save_note_description">Save note</string>
+    <string name="records_notes_missing">No notes for this call</string>
+    <string name="records_notes_none">No calls with notes yet</string>
+    <string name="records_notes_start">Start notes</string>
+    <!-- %1$s is when the call was and %2$s its length. -->
+    <string name="records_notes_call_meta_both_sides">%1$s · %2$s · both sides</string>
+    <string name="records_notes_contact_action">Open contact</string>
+
+    <string name="records_summary_title">Summary</string>
+    <!-- %1$d is the number of the point, counted from 1. -->
+    <string name="records_summary_point">Summary point %1$d</string>
+    <string name="records_summary_remove_description">Remove point %1$d</string>
+    <string name="records_summary_add">Add point</string>
+    <string name="records_summary_sample">Sample summary. Check it against the transcript.</string>
+    <string name="records_summary_generated">Made on this phone. Check it against the transcript.</string>
+    <string name="records_summary_removed">Point removed</string>
+
+    <plurals name="records_steps_title_left">
+        <item quantity="one">Next steps · %1$d to do</item>
+        <item quantity="other">Next steps · %1$d to do</item>
+    </plurals>
+    <string name="records_steps_title_done">Next steps · all done</string>
+    <!-- %1$d is the number of the step, counted from 1. -->
+    <string name="records_steps_placeholder">Next step %1$d</string>
+    <!-- %1$s is the wording of a next step. -->
+    <string name="records_steps_remove_description">Remove step: %1$s</string>
+    <string name="records_steps_calendar_description">Add to calendar: %1$s</string>
+    <string name="records_steps_add_placeholder">Add a next step</string>
+    <string name="records_steps_add_description">Add step</string>
+    <string name="records_steps_removed">Step removed</string>
+    <!-- Description of a calendar entry. %1$s is a name or number. -->
+    <string name="records_steps_calendar_note">From a call with %1$s</string>
+
+    <string name="records_yours_title">Your notes</string>
+    <string name="records_yours_placeholder">Your notes. Saved as you type.</string>
+    <!-- %1$s is the wording of a note. -->
+    <string name="records_yours_delete_description">Delete note: %1$s</string>
+    <string name="records_yours_removed">Note deleted</string>
+    <!-- %1$s is a time in the call. -->
+    <string name="records_yours_play_action">Play from %1$s</string>
+    <!-- A highlighted line. %1$s is its wording. -->
+    <string name="records_yours_quote">“%1$s”</string>
+
+    <string name="records_where_title">Where and consent</string>
+    <string name="records_where_no_place">No saved place</string>
+    <string name="records_where_you_were">Where you were</string>
+    <string name="records_where_tagging_off">Place tagging is off</string>
+    <string name="records_tag_add">Add a tag</string>
+    <string name="records_tag_save_description">Save tag</string>
+    <!-- %1$s is a tag the user wrote. -->
+    <string name="records_tag_remove_description">Remove tag %1$s</string>
+    <string name="records_tag_removed">Tag removed</string>
+    <!-- %1$s is a state or country. -->
+    <string name="records_region_you">You: %1$s</string>
+    <string name="records_region_them">Them: %1$s</string>
+    <string name="records_region_them_guess">Them: %1$s (guess from number)</string>
+    <string name="records_region_them_set">Them: %1$s (set by you)</string>
+    <string name="records_region_unknown">Unknown region</string>
+    <!-- What the app did before recording. Never word these as anyone having agreed. -->
+    <string name="records_consent_notice">Notice given; they stayed on the line</string>
+    <string name="records_consent_notice_message">Notice given before taking a message; they stayed on the line</string>
+    <string name="records_consent_notice_screening">Notice given while screening; they stayed on the line</string>
+    <string name="records_consent_no_notice">Recorded with no notice (every side listed one-party)</string>
+    <!-- %1$s is a time in the call. -->
+    <string name="records_consent_at">At %1$s in the call</string>
+    <string name="records_consent_none">No consent record</string>
+    <string name="records_consent_footnote">A record of what the app did, not proof of consent or legal advice.</string>
+
+    <string name="records_transcript_title">Transcript</string>
+    <string name="records_transcript_title_edited">Transcript · edited</string>
+    <string name="records_transcript_you">You</string>
+    <string name="records_transcript_caller">Caller</string>
+    <string name="records_transcript_assistant">Assistant</string>
+    <!-- %1$s is who spoke. -->
+    <string name="records_transcript_corrected">%1$s · corrected</string>
+    <!-- %1$s is a time in the call. -->
+    <string name="records_transcript_line_field">Line at %1$s</string>
+    <string name="records_transcript_highlight_description">Highlight line</string>
+    <string name="records_transcript_unhighlight_description">Remove highlight</string>
+    <string name="records_transcript_none">No transcript for this call.</string>
+    <string name="records_transcript_no_match">Nothing in the transcript matches.</string>
+    <string name="records_transcript_restore">Restore the original summary and transcript</string>
+
+    <!-- Copied and shared text, written as Markdown. %1$s is a name or number. -->
+    <string name="records_export_title"># Call with %1$s</string>
+    <string name="records_export_summary">## Summary</string>
+    <string name="records_export_steps">## Next steps</string>
+    <string name="records_export_notes">## Notes</string>
+    <string name="records_export_timed">## Timed notes</string>
+    <string name="records_export_where">## Where and consent</string>
+    <string name="records_export_transcript">## Transcript</string>
+    <string name="records_export_place">Place: %1$s</string>
+    <string name="records_export_tags">Tags: %1$s</string>
+    <!-- %1$s is what the app did and %2$s the time in the call. -->
+    <string name="records_export_consent">Consent: %1$s, at %2$s</string>
+    <!-- %1$s is a time in the call and %2$s the note. -->
+    <string name="records_export_timed_note">%1$s %2$s</string>
+    <!-- %1$s is a time in the call, %2$s who spoke and %3$s the words. -->
+    <string name="records_export_line">%1$s %2$s: %3$s</string>
+</resources>
