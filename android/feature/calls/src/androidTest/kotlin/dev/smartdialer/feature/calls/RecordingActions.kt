@@ -17,6 +17,11 @@ internal class RecordingActions : CallActions {
 
     override fun decline(call: CallId) = ask("decline ${call.value}")
 
+    override fun replyWithText(call: CallId, message: String): Boolean {
+        ask("reply ${call.value} $message")
+        return true
+    }
+
     override fun end(call: CallId) = ask("end ${call.value}")
 
     override fun toggleMute() = ask("mute")

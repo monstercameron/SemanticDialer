@@ -2,14 +2,11 @@
 
 package dev.smartdialer.feature.calls.ui
 
+import android.util.Log
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,13 +26,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -44,6 +45,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -62,18 +64,23 @@ import dev.smartdialer.designsystem.LocalCallColors
 import dev.smartdialer.feature.calls.R
 import dev.smartdialer.ui.a11y.orSnap
 import dev.smartdialer.ui.a11y.rememberAnimationsRemoved
-import kotlinx.coroutines.CancellationException
+import kotlin.math.max
 
-/** How far toward an end the handle must be let go to count. */
-private const val SWIPE_COMMITS_AT = 0.7f
+private const val TAG = "SmartDialerAnswer"
 
 /**
  * Drag the handle toward the end to answer, toward the start to decline. A screen reader gets one
  * button that answers, with Decline in its actions; a keyboard answers with Enter. The words at the
- * ends move under the handle's track when the text is large.
+ * ends move under the handle's track when the text is large. Only a drag or key press made here from
+ * start to end counts, and no drag while [touchBlocked].
  */
 @Composable
-internal fun SwipeToAnswer(onAnswer: () -> Unit, onDecline: () -> Unit, short: Boolean) {
+internal fun SwipeToAnswer(
+    onAnswer: () -> Unit,
+    onDecline: () -> Unit,
+    short: Boolean,
+    touchBlocked: Boolean = false,
+) {
     val colors = MaterialTheme.colorScheme
     val large = largeText()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -83,17 +90,25 @@ internal fun SwipeToAnswer(onAnswer: () -> Unit, onDecline: () -> Unit, short: B
             color = colors.surfaceBright,
             contentColor = colors.onSurface,
         ) {
-            Track(onAnswer, onDecline, short, hintsInside = !large)
+            Track(onAnswer, onDecline, short, hintsInside = !large, touchBlocked = touchBlocked)
         }
         if (large) Hints()
     }
 }
 
 @Composable
-private fun Track(onAnswer: () -> Unit, onDecline: () -> Unit, short: Boolean, hintsInside: Boolean) {
+private fun Track(
+    onAnswer: () -> Unit,
+    onDecline: () -> Unit,
+    short: Boolean,
+    hintsInside: Boolean,
+    touchBlocked: Boolean,
+) {
     val call = LocalCallColors.current
     val answer by rememberUpdatedState(onAnswer)
     val decline by rememberUpdatedState(onDecline)
+    val blocked by rememberUpdatedState(touchBlocked)
+    val press = remember { FreshKeyPress() }
     val removed = rememberAnimationsRemoved()
     val spring = MaterialTheme.motionScheme.fastSpatialSpec<Float>().orSnap(removed)
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
@@ -104,8 +119,14 @@ private fun Track(onAnswer: () -> Unit, onDecline: () -> Unit, short: Boolean, h
         val knobWidth = 96.dp
         val limit = with(LocalDensity.current) { min(118.dp, (maxWidth - knobWidth) / 2 - 8.dp).toPx() }
         var offset by remember { mutableFloatStateOf(0f) }
-        val interaction = remember { MutableInteractionSource() }
-        val dragged by interaction.collectIsDraggedAsState()
+        var dragged by remember { mutableStateOf(false) }
+        // Counts the drags that have ended, so that the handle springs back after each.
+        var letGo by remember { mutableIntStateOf(0) }
+        // A new drag ends the spring, and takes the handle over.
+        LaunchedEffect(letGo, dragged) {
+            if (letGo == 0 || dragged) return@LaunchedEffect
+            animate(offset, 0f, animationSpec = spring) { value, _ -> offset = value }
+        }
         val corner by animateDpAsState(
             if (dragged) 28.dp else 40.dp,
             MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.Dp>().orSnap(removed),
@@ -116,28 +137,45 @@ private fun Track(onAnswer: () -> Unit, onDecline: () -> Unit, short: Boolean, h
             Modifier
                 .size(knobWidth, if (short) 60.dp else 80.dp)
                 .graphicsLayer { translationX = offset * direction }
-                .draggable(
-                    state = rememberDraggableState { delta ->
-                        offset = (offset + delta * direction).coerceIn(-limit, limit)
-                    },
-                    orientation = Orientation.Horizontal,
-                    interactionSource = interaction,
-                    onDragStopped = {
-                        when {
-                            offset > limit * SWIPE_COMMITS_AT -> answer()
-                            offset < -limit * SWIPE_COMMITS_AT -> decline()
+                // Not draggable(), which reports a drag the system took away as one let go.
+                .pointerInput(limit, direction) {
+                    val reach = max(limit, 0f)
+
+                    fun end(cancelled: Boolean) {
+                        dragged = false
+                        when (swipeOutcome(offset, reach, cancelled, enabled = !blocked)) {
+                            SwipeOutcome.Answer -> {
+                                Log.i(TAG, "Answer: the handle was swiped")
+                                answer()
+                            }
+
+                            SwipeOutcome.Decline -> decline()
+
+                            SwipeOutcome.Nothing -> Unit
                         }
-                        try {
-                            animate(offset, 0f, animationSpec = spring) { value, _ -> offset = value }
-                        } catch (cancelled: CancellationException) {
+                        letGo++
+                    }
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            dragged = true
                             offset = 0f
-                            throw cancelled
-                        }
-                    },
-                )
+                        },
+                        onDragEnd = { end(cancelled = false) },
+                        onDragCancel = { end(cancelled = true) },
+                    ) { change, delta ->
+                        change.consume()
+                        offset = (offset + delta * direction).coerceIn(-reach, reach)
+                    }
+                }
+                .onFocusChanged { if (!it.isFocused) press.forget() }
                 .onKeyEvent {
-                    val enter = it.key == Key.Enter || it.key == Key.DirectionCenter
-                    if (enter && it.type == KeyEventType.KeyUp) answer()
+                    val enter = it.key == Key.Enter || it.key == Key.NumPadEnter || it.key == Key.DirectionCenter
+                    if (enter && it.type == KeyEventType.KeyDown) {
+                        press.pressed(it.key, it.nativeKeyEvent.repeatCount)
+                    } else if (enter && press.released(it.key, it.nativeKeyEvent.isCanceled)) {
+                        Log.i(TAG, "Answer: a key on the handle")
+                        answer()
+                    }
                     enter
                 }
                 .focusable()
@@ -145,6 +183,7 @@ private fun Track(onAnswer: () -> Unit, onDecline: () -> Unit, short: Boolean, h
                     contentDescription = description
                     role = Role.Button
                     onClick(label = answerLabel) {
+                        Log.i(TAG, "Answer: an accessibility service pressed the handle")
                         answer()
                         true
                     }

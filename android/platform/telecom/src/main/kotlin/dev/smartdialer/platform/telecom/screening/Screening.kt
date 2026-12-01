@@ -73,7 +73,7 @@ data class CallSignals(
     val doNotCall: ListMatch? = null,
 )
 
-/** What happens to a ringing call. */
+/** What happens to a ringing call. [Silence] ends the noise of that call alone. */
 enum class CallTreatment { Ring, Silence, Block }
 
 /** How a decision came about. Anything but [Decided] means the call was let through unexamined. */

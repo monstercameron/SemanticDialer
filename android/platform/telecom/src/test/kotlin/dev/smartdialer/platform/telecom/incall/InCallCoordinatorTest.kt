@@ -15,6 +15,7 @@ import dev.smartdialer.platform.telecom.VirtualScheduler
 import dev.smartdialer.platform.telecom.gestures.CallGestures
 import dev.smartdialer.platform.telecom.gestures.FakeSensors
 import dev.smartdialer.platform.telecom.gestures.FakeWake
+import dev.smartdialer.platform.telecom.registered
 import dev.smartdialer.platform.telecom.screening.ScreenedCall
 import dev.smartdialer.platform.telecom.screening.ScreenedDirection
 import dev.smartdialer.platform.telecom.screening.ScreeningSource
@@ -25,9 +26,11 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Duration
 
 private class FakeCall(var call: ScreenedCall, override val key: String = "a") : ObservedCall<String> {
     var ringing = true
@@ -45,6 +48,7 @@ class InCallCoordinatorTest {
     private val sensors = FakeSensors()
     private val wake = FakeWake()
     private var silences = 0
+    private val silencedCalls = mutableListOf<String>()
 
     private class Service(val phone: Phone, val coordinator: InCallCoordinator<String>)
 
@@ -58,8 +62,10 @@ class InCallCoordinatorTest {
             signalsFor = { phone.screener.screen(it).signals },
             journal = phone.journal,
             emergency = phone.emergency,
+            decisions = phone.decisions,
             gestures = gestures,
             gestureSettings = { phone.data.gestureSettings() },
+            silenceCall = { silencedCalls += it },
             silenceRinger = { silences++ },
             scope = phone.background,
             lookups = phone.background,
@@ -94,6 +100,7 @@ class InCallCoordinatorTest {
 
         assertEquals(0, call.rejected)
         assertEquals(0, silences)
+        assertTrue(silencedCalls.isEmpty())
     }
 
     @Test
@@ -105,9 +112,66 @@ class InCallCoordinatorTest {
         service.coordinator.added(call)
         advanceTimeBy(1_000)
 
-        assertEquals(1, silences)
+        assertEquals(listOf("a"), silencedCalls)
+        assertEquals(0, silences)
         assertEquals(0, call.rejected)
         assertNull(sensors.motionListener)
+    }
+
+    @Test
+    fun aSilenceRuleTouchesOnlyItsOwnCallOfTwoRinging() = runTest {
+        val rule = CallRule(RuleId("quiet"), RuleMatch.NotInContacts, RuleAction.Silence)
+        val service = service(BlockingConfig(rules = listOf(rule)))
+        val ordinary = FakeCall(service.phone.incoming(), "ordinary")
+        service.phone.contacts += CALLER
+        service.coordinator.added(ordinary)
+        advanceTimeBy(100)
+        val hidden = FakeCall(service.phone.incoming(number = null, hidden = true), "hidden")
+
+        service.coordinator.added(hidden)
+        advanceTimeBy(1_000)
+
+        assertEquals(listOf("hidden"), silencedCalls)
+        // Never everything: that would take the other call's ringing too.
+        assertEquals(0, silences)
+        // The ordinary call still rings, so turning the phone over still does something.
+        assertTrue(sensors.motionListener != null)
+    }
+
+    @Test
+    fun aCallbackKnownOnlyFromHistoryIsNeverActedOnAndGetsNoSensors() = runTest {
+        // A new process: no mark from Android and nothing saved, only the call history.
+        val rule = CallRule(RuleId("quiet"), RuleMatch.NotInContacts, RuleAction.Silence)
+        val service = service(BlockingConfig(blockHidden = true, rules = listOf(rule)))
+        service.phone.history = {
+            delay(200)
+            listOf(service.phone.dialed(EMERGENCY, Duration.ofMinutes(20)))
+        }
+        val call = service.hidden()
+
+        service.coordinator.added(call)
+        advanceTimeBy(100)
+        assertEquals(0, sensors.registrations)
+        advanceTimeBy(5_000)
+
+        assertEquals(0, call.rejected)
+        assertTrue(silencedCalls.isEmpty())
+        assertEquals(0, sensors.registrations)
+    }
+
+    @Test
+    fun aMarkThatArrivesWhileRingingTurnsTheSensorsOff() = runTest {
+        val service = service(BlockingConfig())
+        val call = FakeCall(service.phone.incoming())
+        service.coordinator.added(call)
+        advanceTimeBy(100)
+        assertFalse(sensors.off)
+
+        call.call = call.call.copy(emergencyCallbackMode = true)
+        service.coordinator.changed()
+        advanceTimeBy(100)
+
+        assertTrue(sensors.off)
     }
 
     @Test
@@ -164,6 +228,27 @@ class InCallCoordinatorTest {
         val shown = service.coordinator.signals.value.getValue("a")
         assertTrue(shown.likelySpam)
         assertEquals(CallerVerification.Passed, shown.verification)
+    }
+
+    @Test
+    fun showsARegisteredNumberAgainAfterARestart() = runTest {
+        val service = service(BlockingConfig())
+        val call = FakeCall(service.phone.incoming())
+        // An earlier process screened the call and saved its decision; this one has only the file.
+        val earlier = Phone(this)
+        earlier.data.lists = { registered("registry.csv") }
+        earlier.deadline().start(call.call, ScreeningSource.Screening) {}
+        advanceTimeBy(5_000)
+        service.phone.store.values.putAll(earlier.store.values)
+        service.phone.data.lists = { error("must not be asked again") }
+
+        service.coordinator.added(call)
+        advanceTimeBy(100)
+
+        val shown = service.coordinator.signals.value.getValue("a")
+        assertEquals("registry.csv", shown.doNotCall?.sourceName)
+        // Being registered is no spam warning.
+        assertFalse(shown.likelySpam)
     }
 
     @Test

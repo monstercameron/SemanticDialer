@@ -1,0 +1,110 @@
+package dev.smartdialer.platform.telecom.screening
+
+import dev.smartdialer.domain.rules.RuleReason
+import dev.smartdialer.model.BlockingConfig
+import dev.smartdialer.platform.telecom.CALLER
+import dev.smartdialer.platform.telecom.EMERGENCY
+import dev.smartdialer.platform.telecom.Phone
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.Duration
+
+/** Every number here is invented; the fake phone only says that one of them is an emergency number. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class EmergencyDecisionsTest {
+    @Test
+    fun decidesAHistoryOnlyCallbackAfterAColdStartAndKeepsIt() = runTest {
+        val phone = Phone(this)
+        phone.history = { listOf(phone.dialed(EMERGENCY, Duration.ofMinutes(45))) }
+
+        val decision = phone.decisions.of(phone.incoming())
+        assertEquals(EmergencyStanding.Undecided, decision.standing)
+        runCurrent()
+
+        assertEquals(EmergencyStanding.Possible, decision.standing)
+        assertEquals(EmergencyFinding.Callback, decision.finding())
+        // Remembered, so that a later call is known even if the history can no longer be read.
+        phone.history = { error("gone") }
+        phone.time.advanceBy(Duration.ofMinutes(5))
+        val later = phone.decisions.of(phone.incoming(number = null, hidden = true))
+        runCurrent()
+        assertEquals(EmergencyFinding.Callback, later.finding())
+    }
+
+    @Test
+    fun screeningAndTheInCallSideShareOneDecision() = runTest {
+        val phone = Phone(this)
+        phone.data.config = { BlockingConfig(blockedNumbers = listOf(CALLER)) }
+        phone.history = { listOf(phone.dialed(EMERGENCY, Duration.ofMinutes(10))) }
+        val call = phone.incoming()
+
+        val verdict = phone.screener.screen(call)
+        val seen = phone.decisions.of(call)
+
+        assertEquals(CallTreatment.Ring, verdict.treatment)
+        assertEquals(RuleReason.EmergencyCallback, verdict.reason)
+        assertEquals(EmergencyStanding.Possible, seen.standing)
+        assertSame(seen, phone.decisions.of(call))
+    }
+
+    @Test
+    fun rulesAnOrdinaryCallOut() = runTest {
+        val phone = Phone(this)
+
+        val decision = phone.decisions.of(phone.incoming())
+        runCurrent()
+
+        assertEquals(EmergencyStanding.RuledOut, decision.standing)
+    }
+
+    @Test
+    fun anEmergencyNumberIsPossible() = runTest {
+        val phone = Phone(this)
+
+        val decision = phone.decisions.of(phone.incoming(EMERGENCY))
+        runCurrent()
+
+        assertEquals(EmergencyFinding.Number, decision.finding())
+    }
+
+    @Test
+    fun whatCannotBeCheckedProtectsTheCall() = runTest {
+        val phone = Phone(this)
+        phone.history = { throw SecurityException("no access") }
+        val failed = phone.decisions.of(phone.incoming())
+        runCurrent()
+        assertEquals(EmergencyStanding.Possible, failed.standing)
+
+        phone.history = { awaitCancellation() }
+        phone.time.advanceBy(Duration.ofSeconds(1))
+        val stuck = phone.decisions.of(phone.incoming())
+        runCurrent()
+        assertEquals(EmergencyStanding.Undecided, stuck.standing)
+        advanceTimeBy(EMERGENCY_LOOKUP_LIMIT.toMillis() + 1)
+        assertEquals(EmergencyFinding.Unknown, stuck.finding())
+    }
+
+    @Test
+    fun aLaterMarkOnlyEverMakesItStricter() = runTest {
+        val phone = Phone(this)
+        val call = phone.incoming()
+        val decision = phone.decisions.of(call)
+        runCurrent()
+        assertEquals(EmergencyStanding.RuledOut, decision.standing)
+
+        phone.decisions.of(call.copy(emergencyCallbackMode = true))
+        runCurrent()
+        phone.decisions.of(call)
+
+        assertEquals(EmergencyStanding.Possible, decision.standing)
+        // And the mark is written down for the calls after it.
+        assertTrue(phone.store.values.isNotEmpty())
+    }
+}

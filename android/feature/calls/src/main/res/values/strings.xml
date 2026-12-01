@@ -30,6 +30,8 @@
     <string name="calls_signal_spam_listed">Likely spam · listed in %1$s</string>
     <!-- %1$s is a name from an imported list, %2$s the name of that file. -->
     <string name="calls_signal_listed_name">Listed as %1$s in %2$s</string>
+    <!-- The number is on a do-not-call registry the user imported. %1$s is the file's name. -->
+    <string name="calls_signal_registry">On a do-not-call list in %1$s · not a spam warning</string>
     <!-- Shown while something covers the screen of a ringing phone. -->
     <string name="calls_covered">Something covers the phone, so touches are ignored</string>
     <string name="calls_portrait_pause">Pause the picture</string>
@@ -90,6 +92,11 @@
     <string name="calls_split_description">Talk to %1$s alone</string>
     <string name="calls_note_description">Call note</string>
     <string name="calls_note_hint">Type a note about this call</string>
+    <string name="calls_note_not_saved">This note can’t be saved.</string>
+    <string name="calls_reply_title">Decline with a text</string>
+    <string name="calls_reply_cancel">Back to the call</string>
+    <string name="calls_reply_unavailable">This call can’t be answered with a text.</string>
+    <string name="calls_reply_failed">The text could not be sent.</string>
 
     <!-- Keys of a dialed number that wait after a pause. %1$s is the keys. -->
     <string name="calls_pause_title">Waiting to send: %1$s</string>

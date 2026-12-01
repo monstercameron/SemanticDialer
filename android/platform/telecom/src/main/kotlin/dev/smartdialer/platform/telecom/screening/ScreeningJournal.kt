@@ -1,5 +1,7 @@
 package dev.smartdialer.platform.telecom.screening
 
+import dev.smartdialer.domain.lists.ImportedListId
+import dev.smartdialer.domain.lists.ListMatch
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.domain.rules.RuleReason
 import dev.smartdialer.model.CallerVerification
@@ -25,6 +27,8 @@ data class ScreeningRecord(
     val verification: CallerVerification,
     val likelySpam: Boolean,
     val source: ScreeningSource,
+    /** The do-not-call registry that lists the number, to say so again about a call that still rings. */
+    val doNotCall: ListMatch? = null,
 )
 
 /** A decision with what is only kept while the process lives. */
@@ -32,8 +36,9 @@ data class RememberedCall(val record: ScreeningRecord, val signals: CallSignals,
 
 private const val KEY = "journal"
 
-/** The fields of one saved line. */
+/** The fields of one saved line, and of one that also names a do-not-call registry. */
 private const val FIELDS = 9
+private const val FIELDS_REGISTERED = 12
 
 /** How long a decision can be found by the number alone. */
 private val BY_NUMBER: Duration = Duration.ofMinutes(1)
@@ -50,41 +55,50 @@ class ScreeningJournal(
     private val fresh = ArrayDeque<RememberedCall>()
 
     /** Keeps [call] in memory. Quick, so that it can come before Android is answered. */
-    @Synchronized
     fun remember(call: RememberedCall) {
-        fresh.addFirst(call)
-        while (fresh.size > capacity) fresh.removeLast()
+        synchronized(fresh) {
+            fresh.addFirst(call)
+            while (fresh.size > capacity) fresh.removeLast()
+        }
     }
 
-    /** Saves what is remembered. */
+    /** Saves what is remembered. Writes a file: call it off the main thread. */
     @Synchronized
     fun persist() = store.write(KEY, merged().joinToString("\n", transform = ::encode))
 
-    /** The newest first. */
+    /** The newest first. Reads a file: call it off the main thread. */
     @Synchronized
     fun recent(): List<ScreeningRecord> = merged()
 
     /**
-     * The decision about a call: the one made at [createdAt], or else one made just now about
-     * [number]. After the process has ended only [createdAt] can find it.
+     * The decision about a call, of those made in this process: the one made at [createdAt], or
+     * else one made just now about [number]. Reads no file, so a ringing call can ask on any thread.
      */
-    @Synchronized
-    fun find(createdAt: Instant, number: PhoneNumber?): RememberedCall? {
-        fresh.firstOrNull { it.record.createdAt == createdAt }?.let { return it }
+    fun findFresh(createdAt: Instant, number: PhoneNumber?): RememberedCall? = synchronized(fresh) {
         val wanted = number?.normalized()
         val now = time.now()
-        fresh.firstOrNull {
-            wanted != null &&
-                it.number?.normalized() == wanted &&
-                Duration.between(it.record.decidedAt, now).abs() <= BY_NUMBER
-        }?.let { return it }
+        fresh.firstOrNull { it.record.createdAt == createdAt }
+            ?: fresh.firstOrNull {
+                wanted != null &&
+                    it.number?.normalized() == wanted &&
+                    Duration.between(it.record.decidedAt, now).abs() <= BY_NUMBER
+            }
+    }
+
+    /**
+     * The decision about a call: as [findFresh], or else the one saved for [createdAt], which is
+     * all that can find it after the process has ended. Reads a file: call it off the main thread.
+     */
+    fun find(createdAt: Instant, number: PhoneNumber?): RememberedCall? {
+        findFresh(createdAt, number)?.let { return it }
         val saved = saved().firstOrNull { it.createdAt == createdAt } ?: return null
-        return RememberedCall(saved, CallSignals(saved.verification, saved.likelySpam), null)
+        val signals = CallSignals(saved.verification, saved.likelySpam, doNotCall = saved.doNotCall)
+        return RememberedCall(saved, signals, null)
     }
 
     private fun saved(): List<ScreeningRecord> = store.read(KEY).orEmpty().lines().mapNotNull(::decode)
 
-    private fun merged(): List<ScreeningRecord> = (fresh.map { it.record } + saved())
+    private fun merged(): List<ScreeningRecord> = (synchronized(fresh) { fresh.map { it.record } } + saved())
         .distinctBy { it.createdAt to it.source }
         .sortedByDescending { it.decidedAt }
         .take(capacity)
@@ -126,12 +140,19 @@ private fun encode(record: ScreeningRecord): String = listOf(
     record.verification.name,
     record.likelySpam,
     record.source.name,
-).joinToString("\t")
+).plus(record.doNotCall?.let(::registry).orEmpty()).joinToString("\t")
+
+// The registry's file, which holds no number of the call: only exact numbers count as registered.
+private fun registry(match: ListMatch): List<Any> = listOf(
+    match.list.value,
+    match.importedAt.toEpochMilli(),
+    match.sourceName.filterNot { it == '\t' || it == '\n' || it == '\r' },
+)
 
 /** Null for a line that cannot be read. */
 private fun decode(line: String): ScreeningRecord? {
     val parts = line.split('\t')
-    if (parts.size != FIELDS) return null
+    if (parts.size != FIELDS && parts.size != FIELDS_REGISTERED) return null
     return try {
         ScreeningRecord(
             createdAt = Instant.ofEpochMilli(parts[0].toLong()),
@@ -143,6 +164,17 @@ private fun decode(line: String): ScreeningRecord? {
             verification = CallerVerification.valueOf(parts[6]),
             likelySpam = parts[7].toBooleanStrict(),
             source = ScreeningSource.valueOf(parts[8]),
+            doNotCall = if (parts.size == FIELDS) {
+                null
+            } else {
+                ListMatch(
+                    ImportedListId(parts[9].toLong()),
+                    parts[11],
+                    Instant.ofEpochMilli(parts[10].toLong()),
+                    label = null,
+                    byPrefix = false,
+                )
+            },
         )
     } catch (_: IllegalArgumentException) {
         null

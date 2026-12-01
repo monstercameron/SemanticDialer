@@ -24,7 +24,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Duration
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 private const val TAG = "SmartDialerAssistant"
 
@@ -49,7 +52,8 @@ internal interface OwnedCallMarker {
 
 /** [OwnedCallMarker] in a preference file of its own. */
 internal class PreferenceOwnedCallMarker(context: Context) : OwnedCallMarker {
-    private val saved = context.getSharedPreferences("assistant_owned_call", Context.MODE_PRIVATE)
+    // Opened when first used, which for reading is off the main thread.
+    private val saved by lazy { context.getSharedPreferences("assistant_owned_call", Context.MODE_PRIVATE) }
 
     override fun read(): Long? = if (saved.contains(KEY)) saved.getLong(KEY, 0) else null
 
@@ -99,9 +103,14 @@ internal class StrandedCalls(
     private val scope: CoroutineScope,
     private val ringLimit: Duration = AssistantLimits().ringUser,
     private val log: (String) -> Unit = { Log.w(TAG, it) },
+    /** Where the mark is read: off the main thread, since a ringing call must not wait for a file. */
+    private val reading: CoroutineContext = EmptyCoroutineContext,
 ) : AssistantControls {
-    /** What an earlier process left behind, until it has been dealt with. */
-    private var left: Long? = attempt { marker.read() }
+    /** What an earlier process left behind, once read and until it has been dealt with. */
+    private var left: Long? = null
+
+    /** Whether [left] holds what there is to hold: read, or replaced by a mark of this process. */
+    private var known = false
     private var held: CallId? = null
     private var heardMuted = false
     private var waiting: Job? = null
@@ -116,7 +125,14 @@ internal class StrandedCalls(
     fun start() {
         if (started) return
         started = true
-        scope.launch { world.phone.calls.collect { calls -> follow(calls) } }
+        scope.launch {
+            val before = withContext(reading) { attempt { marker.read() } }
+            if (!known) {
+                left = before
+                known = true
+            }
+            world.phone.calls.collect { calls -> follow(calls) }
+        }
         scope.launch {
             world.phone.audio.collect { audio ->
                 if (held == null) return@collect
@@ -133,13 +149,15 @@ internal class StrandedCalls(
     /** The assistant is about to answer [call]. */
     fun mark(call: CallId) {
         left = null
+        known = true
         val created = world.createdAt(call) ?: return
         attempt { marker.write(created) }
     }
 
     /** The assistant has let its call go. */
     fun released() {
-        if (held == null && left == null) attempt { marker.clear() }
+        // Before the mark has been read, it may be one that still has to be dealt with.
+        if (known && held == null && left == null) attempt { marker.clear() }
     }
 
     private fun follow(calls: List<PhoneCall>) {
@@ -156,7 +174,9 @@ internal class StrandedCalls(
         val wanted = left ?: return
         val call = calls.firstOrNull { world.createdAt(it.id) == wanted } ?: return
         when (call.state) {
-            CallState.Active, CallState.Holding -> recover(call)
+            // An emergency call is treated differently, so it is first known which this is. The
+            // microphone stays as the earlier process left it for that moment.
+            CallState.Active, CallState.Holding -> if (!call.emergencyUndecided) recover(call)
 
             // The answer may still be on its way. A call that goes on ringing rings as any other.
             CallState.Ringing -> if (grace == null) {

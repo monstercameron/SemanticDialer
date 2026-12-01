@@ -2,6 +2,8 @@ package dev.smartdialer.feature.calls
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
@@ -13,8 +15,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -28,7 +34,9 @@ import dev.smartdialer.feature.calls.state.CallsView
 import dev.smartdialer.feature.calls.state.FrontControls
 import dev.smartdialer.feature.calls.state.SimOption
 import dev.smartdialer.feature.calls.ui.CallAppearance
+import dev.smartdialer.feature.calls.ui.CallExtras
 import dev.smartdialer.feature.calls.ui.CallScreens
+import dev.smartdialer.feature.calls.ui.IncomingExtras
 import dev.smartdialer.feature.calls.ui.LocalCallClock
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
@@ -86,6 +94,44 @@ class CallScreensTest {
         val decline = handle.fetchSemanticsNode().config[SemanticsActions.CustomActions].single()
         compose.runOnUiThread { decline.action() }
         assertEquals(listOf("answer a", "decline a"), actions.asked)
+        check()
+    }
+
+    @Test
+    fun aKeyLetGoWithoutBeingPressedOnTheHandleDoesNotAnswer() {
+        show(CallsView(front = ringing))
+        val handle = compose.onNodeWithContentDescription(text(R.string.calls_incoming_swipe_description))
+        handle.requestFocus()
+        // As when the press began before the screen appeared.
+        handle.performKeyInput { keyUp(Key.Enter) }
+        compose.runOnIdle { assertEquals(emptyList<String>(), actions.asked) }
+        handle.performKeyInput { pressKey(Key.Enter) }
+        compose.runOnIdle { assertEquals(listOf("answer a"), actions.asked) }
+    }
+
+    @Test
+    fun aSwipeTheSystemTakesAwayDoesNotAnswer() {
+        show(CallsView(front = ringing))
+        val handle = compose.onNodeWithContentDescription(text(R.string.calls_incoming_swipe_description))
+        handle.performTouchInput {
+            down(center)
+            repeat(20) { moveBy(Offset(width / 4f, 0f)) }
+            cancel()
+        }
+        compose.runOnIdle { assertEquals(emptyList<String>(), actions.asked) }
+    }
+
+    @Test
+    fun aRegisteredNumberIsNamedAsSuchOnTheRingingScreen() {
+        val extras = CallExtras(incoming = IncomingExtras(signals = CallerSignals(registrySource = "registry.csv")))
+        compose.setContent {
+            SmartDialerTheme {
+                CompositionLocalProvider(LocalCallClock provides SystemTimeSource()) {
+                    CallScreens(CallsView(front = ringing), actions, CallAppearance(), false, {}, extras = extras)
+                }
+            }
+        }
+        compose.onNodeWithText("registry.csv", substring = true).performScrollTo().assertIsDisplayed()
         check()
     }
 

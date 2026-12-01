@@ -16,6 +16,8 @@ internal data class CallSnapshot(
     val connectedAt: Long = 0,
     /** `Call.Details.getCallerNumberVerificationStatus`: what the carrier said about the number. */
     val verification: Int = 0,
+    /** The contact's name, once it is known and where contacts may be read. */
+    val name: String? = null,
 )
 
 /** How the phone is being used at this moment. */

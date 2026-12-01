@@ -57,10 +57,22 @@ class EmergencyGuard(
     fun markedAsCallback(call: ScreenedCall): Boolean =
         call.emergencyCallbackMode || call.lastEmergencyCallbackAt?.let(::recent) == true
 
-    /** Whether [calls] show an emergency number called lately. Throws when the phone cannot tell. */
-    fun inHistory(calls: List<CallEntry>): Boolean = calls.any {
+    /**
+     * The newest call in [calls] that shows an emergency number called lately, or null. Throws when
+     * the phone cannot tell.
+     */
+    fun latestInHistory(calls: List<CallEntry>): CallEntry? = calls.filter {
         val number = (it.party as? Party.Known)?.number
         it.kind == CallKind.Outgoing && number != null && recent(it.startedAt) && numbers.isEmergency(number)
+    }.maxByOrNull { it.startedAt }
+
+    /** Remembers an emergency call found in the call history, made [at] that time. Never throws. */
+    fun noteFound(at: Instant) {
+        try {
+            note(at)
+        } catch (_: Exception) {
+            // The history still shows it.
+        }
     }
 
     // A time ahead of the clock counts too: the clock may have been set back.

@@ -70,6 +70,7 @@ fun callsView(inputs: CallInputs): CallsView {
                 (front.state == CallState.Active && CallAbility.Hold in front.abilities),
             canSwap = canSwap(front, calls),
             merge = mergeAction(front, calls),
+            canReply = canReply(front),
         ),
         audio = audioView(inputs.audio, inputs.routeBeforeSpeaker),
         verification = front.verification,
@@ -84,6 +85,12 @@ fun callsView(inputs: CallInputs): CallsView {
         recording = inputs.recording[front.id] ?: inputs.noRecording,
     )
 }
+
+/** Whether a text can be sent in place of answering [call]: Android allows it and has a number. */
+fun canReply(call: PhoneCall): Boolean = call.state == CallState.Ringing &&
+    CallAbility.RespondWithText in call.abilities &&
+    call.party is Party.Known &&
+    !call.isConference
 
 /** Who to name for [call]: a conference, a known person, the number, or nothing. */
 fun titleOf(call: PhoneCall, names: Map<PhoneNumber, KnownCaller?> = emptyMap()): CallTitle {

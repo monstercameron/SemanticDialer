@@ -80,7 +80,8 @@
             android:name=".phone.CallActivity"
             android:exported="false"
             android:launchMode="singleInstance"
-            android:taskAffinity="" />
+            android:taskAffinity=""
+            android:windowSoftInputMode="adjustResize" />
         <service
             android:name=".phone.DialerInCallService"
             android:exported="true"

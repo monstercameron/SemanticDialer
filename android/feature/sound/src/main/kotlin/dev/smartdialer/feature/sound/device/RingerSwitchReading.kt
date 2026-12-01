@@ -24,3 +24,14 @@ internal fun ringerSwitch(reported: Int?, saved: Int?, doNotDisturb: Boolean, ri
     } else {
         switchOf(saved) ?: if (ringVolumeZero) RingerSwitch.Vibrate else RingerSwitch.Normal
     }
+
+/**
+ * The same reading as one of `AudioManager.RINGER_MODE_*`, for the call service's last-resort
+ * ringer.
+ */
+fun ringerModeBySwitch(reported: Int?, saved: Int?, doNotDisturb: Boolean, ringVolumeZero: Boolean): Int =
+    when (ringerSwitch(reported, saved, doNotDisturb, ringVolumeZero)) {
+        RingerSwitch.Silent -> AudioManager.RINGER_MODE_SILENT
+        RingerSwitch.Vibrate -> AudioManager.RINGER_MODE_VIBRATE
+        RingerSwitch.Normal -> AudioManager.RINGER_MODE_NORMAL
+    }

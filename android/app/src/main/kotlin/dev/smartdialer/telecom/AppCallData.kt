@@ -6,8 +6,10 @@ import dev.smartdialer.domain.recording.Reading
 import dev.smartdialer.domain.rules.DiallingPlan
 import dev.smartdialer.model.BlockingConfig
 import dev.smartdialer.model.GestureSettings
+import dev.smartdialer.model.Party
 import dev.smartdialer.model.ScreeningSettings
 import dev.smartdialer.platform.telecom.CallData
+import dev.smartdialer.platform.telecom.screening.ScreeningRecord
 import kotlinx.coroutines.flow.first
 
 /** The user's saved choices cannot be read, so nothing may be done to a call on their account. */
@@ -21,8 +23,8 @@ internal class AppCallData(
     private val saved: suspend () -> RealBundle,
     override val callerLists: CallerLists,
     private val home: () -> DiallingPlan?,
-    /** Whether a call that may be a call back after an emergency is ringing. */
-    private val callbackRinging: () -> Boolean,
+    /** Told of each decision about a call, after Android has its answer. */
+    private val decided: suspend (ScreeningRecord) -> Unit = {},
 ) : CallData {
     override suspend fun blockingConfig(): BlockingConfig =
         when (val reading = saved().consent.blockingRules().first()) {
@@ -34,12 +36,10 @@ internal class AppCallData(
 
     override fun homePlan(): DiallingPlan? = home()
 
-    // Nothing the sensors do may stand between the user and a call back after an emergency.
-    override suspend fun gestureSettings(): GestureSettings = if (callbackRinging()) {
-        GestureSettings(flipToSilence = false, pocketProtection = false)
-    } else {
-        readable().repositories.settings.gestures.value.value
-    }
+    override suspend fun gestureSettings(): GestureSettings = readable().repositories.settings.gestures.value.value
+
+    // The number is not kept here: what is told of a blocked call names nobody.
+    override suspend fun screened(record: ScreeningRecord, party: Party) = decided(record)
 
     private suspend fun readable(): RealBundle =
         saved().also { if (it.unavailable != null) throw SavedChoicesUnreadable() }

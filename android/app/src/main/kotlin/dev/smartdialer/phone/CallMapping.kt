@@ -24,6 +24,7 @@ import dev.smartdialer.model.Party
 import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.SimId
+import dev.smartdialer.platform.telecom.screening.EmergencyStanding
 import java.time.Instant
 
 /** What Android says about one call, as its own numbers. Calls name each other by key. */
@@ -46,7 +47,12 @@ internal data class RawCall(
     val children: List<Int> = emptyList(),
     val conferenceable: List<Int> = emptyList(),
     val bearer: CallBearer = CallBearer.Unknown,
+    /** The call's one decision about emergency callbacks, beside what [properties] mark. */
+    val emergency: EmergencyStanding = EmergencyStanding.RuledOut,
 )
+
+private const val EMERGENCY_PROPERTIES =
+    Call.Details.PROPERTY_EMERGENCY_CALLBACK_MODE or Call.Details.PROPERTY_NETWORK_IDENTIFIED_EMERGENCY_CALL
 
 private const val ID_PREFIX = "live:"
 
@@ -92,6 +98,7 @@ internal fun callerVerification(status: Int): CallerVerification = when (status)
 internal fun phoneCall(raw: RawCall): PhoneCall {
     val number = shownNumber(raw.number, raw.presentation)
     val conference = raw.children.isNotEmpty() || raw.properties and Call.Details.PROPERTY_CONFERENCE != 0
+    val marked = raw.properties and EMERGENCY_PROPERTIES != 0
     return PhoneCall(
         id = callId(raw.key),
         party = number?.let { Party.Known(PhoneNumber(it)) } ?: Party.Hidden,
@@ -106,7 +113,8 @@ internal fun phoneCall(raw: RawCall): PhoneCall {
         parent = raw.parent?.let(::callId),
         children = raw.children.map(::callId),
         mergeableWith = raw.conferenceable.map(::callId),
-        emergencyCallback = raw.properties and Call.Details.PROPERTY_EMERGENCY_CALLBACK_MODE != 0,
+        emergencyCallback = marked || raw.emergency == EmergencyStanding.Possible,
+        emergencyUndecided = !marked && raw.emergency == EmergencyStanding.Undecided,
         bearer = raw.bearer,
     )
 }

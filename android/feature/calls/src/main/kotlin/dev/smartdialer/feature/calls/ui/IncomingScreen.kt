@@ -51,7 +51,7 @@ internal fun IncomingScreen(
     )
     val controls: @Composable (CallSize) -> Unit = { size ->
         TouchGuard(extras.incoming.touchBlocked) {
-            AnswerControls(answerStyle, size, answers) {
+            AnswerControls(answerStyle, size, answers, touchBlocked = extras.incoming.touchBlocked) {
                 if (extras.incoming.touchBlocked) CoveredLine()
                 extras.incoming.above?.invoke()
                 // Only where a button can need it.

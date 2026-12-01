@@ -12,12 +12,10 @@ import android.telecom.InCallService
 import android.util.Log
 import android.widget.Toast
 import dev.smartdialer.appGraph
-import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.platform.telecom.CallModule
 import dev.smartdialer.platform.telecom.CallModuleOwner
-import dev.smartdialer.ringing.ringingFacts
+import dev.smartdialer.platform.telecom.screening.CallEmergency
 import dev.smartdialer.telecom.CallScreeningLink
-import dev.smartdialer.telecom.ScreeningBoard
 import kotlinx.coroutines.MainScope
 
 /**
@@ -34,6 +32,7 @@ class DialerInCallService : InCallService() {
     private val screening = CallScreeningLink(
         module = { callModule },
         idOf = { call -> LiveCalls.keyOf(call)?.let(::callId) },
+        silenceCall = { ringing.silence(it) },
         silenceRinger = { ringing.silence() },
         scope = { MainScope() },
     )
@@ -54,12 +53,11 @@ class DialerInCallService : InCallService() {
 
     override fun onCallAdded(call: Call) {
         LiveCalls.service = this
+        LiveCalls.emergencyOf = ::emergencyOf
         LiveCalls.onChanged = ::refresh
         val added = LiveCalls.add(call)
         // A call the assistant had when an earlier process ended rings the user again.
         appGraph.recoverStrandedCall()
-        // Before screening sets up the sensors, which a possible emergency callback keeps off.
-        noteCallbacks()
         screening.callAdded(call)
         // After the call has begun to be handled, so that nothing here can hold it up.
         Handler(Looper.getMainLooper()).post {
@@ -117,25 +115,21 @@ class DialerInCallService : InCallService() {
         super.onDestroy()
     }
 
+    /** Whether Android lets a new call be added to the ones there are now. */
+    fun mayAddCall(): Boolean = canAddCall()
+
     private fun refresh() {
         appGraph.callActive.value = LiveCalls.calls.isNotEmpty()
-        noteCallbacks()
         proximity?.update(LiveCalls.calls.map { it.state }, LiveCalls.route)
         // The service is in the foreground before it rings.
-        notifications?.update(LiveCalls.separate.map { it.snapshot() }, LiveCalls.callScreenShown)
+        val names = appGraph.callNames
+        notifications?.update(
+            LiveCalls.separate.map { live -> live.snapshot(live.number?.let(names::nameOf)) },
+            LiveCalls.callScreenShown,
+        )
         // A call the assistant is taking does not ring; should it fail to, the call rings again.
         val toRing = LiveCalls.separate.filterNot { appGraph.assistantHoldsRinging(callId(it.key)) }
-        ringing.update(
-            toRing.map { live ->
-                ringingFacts(
-                    id = callId(live.key),
-                    state = live.state,
-                    number = live.number?.let(::PhoneNumber),
-                    extras = live.details.extras,
-                    emergencyCallback = { mayBeEmergencyCallback(live.call) },
-                )
-            },
-        )
+        ringing.update(toRing.map { it.asRinging() })
     }
 
     // Without the assistant, calls ring and are answered as ever.
@@ -148,16 +142,11 @@ class DialerInCallService : InCallService() {
         }
     }
 
-    private fun noteCallbacks() {
-        ScreeningBoard.callbackRinging = LiveCalls.calls.any {
-            it.state == Call.STATE_RINGING && mayBeEmergencyCallback(it.call) != false
-        }
-    }
-
     // Null, which counts as "it may be", whenever it cannot be told.
-    private fun mayBeEmergencyCallback(call: Call): Boolean? = try {
-        callModule.mayBeEmergencyCallback(call)
+    private fun emergencyOf(call: Call): CallEmergency? = try {
+        callModule.emergencyOf(call)
     } catch (unknown: RuntimeException) {
+        Log.w("SmartDialerCalls", "Emergency callbacks cannot be told apart: ${unknown.javaClass.simpleName}")
         null
     }
 
@@ -169,11 +158,14 @@ class DialerInCallService : InCallService() {
         proximity?.stop()
         notifications?.clear()
         LiveCalls.clear()
+        LiveCalls.emergencyOf = null
+        appGraph.callNames.clear()
         appGraph.assistantCallsGone()
         appGraph.callActive.value = false
     }
 
     internal companion object {
+
         fun showCall(context: Context) {
             context.startActivity(
                 Intent(context, CallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),

@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.telecom.Call
 import android.telecom.TelecomManager
 import android.telephony.TelephonyManager
 import android.util.Log
@@ -29,6 +30,8 @@ import dev.smartdialer.assistant.PreferenceOwnedCallMarker
 import dev.smartdialer.assistant.RingingAlert
 import dev.smartdialer.assistant.StrandedCalls
 import dev.smartdialer.assistant.StrandedWorld
+import dev.smartdialer.callscreen.AppLiveNotes
+import dev.smartdialer.callscreen.CallNames
 import dev.smartdialer.callscreen.CallScreenViewModel
 import dev.smartdialer.data.AppFiles
 import dev.smartdialer.data.AppMedia
@@ -96,8 +99,8 @@ import dev.smartdialer.recording.RecordingHub
 import dev.smartdialer.recording.RecordingParts
 import dev.smartdialer.recording.SealedRecordings
 import dev.smartdialer.recording.scheduleRetention
+import dev.smartdialer.ringing.CallAlertRinger
 import dev.smartdialer.ringing.CallRinging
-import dev.smartdialer.ringing.SystemRinger
 import dev.smartdialer.ringing.androidCallRinging
 import dev.smartdialer.sample.SampleIds
 import dev.smartdialer.sample.SampleRepositories
@@ -111,9 +114,11 @@ import dev.smartdialer.storage.lists.OpenListsResult
 import dev.smartdialer.storage.lists.openNumberLists
 import dev.smartdialer.telecom.AndroidPhoneSystem
 import dev.smartdialer.telecom.AppCallData
+import dev.smartdialer.telecom.BlockedSpamReport
 import dev.smartdialer.telecom.RealTelecomGateway
 import dev.smartdialer.telecom.SamplePhone
 import dev.smartdialer.telecom.ScreeningBoard
+import dev.smartdialer.telecom.showBlockedSpam
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -228,21 +233,59 @@ internal class AppGraph(private val app: Application) {
 
     /** What screening and the sensors read while a call rings. */
     val callData by lazy {
-        AppCallData({ realData.await() }, callerLists, { simDiallingPlan(app) }) { ScreeningBoard.callbackRinging }
+        AppCallData({ realData.await() }, callerLists, { simDiallingPlan(app) }, blockedSpam::decided)
+    }
+
+    private val blockedSpam by lazy {
+        BlockedSpamReport(
+            recent = { (app as? CallModuleOwner)?.callModule?.recentScreenings().orEmpty() },
+            time = time,
+            show = { showBlockedSpam(app, it) },
+        )
+    }
+
+    private val mainScope by lazy { CoroutineScope(SupervisorJob() + dispatchers.main) }
+
+    /** The contact names that call notifications show. Main thread only. */
+    val callNames by lazy {
+        CallNames(
+            lookup = { number -> androidData.contacts.lookup(number)?.name },
+            scope = mainScope,
+            // Posted, so that a notification is never changed while it is being made.
+            found = { mainHandler.post { LiveCalls.changed() } },
+        )
+    }
+
+    /** The notes typed during real calls. Main thread only. */
+    val liveNotes by lazy {
+        AppLiveNotes(
+            notes = realData.repositories.notes,
+            calls = phone.calls,
+            nameOf = { number -> realData.repositories.contacts.lookup(number)?.name },
+            time = time,
+            scope = mainScope,
+        )
     }
 
     /** The ringing of real calls. Main thread only. */
-    val ringing: CallRinging by lazy {
-        androidCallRinging(
-            context = app,
-            repositories = { realData.repositories },
-            processScope = appScope,
-            dispatchers = dispatchers,
-            ready = { realData.await() },
-            toneFile = { file -> files.find(file)?.let { Uri.fromFile(it).toString() } },
-            showCallScreen = { DialerInCallService.showCall(app) },
-        )
+    val ringing: CallRinging by lazy { newCallRinging() }
+
+    /** The ringing of a call the assistant gives back to the user. Main thread only. */
+    private val alertRinger by lazy {
+        CallAlertRinger(newCallRinging()) { call ->
+            LiveCalls.calls.firstOrNull { callId(it.key) == call }?.asRinging(Call.STATE_RINGING)
+        }
     }
+
+    private fun newCallRinging() = androidCallRinging(
+        context = app,
+        repositories = { realData.repositories },
+        processScope = appScope,
+        dispatchers = dispatchers,
+        ready = { realData.await() },
+        toneFile = { file -> files.find(file)?.let { Uri.fromFile(it).toString() } },
+        showCallScreen = { DialerInCallService.showCall(app) },
+    )
 
     /** Whether there is a real call. Large models wait while there is one. */
     val callActive = MutableStateFlow(false)
@@ -361,7 +404,7 @@ internal class AppGraph(private val app: Application) {
             PreferenceOwnedCallMarker(app),
             StrandedWorld(
                 phone = phone,
-                alert = RingingAlert(AndroidAlertDevice(app, SystemRinger(app))),
+                alert = RingingAlert(AndroidAlertDevice(app, alertRinger)),
                 createdAt = { call ->
                     LiveCalls.calls.firstOrNull { callId(it.key) == call }?.details?.creationTimeMillis
                 },
@@ -369,6 +412,8 @@ internal class AppGraph(private val app: Application) {
                 changed = { if (lazyRecording.isInitialized()) recording.recording.refresh() },
             ),
             CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+            // Its mark is a file, which a ringing call must not wait for.
+            reading = dispatchers.io,
         )
     }
 
@@ -416,6 +461,7 @@ internal class AppGraph(private val app: Application) {
                 // Posted, so that the call service never hears of it in the middle of a change.
                 ringingChanged = { mainHandler.post { LiveCalls.changed() } },
                 stranded = lazyStranded.value,
+                alertRinger = alertRinger,
             ),
         )
     }
@@ -450,12 +496,13 @@ internal class AppGraph(private val app: Application) {
         return (app as? CallModuleOwner)?.callModule?.judge(live.call)
     }
 
-    /** An emergency call, or one that may be a call back after one. In doubt, true. */
+    /**
+     * An emergency call, or one that may be a call back after one. In doubt, true. It goes by the
+     * call's one decision, which screening, ringing, the screens and the sensors share. For the
+     * moment that is being made, `PhoneCall.emergencyUndecided` holds back what would act on it.
+     */
     private fun isEmergency(call: PhoneCall): Boolean =
-        call.emergencyCallback || LiveCalls.mayBeEmergency(call.id) { live ->
-            val module = (app as? CallModuleOwner)?.callModule
-            module == null || module.mayBeEmergencyCallback(live) != false
-        } || isEmergencyNumber(call.party)
+        call.emergencyCallback || LiveCalls.mayBeEmergency(call.id) || isEmergencyNumber(call.party)
 
     private fun isEmergencyNumber(party: Party): Boolean {
         val number = (party as? Party.Known)?.number ?: return false
@@ -508,6 +555,8 @@ internal class AppGraph(private val app: Application) {
         renderer = callPortraitRenderer(portraitMedia(DataOrigin.Real)),
         recorder = recorder,
         transcripts = transcripts,
+        notes = liveNotes,
+        replies = realData.repositories.settings.replies.value,
     )
 
     private val lazyTelecom = lazy {

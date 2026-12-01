@@ -15,7 +15,10 @@ import dev.smartdialer.domain.capability.PauseReason
 import dev.smartdialer.domain.rules.RuleDecision
 import dev.smartdialer.domain.rules.RuleReason
 import dev.smartdialer.domain.telecom.CallAction
+import dev.smartdialer.model.CallDirection
 import dev.smartdialer.model.CallId
+import dev.smartdialer.model.CallState
+import dev.smartdialer.model.Party
 import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.model.RuleAction
 import dev.smartdialer.models.KeepAlive
@@ -396,6 +399,30 @@ class AssistantCoordinatorTest {
         rig.phone.userMutes(false)
         rig.seconds(1)
         assertEquals(AssistantPhase.Over(AssistantOutcome.TakenOver), rig.phase)
+    }
+
+    @Test
+    fun `nothing is done to a call until it is known whether it may be a callback`() = everyDispatcher {
+        lookup.judgement = Judgement(STRANGER, SCREEN)
+        rig.phone.add(
+            PhoneCall(
+                CALL,
+                Party.Hidden,
+                CallState.Ringing,
+                CallDirection.Incoming,
+                emergencyUndecided = true,
+            ),
+        )
+        rig.seconds(1)
+        assertTrue(lookup.asked.isEmpty())
+        assertTrue(actions().isEmpty())
+        // It rings meanwhile.
+        assertFalse(coordinator.holdsRinging(CALL))
+
+        rig.phone.change(CALL) { it.copy(emergencyUndecided = false) }
+        rig.seconds(1)
+
+        assertEquals(listOf(CALL), lookup.asked)
     }
 
     @Test

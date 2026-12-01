@@ -1,7 +1,9 @@
 package dev.smartdialer.feature.calls
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.smartdialer.designsystem.SmartDialerTheme
 import dev.smartdialer.designsystem.ThemeMode
@@ -38,6 +42,7 @@ import dev.smartdialer.feature.calls.assistant.typedStatusText
 import dev.smartdialer.feature.calls.preview.LivePeek
 import dev.smartdialer.feature.calls.preview.LiveTranscript
 import dev.smartdialer.feature.calls.preview.LiveTranscriptScreen
+import dev.smartdialer.feature.calls.preview.NoteField
 import dev.smartdialer.feature.calls.recording.RecordingUi
 import dev.smartdialer.feature.calls.state.CallActions
 import dev.smartdialer.feature.calls.state.CallSupport
@@ -50,6 +55,8 @@ import dev.smartdialer.feature.calls.ui.CallSurface
 import dev.smartdialer.feature.calls.ui.CallerArtwork
 import dev.smartdialer.feature.calls.ui.IncomingExtras
 import dev.smartdialer.feature.calls.ui.LocalCallClock
+import dev.smartdialer.feature.calls.ui.ReplyChoices
+import dev.smartdialer.feature.calls.ui.TouchGuard
 import dev.smartdialer.model.AnswerStyle
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
@@ -80,6 +87,10 @@ fun LiveCallScreen(
     spam: StateFlow<Set<CallId>> = LocalLiveCallSupport.current?.support?.spam ?: NO_SPAM,
     /** Keeps the page clear of the system bars. Left out where a portrait fills the screen. */
     insets: Modifier = Modifier,
+    /** Opens the way to a second call, asked of the call in front. Null where there is none. */
+    onAddCall: ((CallId) -> Unit)? = null,
+    /** The text replies offered where the user has written none of their own. */
+    defaultReplies: List<String> = emptyList(),
 ) {
     val live = LocalLiveCallSupport.current ?: remember { LiveCallSupport() }
     val model = viewModel(key = "calls/live") {
@@ -102,6 +113,16 @@ fun LiveCallScreen(
     // Another call ringing, or this one going, closes the transcript.
     LaunchedEffect(ringing, front?.id) { if (ringing || front == null) reading = false }
     BackHandler(enabled = reading) { reading = false }
+    val ownReplies by live.replies.collectAsState()
+    val replies = ownReplies.ifEmpty { defaultReplies }
+    // The call the reply choices were opened for. They close should another call take its place.
+    var replyingTo by rememberSaveable { mutableStateOf<String?>(null) }
+    var replyProblem by remember(front?.id) { mutableStateOf<Int?>(null) }
+    val replying = ringing && front != null && replyingTo == front.id.value
+    LaunchedEffect(front?.id, ringing) { if (!replying) replyingTo = null }
+    BackHandler(enabled = replying) { replyingTo = null }
+    // The call whose note field is open.
+    var noting by rememberSaveable { mutableStateOf<String?>(null) }
     // A call that is or may be a callback after an emergency is answered by any touch.
     val callback = gateway.calls.collectAsState().value
         .any { it.id == view.front?.id && it.emergencyCallback }
@@ -132,6 +153,30 @@ fun LiveCallScreen(
         } else {
             caller
         }
+        if (front != null) {
+            val notes = live.notes
+            val id = front.id
+            val reply: (() -> Unit)? = if (!ringing || replies.isEmpty()) {
+                null
+            } else {
+                {
+                    if (view.controls.canReply) {
+                        replyingTo = id.value
+                        replyProblem = null
+                    } else {
+                        replyProblem = R.string.calls_reply_unavailable
+                    }
+                }
+            }
+            shown = shown.withLiveActions(
+                onReply = reply,
+                onAddCall = onAddCall?.let { add -> { add(id) } },
+                note = notes?.of(id),
+                noteOpen = noting == id.value,
+                onNote = { noting = if (noting == id.value) null else id.value },
+            )
+        }
+        val problem = replyProblem
         if (front != null && assistant != null) {
             // Why the assistant did not take this call, if it was asked to.
             val asked = assisted?.takeIf { it.call == front.id }
@@ -162,13 +207,96 @@ fun LiveCallScreen(
                 extras = shown,
             )
         }
-        // A portrait that fills the screen is always shown in a dark theme.
-        if (shown.incoming.artwork != null) {
-            SmartDialerTheme(ThemeSettings(mode = ThemeMode.Dark)) { screens(modifier) }
-        } else {
-            screens(modifier.then(insets))
+        if (problem != null && ringing) shown = shown.withWarning(problem)
+        Box {
+            // While the choices lie over the page, a screen reader meets only them.
+            val behind = if (replying) Modifier.clearAndSetSemantics {} else Modifier
+            // A portrait that fills the screen is always shown in a dark theme.
+            if (shown.incoming.artwork != null) {
+                SmartDialerTheme(ThemeSettings(mode = ThemeMode.Dark)) { screens(modifier.then(behind)) }
+            } else {
+                screens(modifier.then(insets).then(behind))
+            }
+            val replyFor = front?.id?.takeIf { replying }
+            if (replyFor != null) {
+                TouchGuard(covered && !callback) {
+                    ReplyChoices(
+                        replies,
+                        onSend = { message ->
+                            if (!model.replyWithText(replyFor, message)) replyProblem = R.string.calls_reply_failed
+                            replyingTo = null
+                        },
+                        onCancel = { replyingTo = null },
+                        modifier = insets,
+                    )
+                }
+            }
         }
     }
+}
+
+/** [this] with Reply, Add call and Note, each doing nothing but for the call they were made for. */
+private fun CallExtras.withLiveActions(
+    onReply: (() -> Unit)?,
+    onAddCall: (() -> Unit)?,
+    note: LiveNote?,
+    noteOpen: Boolean,
+    onNote: () -> Unit,
+) = CallExtras(
+    picture = picture,
+    transcriptPeek = transcriptPeek,
+    incoming = incoming,
+    onReply = onReply,
+    onAddCall = onAddCall,
+    onNote = if (note == null) null else onNote,
+    noteOpen = note != null && noteOpen,
+    note = note?.let { { LiveNoteField(it) } },
+)
+
+@Composable
+private fun LiveNoteField(note: LiveNote) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        NoteField(note.text, note::change)
+        if (note.notSaved) {
+            Banner(
+                stringResource(R.string.calls_note_not_saved),
+                Icons.Rounded.Info,
+                Modifier.announceChanges(),
+                kind = BannerKind.Warning,
+            )
+        }
+    }
+}
+
+/** [this] with [message] above the answer buttons. */
+private fun CallExtras.withWarning(message: Int): CallExtras {
+    val before = incoming.above
+    return CallExtras(
+        onScreen = onScreen,
+        onTakeMessage = onTakeMessage,
+        onReply = onReply,
+        onAddCall = onAddCall,
+        onTypeToSpeak = onTypeToSpeak,
+        onNote = onNote,
+        noteOpen = noteOpen,
+        note = note,
+        picture = picture,
+        transcriptPeek = transcriptPeek,
+        incoming = IncomingExtras(
+            signals = incoming.signals,
+            artwork = incoming.artwork,
+            touchBlocked = incoming.touchBlocked,
+            above = {
+                before?.invoke()
+                Banner(
+                    stringResource(message),
+                    Icons.Rounded.Info,
+                    Modifier.announceChanges(),
+                    kind = BannerKind.Warning,
+                )
+            },
+        ),
+    )
 }
 
 private val NO_SPAM: StateFlow<Set<CallId>> = MutableStateFlow(emptySet())
@@ -206,6 +334,11 @@ private fun CallExtras.withAssistant(
     onScreen = if (ringing) ({ assistant.screen(call) }) else null,
     onTakeMessage = if (ringing) ({ assistant.takeMessage(call) }) else null,
     onTypeToSpeak = if (ringing) null else onType,
+    onReply = onReply,
+    onAddCall = onAddCall,
+    onNote = onNote,
+    noteOpen = noteOpen,
+    note = note,
     picture = picture,
     transcriptPeek = transcriptPeek,
     incoming = IncomingExtras(

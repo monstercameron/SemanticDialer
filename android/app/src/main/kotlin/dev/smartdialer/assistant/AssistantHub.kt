@@ -44,7 +44,7 @@ import dev.smartdialer.platform.telecom.CallJudgement
 import dev.smartdialer.recording.CallAudioKeepAlive
 import dev.smartdialer.recording.RecordingHub
 import dev.smartdialer.recording.callOutput
-import dev.smartdialer.ringing.SystemRinger
+import dev.smartdialer.ringing.CallAlertRinger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -100,6 +100,8 @@ internal class AssistantParts(
     val ringingChanged: () -> Unit,
     /** Kept told which call the assistant has, in case this process ends during it. */
     val stranded: StrandedCalls,
+    /** Rings the user for a call the assistant gives back. */
+    val alertRinger: CallAlertRinger,
 )
 
 /** Make it and use it on the main thread. Making it starts nothing: [start] does. */
@@ -121,7 +123,7 @@ internal class AssistantHub(private val parts: AssistantParts) {
         .catch { emit(emptySet()) }
         .stateIn(parts.processScope, SharingStarted.Eagerly, emptySet())
 
-    private val alert = RingingAlert(AndroidAlertDevice(app, SystemRinger(app)))
+    private val alert = RingingAlert(AndroidAlertDevice(app, parts.alertRinger))
 
     private val archive = AppAssistantArchive(
         data = {

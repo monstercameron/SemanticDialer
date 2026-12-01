@@ -252,6 +252,11 @@ internal class LiveRecording(
             controller.stop(state.id)
         }
         state.pause = pause
+        // Nothing is asked of a call until it is known whether it may be an emergency callback.
+        if (call.emergencyUndecided) {
+            publish(state)
+            return
+        }
         // A call that was used for the test is not recorded without being asked afterwards.
         if (pause == RecordingPause.Testing) state.stoppedByUser = true
         // Nothing is asked of a call until audio hears the same about it as the screen does.

@@ -5,6 +5,7 @@ package dev.smartdialer.feature.calls
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import dev.smartdialer.feature.calls.assistant.LiveAssistant
@@ -25,6 +26,11 @@ data class CallerSignals(
     /** A name from an imported list. It is not a contact's name, so it is shown with its source. */
     val listedName: String? = null,
     val listedNameSource: String? = null,
+    /**
+     * The name of the imported do-not-call registry file that lists the number. It is a fact about
+     * the number's registration and never a spam warning.
+     */
+    val registrySource: String? = null,
 )
 
 /** A caller's own saved portrait, and how to draw it. */
@@ -61,6 +67,24 @@ interface LiveTranscripts {
     fun open(call: CallId)
 }
 
+/** The user's note on one live call. */
+@Stable
+interface LiveNote {
+    /** What has been typed, or was saved. */
+    val text: String
+
+    /** The latest text could not be saved. */
+    val notSaved: Boolean
+
+    /** Shows [text] at once and saves it. It stays with the call this note belongs to. */
+    fun change(text: String)
+}
+
+/** The notes of live calls. They are kept with the saved call notes. */
+fun interface LiveNotes {
+    fun of(call: CallId): LiveNote
+}
+
 /** What the real call screen has beyond its gateway. */
 class LiveCallSupport(
     val support: CallSupport = CallSupport(),
@@ -71,6 +95,10 @@ class LiveCallSupport(
     val transcripts: LiveTranscripts? = null,
     /** Screening, Take a Message and type-to-speak. Null where there are none. */
     val assistant: LiveAssistant? = null,
+    /** Notes typed during a call. Null where there is nowhere to keep them. */
+    val notes: LiveNotes? = null,
+    /** The user's own text replies for declining a call. Empty where the usual ones are offered. */
+    val replies: StateFlow<List<String>> = MutableStateFlow(emptyList()),
 )
 
 /** Provided by the app around the real call screen. Without it, the screen shows the phone alone. */

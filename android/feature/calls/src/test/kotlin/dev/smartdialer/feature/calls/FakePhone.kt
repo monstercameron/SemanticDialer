@@ -92,6 +92,7 @@ internal class FakePhone :
         when (action) {
             CallAction.Answer -> connect(id)
             CallAction.Reject, CallAction.End -> calls.value = calls.value.filterNot { it.id == id }
+            is CallAction.RejectWithMessage -> calls.value = calls.value.filterNot { it.id == id }
             CallAction.Hold -> change { if (it.id == id) it.copy(state = CallState.Holding) else it }
             CallAction.Resume -> change { if (it.id == id) it.copy(state = CallState.Active) else it }
             else -> Unit

@@ -5,7 +5,10 @@ import dev.smartdialer.platform.telecom.gestures.CallGestures
 import dev.smartdialer.platform.telecom.screening.CallSignals
 import dev.smartdialer.platform.telecom.screening.CallTreatment
 import dev.smartdialer.platform.telecom.screening.DeadlineScreening
+import dev.smartdialer.platform.telecom.screening.EmergencyDecisions
 import dev.smartdialer.platform.telecom.screening.EmergencyGuard
+import dev.smartdialer.platform.telecom.screening.EmergencyStanding
+import dev.smartdialer.platform.telecom.screening.RememberedCall
 import dev.smartdialer.platform.telecom.screening.SCREENING_LIMIT
 import dev.smartdialer.platform.telecom.screening.ScreenedCall
 import dev.smartdialer.platform.telecom.screening.ScreenedDirection
@@ -36,10 +39,13 @@ internal interface ObservedCall<K : Any> {
     fun rejectUnwanted()
 }
 
+/** What the sensors were last set up for. */
+private data class Watched<K>(val first: K?, val ringing: Set<K>, val marked: Boolean)
+
 /**
  * What happens to calls once they reach the in-call service: hidden callers, whom screening never
  * sees, are judged by the same rules; the call screen learns what is known about each caller; and
- * the sensors follow the ringing call. Main thread only.
+ * the sensors follow the ringing call. Main thread only, and nothing is read from disk on it.
  */
 internal class InCallCoordinator<K : Any>(
     private val screening: DeadlineScreening,
@@ -47,20 +53,24 @@ internal class InCallCoordinator<K : Any>(
     private val signalsFor: suspend (ScreenedCall) -> CallSignals,
     private val journal: ScreeningJournal,
     private val emergency: EmergencyGuard,
+    /** The one decision of each call about emergency callbacks. */
+    private val decisions: EmergencyDecisions,
     private val gestures: CallGestures,
     private val gestureSettings: suspend () -> GestureSettings,
-    /** Ends the noise of the ringing call. The call goes on ringing. */
+    /** Ends the noise of one ringing call. It goes on ringing, and no other call is touched. */
+    private val silenceCall: (K) -> Unit,
+    /** Ends all ringing noise, because the user asked for that. */
     private val silenceRinger: () -> Unit,
     /** Runs on the main thread and ends with [release]. */
     private val scope: CoroutineScope,
-    /** Where lookups with a time limit run. It needs a supervisor job. */
+    /** Where lookups with a time limit run, off the main thread. It needs a supervisor job. */
     private val lookups: CoroutineScope,
     private val log: (String) -> Unit = {},
 ) {
     private val calls = LinkedHashMap<K, ObservedCall<K>>()
     private val arrived = mutableSetOf<K>()
     private val silenced = mutableSetOf<K>()
-    private var ringing: K? = null
+    private var watched = Watched<K>(null, emptySet(), marked = false)
     private var settingsLoad: Job? = null
 
     private val known = MutableStateFlow<Map<K, CallSignals>>(emptyMap())
@@ -71,7 +81,9 @@ internal class InCallCoordinator<K : Any>(
     fun added(call: ObservedCall<K>) {
         calls[call.key] = call
         val facts = call.facts()
-        if (facts.call.direction == ScreenedDirection.Outgoing) facts.call.number?.let(emergency::noteDialed)
+        if (facts.call.direction == ScreenedDirection.Outgoing) {
+            facts.call.number?.let { number -> lookups.launch { emergency.noteDialed(number) } }
+        }
         refresh()
     }
 
@@ -85,9 +97,9 @@ internal class InCallCoordinator<K : Any>(
         refresh()
     }
 
-    /** The user silenced the ringing call, with a key or by turning the phone over. */
+    /** The user silenced the ringing, with a key or by turning the phone over. */
     fun silenced() {
-        ringing?.let { silenced.add(it) }
+        silenced.addAll(watched.ringing)
         gestures.flipNotNeeded()
     }
 
@@ -102,7 +114,7 @@ internal class InCallCoordinator<K : Any>(
         calls.clear()
         arrived.clear()
         silenced.clear()
-        ringing = null
+        watched = Watched(null, emptySet(), marked = false)
         settingsLoad?.cancel()
         gestures.stop()
         known.value = emptyMap()
@@ -112,41 +124,54 @@ internal class InCallCoordinator<K : Any>(
         val ringingCalls = calls.values.filter { it.facts().ringingIn }
         // A call whose caller cannot be read yet is looked at again when it changes.
         ringingCalls.filter { it.facts().call.party != null && arrived.add(it.key) }.forEach(::arrive)
-        val now = ringingCalls.firstOrNull()?.key
-        if (now == ringing) return
-        ringing = now
+        val standing = ringingCalls.map { decisions.of(it.facts().call) }
+        val now = Watched(
+            ringingCalls.firstOrNull()?.key,
+            ringingCalls.map { it.key }.toSet(),
+            standing.any { it.standing == EmergencyStanding.Possible },
+        )
+        if (now == watched) return
+        watched = now
         settingsLoad?.cancel()
         gestures.stop()
-        if (now == null) return
+        val first = now.first ?: return
         settingsLoad = scope.launch {
+            // Nothing the sensors do may stand between the user and a call back after an emergency.
+            if (standing.any { it.possible() }) return@launch
             // Without the settings the sensors stay off.
             val settings = lookUp("gesture settings", gestureSettings) ?: return@launch
-            if (ringing != now) return@launch
-            gestures.update(now, settings)
-            if (now in silenced) gestures.flipNotNeeded()
+            if (watched != now) return@launch
+            gestures.update(first, settings)
+            stopFlipIfAllSilent()
         }
+    }
+
+    private fun stopFlipIfAllSilent() {
+        if (silenced.containsAll(watched.ringing)) gestures.flipNotNeeded()
     }
 
     private fun arrive(call: ObservedCall<K>) {
         val facts = call.facts().call
-        emergency.noteCallback(facts)
-        val remembered = try {
-            journal.find(facts.createdAt, facts.number)
-        } catch (e: RuntimeException) {
-            log("The journal cannot be read: ${e.javaClass.simpleName}")
-            null
-        }
-        publish(call.key, remembered?.signals ?: CallSignals(facts.verification))
-        when {
-            remembered != null -> Unit
+        // Started now, so that it is under way before anything asks.
+        decisions.of(facts)
+        val fresh = journal.findFresh(facts.createdAt, facts.number)
+        publish(call.key, fresh?.signals ?: CallSignals(facts.verification))
+        if (fresh != null) return
+        scope.launch {
+            // What an earlier process decided is on disk.
+            val saved = lookUp("journal") { Saved(journal.find(facts.createdAt, facts.number)) }?.call
+            if (call.key !in calls) return@launch
+            when {
+                saved != null -> publish(call.key, saved.signals)
 
-            facts.hidden -> screening.start(facts, ScreeningSource.InCall) { verdict ->
-                scope.launch { apply(call.key, verdict) }
-            }
+                facts.hidden -> screening.start(facts, ScreeningSource.InCall) { verdict ->
+                    scope.launch { apply(call.key, verdict) }
+                }
 
-            facts.number != null -> scope.launch {
-                val found = lookUp("caller") { signalsFor(facts) } ?: return@launch
-                publish(call.key, found)
+                facts.number != null -> {
+                    val found = lookUp("caller") { signalsFor(facts) } ?: return@launch
+                    publish(call.key, found)
+                }
             }
         }
     }
@@ -155,13 +180,15 @@ internal class InCallCoordinator<K : Any>(
     private fun apply(key: K, verdict: ScreeningVerdict) {
         val call = calls[key]?.takeIf { it.facts().ringingIn } ?: return
         publish(key, verdict.signals)
+        // No rule touches a call that is, or may be, an emergency callback.
+        if (decisions.of(call.facts().call).standing != EmergencyStanding.RuledOut) return
         when (verdict.treatment) {
             CallTreatment.Block -> call.rejectUnwanted()
 
             CallTreatment.Silence -> {
                 silenced.add(key)
-                if (ringing == key) gestures.flipNotNeeded()
-                silenceRinger()
+                stopFlipIfAllSilent()
+                silenceCall(key)
             }
 
             CallTreatment.Ring -> Unit
@@ -178,4 +205,7 @@ internal class InCallCoordinator<K : Any>(
         log("The $what could not be read: ${e.javaClass.simpleName}")
         null
     }
+
+    /** What the journal gave, which may be nothing. */
+    private class Saved(val call: RememberedCall?)
 }

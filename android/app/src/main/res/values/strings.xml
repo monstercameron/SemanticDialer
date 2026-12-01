@@ -30,6 +30,24 @@
     </plurals>
     <string name="missed_call_no_number">Hidden or unknown number</string>
     <string name="missed_call_back">Call back</string>
+    <!-- One notification for the callers there is no room to list one by one. -->
+    <plurals name="missed_calls_others">
+        <item quantity="one">%1$d more missed call</item>
+        <item quantity="other">%1$d more missed calls</item>
+    </plurals>
+    <string name="missed_calls_others_text">From other callers</string>
+
+    <!-- Blocked spam calls. This notification is silent. -->
+    <string name="channel_blocked_spam">Blocked spam calls</string>
+    <plurals name="blocked_spam_calls">
+        <item quantity="one">%1$d spam call blocked</item>
+        <item quantity="other">%1$d spam calls blocked</item>
+    </plurals>
+    <string name="blocked_spam_today">Today</string>
+
+    <!-- Add call, from the call screen. -->
+    <string name="add_call_refused">Another call can’t be added now.</string>
+    <string name="add_call_unlock">Unlock the phone to add a call.</string>
 
     <!-- Model imports -->
     <string name="channel_imports">Importing files</string>

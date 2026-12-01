@@ -33,7 +33,8 @@ internal fun signalLines(signals: CallerSignals?): List<String> {
     val name = signals.listedName?.let {
         stringResource(R.string.calls_signal_listed_name, isolate(it), isolate(signals.listedNameSource.orEmpty()))
     }
-    return listOfNotNull(spam, name)
+    val registry = signals.registrySource?.let { stringResource(R.string.calls_signal_registry, isolate(it)) }
+    return listOfNotNull(spam, name, registry)
 }
 
 @Composable

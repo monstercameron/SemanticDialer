@@ -33,6 +33,16 @@ class CallMappingTest {
     private fun view(vararg calls: PhoneCall) = callsView(CallInputs(calls.toList()))
 
     @Test
+    fun aTextIsOfferedOnlyWhereTheRingingCallCanTakeOne() {
+        val texting = setOf(CallAbility.RespondWithText)
+        assertTrue(view(call("a", CallState.Ringing, abilities = texting)).controls.canReply)
+        // No ability, no number to text, or no longer ringing.
+        assertFalse(view(call("a", CallState.Ringing)).controls.canReply)
+        assertFalse(view(call("a", CallState.Ringing, number = null, abilities = texting)).controls.canReply)
+        assertFalse(view(call("a", CallState.Active, abilities = texting)).controls.canReply)
+    }
+
+    @Test
     fun noCallShowsNothing() {
         assertNull(view().front)
         assertEquals(CallScreen.None, screenFor(view(), keypad = false))

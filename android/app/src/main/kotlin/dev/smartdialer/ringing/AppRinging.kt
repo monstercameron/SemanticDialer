@@ -3,6 +3,7 @@
 
 package dev.smartdialer.ringing
 
+import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioManager
@@ -19,6 +20,7 @@ import android.telecom.Call
 import android.util.Log
 import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.platform.AppDispatchers
+import dev.smartdialer.feature.sound.device.ringerModeBySwitch
 import dev.smartdialer.feature.sound.ring.RingProblem
 import dev.smartdialer.feature.sound.ring.Ringer
 import dev.smartdialer.feature.sound.ring.RingingCall
@@ -39,6 +41,12 @@ private const val TAG = "SmartDialerRinging"
 /** The longest an ordinary call waits for the saved ringing choices before it rings. */
 internal const val CHOICES_WAIT_MILLIS = 1_000L
 
+/**
+ * The longest a call waits to hear whether it may be a callback after an emergency, before it rings
+ * as if it may be.
+ */
+internal const val EMERGENCY_WAIT_MILLIS = 1_000L
+
 /** One call of the service that stands on its own, as the ringing needs it. */
 internal class RingingFacts(
     val id: CallId,
@@ -47,8 +55,13 @@ internal class RingingFacts(
     val number: PhoneNumber? = null,
     val silentRingingRequested: Boolean = false,
     val suppressedByDoNotDisturb: Boolean? = null,
-    /** False only when every check says so. Asked once, when the call starts to ring. */
+    /**
+     * False only when every check says so; null while that is not known. Asked once, when the call
+     * starts to ring. It must read nothing.
+     */
     val emergencyCallback: () -> Boolean? = { null },
+    /** Waits for the answer where [emergencyCallback] has none yet. */
+    val emergencyDecision: (suspend () -> Boolean?)? = null,
 )
 
 /** What Android's extras of a call ask of the ringer: silence, and what Do Not Disturb says. */
@@ -58,6 +71,7 @@ internal fun ringingFacts(
     number: PhoneNumber?,
     extras: Bundle?,
     emergencyCallback: () -> Boolean?,
+    emergencyDecision: (suspend () -> Boolean?)? = null,
 ): RingingFacts {
     val knowsDoNotDisturb = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
         extras?.containsKey(Call.EXTRA_IS_SUPPRESSED_BY_DO_NOT_DISTURB) == true
@@ -72,6 +86,7 @@ internal fun ringingFacts(
             null
         },
         emergencyCallback = emergencyCallback,
+        emergencyDecision = emergencyDecision,
     )
 }
 
@@ -99,6 +114,8 @@ internal class CallRinging(
 
     /** The calls that ring now, with what was said about each once the ringer was asked. */
     private val ringing = LinkedHashMap<CallId, RingingCall?>()
+
+    /** The calls that stay quiet. Kept while the service lives, also should a call leave [ringing] for a time. */
     private val silenced = mutableSetOf<CallId>()
     private val waiting = HashMap<CallId, Job>()
 
@@ -113,12 +130,27 @@ internal class CallRinging(
         (again + fresh).forEach { ring(it, calls) }
     }
 
-    /** The user, a gesture or screening silenced the ringing. The calls go on ringing. */
+    /** The user, with a key, a button or by turning the phone over, silenced all that rings. */
     fun silence() {
         silenced.addAll(ringing.keys)
         waiting.values.forEach { it.cancel() }
         waiting.clear()
         made { it.silence() }
+    }
+
+    /**
+     * A rule silenced the one call [id], which may not even be known here yet. It goes on ringing
+     * without noise. Every other call rings as before: one that had no turn gets it now.
+     */
+    fun silence(id: CallId) {
+        if (!silenced.add(id)) return
+        waiting.remove(id)?.cancel()
+        // Only ends noise if it is this call's.
+        made { it.stop(id) }
+        ringing.entries
+            .filter { (other, _) -> other !in silenced && other !in waiting }
+            .mapNotNull { it.value }
+            .forEach(::start)
     }
 
     /** The service is going away. Safe to repeat. */
@@ -137,9 +169,9 @@ internal class CallRinging(
         safely { other.value.ring(request) }
     }
 
+    // Not from [silenced]: a call left out for a while, as for the assistant, stays quiet.
     private fun forget(call: CallId) {
         ringing.remove(call)
-        silenced.remove(call)
         waiting.remove(call)?.cancel()
         made { it.stop(call) }
     }
@@ -160,16 +192,34 @@ internal class CallRinging(
         )
         ringing[facts.id] = request
         waiting.remove(facts.id)?.cancel()
-        // A call that may be a callback after an emergency waits for nothing.
-        if (callback != false) {
+        if (facts.id in silenced) return
+        val decision = facts.emergencyDecision.takeIf { callback == null }
+        // A call that may be a callback after an emergency waits for nothing more.
+        if (callback != false && decision == null) {
             start(request)
             return
         }
         val job = scope.launch {
-            waitForChoices()
-            if (facts.id in ringing && facts.id !in silenced) start(request)
+            val answer = if (decision == null) callback else decided(decision)
+            if (answer == false) waitForChoices()
+            if (facts.id !in ringing || facts.id in silenced) return@launch
+            val asked = request.copy(emergencyCallback = answer)
+            ringing[facts.id] = asked
+            waiting.remove(facts.id)
+            start(asked)
         }
         if (job.isActive) waiting[facts.id] = job
+    }
+
+    // What cannot be told counts as a possible callback.
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun decided(decision: suspend () -> Boolean?): Boolean? = try {
+        withTimeoutOrNull(EMERGENCY_WAIT_MILLIS) { decision() }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (e: Throwable) {
+        log("Emergency callbacks could not be told apart: ${e.javaClass.simpleName}")
+        null
     }
 
     // Choices that cannot be waited for are done without: the call rings either way.
@@ -204,32 +254,72 @@ internal class CallRinging(
     }
 }
 
+/** What the phone's own settings say while a call rings, as Android reports them. */
+internal data class PhoneSettingsNow(
+    /** `AudioManager.getRingerMode`, which under Do Not Disturb may say silent whatever the switch says. */
+    val reportedMode: Int?,
+    /** `Settings.Global.MODE_RINGER`, the system's own record of the switch. */
+    val savedMode: Int?,
+    /** `NotificationManager.getCurrentInterruptionFilter`. */
+    val interruptionFilter: Int?,
+    val ringVolumeZero: Boolean = false,
+)
+
+/** What the last-resort ringer does for a call. */
+internal data class LastResort(val vibrate: Boolean = false, val sound: Boolean = false)
+
+private val doNotDisturbFilters = setOf(
+    NotificationManager.INTERRUPTION_FILTER_PRIORITY,
+    NotificationManager.INTERRUPTION_FILTER_ALARMS,
+    NotificationManager.INTERRUPTION_FILTER_NONE,
+)
+
 /**
- * The last resort: the phone's default ringtone and a plain vibration, following the silent switch.
- * Android itself keeps both quiet under Do Not Disturb.
+ * Whether the last-resort ringer vibrates and sounds for [call]. Under Do Not Disturb it rings only
+ * a caller Android says is let through, and by the ringer switch, which Android may then report as
+ * silent. A request to ring silently counts only where the call cannot be an emergency callback.
+ */
+internal fun lastResort(call: RingingCall, phone: PhoneSettingsNow): LastResort {
+    val doNotDisturb = phone.interruptionFilter in doNotDisturbFilters
+    val maySilence = call.emergencyCallback == false
+    val quiet = call.otherCallInProgress ||
+        call.suppressedByDoNotDisturb == true ||
+        (doNotDisturb && call.suppressedByDoNotDisturb != false) ||
+        (call.silentRingingRequested && maySilence)
+    if (quiet) return LastResort()
+    val mode = ringerModeBySwitch(phone.reportedMode, phone.savedMode, doNotDisturb, phone.ringVolumeZero)
+    return LastResort(
+        vibrate = mode != AudioManager.RINGER_MODE_SILENT,
+        sound = mode == AudioManager.RINGER_MODE_NORMAL,
+    )
+}
+
+/**
+ * The last resort: the phone's default ringtone and a plain vibration, following the silent switch
+ * and Do Not Disturb.
  */
 internal class SystemRinger(context: Context) : Ringer {
     private val app = context.applicationContext
     private val audio = app.getSystemService(AudioManager::class.java)
+    private val notifications = app.getSystemService(NotificationManager::class.java)
     private val vibrator = app.getSystemService(VibratorManager::class.java)?.defaultVibrator
     private var current: CallId? = null
     private var tone: Ringtone? = null
 
     override fun ring(call: RingingCall) {
         if (current != null) return
-        val maySilence = call.emergencyCallback == false
-        val quiet = call.otherCallInProgress || call.suppressedByDoNotDisturb == true ||
-            (call.silentRingingRequested && maySilence)
-        val mode = attempt { audio?.ringerMode } ?: AudioManager.RINGER_MODE_NORMAL
-        if (quiet || mode == AudioManager.RINGER_MODE_SILENT) return
+        val does = lastResort(call, phoneNow())
+        if (!does.vibrate && !does.sound) return
         current = call.id
-        attempt {
-            vibrator?.vibrate(
-                VibrationEffect.createWaveform(longArrayOf(0, 1_000, 1_000), 0),
-                VibrationAttributes.createForUsage(VibrationAttributes.USAGE_RINGTONE),
-            )
+        if (does.vibrate) {
+            attempt {
+                vibrator?.vibrate(
+                    VibrationEffect.createWaveform(longArrayOf(0, 1_000, 1_000), 0),
+                    VibrationAttributes.createForUsage(VibrationAttributes.USAGE_RINGTONE),
+                )
+            }
         }
-        if (mode != AudioManager.RINGER_MODE_NORMAL) return
+        if (!does.sound) return
         attempt {
             val address: Uri = Settings.System.DEFAULT_RINGTONE_URI
             tone = RingtoneManager.getRingtone(app, address)?.apply {
@@ -255,12 +345,44 @@ internal class SystemRinger(context: Context) : Ringer {
         silence()
     }
 
+    // What cannot be read is left out; an ordinary phone then rings.
+    private fun phoneNow() = PhoneSettingsNow(
+        reportedMode = attempt { audio?.ringerMode },
+        savedMode = attempt { Settings.Global.getInt(app.contentResolver, Settings.Global.MODE_RINGER) },
+        interruptionFilter = attempt { notifications?.currentInterruptionFilter },
+        ringVolumeZero = attempt { audio?.getStreamVolume(AudioManager.STREAM_RING) == 0 } == true,
+    )
+
     @Suppress("TooGenericExceptionCaught")
     private fun <T> attempt(action: () -> T): T? = try {
         action()
     } catch (e: Exception) {
         Log.w(TAG, "The backup ringer failed: ${e.javaClass.simpleName}")
         null
+    }
+}
+
+/**
+ * Rings for a call the assistant had answered and gives back to the user. Android no longer counts
+ * it as ringing, so the call service's ringing leaves it alone; [ringing] is one of its own, and
+ * rings with the same ringer, the caller's own sounds and the call's own flags.
+ *
+ * @param facts what is known of a live call, as one that rings; null when the call is not there
+ */
+internal class CallAlertRinger(private val ringing: CallRinging, private val facts: (CallId) -> RingingFacts?) {
+    private var current: CallId? = null
+
+    fun ring(call: CallId) {
+        current = call
+        // A call that cannot be described rings all the same.
+        ringing.update(listOf(facts(call) ?: RingingFacts(call, Call.STATE_RINGING)))
+    }
+
+    /** Ends the ringing for [call], and for no other. */
+    fun stop(call: CallId) {
+        if (current != call) return
+        current = null
+        ringing.update(emptyList())
     }
 }
 
@@ -284,6 +406,7 @@ internal fun androidCallRinging(
     lateinit var ringing: CallRinging
     ringing = CallRinging(
         ringer = {
+            deleteOldRingChannel(context)
             androidRinger(context, repositories(), processScope, dispatchers, toneFile) { call, problem ->
                 Log.w(TAG, "Ringing: $problem")
                 if (problem == RingProblem.NoAlert) {

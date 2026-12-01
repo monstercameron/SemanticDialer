@@ -89,6 +89,7 @@ class DeadlineScreening(
                 verification = verdict.signals.verification,
                 likelySpam = verdict.signals.likelySpam,
                 source = source,
+                doNotCall = verdict.signals.doNotCall,
             )
             journal.remember(RememberedCall(record, verdict.signals, call.number))
             kept = record

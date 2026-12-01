@@ -1,5 +1,6 @@
 package dev.smartdialer.feature.calls.ui
 
+import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.Voicemail
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -22,6 +24,8 @@ import dev.smartdialer.model.AnswerStyle
 import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.ActionSize
 import dev.smartdialer.ui.components.ActionStyle
+
+private const val TAG = "SmartDialerAnswer"
 
 /** What the buttons of a ringing screen do. */
 internal class Answers(
@@ -37,7 +41,13 @@ internal class Answers(
  * text each button has a row of its own, so that no label is cut off.
  */
 @Composable
-internal fun AnswerControls(style: AnswerStyle, size: CallSize, answers: Answers, above: @Composable () -> Unit) {
+internal fun AnswerControls(
+    style: AnswerStyle,
+    size: CallSize,
+    answers: Answers,
+    touchBlocked: Boolean = false,
+    above: @Composable () -> Unit,
+) {
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -83,17 +93,26 @@ internal fun AnswerControls(style: AnswerStyle, size: CallSize, answers: Answers
                     style = ActionStyle.End,
                     size = buttonSize,
                 )
+                val press = remember { FreshKeyPress() }
                 ActionButton(
                     stringResource(R.string.calls_incoming_answer),
-                    answers.onAnswer,
-                    each,
+                    {
+                        Log.i(TAG, "Answer: the button was pressed")
+                        answers.onAnswer()
+                    },
+                    each.freshKeysOnly(press),
                     icon = Icons.Rounded.Call,
                     style = ActionStyle.Call,
                     size = buttonSize,
                 )
             }
         } else {
-            SwipeToAnswer(onAnswer = answers.onAnswer, onDecline = answers.onDecline, short = size.short)
+            SwipeToAnswer(
+                onAnswer = answers.onAnswer,
+                onDecline = answers.onDecline,
+                short = size.short,
+                touchBlocked = touchBlocked,
+            )
         }
     }
 }

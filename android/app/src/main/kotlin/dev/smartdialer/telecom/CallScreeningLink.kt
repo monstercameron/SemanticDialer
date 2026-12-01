@@ -33,10 +33,6 @@ internal object ScreeningBoard {
     /** While true, the ringing screen ignores touches: something covers the phone. */
     val touchBlocked: StateFlow<Boolean> = blocked.asStateFlow()
 
-    /** Whether a call that may be a call back after an emergency is ringing. Read by any thread. */
-    @Volatile
-    var callbackRinging = false
-
     fun show(signals: Map<CallId, CallSignals>) {
         found.value = signals
         warned.value = signals.filterValues { it.likelySpam }.keys
@@ -47,7 +43,6 @@ internal object ScreeningBoard {
     }
 
     fun clear() {
-        callbackRinging = false
         show(emptyMap())
         cover(false)
     }
@@ -61,6 +56,9 @@ internal class CallScreeningLink(
     private val module: () -> CallModule,
     /** The app's id of a call, or null for a call it does not hold. */
     private val idOf: (Call) -> CallId?,
+    /** Ends the app's noise for one ringing call, as a rule asks. */
+    private val silenceCall: (CallId) -> Unit,
+    /** Ends all of the app's ringing, as the user asks by turning the phone over. */
     private val silenceRinger: () -> Unit,
     private val scope: () -> CoroutineScope,
 ) {
@@ -82,7 +80,10 @@ internal class CallScreeningLink(
         old?.release()
     }
 
-    private fun bound(): InCallSession = session ?: module().inCallSession(silenceRinger).also { made ->
+    private fun bound(): InCallSession = session ?: module().inCallSession(
+        silenceCall = { call -> idOf(call)?.let(silenceCall) },
+        silenceRinger = silenceRinger,
+    ).also { made ->
         session = made
         val follow = scope().also { following = it }
         follow.launch {

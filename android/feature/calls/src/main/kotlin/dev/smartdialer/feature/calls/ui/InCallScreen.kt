@@ -72,7 +72,9 @@ internal fun InCallScreen(
                 if (unusable) RecordingCard(recording, size, onRules = null)
             },
             pinned = { size ->
-                if (extras.onNote == null) NoticeLine(notice)
+                // Only where a button can need it.
+                val unfinished = extras.onNote == null || extras.onAddCall == null || extras.onTypeToSpeak == null
+                if (unfinished) NoticeLine(notice)
                 EndCallButton(size) { actions.end(call.id) }
             },
         )

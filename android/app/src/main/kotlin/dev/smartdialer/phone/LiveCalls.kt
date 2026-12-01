@@ -12,6 +12,8 @@ import dev.smartdialer.model.CallAudio
 import dev.smartdialer.model.CallEnd
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.Sim
+import dev.smartdialer.platform.telecom.screening.CallEmergency
+import dev.smartdialer.platform.telecom.screening.EmergencyStanding
 
 /** How often the networks of the calls are looked at again. */
 private const val NETWORK_MILLIS = 1_000L
@@ -32,6 +34,12 @@ internal object LiveCalls {
 
     private var audio: CallAudioState? = null
     private var accounts: AccountReader? = null
+
+    /** The Answer buttons that notifications have up now. */
+    val answers = AnswerTickets()
+
+    /** Set by the call service: each call's one decision about emergency callbacks. */
+    var emergencyOf: ((Call) -> CallEmergency?)? = null
 
     /** Told after anything about the calls changes, so that more than the screen can follow. */
     var onChanged: (() -> Unit)? = null
@@ -55,13 +63,18 @@ internal object LiveCalls {
     fun byKey(key: Int): LiveCall? = calls.firstOrNull { it.key == key }
 
     /**
-     * Whether Android marks the call [id] as an emergency call, or [callback] says of it that it may
-     * be a call back after one. A call that is not here any more counts as no.
+     * Whether it has been decided that the call [id] is, or may be, an emergency call or callback.
+     * While that is still being looked into the answer is no, and `PhoneCall.emergencyUndecided`
+     * says so. A call that is not here any more counts as no.
      */
-    fun mayBeEmergency(id: CallId, callback: (Call) -> Boolean): Boolean {
+    fun mayBeEmergency(id: CallId): Boolean {
         val live = calls.firstOrNull { callId(it.key) == id } ?: return false
-        return live.details.hasProperty(Call.Details.PROPERTY_NETWORK_IDENTIFIED_EMERGENCY_CALL) ||
-            callback(live.call)
+        return live.emergency.standing == EmergencyStanding.Possible
+    }
+
+    /** The checks about [call] are done, on any thread: everything that asked looks again. */
+    fun decided(call: LiveCall) {
+        Handler(Looper.getMainLooper()).post { if (call in calls) changed() }
     }
 
     /** The voice network of the SIM behind [account], or null when it cannot be told. */
@@ -94,7 +107,9 @@ internal object LiveCalls {
     val separate: List<LiveCall>
         get() = calls.filter { member -> member.call.parent == null || keyOf(member.call.parent) == null }
 
-    fun add(call: Call): LiveCall = LiveCall(call).also {
+    fun add(call: Call): LiveCall = LiveCall(call) { emergencyOf?.invoke(it) }.also {
+        // Before the call is shown to anyone, so that it is never shown as ordinary too early.
+        it.lookAtEmergency()
         it.watch()
         calls.add(it)
         publish()
@@ -109,6 +124,7 @@ internal object LiveCalls {
             val id = callId(it.key)
             board.ended(id, end)
             calls.remove(it)
+            answers.revoke(it.key)
         }
         publish()
     }
@@ -123,6 +139,7 @@ internal object LiveCalls {
         if (calls.isNotEmpty()) handler.removeCallbacks(watchNetworks)
         calls.forEach { it.forget() }
         calls.clear()
+        answers.clear()
         audio = null
         service = null
         publish()

@@ -40,6 +40,32 @@ class CallViewModelTest {
     }
 
     @Test
+    fun aTextReplyDeclinesTheCallItWasChosenFor() = runTest(main.dispatcher) {
+        val texting = setOf(CallAbility.RespondWithText)
+        phone.calls.value = listOf(call("b"), call("a", CallState.Ringing, abilities = texting))
+
+        assertTrue(model().replyWithText(a, "On my way"))
+
+        assertEquals(listOf(a to CallAction.RejectWithMessage("On my way")), phone.sent)
+        assertEquals(listOf(CallId("b")), phone.calls.value.map { it.id })
+    }
+
+    @Test
+    fun aTextForACallThatStoppedRingingTouchesNoOtherCall() = runTest(main.dispatcher) {
+        val texting = setOf(CallAbility.RespondWithText)
+        phone.calls.value = listOf(call("b", CallState.Ringing, abilities = texting))
+        val model = model()
+
+        // The choices were opened for a call that has gone, and another rings now.
+        assertFalse(model.replyWithText(a, "On my way"))
+        // Or the call has been answered meanwhile.
+        phone.calls.value = listOf(call("a", abilities = texting))
+        assertFalse(model.replyWithText(a, "On my way"))
+
+        assertTrue(phone.sent.isEmpty())
+    }
+
+    @Test
     fun endingARingingCallDeclinesIt() = runTest(main.dispatcher) {
         phone.calls.value = listOf(call("a", CallState.Ringing))
         model().end(a)

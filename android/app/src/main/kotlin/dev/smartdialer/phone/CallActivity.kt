@@ -2,6 +2,7 @@ package dev.smartdialer.phone
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -15,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringArrayResource
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.smartdialer.SystemBarIcons
@@ -26,6 +28,7 @@ import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.telecom.CallAction
 import dev.smartdialer.feature.calls.LiveCallScreen
 import dev.smartdialer.feature.calls.LocalLiveCallSupport
+import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
 import dev.smartdialer.theme
 
@@ -43,7 +46,9 @@ class CallActivity : ComponentActivity() {
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         // A recreated activity has already done what it was opened for.
-        if (savedInstanceState == null) follow(intent)
+        follow(intent, recreated = savedInstanceState != null)
+        // Whatever this screen is made from again, it asks for nothing.
+        setIntent(Intent(intent).setAction(null))
         // Saved appearance and call choices apply as soon as they have loaded.
         val data = appGraph.realData
         data.start()
@@ -76,6 +81,10 @@ class CallActivity : ComponentActivity() {
                             inCallLayout = look.inCallLayout,
                             spam = shown.support.support.spam,
                             insets = Modifier.safeDrawingPadding(),
+                            onAddCall = ::addCall,
+                            defaultReplies = stringArrayResource(
+                                dev.smartdialer.feature.settings.R.array.settings_default_replies,
+                            ).toList(),
                         )
                     }
                 }
@@ -83,9 +92,14 @@ class CallActivity : ComponentActivity() {
         }
     }
 
+    /** Add call, pressed on the screen of the call [id]. */
+    private fun addCall(id: CallId) = openKeypadToAddCall {
+        mayAddCallTo(gateway.calls.value, id, LiveCalls.service?.mayAddCall() == true)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        follow(intent)
+        follow(intent, recreated = false)
     }
 
     override fun onStart() {
@@ -100,14 +114,24 @@ class CallActivity : ComponentActivity() {
     }
 
     /** Does what a notification opened the screen for. */
-    private fun follow(intent: Intent) {
+    private fun follow(intent: Intent, recreated: Boolean) {
         if (LiveCalls.calls.isEmpty()) clearCallNotifications(this)
-        if (intent.action != ACTION_ANSWER) return
-        // The gateway answers only a call that is still ringing.
-        gateway.send(callId(intent.getIntExtra(EXTRA_CALL_KEY, 0)), CallAction.Answer)
+        val request = ScreenRequest(
+            action = intent.action,
+            key = intent.getIntExtra(EXTRA_CALL_KEY, 0),
+            ticket = intent.getStringExtra(EXTRA_ANSWER_TICKET),
+            fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0,
+            recreated = recreated,
+        )
+        val key = callToAnswer(request, LiveCalls.answers) ?: return
+        Log.i(TAG, "Answer pressed on a notification")
+        // The gateway answers only a call that is still ringing, or hands over the assistant's.
+        gateway.send(callId(key), CallAction.Answer)
     }
 
     internal companion object {
+        private const val TAG = "SmartDialerCalls"
+
         /** Opens the screen and answers the ringing call named by [EXTRA_CALL_KEY]. */
         const val ACTION_ANSWER = "dev.smartdialer.action.ANSWER"
     }

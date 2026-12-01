@@ -3,6 +3,7 @@ package dev.smartdialer.feature.calls.state
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.smartdialer.domain.telecom.ActionResult
 import dev.smartdialer.domain.telecom.CallAction
 import dev.smartdialer.domain.telecom.TelecomGateway
 import dev.smartdialer.domain.telecom.mergeAction
@@ -39,6 +40,12 @@ interface CallActions {
     fun answer(call: CallId)
 
     fun decline(call: CallId)
+
+    /**
+     * Declines the ringing [call] and has Android send [message] to the caller. False when it could
+     * not be asked, as when the call has stopped ringing.
+     */
+    fun replyWithText(call: CallId, message: String): Boolean
 
     /** Hangs up. A call that is still ringing is declined instead. */
     fun end(call: CallId)
@@ -126,29 +133,39 @@ class CallViewModel(private val gateway: TelecomGateway, private val support: Ca
 
     private fun call(id: CallId) = gateway.calls.value.firstOrNull { it.id == id }
 
-    private fun send(id: CallId, action: CallAction) {
-        gateway.send(id, action)
+    private fun send(id: CallId, action: CallAction): Boolean {
+        val asked = gateway.send(id, action) == ActionResult.Requested
         support.recorder.refresh()
+        return asked
     }
 
     /** Sends [action], which may end the call, and notes when no call is left. */
-    private fun leave(id: CallId, action: CallAction) {
-        val leaving = call(id) ?: return
+    private fun leave(id: CallId, action: CallAction): Boolean {
+        val leaving = call(id) ?: return false
         val ids = listOf(id) + leaving.children
         // Read before the request: the mark may go away with the call.
         val spam = isLikelySpam(leaving, support.spam.value, support.names.value)
-        send(id, action)
+        val asked = send(id, action)
         if (gateway.calls.value.isEmpty()) {
             over.value = FinishedCall(leaving, ids.any(support.recorder::wasRecorded), spam)
         }
+        return asked
     }
 
-    override fun answer(call: CallId) = send(call, CallAction.Answer)
+    override fun answer(call: CallId) {
+        send(call, CallAction.Answer)
+    }
 
-    override fun decline(call: CallId) = leave(call, CallAction.Reject)
+    override fun decline(call: CallId) {
+        leave(call, CallAction.Reject)
+    }
 
-    override fun end(call: CallId) =
+    override fun replyWithText(call: CallId, message: String): Boolean =
+        leave(call, CallAction.RejectWithMessage(message))
+
+    override fun end(call: CallId) {
         leave(call, if (call(call)?.state == CallState.Ringing) CallAction.Reject else CallAction.End)
+    }
 
     override fun toggleMute() {
         gateway.setMuted(!gateway.audio.value.muted)
@@ -165,24 +182,34 @@ class CallViewModel(private val gateway: TelecomGateway, private val support: Ca
         send(call, if (held) CallAction.Resume else CallAction.Hold)
     }
 
-    override fun swap(call: CallId) = send(call, CallAction.Swap)
+    override fun swap(call: CallId) {
+        send(call, CallAction.Swap)
+    }
 
     override fun merge(call: CallId) {
         val front = call(call) ?: return
         mergeAction(front, gateway.calls.value)?.let { send(call, it) }
     }
 
-    override fun separate(member: CallId) = send(member, CallAction.SeparateFromConference)
+    override fun separate(member: CallId) {
+        send(member, CallAction.SeparateFromConference)
+    }
 
-    override fun sendTone(call: CallId, key: Char) = send(call, CallAction.Dtmf(key))
+    override fun sendTone(call: CallId, key: Char) {
+        send(call, CallAction.Dtmf(key))
+    }
 
     override fun setRoute(route: AudioRouteId) {
         gateway.setRoute(route)
     }
 
-    override fun chooseSim(call: CallId, sim: SimId) = send(call, CallAction.ChooseSim(sim))
+    override fun chooseSim(call: CallId, sim: SimId) {
+        send(call, CallAction.ChooseSim(sim))
+    }
 
-    override fun continuePostDial(call: CallId, proceed: Boolean) = send(call, CallAction.ContinuePostDial(proceed))
+    override fun continuePostDial(call: CallId, proceed: Boolean) {
+        send(call, CallAction.ContinuePostDial(proceed))
+    }
 
     override fun toggleRecording(call: CallId) = support.recorder.toggle(call)
 }

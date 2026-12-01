@@ -4,13 +4,25 @@ import android.os.Handler
 import android.os.Looper
 import android.telecom.Call
 import android.telecom.VideoProfile
+import android.util.Log
 import dev.smartdialer.androiddata.sims.simIdOf
 import dev.smartdialer.domain.telecom.KeypadState
 import dev.smartdialer.model.CallBearer
+import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.SimId
+import dev.smartdialer.platform.telecom.screening.CallEmergency
+import dev.smartdialer.platform.telecom.screening.EmergencyStanding
+import dev.smartdialer.ringing.RingingFacts
+import dev.smartdialer.ringing.ringingFacts
+
+private const val TAG = "SmartDialerCalls"
 
 /** One real call. It belongs to [LiveCalls]; nothing outside `phone/` sees the Android object. */
-internal class LiveCall(val call: Call) : LiveHandle {
+internal class LiveCall(
+    val call: Call,
+    /** Asks for the call's one decision about emergency callbacks; null when it cannot be had. */
+    private val emergencyOf: (Call) -> CallEmergency?,
+) : LiveHandle {
     /** Names this call in notification buttons and in the app's call ids. */
     val key = LiveCalls.newKey()
 
@@ -18,6 +30,9 @@ internal class LiveCall(val call: Call) : LiveHandle {
         private set
     var state: Int = call.details.state
         private set
+
+    private var decision: CallEmergency? = null
+    private var decidedFor: String? = null
 
     /** The keypad keys sent during this call. */
     private var typed = ""
@@ -40,12 +55,14 @@ internal class LiveCall(val call: Call) : LiveHandle {
         override fun onStateChanged(call: Call, state: Int) {
             this@LiveCall.state = state
             details = call.details
+            lookAtEmergency()
             LiveCalls.changed()
         }
 
         override fun onDetailsChanged(call: Call, details: Call.Details) {
             this@LiveCall.details = details
             state = details.state
+            lookAtEmergency()
             LiveCalls.changed()
         }
 
@@ -58,6 +75,32 @@ internal class LiveCall(val call: Call) : LiveHandle {
         override fun onPostDialWait(call: Call, remainingPostDialSequence: String) {
             waiting = remainingPostDialSequence
             LiveCalls.changed()
+        }
+    }
+
+    /** Whether the call is, or may be, an emergency call or callback. Waits for nothing. */
+    val emergency = StickyEmergency { decision }
+
+    /** The same, once it has been decided. */
+    suspend fun emergencyPossible(): Boolean {
+        decision?.possible()
+        return emergency.standing != EmergencyStanding.RuledOut
+    }
+
+    /**
+     * Asks again what Android now says about the call. A number that has only now arrived is a new
+     * thing to check.
+     */
+    fun lookAtEmergency() {
+        val handle = details.handle?.schemeSpecificPart
+        val before = decision
+        val now = emergencyOf(call)
+        // Whatever was possible before stays so.
+        emergency.standing
+        if (now != null && (before == null || handle != decidedFor)) {
+            decision = now
+            decidedFor = handle
+            now.onChecked { LiveCalls.decided(this) }
         }
     }
 
@@ -82,14 +125,35 @@ internal class LiveCall(val call: Call) : LiveHandle {
     val bearer: CallBearer
         get() = callBearer(details.callProperties, details.accountHandle?.let(LiveCalls::voiceNetwork))
 
-    /** What the notifications need to know about this call. */
-    fun snapshot() = CallSnapshot(
+    /**
+     * What the ringer needs to know about this call: as it is now, or as one in [state], for a call
+     * that rings the user after it was answered.
+     */
+    fun asRinging(state: Int = this.state): RingingFacts = ringingFacts(
+        id = callId(key),
+        state = state,
+        number = number?.let(::PhoneNumber),
+        extras = details.extras,
+        // Null, which counts as "it may be", while that is not known.
+        emergencyCallback = {
+            when (emergency.standing) {
+                EmergencyStanding.Undecided -> null
+                EmergencyStanding.Possible -> true
+                EmergencyStanding.RuledOut -> false
+            }
+        },
+        emergencyDecision = { emergencyPossible() },
+    )
+
+    /** What the notifications need to know about this call, with the contact's [name] if known. */
+    fun snapshot(name: String? = null) = CallSnapshot(
         key = key,
         state = state,
         number = number,
         conference = isConference,
         connectedAt = details.connectTimeMillis,
         verification = details.callerNumberVerificationStatus,
+        name = name.takeUnless { isConference },
     )
 
     override fun raw() = RawCall(
@@ -108,11 +172,16 @@ internal class LiveCall(val call: Call) : LiveHandle {
         children = call.children.mapNotNull(LiveCalls::keyOf),
         conferenceable = call.conferenceableCalls.mapNotNull(LiveCalls::keyOf),
         bearer = bearer,
+        emergency = emergency.standing,
     )
 
     override val keypad: KeypadState get() = KeypadState(typed, waiting)
 
-    override fun answer() = call.answer(VideoProfile.STATE_AUDIO_ONLY)
+    override fun answer() {
+        // Every answer the app asks for passes here; what asked for it is logged where it started.
+        Log.i(TAG, "Answering a call")
+        call.answer(VideoProfile.STATE_AUDIO_ONLY)
+    }
 
     override fun reject() {
         call.reject(Call.REJECT_REASON_DECLINED)

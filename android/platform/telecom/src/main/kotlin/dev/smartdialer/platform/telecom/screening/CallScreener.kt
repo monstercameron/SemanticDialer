@@ -46,6 +46,8 @@ class CallScreener(
     private val data: CallData,
     private val contacts: ContactCheck,
     private val emergency: EmergencyGuard,
+    /** Shared with everything else that asks whether a call may be an emergency callback. */
+    private val decisions: EmergencyDecisions,
     private val recentCalls: RecentCalls,
     private val time: TimeSource,
     /** Where the parts with their own limit run. It needs a supervisor job. */
@@ -63,10 +65,9 @@ class CallScreener(
         if (call.direction != ScreenedDirection.Incoming || party == null) return rings
 
         emergency.noteCallback(call)
-        if (emergency.callbackExpected(call)) return rings.copy(reason = RuleReason.EmergencyCallback)
-        if (number != null && emergency.isEmergencyNumber(number)) {
-            return rings.copy(reason = RuleReason.EmergencyNumber)
-        }
+        val finding = decisions.of(call).finding()
+        if (finding == EmergencyFinding.Callback) return rings.copy(reason = RuleReason.EmergencyCallback)
+        if (finding == EmergencyFinding.Number) return rings.copy(reason = RuleReason.EmergencyNumber)
 
         // A hidden caller cannot be a contact the app could know of.
         val contact = if (number == null) ContactStatus.Unknown else contacts.check(number)
@@ -75,11 +76,12 @@ class CallScreener(
             return rings.copy(reason = RuleReason.ContactsUnavailable)
         }
 
+        // What could not be checked is not acted on: the screening fails and the call rings.
+        check(finding == EmergencyFinding.RuledOut) { "Emergency callbacks cannot be told apart." }
+
         val config = data.blockingConfig()
         val now = time.now()
         val recent = recentCalls.since(now - maxOf(emergency.window, longestRepeat(config)))
-        if (emergency.inHistory(recent)) return rings.copy(reason = RuleReason.EmergencyCallback)
-
         val home = data.homePlan()
         val listed = if (number == null) {
             ListedCaller.Nothing

@@ -62,6 +62,9 @@ import dev.smartdialer.ui.nav.LocalTimeSource
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
 
+/** Opens the blocking page, from the notification that counts blocked spam calls. */
+internal const val ACTION_OPEN_BLOCKING = "dev.smartdialer.action.OPEN_BLOCKING"
+
 /** Keeps the back stack while the window turns, folds or resizes. */
 class ShellViewModel(application: Application) : AndroidViewModel(application) {
     private val bridge = SampleRouteBridge(application.appGraph.storage.state)
@@ -185,6 +188,9 @@ class MainActivity : ComponentActivity() {
         } else if (message != null) {
             model.navigator.showTab(Page.Home)
             model.navigator.open(Destination.Message(MessageId(message)))
+        } else if (intent.action == ACTION_OPEN_BLOCKING) {
+            model.navigator.showTab(Page.Home)
+            model.navigator.open(Page.Blocking)
         } else if (isDial(intent)) {
             setup.stepAside()
             openKeypad(intent)

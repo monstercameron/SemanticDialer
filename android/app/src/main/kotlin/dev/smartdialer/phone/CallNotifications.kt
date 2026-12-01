@@ -181,7 +181,7 @@ internal class CallNotifications(private val service: Service) {
         fun style(caller: Person) = Notification.CallStyle.forIncomingCall(
             caller,
             buttonIntent(NotificationAction.Decline, call.key),
-            screenIntent(call.key, CallActivity.ACTION_ANSWER),
+            answerIntent(service, call.key),
         )
         val caller = person(call)
         val named = style(caller)
@@ -245,25 +245,27 @@ internal class CallNotifications(private val service: Service) {
         return person.build()
     }
 
-    /** The number as the user reads it, or why there is none. */
+    /** The contact's name, else the number as the user reads it, or why there is none. */
     private fun callerName(call: CallSnapshot): String {
         val number = call.number
         return when {
             call.conference -> service.getString(R.string.notification_conference_call)
             number == null -> service.getString(R.string.notification_hidden_number)
-            else -> phoneNumberFormat(service).display(PhoneNumber(number))
+            else -> call.name ?: phoneNumberFormat(service).display(PhoneNumber(number))
         }
     }
 
     private fun unnamed() =
         Person.Builder().setName(service.getString(R.string.notification_private_caller)).setImportant(true).build()
 
-    /** Opens the call screen. Answering must open it directly, not by way of a receiver. */
-    private fun screenIntent(key: Int, action: String? = null): PendingIntent = PendingIntent.getActivity(
+    /**
+     * Opens the call screen, and only that: Android sends this by itself as the full-screen intent,
+     * so it never answers (see [answerIntent]).
+     */
+    private fun screenIntent(key: Int): PendingIntent = PendingIntent.getActivity(
         service,
         key,
         Intent(service, CallActivity::class.java)
-            .setAction(action)
             .putExtra(EXTRA_CALL_KEY, key)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,

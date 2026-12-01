@@ -110,7 +110,10 @@ class CallScreenerTest {
 
         phone.time.advanceBy(Duration.ofMinutes(2))
         assertEquals(CallTreatment.Block, phone.screener.screen(phone.incoming()).treatment)
-        assertEquals(CallTreatment.Block, phone.screener.screen(hidden).treatment)
+        // A new call: the earlier one keeps the decision made about it.
+        val later = phone.incoming(number = null, hidden = true)
+        assertEquals(CallTreatment.Block, phone.screener.screen(later).treatment)
+        assertEquals(CallTreatment.Ring, phone.screener.screen(hidden).treatment)
     }
 
     @Test

@@ -30,6 +30,7 @@
     <string name="calls_signal_spam_listed">Posible spam · incluido en %1$s</string>
     <!-- %1$s es un nombre de una lista importada, %2$s el nombre de ese archivo. -->
     <string name="calls_signal_listed_name">Figura como %1$s en %2$s</string>
+    <string name="calls_signal_registry">En una lista de exclusión de llamadas de %1$s · no es un aviso de spam</string>
     <!-- Se muestra mientras algo cubre la pantalla de un teléfono que suena. -->
     <string name="calls_covered">Algo cubre el teléfono, así que se ignoran los toques</string>
     <string name="calls_portrait_pause">Pausar la imagen</string>
@@ -89,6 +90,11 @@
     <!-- %1$s es un nombre o un número. -->
     <string name="calls_split_description">Hablar solo con %1$s</string>
     <string name="calls_note_description">Nota de la llamada</string>
+    <string name="calls_note_not_saved">Esta nota no se puede guardar.</string>
+    <string name="calls_reply_title">Rechazar con un mensaje</string>
+    <string name="calls_reply_cancel">Volver a la llamada</string>
+    <string name="calls_reply_unavailable">Esta llamada no se puede contestar con un mensaje.</string>
+    <string name="calls_reply_failed">No se pudo enviar el mensaje.</string>
     <string name="calls_note_hint">Escribe una nota sobre esta llamada</string>
 
     <!-- Teclas de un número marcado que esperan tras una pausa. %1$s son las teclas. -->

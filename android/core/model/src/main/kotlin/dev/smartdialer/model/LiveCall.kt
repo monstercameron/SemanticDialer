@@ -53,11 +53,17 @@ data class PhoneCall(
     val children: List<CallId> = emptyList(),
     /** The calls this one can be merged with. */
     val mergeableWith: List<CallId> = emptyList(),
-    /** The phone is waiting to be called back after an emergency call. */
+    /** The call is, or may be, an emergency call or a call back after one. */
     val emergencyCallback: Boolean = false,
     /** Set once the call is over. */
     val end: CallEnd? = null,
     val bearer: CallBearer = CallBearer.Unknown,
+    /**
+     * Whether [emergencyCallback] is still being looked into, which takes a moment after a call
+     * arrives. Until this is false the app does nothing to this call of its own accord; it says
+     * nothing about the other calls.
+     */
+    val emergencyUndecided: Boolean = false,
 )
 
 /** The kind of output a call's sound can go to. */

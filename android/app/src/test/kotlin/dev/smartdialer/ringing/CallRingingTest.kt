@@ -53,6 +53,12 @@ class CallRingingTest {
     private fun facts(id: String, state: Int = Call.STATE_RINGING, callback: Boolean? = false) =
         RingingFacts(CallId(id), state, emergencyCallback = { callback })
 
+    private fun pending(id: String, decision: CompletableDeferred<Boolean?>) = RingingFacts(
+        CallId(id),
+        Call.STATE_RINGING,
+        emergencyDecision = { decision.await() },
+    )
+
     @Test
     fun aCallRingsOnceAndStopsWhenItStopsRinging() = runTest {
         ready.complete(Unit)
@@ -80,6 +86,92 @@ class CallRingingTest {
         ringing.silence()
         ringing.update(listOf(facts("b")))
         assertEquals(listOf("ring a", "ring b", "silence", "stop a"), ringer.done)
+    }
+
+    @Test
+    fun aRuleSilencesItsOwnCallAndTheOtherGoesOnRinging() = runTest {
+        ready.complete(Unit)
+        val ringing = ringing()
+        // The first has the ringer; the second waits its turn.
+        ringing.update(listOf(facts("hidden"), facts("ordinary")))
+        ringer.done.clear()
+
+        ringing.silence(CallId("hidden"))
+
+        assertEquals(listOf("stop hidden", "ring ordinary"), ringer.done)
+        ringing.update(listOf(facts("hidden"), facts("ordinary")))
+        assertEquals(listOf("stop hidden", "ring ordinary"), ringer.done)
+    }
+
+    @Test
+    fun silencingTheSecondCallLeavesTheFirstsRinging() = runTest {
+        ready.complete(Unit)
+        val ringing = ringing()
+        ringing.update(listOf(facts("ordinary"), facts("hidden")))
+        ringer.done.clear()
+
+        ringing.silence(CallId("hidden"))
+
+        // Never the ringer's own silence, which would end whatever sounds.
+        assertTrue("silence" !in ringer.done)
+        assertTrue("stop ordinary" !in ringer.done)
+        // And the first ending does not bring the silenced one back.
+        ringer.done.clear()
+        ringing.update(listOf(facts("hidden")))
+        assertEquals(listOf("stop ordinary"), ringer.done)
+    }
+
+    @Test
+    fun aCallSilencedBeforeItIsKnownOrWhileLeftOutNeverRings() = runTest {
+        ready.complete(Unit)
+        val ringing = ringing()
+        ringing.silence(CallId("a"))
+        ringing.update(listOf(facts("a")))
+        // Left out for a while, as when the assistant is deciding, and back again.
+        ringing.update(emptyList())
+        ringing.update(listOf(facts("a")))
+
+        assertTrue(ringer.asked.isEmpty())
+    }
+
+    @Test
+    fun aCallWaitsToHearWhetherItMayBeACallbackAndThenRingsAtOnce() = runTest {
+        val decision = CompletableDeferred<Boolean?>()
+        val ringing = ringing()
+        ringing.update(listOf(pending("a", decision)))
+        runCurrent()
+        assertTrue(ringer.asked.isEmpty())
+
+        decision.complete(true)
+        runCurrent()
+
+        // Without waiting for the saved choices.
+        assertEquals(true, ringer.asked.single().emergencyCallback)
+    }
+
+    @Test
+    fun aCallRuledOutRingsAsAnyOther() = runTest {
+        val decision = CompletableDeferred<Boolean?>()
+        val ringing = ringing()
+        ringing.update(listOf(pending("a", decision)))
+        decision.complete(false)
+        runCurrent()
+        assertTrue(ringer.asked.isEmpty())
+
+        ready.complete(Unit)
+        runCurrent()
+
+        assertEquals(false, ringer.asked.single().emergencyCallback)
+    }
+
+    @Test
+    fun aDecisionThatDoesNotComeCountsAsPossible() = runTest {
+        val ringing = ringing()
+        ringing.update(listOf(pending("a", CompletableDeferred())))
+        advanceTimeBy(EMERGENCY_WAIT_MILLIS + 1)
+        runCurrent()
+
+        assertEquals(null, ringer.asked.single().emergencyCallback)
     }
 
     @Test

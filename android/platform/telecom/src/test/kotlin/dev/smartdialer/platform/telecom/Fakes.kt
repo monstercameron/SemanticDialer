@@ -17,6 +17,7 @@ import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.ScreeningSettings
 import dev.smartdialer.platform.telecom.screening.CallScreener
 import dev.smartdialer.platform.telecom.screening.DeadlineScreening
+import dev.smartdialer.platform.telecom.screening.EmergencyDecisions
 import dev.smartdialer.platform.telecom.screening.EmergencyGuard
 import dev.smartdialer.platform.telecom.screening.ScreenedCall
 import dev.smartdialer.platform.telecom.screening.ScreenedDirection
@@ -125,6 +126,7 @@ internal class Phone(test: TestScope) {
 
     val emergency = EmergencyGuard(store, { emergencyNumbers(it) }, time)
     val journal = ScreeningJournal(store, time)
+    val decisions = EmergencyDecisions(emergency, { history(it) }, time, background)
     val screener = CallScreener(
         data = data,
         contacts = { number ->
@@ -132,6 +134,7 @@ internal class Phone(test: TestScope) {
                 ?: if (number in contacts) ContactStatus.Contact else ContactStatus.NotContact
         },
         emergency = emergency,
+        decisions = decisions,
         recentCalls = { since ->
             asked += since
             history(since)

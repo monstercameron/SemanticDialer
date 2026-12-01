@@ -13,6 +13,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.CallLog
 import android.telecom.PhoneAccount
 import android.telecom.TelecomManager
@@ -20,14 +21,19 @@ import android.util.Log
 import android.widget.Toast
 import dev.smartdialer.MainActivity
 import dev.smartdialer.R
+import dev.smartdialer.appGraph
 import dev.smartdialer.feature.everyday.DialAnswer
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.ui.format.phoneNumberFormat
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.Executors
 
 // Missed calls. Android leaves their notification, and marking them as seen, to the default phone
-// app. There is one notification per caller, with the number in its title, and only the calls a
-// notification stood for are marked as seen, once the user has dealt with it.
+// app. There is one notification per caller, with the contact's name or the number in its title,
+// and one for the callers there is no room for. Only the calls a notification stood for are marked
+// as seen, once the user has dealt with it. Android drops notifications an app posts or changes too
+// quickly, so only what differs is posted, and no faster than it takes them.
 
 private const val TAG = "SmartDialerMissed"
 private const val CHANNEL_MISSED = "calls_missed"
@@ -35,7 +41,21 @@ private const val ID_MISSED = 10
 private const val QUIET_GROUP = "missed_calls_again"
 
 /** Android limits how many notifications an app may have up, and calls need room too. */
-private const val MOST_CALLERS = 20
+internal const val MOST_CALLERS = 20
+
+/** The least time between two posts. Android takes about five a second from one app. */
+internal const val POST_GAP_MILLIS = 250L
+
+/** How long Android is given before looking whether it kept what was posted. */
+private const val SETTLE_MILLIS = 600L
+
+/** A broadcast has about ten seconds. Nothing is posted a second time after this long. */
+private const val RETRY_UNTIL_MILLIS = 6_000L
+
+/** How long a contact's name is waited for. The number stands in. */
+private const val NAME_MILLIS = 1_000L
+
+private const val OTHERS_TAG = "others"
 
 /** What Android's missed call broadcast asks for. */
 internal sealed interface MissedAlert {
@@ -55,10 +75,19 @@ internal fun missedAlert(count: Int, number: String?): MissedAlert = if (count <
 /** An unseen missed call in the call log. [number] is null when it is hidden or unknown. */
 internal data class MissedRow(val id: Long, val number: String?, val time: Long)
 
-/** The unseen calls of one caller. [ids] are their call log rows, empty when the log gave none. */
-internal data class MissedCaller(val number: String?, val count: Int, val ids: List<Long>, val time: Long) {
+/**
+ * The unseen calls of one caller, or with [others] those of every caller there is no room for.
+ * [ids] are their call log rows, empty when the log gave none.
+ */
+internal data class MissedCaller(
+    val number: String?,
+    val count: Int,
+    val ids: List<Long>,
+    val time: Long,
+    val others: Boolean = false,
+) {
     /** Tells this caller's notification from the others. */
-    val tag: String get() = missedTag(number)
+    val tag: String get() = if (others) OTHERS_TAG else missedTag(number)
 }
 
 private fun missedTag(number: String?): String = number ?: "unknown"
@@ -73,8 +102,60 @@ internal fun missedCallers(unseen: List<MissedRow>?, alert: MissedAlert.Show, no
         val count = if (alert.latestNumber == null) alert.count else 1
         return listOf(MissedCaller(alert.latestNumber, count, emptyList(), now))
     }
-    return unseen.groupBy { it.number }.map { (number, calls) ->
-        MissedCaller(number, calls.size, calls.map { it.id }, calls.maxOf { it.time })
+    return byCaller(unseen)
+}
+
+private fun byCaller(unseen: List<MissedRow>) = unseen.groupBy { it.number }.map { (number, calls) ->
+    MissedCaller(number, calls.size, calls.map { it.id }, calls.maxOf { it.time })
+}
+
+/**
+ * The notifications for [callers], newest first: one each, and where there are more than [most], the
+ * newest of them and one that counts all the rest, so that no unseen call is left out.
+ */
+internal fun missedPlan(callers: List<MissedCaller>, most: Int = MOST_CALLERS): List<MissedCaller> {
+    if (callers.size <= most) return callers
+    val own = callers.take(most - 1)
+    val rest = callers.drop(most - 1)
+    return own + MissedCaller(
+        number = null,
+        count = rest.sumOf { it.count },
+        ids = rest.flatMap { it.ids },
+        time = rest.maxOf { it.time },
+        others = true,
+    )
+}
+
+/** What a missed call notification that is up says. */
+internal data class ShownMissed(val count: Int, val time: Long)
+
+/**
+ * Which of [planned] have to be posted, given what is [up]: those that are not there or say
+ * something else. The oldest come first, so that the newest ends up on top.
+ */
+internal fun missedPosts(planned: List<MissedCaller>, up: Map<String, ShownMissed>): List<MissedCaller> =
+    planned.filter { up[it.tag] != ShownMissed(it.count, it.time) }.asReversed()
+
+/**
+ * What to put back for [dismissed], swiped away unread, given the calls the log still has unseen:
+ * the caller as they stand now, or the notification that now counts those calls. Null when they
+ * have been seen. Without the call log, what was swiped away.
+ */
+internal fun missedAgain(dismissed: MissedCaller, unseen: List<MissedRow>?): MissedCaller? {
+    if (unseen == null) return dismissed
+    val planned = missedPlan(byCaller(unseen))
+    return planned.firstOrNull { it.tag == dismissed.tag }
+        ?: planned.firstOrNull { it.others && it.ids.any(dismissed.ids::contains) }
+}
+
+/** Keeps posts at least [gapMillis] apart. Use it from one thread. */
+internal class PostPacer(private val gapMillis: Long, private val now: () -> Long, private val sleep: (Long) -> Unit) {
+    private var last: Long? = null
+
+    fun awaitTurn() {
+        val wait = last?.let { it + gapMillis - now() } ?: 0
+        if (wait > 0) sleep(wait)
+        last = now()
     }
 }
 
@@ -84,7 +165,7 @@ internal fun missedCallers(unseen: List<MissedRow>?, alert: MissedAlert.Show, no
  */
 internal fun finishedTags(shown: List<String>, unseen: List<MissedRow>?): List<String> {
     if (unseen == null) return shown
-    val waiting = unseen.map { missedTag(it.number) }.toSet()
+    val waiting = missedPlan(byCaller(unseen)).map { it.tag }.toSet()
     return shown.filterNot { it in waiting }
 }
 
@@ -97,6 +178,8 @@ internal fun safeToCallBack(number: String): Boolean =
 
 /** One thread, so that two broadcasts never work on the notifications at once. */
 private val worker = Executors.newSingleThreadExecutor()
+
+private val pacer = PostPacer(POST_GAP_MILLIS, SystemClock::elapsedRealtime, Thread::sleep)
 
 private fun BroadcastReceiver.inBackground(work: () -> Unit) {
     val pending = goAsync()
@@ -133,7 +216,7 @@ class MissedCallDismissedReceiver : BroadcastReceiver() {
         val locked = app.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
         inBackground {
             val notifications = MissedCallNotifications(app)
-            if (locked) notifications.post(caller, again = true) else notifications.seen(caller)
+            if (locked) notifications.restore(caller) else notifications.seen(caller)
         }
     }
 }
@@ -142,6 +225,7 @@ private const val EXTRA_NUMBER = "dev.smartdialer.extra.MISSED_NUMBER"
 private const val EXTRA_COUNT = "dev.smartdialer.extra.MISSED_COUNT"
 private const val EXTRA_ROWS = "dev.smartdialer.extra.MISSED_ROWS"
 private const val EXTRA_TIME = "dev.smartdialer.extra.MISSED_TIME"
+private const val EXTRA_OTHERS = "dev.smartdialer.extra.MISSED_OTHERS"
 
 /** The data keeps each caller's intents apart; the extras say which calls they are about. */
 private fun Intent.about(caller: MissedCaller): Intent = setData(Uri.fromParts("missed", caller.tag, null))
@@ -149,6 +233,7 @@ private fun Intent.about(caller: MissedCaller): Intent = setData(Uri.fromParts("
     .putExtra(EXTRA_COUNT, caller.count)
     .putExtra(EXTRA_ROWS, caller.ids.toLongArray())
     .putExtra(EXTRA_TIME, caller.time)
+    .putExtra(EXTRA_OTHERS, caller.others)
 
 private fun readCaller(intent: Intent): MissedCaller? {
     val rows = intent.getLongArrayExtra(EXTRA_ROWS) ?: return null
@@ -157,6 +242,7 @@ private fun readCaller(intent: Intent): MissedCaller? {
         intent.getIntExtra(EXTRA_COUNT, 1),
         rows.toList(),
         intent.getLongExtra(EXTRA_TIME, 0),
+        intent.getBooleanExtra(EXTRA_OTHERS, false),
     )
 }
 
@@ -174,17 +260,46 @@ private class MissedCallNotifications(private val context: Context) {
                 if (!unseen.isNullOrEmpty()) {
                     finishedTags(shownTags(), unseen).forEach { manager.cancel(it, ID_MISSED) }
                 }
-                // Oldest first, so that the newest ends up on top.
-                missedCallers(unseen, alert, System.currentTimeMillis())
-                    .take(MOST_CALLERS)
-                    .asReversed()
-                    .forEach { post(it) }
+                postAll(missedPlan(missedCallers(unseen, alert, System.currentTimeMillis())))
             }
         }
     }
 
+    /** Posts what differs, and once more what Android turns out not to have kept. */
+    private fun postAll(planned: List<MissedCaller>) {
+        val started = SystemClock.elapsedRealtime()
+        val first = missedPosts(planned, shown())
+        if (first.isEmpty()) return
+        first.forEach { post(it) }
+        Thread.sleep(SETTLE_MILLIS)
+        for (dropped in missedPosts(planned, shown())) {
+            if (SystemClock.elapsedRealtime() - started > RETRY_UNTIL_MILLIS) return
+            post(dropped)
+        }
+    }
+
+    /** Puts back, silently, what stands for [dismissed] now. */
+    fun restore(dismissed: MissedCaller) {
+        missedAgain(dismissed, unseenCalls())?.let { post(it, again = true) }
+    }
+
+    private fun shown(): Map<String, ShownMissed> = manager.activeNotifications
+        .filter { it.id == ID_MISSED && it.tag != null }
+        .associate { it.tag to ShownMissed(it.notification.number, it.notification.`when`) }
+
+    /** The contact's name, where contacts may be read. */
+    @Suppress("TooGenericExceptionCaught")
+    private fun nameOf(number: String): String? = try {
+        runBlocking {
+            withTimeoutOrNull(NAME_MILLIS) { context.appGraph.androidData.contacts.lookup(PhoneNumber(number))?.name }
+        }?.takeIf { it.isNotBlank() }
+    } catch (e: Exception) {
+        Log.w(TAG, "Could not look up a caller: ${e.javaClass.simpleName}")
+        null
+    }
+
     /** [again] puts back a notification the user could not have read, without a sound. */
-    fun post(caller: MissedCaller, again: Boolean = false) {
+    private fun post(caller: MissedCaller, again: Boolean = false) {
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_MISSED,
@@ -203,11 +318,18 @@ private class MissedCallNotifications(private val context: Context) {
         val alreadyUp = manager.activeNotifications.any {
             it.id == ID_MISSED && it.tag == caller.tag && it.notification.number >= caller.count
         }
-        val shown = number?.let { phoneNumberFormat(context).display(PhoneNumber(it)) }
+        val title = when {
+            caller.others ->
+                context.resources.getQuantityString(R.plurals.missed_calls_others, caller.count, caller.count)
+
+            number == null -> context.getString(R.string.missed_call_no_number)
+
+            else -> nameOf(number) ?: phoneNumberFormat(context).display(PhoneNumber(number))
+        }
         val notification = builder()
-            // The number is the title, so that it shows even when notifications are bundled.
-            .setContentTitle(shown ?: context.getString(R.string.missed_call_no_number))
-            .setContentText(summary)
+            // Who called is the title, so that it shows even when notifications are bundled.
+            .setContentTitle(title)
+            .setContentText(if (caller.others) context.getString(R.string.missed_calls_others_text) else summary)
             .setNumber(caller.count)
             .setAutoCancel(true)
             .setOnlyAlertOnce(alreadyUp)
@@ -234,6 +356,7 @@ private class MissedCallNotifications(private val context: Context) {
                 ).setAuthenticationRequired(true).build(),
             )
         }
+        pacer.awaitTurn()
         manager.notify(caller.tag, ID_MISSED, notification.build())
     }
 
@@ -333,6 +456,12 @@ class MissedCallActivity : Activity() {
                 // The keypad says why it cannot call.
                 is DialAnswer.Preview -> openKeypad(number)
             }
+        } else if (caller?.others == true) {
+            // Several callers: the call history shows them all.
+            startActivity(
+                Intent(this, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            )
         } else {
             openKeypad(number)
         }

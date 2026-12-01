@@ -20,8 +20,10 @@ import dev.smartdialer.platform.telecom.incall.InCallSession
 import dev.smartdialer.platform.telecom.screening.AndroidContactCheck
 import dev.smartdialer.platform.telecom.screening.AndroidEmergencyNumbers
 import dev.smartdialer.platform.telecom.screening.AndroidRecentCalls
+import dev.smartdialer.platform.telecom.screening.CallEmergency
 import dev.smartdialer.platform.telecom.screening.CallScreener
 import dev.smartdialer.platform.telecom.screening.DeadlineScreening
+import dev.smartdialer.platform.telecom.screening.EmergencyDecisions
 import dev.smartdialer.platform.telecom.screening.EmergencyGuard
 import dev.smartdialer.platform.telecom.screening.PreferencesStore
 import dev.smartdialer.platform.telecom.screening.ScreeningJournal
@@ -68,11 +70,17 @@ class CallModule(context: Context, private val data: CallData) {
 
     private val contactCheck = AndroidContactCheck(app, Dispatchers.IO)
 
+    private val recentCalls = AndroidRecentCalls(app, Dispatchers.IO)
+
+    // One for the process, so that every part sees the same decision about a call.
+    private val decisions = EmergencyDecisions(emergency, recentCalls, time, background)
+
     private val screener = CallScreener(
         data = data,
         contacts = contactCheck,
         emergency = emergency,
-        recentCalls = AndroidRecentCalls(app, Dispatchers.IO),
+        decisions = decisions,
+        recentCalls = recentCalls,
         time = time,
         scope = background,
     )
@@ -104,16 +112,13 @@ class CallModule(context: Context, private val data: CallData) {
     }
 
     /**
-     * Whether [call] may be a call back after an emergency call: Android marks it as one, or says
-     * the last callback was lately, or this module's own record of emergency calls is recent. Null
-     * when that cannot be told. Reads a few small saved values and never throws.
+     * The decision whether [call] is, or may be, an emergency call or a call back after one: from
+     * Android's marks, this module's record of emergency calls, the phone's emergency numbers and
+     * the call history. Screening, ringing, the screens, the sensors and recording all go by it.
+     * Returns at once and reads nothing on the calling thread; it is undecided for a moment. Call
+     * again when the call's details change, since Android may mark it later.
      */
-    fun mayBeEmergencyCallback(call: Call): Boolean? = try {
-        emergency.callbackExpected(screenedCall(call.details, time.now()))
-    } catch (e: Exception) {
-        log("Emergency callbacks cannot be told apart: ${e.javaClass.simpleName}")
-        null
-    }
+    fun emergencyOf(call: Call): CallEmergency = decisions.of(screenedCall(call.details, time.now()))
 
     /**
      * What the rules say about a ringing call and whether its caller is in the contacts, for the
@@ -132,10 +137,12 @@ class CallModule(context: Context, private val data: CallData) {
     fun recentScreenings(): List<ScreeningRecord> = journal.recent()
 
     /**
-     * For one binding of the in-call service. [silenceRinger] must end the app's own ringing, if it
-     * rings; Android's ringer is silenced here. Call on the main thread.
+     * For one binding of the in-call service. [silenceCall] must end the app's own noise for one
+     * ringing call, as a rule asks, and touch no other. [silenceRinger] must end all of the app's
+     * ringing, which only the user's turning the phone over asks for; Android's ringer is silenced
+     * here then too. Call on the main thread.
      */
-    fun inCallSession(silenceRinger: () -> Unit = {}): InCallSession {
+    fun inCallSession(silenceCall: (Call) -> Unit = {}, silenceRinger: () -> Unit = {}): InCallSession {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val silence = {
             silenceRinger()
@@ -155,8 +162,10 @@ class CallModule(context: Context, private val data: CallData) {
             signalsFor = { screener.screen(it).signals },
             journal = journal,
             emergency = emergency,
+            decisions = decisions,
             gestures = gestures,
             gestureSettings = data::gestureSettings,
+            silenceCall = silenceCall,
             silenceRinger = silence,
             scope = scope,
             lookups = background,

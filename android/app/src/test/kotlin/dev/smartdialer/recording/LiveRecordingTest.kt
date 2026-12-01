@@ -254,6 +254,32 @@ class LiveRecordingTest {
     }
 
     @Test
+    fun aCallStillCheckedForAnEmergencyCallbackIsNotAskedToBeRecorded() = runTest {
+        val phone = phone()
+        phone.show(call().copy(emergencyUndecided = true))
+        runCurrent()
+        assertTrue(phone.injector.playbacks.isEmpty())
+
+        phone.show(call())
+        runCurrent()
+        assertEquals(RecordingUi.Telling, phone.ui)
+    }
+
+    @Test
+    fun aSecondCallStillBeingCheckedDoesNotStopTheRecordingUnderWay() = runTest {
+        val phone = phone()
+        phone.show(call(ONE_PARTY_NUMBER))
+        runCurrent()
+
+        val waiting = call(state = CallState.Ringing, id = CallId("live:2")).copy(emergencyUndecided = true)
+        phone.show(call(ONE_PARTY_NUMBER), waiting)
+        runCurrent()
+
+        assertEquals(RecordingUi.On(noticeGiven = false), phone.ui)
+        assertEquals(1, phone.recorder.running)
+    }
+
+    @Test
     fun theAssistantsCallIsLeftToItAndRecordedAnewAfterATakeover() = runTest {
         val phone = phone()
         phone.assisted += ID

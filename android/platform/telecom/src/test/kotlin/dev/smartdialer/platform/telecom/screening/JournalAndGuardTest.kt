@@ -8,6 +8,7 @@ import dev.smartdialer.model.RuleId
 import dev.smartdialer.platform.telecom.CALLER
 import dev.smartdialer.platform.telecom.EMERGENCY
 import dev.smartdialer.platform.telecom.Phone
+import dev.smartdialer.platform.telecom.registered
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -55,6 +56,33 @@ class JournalAndGuardTest {
 
         assertEquals(records.reversed(), later.recent())
         assertEquals(records[3], later.find(records[3].createdAt, null)?.record)
+    }
+
+    @Test
+    fun keepsADoNotCallRegistryThroughARestart() = runTest {
+        val phone = Phone(this)
+        val match = registered("my\tregistry.csv").doNotCall!!
+        val made = record(phone).copy(doNotCall = match)
+        phone.journal.remember(RememberedCall(made, CallSignals(doNotCall = match), CALLER))
+        phone.journal.persist()
+
+        val restored = ScreeningJournal(phone.store, phone.time).find(made.createdAt, null)!!
+
+        assertEquals("myregistry.csv", restored.signals.doNotCall?.sourceName)
+        assertEquals(match.list, restored.signals.doNotCall?.list)
+        assertEquals(match.importedAt, restored.signals.doNotCall?.importedAt)
+    }
+
+    @Test
+    fun readsWhatWasSavedBeforeRegistriesWereKept() = runTest {
+        val phone = Phone(this)
+        val made = record(phone)
+        phone.journal.remember(RememberedCall(made, CallSignals(), CALLER))
+        phone.journal.persist()
+        // An unregistered call is written as it always was.
+        assertEquals(9, phone.store.values.getValue("journal").split('\t').size)
+
+        assertNull(ScreeningJournal(phone.store, phone.time).find(made.createdAt, null)?.signals?.doNotCall)
     }
 
     @Test

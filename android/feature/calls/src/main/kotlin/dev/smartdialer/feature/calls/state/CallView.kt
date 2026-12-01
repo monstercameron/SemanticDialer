@@ -86,6 +86,8 @@ data class FrontControls(
     val canSwap: Boolean = false,
     /** The merge to ask for, or null when Android allows none. */
     val merge: CallAction.Merge? = null,
+    /** The ringing call can be declined with a text message. */
+    val canReply: Boolean = false,
 )
 
 /** Everything the call screens draw about the live calls. */

@@ -86,6 +86,37 @@ class StrandedCallsTest {
     }
 
     @Test
+    fun `nothing is done until it is known whether the call is an emergency one`() = restarted { world ->
+        world.phone.add(
+            PhoneCall(
+                CALL,
+                Party.Hidden,
+                CallState.Active,
+                CallDirection.Incoming,
+                emergencyUndecided = true,
+            ),
+        )
+        runCurrent()
+        assertFalse(world.stranded.pending)
+        assertNull(world.alert.ringing)
+
+        world.phone.change(CALL) { it.copy(emergencyUndecided = false) }
+        runCurrent()
+
+        assertTrue(world.stranded.pending)
+        assertTrue(world.phone.muted)
+    }
+
+    @Test
+    fun `the mark is not cleared before it has been read`() = runTest {
+        val world = Restarted(this, Marker(CREATED))
+
+        world.stranded.released()
+
+        assertEquals(CREATED, world.marker.value)
+    }
+
+    @Test
     fun `a call nobody comes to is ended`() = restarted { world ->
         world.call()
         advanceTimeBy(31_000)

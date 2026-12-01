@@ -12,6 +12,7 @@ import dev.smartdialer.feature.calls.CallerPicture
 import dev.smartdialer.feature.calls.CallerSignals
 import dev.smartdialer.feature.calls.LiveCallSupport
 import dev.smartdialer.feature.calls.LiveCaller
+import dev.smartdialer.feature.calls.LiveNotes
 import dev.smartdialer.feature.calls.LiveTranscripts
 import dev.smartdialer.feature.calls.assistant.LiveAssistant
 import dev.smartdialer.feature.calls.recording.CallRecorder
@@ -28,10 +29,12 @@ import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.Portrait
+import dev.smartdialer.model.ReplySettings
 import dev.smartdialer.platform.telecom.screening.CallSignals
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -45,11 +48,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 
+/** The user's own replies that say something. None means that the usual ones are offered. */
+internal fun replyTexts(saved: ReplySettings): List<String> = saved.messages.filter { it.isNotBlank() }
+
 internal fun callerSignals(found: CallSignals) = CallerSignals(
     likelySpam = found.likelySpam,
     spamSource = found.spamSource,
     listedName = found.listedName?.name,
     listedNameSource = found.listedName?.source?.sourceName,
+    registrySource = found.doNotCall?.sourceName,
 )
 
 /** Who has [number] in the contacts, or null when nobody is known to or it cannot be told. */
@@ -119,6 +126,8 @@ internal class CallScreenViewModel(
     recorder: CallRecorder = UnavailableRecorder,
     transcripts: LiveTranscripts? = null,
     assistant: LiveAssistant? = null,
+    notes: LiveNotes? = null,
+    replies: StateFlow<ReplySettings> = MutableStateFlow(ReplySettings()),
 ) : ViewModel() {
     val support = LiveCallSupport(
         support = CallSupport(
@@ -132,5 +141,7 @@ internal class CallScreenViewModel(
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap()),
         touchBlocked = touchBlocked,
         assistant = assistant,
+        notes = notes,
+        replies = replies.map(::replyTexts).stateIn(viewModelScope, SharingStarted.Eagerly, replyTexts(replies.value)),
     )
 }

@@ -12,10 +12,9 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import dev.smartdialer.R
+import dev.smartdialer.appGraph
 import dev.smartdialer.domain.assistant.RingReason
 import dev.smartdialer.domain.assistant.UserAlert
-import dev.smartdialer.feature.sound.ring.Ringer
-import dev.smartdialer.feature.sound.ring.RingingCall
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.phone.CallActionReceiver
@@ -24,7 +23,9 @@ import dev.smartdialer.phone.DialerInCallService
 import dev.smartdialer.phone.EXTRA_CALL_KEY
 import dev.smartdialer.phone.LiveCalls
 import dev.smartdialer.phone.NotificationAction
+import dev.smartdialer.phone.answerIntent
 import dev.smartdialer.phone.callKey
+import dev.smartdialer.ringing.CallAlertRinger
 import dev.smartdialer.ui.format.phoneNumberFormat
 
 private const val TAG = "SmartDialerAssistant"
@@ -87,11 +88,11 @@ internal class RingingAlert(private val device: AlertDevice, private val log: (S
     }
 }
 
-/** The real [AlertDevice]. [ringer] is the plain system ringtone, which asks for no audio focus. */
-internal class AndroidAlertDevice(private val context: Context, private val ringer: Ringer) : AlertDevice {
+/** The real [AlertDevice]. [ringer] rings as for an incoming call, with what is known of the call. */
+internal class AndroidAlertDevice(private val context: Context, private val ringer: CallAlertRinger) : AlertDevice {
     private val manager get() = checkNotNull(context.getSystemService(NotificationManager::class.java))
 
-    override fun sound(call: CallId) = ringer.ring(RingingCall(call, emergencyCallback = false))
+    override fun sound(call: CallId) = ringer.ring(call)
 
     override fun quiet(call: CallId) = ringer.stop(call)
 
@@ -109,7 +110,7 @@ internal class AndroidAlertDevice(private val context: Context, private val ring
                 setShowBadge(false)
             },
         )
-        val open = activity(key, null)
+        val open = activity(key)
         val hangUp = PendingIntent.getBroadcast(
             context,
             key,
@@ -119,15 +120,16 @@ internal class AndroidAlertDevice(private val context: Context, private val ring
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val number = LiveCalls.byKey(key)?.number
-        val name = number?.let { phoneNumberFormat(context).display(PhoneNumber(it)) }
-            ?: context.getString(R.string.notification_hidden_number)
+        val name = number?.let {
+            context.appGraph.callNames.nameOf(it) ?: phoneNumberFormat(context).display(PhoneNumber(it))
+        } ?: context.getString(R.string.notification_hidden_number)
         fun builder(who: String) = Notification.Builder(context, CHANNEL_ALERT)
             .setSmallIcon(R.drawable.ic_stat_call)
             .setStyle(
                 Notification.CallStyle.forIncomingCall(
                     Person.Builder().setName(who).setImportant(true).build(),
                     hangUp,
-                    activity(key, CallActivity.ACTION_ANSWER),
+                    answerIntent(context, key),
                 ),
             )
             .setContentText(context.getString(reasonText(reason)))
@@ -149,11 +151,11 @@ internal class AndroidAlertDevice(private val context: Context, private val ring
 
     override fun openScreen() = DialerInCallService.showCall(context)
 
-    private fun activity(key: Int, action: String?): PendingIntent = PendingIntent.getActivity(
+    /** Opens the call screen and nothing else: Android sends this by itself as the full-screen intent. */
+    private fun activity(key: Int): PendingIntent = PendingIntent.getActivity(
         context,
         key,
         Intent(context, CallActivity::class.java)
-            .setAction(action)
             .putExtra(EXTRA_CALL_KEY, key)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
