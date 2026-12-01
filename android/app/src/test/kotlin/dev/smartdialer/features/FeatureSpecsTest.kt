@@ -68,6 +68,7 @@ class FeatureSpecsTest {
                 FeatureId.ManualScreening,
                 FeatureId.AutoScreening,
                 FeatureId.TypeToSpeak,
+                FeatureId.Translation,
             ),
             specs.filter { it.enabled }.map { it.id }.toSet(),
         )
@@ -82,7 +83,6 @@ class FeatureSpecsTest {
         listOf(
             FeatureId.WatchAndCar,
             FeatureId.VisualVoicemail,
-            FeatureId.Translation,
         ).forEach { assertEquals(it.name, CapabilityState.NotEnabled, registry.state(it).value) }
     }
 
@@ -130,6 +130,31 @@ class FeatureSpecsTest {
         assertEquals(CapabilityState.Available, message.value)
         assertEquals(CapabilityState.Available, screening.value)
         assertEquals(CapabilityState.Available, automatic.value)
+    }
+
+    @Test
+    fun translationNeedsHearingTheCallerAndBothModelsButNoSpeech() = runTest {
+        dialer = true
+        granted += DATA_READ_PERMISSIONS + CALL_PERMISSIONS
+        val registry = DefaultFeatureRegistry(
+            featureSpecs(probes(StandardTestDispatcher(testScheduler))),
+            backgroundScope,
+        )
+        val translation = registry.state(FeatureId.Translation)
+
+        fun assertMissing(reason: PauseReason, fix: Fix) {
+            runCurrent()
+            assertEquals(CapabilityState.Paused(reason, fix), translation.value)
+        }
+
+        assertMissing(PauseReason.NoCallAudio, Fix.RunAudioTest)
+        hears.value = CapabilityState.Available
+        assertMissing(PauseReason.ModelMissing, Fix.ImportModel(ModelKind.LiveTranscription))
+        imported.value = setOf(ModelKind.LiveTranscription)
+        assertMissing(PauseReason.ModelMissing, Fix.ImportModel(ModelKind.Summary))
+        imported.value += ModelKind.Summary
+        runCurrent()
+        assertEquals(CapabilityState.Available, translation.value)
     }
 
     @Test

@@ -599,6 +599,7 @@ internal class AppGraph(private val app: Application) {
         recorder = shown.recorder,
         transcripts = shown.transcripts,
         captions = shown.captions,
+        translations = shown.translations,
         notes = liveNotes,
         replies = realData.repositories.settings.replies.value,
     )

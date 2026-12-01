@@ -329,6 +329,46 @@
     <string name="calls_captions_pause_not_tested">Ninguna prueba ha demostrado que se pueda oír a la otra persona en este tipo de llamada (SIM, red, altavoz o auriculares). Pruébalo en Configuración.</string>
     <string name="calls_captions_pause_output">Ninguna prueba ha demostrado que se pueda oír a la otra persona con este altavoz o estos auriculares. Vuelve al anterior o pruébalo en Configuración.</string>
     <string name="calls_captions_pause_testing">Los subtítulos esperan mientras se ejecuta la prueba de audio de llamadas.</string>
+
+    <!-- Traducción de llamadas en vivo, debajo de los subtítulos -->
+    <string name="calls_translation_title">Traducción</string>
+    <string name="calls_translation_off">Desactivada</string>
+    <!-- %1$s es un idioma. -->
+    <string name="calls_translation_they_speak">Habla %1$s</string>
+    <string name="calls_translation_english">inglés</string>
+    <string name="calls_translation_spanish">español</string>
+    <string name="calls_translation_waiting">La traducción espera a que los subtítulos escuchen la llamada.</string>
+    <string name="calls_translation_loading">Cargando el modelo de lenguaje. Puede tardar un poco.</string>
+    <!-- %1$s es el idioma de destino, %2$s el de la otra persona. -->
+    <string name="calls_translation_on">Activada. Lo que diga en %2$s se muestra en %1$s, traducido en este teléfono. La traducción automática puede equivocarse.</string>
+    <!-- %1$s es el idioma de la otra persona. -->
+    <string name="calls_translation_on_replies">Activada para tus respuestas, traducidas al %1$s en este teléfono. La traducción automática puede equivocarse.</string>
+    <!-- %1$s es el idioma de la otra persona. -->
+    <string name="calls_translation_not_heard">Los subtítulos solo pueden escribir en inglés, así que lo que diga en %1$s sale mal y no se traduce.</string>
+    <string name="calls_translation_no_model">La traducción necesita el modelo de lenguaje, el que hace los resúmenes. Impórtalo en Datos sin conexión y vuelve a pulsar el idioma.</string>
+    <string name="calls_translation_load_failed">No se pudo cargar el modelo de lenguaje, quizá por falta de memoria. Vuelve a pulsar el idioma para reintentarlo.</string>
+    <string name="calls_translation_stopped">La traducción se detuvo tras varios fallos. Vuelve a pulsar el idioma para reintentarlo.</string>
+    <string name="calls_translation_keep_nothing">Las traducciones no se guardan.</string>
+    <string name="calls_translation_pending">Traduciendo…</string>
+    <string name="calls_translation_skipped">Sin traducir: la traducción se quedó atrás.</string>
+    <string name="calls_translation_failed">No se pudo traducir esta línea.</string>
+    <!-- Lo leen los lectores de pantalla. %1$s es una traducción, o por qué no la hay. -->
+    <string name="calls_translation_announced">Traducción: %1$s</string>
+    <string name="calls_translation_reply">Traducir una respuesta</string>
+    <string name="calls_translation_back_description">Volver a la llamada</string>
+    <!-- %1$s es el idioma del usuario, %2$s el de la otra persona. -->
+    <string name="calls_translation_write">Escribe en %1$s. Se traduce al %2$s.</string>
+    <string name="calls_translation_field">Tu respuesta</string>
+    <string name="calls_translation_action">Traducir</string>
+    <string name="calls_translation_not_now">Ahora no se puede traducir. Los subtítulos deben estar escuchando la llamada.</string>
+    <!-- %1$s es lo que escribió el usuario. -->
+    <string name="calls_translation_of">Escribiste: %1$s</string>
+    <string name="calls_translation_reply_failed">No se pudo traducir tu respuesta.</string>
+    <string name="calls_translation_speak">Decirlo en la llamada</string>
+    <string name="calls_translation_speak_keeps">Como cualquier texto dicho en la llamada, solo se añade a la transcripción si la llamada se está grabando.</string>
+    <string name="calls_translation_spoken">Dicho en la llamada.</string>
+    <string name="calls_translation_cannot_speak">Esto no se puede decir en la llamada: la voz de la aplicación solo habla inglés. Léeselo tú.</string>
+    <string name="calls_translation_no_speech">La aplicación no puede hablar en esta llamada. Léeselo tú.</string>
     <!-- A line of a live transcript or captions, where speech was missed. -->
     <plurals name="calls_live_words_missed">
         <item quantity="one">[No se escribió alrededor de %1$d segundo de lo dicho]</item>

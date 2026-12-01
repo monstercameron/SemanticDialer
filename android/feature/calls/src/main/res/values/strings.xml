@@ -331,6 +331,46 @@
     <string name="calls_captions_pause_not_tested">No test has shown that the other person can be heard on this kind of call (SIM, network, speaker or headset). Test it from Setup.</string>
     <string name="calls_captions_pause_output">No test has shown that the other person can be heard with this speaker or headset. Switch back, or test it from Setup.</string>
     <string name="calls_captions_pause_testing">Captions wait while the call audio test runs.</string>
+
+    <!-- Live call translation, under the captions -->
+    <string name="calls_translation_title">Translation</string>
+    <string name="calls_translation_off">Off</string>
+    <!-- %1$s is a language. -->
+    <string name="calls_translation_they_speak">They speak %1$s</string>
+    <string name="calls_translation_english">English</string>
+    <string name="calls_translation_spanish">Spanish</string>
+    <string name="calls_translation_waiting">Translation waits until captions hear the call.</string>
+    <string name="calls_translation_loading">Loading the language model. This can take a while.</string>
+    <!-- %1$s is the language translated into, %2$s the other person’s language. -->
+    <string name="calls_translation_on">On. What they say in %2$s is shown in %1$s, translated on this phone. Machine translation can be wrong.</string>
+    <!-- %1$s is the other person’s language. -->
+    <string name="calls_translation_on_replies">On for your replies, translated into %1$s on this phone. Machine translation can be wrong.</string>
+    <!-- %1$s is the other person’s language. -->
+    <string name="calls_translation_not_heard">Captions can write down only English, so what they say in %1$s comes out wrong and is not translated.</string>
+    <string name="calls_translation_no_model">Translation needs the language model, the one that makes summaries. Import it in Offline data, then press the language again.</string>
+    <string name="calls_translation_load_failed">The language model could not be loaded, perhaps for lack of memory. Press the language again to retry.</string>
+    <string name="calls_translation_stopped">Translation stopped after repeated failures. Press the language again to retry.</string>
+    <string name="calls_translation_keep_nothing">Translations are not saved.</string>
+    <string name="calls_translation_pending">Translating…</string>
+    <string name="calls_translation_skipped">Not translated: translation fell behind.</string>
+    <string name="calls_translation_failed">This line could not be translated.</string>
+    <!-- Read by screen readers. %1$s is a translation, or why there is none. -->
+    <string name="calls_translation_announced">Translation: %1$s</string>
+    <string name="calls_translation_reply">Translate a reply</string>
+    <string name="calls_translation_back_description">Back to the call</string>
+    <!-- %1$s is the user’s language, %2$s the other person’s. -->
+    <string name="calls_translation_write">Write in %1$s. It is translated into %2$s.</string>
+    <string name="calls_translation_field">Your reply</string>
+    <string name="calls_translation_action">Translate</string>
+    <string name="calls_translation_not_now">This cannot be translated now. Captions must be hearing the call.</string>
+    <!-- %1$s is what the user typed. -->
+    <string name="calls_translation_of">You wrote: %1$s</string>
+    <string name="calls_translation_reply_failed">Your reply could not be translated.</string>
+    <string name="calls_translation_speak">Speak it into the call</string>
+    <string name="calls_translation_speak_keeps">Like other typed speech, it is added to the transcript only if the call is being recorded.</string>
+    <string name="calls_translation_spoken">Spoken into the call.</string>
+    <string name="calls_translation_cannot_speak">This cannot be spoken into the call: the app’s voice speaks only English. Read it to them yourself.</string>
+    <string name="calls_translation_no_speech">The app cannot speak into this call. Read it to them yourself.</string>
     <!-- A line of a live transcript or captions, where speech was missed. -->
     <plurals name="calls_live_words_missed">
         <item quantity="one">[About %1$d second of speech was not written down]</item>

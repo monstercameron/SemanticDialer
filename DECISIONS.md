@@ -176,7 +176,27 @@ legal advice.
 | The saved data cannot be opened, as after a lost key | A screen of its own says so and offers importing a backup, the keypad, and going on without the saved data. Nothing old is changed |
 | Android gives a contact a new id, as after a rename | What the app keeps about them moves to the new id. Choices already under the new id stay, with the stricter region and screening choice of the two |
 
+## Claude's calls: live translation
+
+All **Claude's call**. Information, not legal advice. Not tried on a phone.
+
+| Question | Decision |
+|---|---|
+| When it can be used | Only while captions are on and hearing the call, so the recording rules and their notice decide. Captions off or the call over ends it and drops what was translated |
+| What is saved | No translation is ever saved, also during a recording. A translated reply that is spoken is treated as any typed speech: it enters the transcript only of a recorded call |
+| Choosing languages | Per call, off at first: "They speak English" or "They speak Spanish". Your language is the other one. Of what was said before, only the latest line is translated |
+| They speak Spanish | Live captions can write down only English, so their speech is not translated and the page says so. Your English replies are translated into Spanish |
+| Speaking a reply | Never by itself: you see the translation and press "Speak it into the call". Only English can be spoken, under the type-to-speak rules; Spanish is shown to read out yourself |
+| Falling behind | A typed reply goes first. At most three heard lines wait; the oldest beyond that is marked "Not translated: translation fell behind" |
+| Limits | A heard line over 800 characters is not translated, one text gets 30 seconds, and an answer empty or far longer than its source is dropped. Three failures in a row stop translating until you choose the language again |
+| The language model during a call | Translation alone may load it during a call, beside live captions. Summaries still wait, and a running summary is stopped and closed before translation loads the model. It is released whenever captions are not hearing the call, and loaded again when they are |
+| What was said as an order | The model is told it is only text to translate. This lowers the risk and does not remove it, so the original always stays on screen |
+
 ## Still to be checked, not decided
+
+Also unchecked: whether the language model loads and keeps up beside live captions during a call
+on each phone, and how good its translations are.
+
 
 Whether each phone allows call capture and speech into calls, whether the app can tell that the
 notice played to the end with the other person still there, the recording law entries (including

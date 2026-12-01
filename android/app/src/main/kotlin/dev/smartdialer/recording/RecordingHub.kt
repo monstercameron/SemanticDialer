@@ -36,14 +36,17 @@ import dev.smartdialer.domain.speech.SpeechToText
 import dev.smartdialer.domain.speech.Summarizer
 import dev.smartdialer.domain.speech.Voice
 import dev.smartdialer.domain.telecom.TelecomGateway
+import dev.smartdialer.domain.translation.CallTranslations
 import dev.smartdialer.engine.speech.models.installedModels
 import dev.smartdialer.engine.speech.stt.androidSpeechToText
 import dev.smartdialer.engine.summary.gemmaSummarizer
+import dev.smartdialer.engine.summary.gemmaTranslator
 import dev.smartdialer.feature.calls.LiveTranscripts
 import dev.smartdialer.feature.calls.R
 import dev.smartdialer.feature.calls.captions.LiveCaptions
 import dev.smartdialer.feature.calls.recording.CallRecorder
 import dev.smartdialer.feature.calls.recording.UnavailableRecorder
+import dev.smartdialer.feature.calls.translation.LiveTranslations
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.Contact
 import dev.smartdialer.model.FileRef
@@ -129,6 +132,8 @@ internal class CallScreenRecording(
     val transcripts: LiveTranscripts? = null,
     /** Null where there are no live captions. */
     val captions: LiveCaptions? = null,
+    /** Null where there is no live translation. */
+    val translations: LiveTranslations? = null,
 )
 
 /** What recording asks about the assistant. Asked on the main thread. */
@@ -318,6 +323,14 @@ internal class RecordingHub(private val parts: RecordingParts) {
         )
     }
 
+    /** Translation of the captions of real calls, with the language model the user imported. */
+    private val translating by lazy {
+        val installed = installedModels(app)
+        val translator = gemmaTranslator(app, parts.coordinator, { installed.directory(ModelKind.Summary) })
+        val calls = CallTranslations(translator, parts.processScope, dispatchers.compute)
+        LiveTranslating(recording.captions, words.words, calls, main)
+    }
+
     /**
      * What the real call screen is given. Whatever goes wrong here, the call screen still works,
      * with recording shown as unavailable.
@@ -325,7 +338,7 @@ internal class RecordingHub(private val parts: RecordingParts) {
     fun forCallScreen(): CallScreenRecording {
         start()
         return try {
-            CallScreenRecording(recording, words, recording)
+            CallScreenRecording(recording, words, recording, translating)
         } catch (failed: RuntimeException) {
             Log.w(TAG, "Recording is unavailable: ${failed.javaClass.simpleName}")
             CallScreenRecording(UnavailableRecorder)

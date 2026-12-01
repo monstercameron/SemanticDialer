@@ -69,6 +69,29 @@ fun gemmaSummarizer(
     )
 }
 
+/**
+ * The app's translator for live calls, with the same model and the same [modelDirectory] as
+ * [gemmaSummarizer]. It has a slot of its own that serves calls, so [coordinator] loads it during
+ * one, and never beside a summary. Make one for the app.
+ */
+fun gemmaTranslator(
+    context: Context,
+    coordinator: ModelCoordinator,
+    modelDirectory: () -> File?,
+    useGpu: () -> Boolean = { false },
+): TextTranslator {
+    val app = context.applicationContext
+    fun file() = modelDirectory()?.resolve(GEMMA_FILE)?.takeIf { it.isFile }
+    return TextTranslator(
+        coordinator = coordinator,
+        slot = ModelSlot<TextModel>(ModelKind.Summary, servesCall = true) {
+            val model = file() ?: throw EngineException(EngineProblem.ModelMissing(ModelKind.Summary))
+            loadGemma(app, model, useGpu(), TRANSLATION_CONTEXT_TOKENS)
+        },
+        isInstalled = { file() != null },
+    )
+}
+
 private suspend fun loadGemma(context: Context, model: File, useGpu: Boolean, contextTokens: Int): GemmaModel {
     val memory = ActivityManager.MemoryInfo()
     context.getSystemService(ActivityManager::class.java).getMemoryInfo(memory)

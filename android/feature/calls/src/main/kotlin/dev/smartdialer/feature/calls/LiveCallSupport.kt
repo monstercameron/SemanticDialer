@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import dev.smartdialer.feature.calls.assistant.LiveAssistant
 import dev.smartdialer.feature.calls.captions.LiveCaptions
 import dev.smartdialer.feature.calls.state.CallSupport
+import dev.smartdialer.feature.calls.translation.LiveTranslations
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.LineId
 import dev.smartdialer.model.Portrait
@@ -117,6 +118,8 @@ class LiveCallSupport(
     val replies: StateFlow<List<String>> = MutableStateFlow(emptyList()),
     /** Live captions, whose words come through [transcripts]. Null where there are none. */
     val captions: LiveCaptions? = null,
+    /** Translation of the captions and of typed replies. Null where there is none. */
+    val translations: LiveTranslations? = null,
 )
 
 /** Provided by the app around the real call screen. Without it, the screen shows the phone alone. */

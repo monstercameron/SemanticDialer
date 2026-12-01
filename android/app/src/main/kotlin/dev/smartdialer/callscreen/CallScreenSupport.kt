@@ -21,6 +21,7 @@ import dev.smartdialer.feature.calls.recording.UnavailableRecorder
 import dev.smartdialer.feature.calls.state.CallSupport
 import dev.smartdialer.feature.calls.state.CallerNames
 import dev.smartdialer.feature.calls.state.KnownCaller
+import dev.smartdialer.feature.calls.translation.LiveTranslations
 import dev.smartdialer.feature.portraits.CallArtwork
 import dev.smartdialer.feature.portraits.CallPortraitRenderer
 import dev.smartdialer.model.CallId
@@ -169,6 +170,7 @@ internal class CallScreenViewModel(
     notes: LiveNotes? = null,
     replies: StateFlow<ReplySettings> = MutableStateFlow(ReplySettings()),
     captions: LiveCaptions? = null,
+    translations: LiveTranslations? = null,
 ) : ViewModel() {
     val support = LiveCallSupport(
         support = CallSupport(
@@ -178,6 +180,7 @@ internal class CallScreenViewModel(
         ),
         transcripts = transcripts,
         captions = captions,
+        translations = translations,
         callers = liveCallers(gateway.calls, signals) { number ->
             savedPicture(contacts, portraits, number) { portrait, name -> callerPicture(renderer, portrait, name) }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap()),

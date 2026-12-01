@@ -115,6 +115,41 @@ class ModelCoordinatorTest {
     }
 
     @Test
+    fun aSummaryModelServingACallLoadsDuringItOnlyOnceASummaryIsClosed() = runTest {
+        val serving = ModelSlot<LoadedModel>(ModelKind.Summary, servesCall = true, summary.load)
+        val running = async { problemOf { coordinator.use(summary) { awaitCancellation() } } }
+        runCurrent()
+        callActive.value = true
+        val translating = hold(serving)
+        val captions = hold(live)
+        advanceUntilIdle()
+        assertEquals(EngineProblem.Interrupted, running.await())
+        assertEquals(listOf("load Summary", "close Summary", "load Summary", "load LiveTranscription"), log)
+        // A summary asked for now waits for the call and for the one serving it.
+        val later = async { coordinator.use(summary) { "later" } }
+        callActive.value = false
+        advanceUntilIdle()
+        assertEquals(false, later.isCompleted)
+        translating.complete(Unit)
+        captions.complete(Unit)
+        assertEquals("later", later.await())
+    }
+
+    @Test
+    fun loadingOneModelForACallDoesNotHoldUpAnother() = runTest {
+        val loading = CompletableDeferred<LoadedModel>()
+        val slow = ModelSlot<LoadedModel>(ModelKind.Summary, servesCall = true) { loading.await() }
+        val first = launch { coordinator.use(slow) { } }
+        runCurrent()
+        val speaking = hold(voice)
+        assertEquals(listOf("load Voice"), log)
+        speaking.complete(Unit)
+        first.cancelAndJoin()
+        advanceUntilIdle()
+        assertEquals(emptySet<ModelKind>(), coordinator.loaded.value)
+    }
+
+    @Test
     fun cancellingClosesTheModelAndFreesTheTurn() = runTest {
         val running = launch { coordinator.use(summary) { awaitCancellation() } }
         val speaking = hold(voice)

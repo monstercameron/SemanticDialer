@@ -73,7 +73,7 @@ can show a clearly marked sample preview, so sample data never mixes with your r
 | B20 | Watch and car | F113 F114 | B1 | Answer and decline from both | Off |
 | B21 | Caller names from an imported list | F050 F052 | B9 | Unknown numbers show names offline | Off |
 | B22 | Visual voicemail (check network need first) | F090 F091 | B3 | Voicemails list in the app | Off |
-| B23 | Translation (not yet designed) | F085 | B13 B18 | To be designed | Off |
+| B23 | Translation of captions and typed replies, English and Spanish | F085 | Live captions, the summary model; B18 to speak replies | Captions are translated and a reply is spoken on a real call | Off |
 
 Not planned: Hold for Me, phone-menu navigation, in-call scam detection.
 

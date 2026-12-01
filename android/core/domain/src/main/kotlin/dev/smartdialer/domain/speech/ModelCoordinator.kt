@@ -27,11 +27,15 @@ interface LoadedModel {
 
 /**
  * One loadable model: its [kind] and how to [load] it. Keep one slot object for each model, since
- * users of the same slot share the loaded model.
+ * users of the same slot share the loaded model. A slot that [servesCall] is for a user who is
+ * waiting during a call, even where its kind is otherwise after-call work, as the language model is
+ * for live translation.
  *
  * [load] throws [EngineException] when it cannot, and frees whatever it took if it is cancelled.
  */
-class ModelSlot<M : LoadedModel>(val kind: ModelKind, val load: suspend () -> M)
+class ModelSlot<M : LoadedModel>(val kind: ModelKind, val servesCall: Boolean, val load: suspend () -> M) {
+    constructor(kind: ModelKind, load: suspend () -> M) : this(kind, false, load)
+}
 
 /**
  * Whether models of this kind are large ones for work after calls. The others serve a call or a
@@ -50,15 +54,16 @@ val ModelKind.isAfterCallWork: Boolean
  * - No after-call model is loaded during a call, or beside a live transcription or voice model.
  *   When a call starts or such a model is wanted, running after-call work is cancelled, its model
  *   closed, and it fails with [EngineProblem.Interrupted]. Asking again waits for a quiet moment.
- * - Live and voice models may be loaded together. Each is shared by its users and closed when the
- *   last one is done.
+ * - Live and voice models, and those of slots that [serve a call][ModelSlot.servesCall], may be
+ *   loaded together. Each is shared by its users and closed when the last one is done. Loading one
+ *   does not hold up the others.
  * - Every loaded model is closed, however its work ends.
  */
 class ModelCoordinator(private val callActive: StateFlow<Boolean>) {
     private val liveUsers = MutableStateFlow(0)
     private val afterCallTurn = Mutex()
-    private val liveLock = Mutex()
-    private val live = HashMap<ModelSlot<*>, Held>()
+    private val liveLocks = ConcurrentHashMap<ModelSlot<*>, Mutex>()
+    private val live = ConcurrentHashMap<ModelSlot<*>, Held>()
     private val loadedSlots = ConcurrentHashMap.newKeySet<ModelSlot<*>>()
     private val loadedKinds = MutableStateFlow<Set<ModelKind>>(emptySet())
 
@@ -71,7 +76,7 @@ class ModelCoordinator(private val callActive: StateFlow<Boolean>) {
      * this coordinator for an after-call model while it holds any model.
      */
     suspend fun <M : LoadedModel, T> use(slot: ModelSlot<M>, work: suspend (M) -> T): T =
-        if (slot.kind.isAfterCallWork) useAlone(slot, work) else useShared(slot, work)
+        if (slot.kind.isAfterCallWork && !slot.servesCall) useAlone(slot, work) else useShared(slot, work)
 
     private suspend fun <M : LoadedModel, T> useAlone(slot: ModelSlot<M>, work: suspend (M) -> T): T {
         val needed = combine(callActive, liveUsers) { call, users -> call || users > 0 }
@@ -131,7 +136,9 @@ class ModelCoordinator(private val callActive: StateFlow<Boolean>) {
         }
     }
 
-    private suspend fun <M : LoadedModel> acquire(slot: ModelSlot<M>): M = liveLock.withLock {
+    private fun lockOf(slot: ModelSlot<*>): Mutex = liveLocks.computeIfAbsent(slot) { Mutex() }
+
+    private suspend fun <M : LoadedModel> acquire(slot: ModelSlot<M>): M = lockOf(slot).withLock {
         val held = live[slot] ?: Held(slot.load()).also {
             live[slot] = it
             markLoaded(slot)
@@ -143,7 +150,7 @@ class ModelCoordinator(private val callActive: StateFlow<Boolean>) {
     }
 
     private suspend fun release(slot: ModelSlot<*>) = withContext(NonCancellable) {
-        liveLock.withLock {
+        lockOf(slot).withLock {
             val held = live.getValue(slot)
             if (--held.users == 0) {
                 live.remove(slot)

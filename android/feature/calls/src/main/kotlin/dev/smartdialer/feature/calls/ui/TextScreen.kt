@@ -92,7 +92,12 @@ internal fun TextScreen(
                 Modifier.fillMaxSize().then(page).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Header(call, onBack) { actions.end(call.id) }
+                CallPageHeader(
+                    call,
+                    stringResource(R.string.calls_text_title),
+                    stringResource(R.string.calls_text_back_description),
+                    onBack,
+                ) { actions.end(call.id) }
                 if (rtt.lines.isEmpty()) {
                     CallerLine(stringResource(R.string.calls_text_empty), Modifier.fillMaxWidth())
                 }
@@ -108,15 +113,21 @@ internal fun TextScreen(
     }
 }
 
+/** The top of a page about one call: the way back, who it is, what the [page] is, and End call. */
 @Composable
-private fun Header(call: CallerView, onBack: () -> Unit, onEnd: () -> Unit) {
+internal fun CallPageHeader(
+    call: CallerView,
+    page: String,
+    backDescription: String,
+    onBack: () -> Unit,
+    onEnd: () -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val back = stringResource(R.string.calls_text_back_description)
-        IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = back) }
+        IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = backDescription) }
         Column(Modifier.weight(1f)) {
             Text(
                 titleText(call.title),
@@ -125,7 +136,7 @@ private fun Header(call: CallerView, onBack: () -> Unit, onEnd: () -> Unit) {
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                stringResource(R.string.calls_text_title),
+                page,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

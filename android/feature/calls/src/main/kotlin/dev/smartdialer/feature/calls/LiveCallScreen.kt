@@ -34,6 +34,8 @@ import dev.smartdialer.domain.assistant.TypedStatus
 import dev.smartdialer.domain.data.defaultPortrait
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.domain.telecom.TelecomGateway
+import dev.smartdialer.domain.translation.CallTranslation
+import dev.smartdialer.domain.translation.Translation
 import dev.smartdialer.feature.calls.assistant.AssistantScreen
 import dev.smartdialer.feature.calls.assistant.LiveAssistant
 import dev.smartdialer.feature.calls.assistant.notStartedText
@@ -64,8 +66,11 @@ import dev.smartdialer.feature.calls.ui.PortraitBackdrop
 import dev.smartdialer.feature.calls.ui.PortraitPauseButton
 import dev.smartdialer.feature.calls.ui.PortraitThemed
 import dev.smartdialer.feature.calls.ui.ReplyChoices
+import dev.smartdialer.feature.calls.ui.ReplySpeech
 import dev.smartdialer.feature.calls.ui.TextScreen
 import dev.smartdialer.feature.calls.ui.TouchGuard
+import dev.smartdialer.feature.calls.ui.TranslationReplyScreen
+import dev.smartdialer.feature.calls.ui.TranslationView
 import dev.smartdialer.feature.calls.ui.portraitTheme
 import dev.smartdialer.feature.calls.ui.rememberTextPage
 import dev.smartdialer.model.AnswerStyle
@@ -139,6 +144,16 @@ fun LiveCallScreen(
     val replying = ringing && front != null && replyingTo == front.id.value
     LaunchedEffect(front?.id, ringing) { if (!replying) replyingTo = null }
     BackHandler(enabled = replying) { replyingTo = null }
+    val translator = live.translations
+    val translations by remember(translator) { translator?.translations ?: NOT_TRANSLATED }.collectAsState()
+    // The call whose page for a translated reply is open, and the line last spoken from it.
+    var translatingTo by rememberSaveable { mutableStateOf<String?>(null) }
+    var spokenReply by rememberSaveable { mutableStateOf<String?>(null) }
+    val translation = front?.let { translations[it.id] }
+    val answering = !ringing && translation != null && translatingTo == front.id.value
+    // Another call ringing or taking its place, or translation ending, closes the page.
+    LaunchedEffect(front?.id, ringing, translation == null) { if (!answering) translatingTo = null }
+    BackHandler(enabled = answering) { translatingTo = null }
     // The call whose note field is open.
     var noting by rememberSaveable { mutableStateOf<String?>(null) }
     // A call that is or may be a callback after an emergency is answered by any touch.
@@ -155,7 +170,7 @@ fun LiveCallScreen(
     val transcriptShown = reading && !ringing && front != null && (transcripts != null || assistant != null)
     // The portrait that fills the screen now, behind the ringing or the in-call page.
     val filling = front?.let { callers[it.id] }
-        ?.takeUnless { handedOver || text.isShown || transcriptShown }
+        ?.takeUnless { handedOver || text.isShown || transcriptShown || answering }
         ?.let { fillingPicture(it, ringing) }
     val portraitShown = filling != null
     LaunchedEffect(portraitShown) { onPortrait(portraitShown) }
@@ -182,6 +197,33 @@ fun LiveCallScreen(
                 { reading = false },
                 model,
                 modifier.then(insets),
+            )
+            return@CompositionLocalProvider
+        }
+        // An open page means there is a call in front and its translation is on.
+        if (answering && translator != null) {
+            // What was spoken is said to have been only under the reply it was.
+            val translated = (translation.reply?.result as? Translation.Done)?.text
+            val spoken = typed.lastOrNull { it.call == front.id && it.id.value == spokenReply }
+                ?.takeIf { it.text == translated?.trim() }
+            TranslationReplyScreen(
+                front,
+                translation,
+                ReplySpeech(
+                    refusal = assistant?.typingRefusal(front.id),
+                    status = spoken?.status,
+                    onSpeak = assistant?.let { typist ->
+                        { words ->
+                            val result = typist.type(front.id, words)
+                            spokenReply = (result as? TypeResult.Queued)?.id?.value
+                        }
+                    },
+                    onStop = { spoken?.let { assistant?.cancelTyped(it.id) } },
+                ),
+                onTranslate = { translator.reply(front.id, it) },
+                onBack = { translatingTo = null },
+                onEnd = { model.end(front.id) },
+                modifier = modifier.then(insets),
             )
             return@CompositionLocalProvider
         }
@@ -220,9 +262,20 @@ fun LiveCallScreen(
             if (talking == null || transcripts == null) {
                 null
             } else {
-                CaptionsView(states[talking.id] ?: CaptionsUi.Off, transcripts.words) {
-                    source.toggleCaptions(talking.id)
+                val translating = translator?.let {
+                    TranslationView(
+                        it.choices,
+                        translations[talking.id],
+                        onChoose = { pair -> it.choose(talking.id, pair) },
+                        onReply = { translatingTo = talking.id.value },
+                    )
                 }
+                CaptionsView(
+                    states[talking.id] ?: CaptionsUi.Off,
+                    transcripts.words,
+                    onToggle = { source.toggleCaptions(talking.id) },
+                    translation = translating,
+                )
             }
         }
         val problem = replyProblem
@@ -361,6 +414,7 @@ private fun CallExtras.withWarning(message: Int): CallExtras {
 }
 
 private val NO_SPAM: StateFlow<Set<CallId>> = MutableStateFlow(emptySet())
+private val NOT_TRANSLATED: StateFlow<Map<CallId, CallTranslation>> = MutableStateFlow(emptyMap())
 private val NOT_ASSISTED: StateFlow<AssistantState?> = MutableStateFlow(null)
 private val NOTHING_TYPED: StateFlow<List<TypedLine>> = MutableStateFlow(emptyList())
 private val NO_WORDS: StateFlow<Map<CallId, LiveCallWords>> = MutableStateFlow(emptyMap())

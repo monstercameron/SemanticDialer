@@ -100,6 +100,14 @@ internal fun featureSpecs(probes: DeviceProbes): List<FeatureSpec> {
         // Names from an imported list, shown on the ringing screen with the list they come from.
         on(FeatureId.CallerNames, requires = needing(FeatureId.SpamLists)),
         off(FeatureId.VisualVoicemail, FeatureId.Recents),
-        off(FeatureId.Translation, FeatureId.Transcripts, FeatureId.TypeToSpeak),
+        // Captions that can hear the caller, translated by the language model. Typed replies are
+        // spoken only where type-to-speak is available.
+        on(
+            FeatureId.Translation,
+            probes.hearing(),
+            probes.model(ModelKind.LiveTranscription),
+            probes.model(ModelKind.Summary),
+            requires = needing(FeatureId.Calls),
+        ),
     )
 }
