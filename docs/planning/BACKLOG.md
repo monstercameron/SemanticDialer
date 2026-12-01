@@ -104,7 +104,9 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
 - [ ] Recording, transcripts and summaries: audio platform and the summary engine are not wired.
 - [ ] Screening, Take a Message and type-to-speak have no real behaviour; their rules just ring.
 - [ ] No place tagging, background-location request, media encryption or third-party notices.
-- [ ] Built-in ringtones play the default sound.
+- [ ] Removing a ringtone in the sample preview deletes the real copied file.
+- [ ] Voicemail: wire `AndroidVoicemailRepository` (`CombinedMessages`, inbox states, audio uri in
+      the records player, mark read, delete); enable the feature only after phone and carrier checks.
 - [ ] Voicemail list (B22) and watch and car (B20) are not built.
 
 ## Third-party obligations
