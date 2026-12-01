@@ -5,9 +5,12 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -104,7 +107,10 @@ class EverydayPagesTest {
         checkAccessibility()
         scrollTo("SIM for calls")
         compose.onNodeWithText("SIM for calls").performClick()
-        compose.onNodeWithText("Phone default").assertIsDisplayed()
+        // The row behind the dialog says the same words, so look inside the dialog.
+        compose.onNode(hasText("Phone default") and hasAnyAncestor(isDialog()))
+            .assertIsDisplayed()
+            .assertIsSelected()
     }
 
     @Test

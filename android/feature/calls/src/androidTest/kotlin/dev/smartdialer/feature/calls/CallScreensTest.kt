@@ -53,9 +53,14 @@ class CallScreensTest {
 
     private fun text(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
-    private fun show(view: CallsView, keypad: Boolean = false, fontScale: Float = 1f) {
+    /** Draws [view] at the phone's own text size, or at [fontScale] times the usual size when given. */
+    private fun show(view: CallsView, keypad: Boolean = false, fontScale: Float? = null) {
         compose.setContent {
-            DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) { Screens(view, keypad) }
+            if (fontScale == null) {
+                Screens(view, keypad)
+            } else {
+                DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) { Screens(view, keypad) }
+            }
         }
     }
 
@@ -91,7 +96,11 @@ class CallScreensTest {
         compose.onNodeWithText(text(R.string.calls_recording_unavailable_detail))
             .performScrollTo()
             .assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.calls_end)).performClick()
+        val end = compose.onNodeWithText(text(R.string.calls_end))
+        // End call stays in view without scrolling, except with large text, when nothing is pinned.
+        val phone = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration
+        if (phone.fontScale >= 1.5f) end.performScrollTo()
+        end.assertIsDisplayed().performClick()
         assertEquals(listOf("end a"), actions.asked)
         check()
     }

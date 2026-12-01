@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -129,8 +130,16 @@ class PlacesPagesTest {
             .assertIsDisplayed()
         checkAccessibility()
         compose.onNodeWithText(text(R.string.places_rules_choice_everyone)).performScrollTo().performClick()
-        compose.onNodeWithText(text(R.string.places_rules_action_quiet)).assertDoesNotExist()
+        // The menu offers these two and nothing else. The one-party row behind it may still say
+        // "Record without a notice", which is its own saved choice.
         compose.onAllNodes(radio).assertCountEquals(2)
+        compose.onNode(radio and hasText(text(R.string.places_rules_action_announce))).assertIsDisplayed()
+        compose.onNode(radio and hasText(text(R.string.places_rules_action_off))).assertIsDisplayed()
+        val quiet = text(R.string.places_rules_action_quiet)
+        compose.onNode(radio and hasText(quiet)).assertDoesNotExist()
+        compose.onAllNodes(hasText(quiet))
+            .assertCountEquals(1)
+            .assertAll(hasText(text(R.string.places_rules_choice_one_party)))
     }
 
     @Test
