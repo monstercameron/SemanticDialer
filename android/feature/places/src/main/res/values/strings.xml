@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text of the places, place editor and recording rules pages.
+     Region names, region summaries and source addresses are not here: they are sourced legal
+     content in core:domain's region table, in English. Translating them needs review per language.
+     The recording notice itself is also from core:domain, as it is the exact words spoken. -->
+<resources>
+    <!-- Shared by the pages of this module. -->
+    <string name="places_save_failed">Could not save. Nothing changed.</string>
+    <string name="places_sample_preview">Sample preview. Everything here is invented.</string>
+    <string name="places_location_unavailable">Location unavailable</string>
+    <string name="places_unknown_region">Unknown region</string>
+    <!-- Two facts about one thing. %1$s and %2$s are each a complete short text, such as "Texas" and "never record". -->
+    <string name="places_joined">%1$s · %2$s</string>
+
+    <!-- The list of places. -->
+    <string name="places_list_title">Places and tags</string>
+    <string name="places_list_tagging">Tag calls with the place</string>
+    <string name="places_list_tagging_supporting">Saves the place name, not coordinates</string>
+    <string name="places_list_here_simulated">You are here (simulated)</string>
+    <string name="places_list_here">Where you are</string>
+    <string name="places_list_saved">Saved places</string>
+    <string name="places_list_empty">No saved places</string>
+    <string name="places_list_unreadable">Saved places could not be read</string>
+    <string name="places_list_unreadable_supporting">Calls are not recorded while this lasts.</string>
+    <string name="places_list_settings_unreadable">Place choices could not be read, so tagging is shown as off.</string>
+    <string name="places_list_add">Add a place</string>
+    <string name="places_list_footnote_sample">Your location is also used for recording rules, even with tagging off. This preview never reads your real location.</string>
+    <string name="places_list_footnote">Your location is also used for recording rules, even with tagging off.</string>
+    <!-- %1$s is the tag the user gave, such as Work. -->
+    <string name="places_list_summary_tag">tag “%1$s”</string>
+    <string name="places_list_summary_never_record">never record</string>
+    <string name="places_list_summary_no_location">no location saved</string>
+    <string name="places_list_check_again_action">Check again</string>
+
+    <!-- Where the phone is, for real data. %1$s is one or more place names. -->
+    <string name="places_here_at">At %1$s</string>
+    <string name="places_here_maybe">May be at %1$s</string>
+    <string name="places_here_nowhere">Not at a saved place</string>
+
+    <!-- Why the location is not known. -->
+    <string name="places_location_not_yet">Checking where you are</string>
+    <string name="places_location_denied">Location permission is not granted</string>
+    <string name="places_location_off">Location is turned off on this phone</string>
+    <string name="places_location_no_provider">The app cannot read a location on this phone</string>
+    <string name="places_location_no_fix">The phone gave no position. Try again.</string>
+    <string name="places_location_stale">The position was too old. Try again.</string>
+    <string name="places_location_no_accuracy">The position came without an accuracy. Try again.</string>
+    <string name="places_location_failed">The position could not be read</string>
+    <string name="places_location_places_unreadable">Saved places could not be read</string>
+
+    <!-- Icons of places, read aloud. -->
+    <string name="places_kind_home">Home</string>
+    <string name="places_kind_work">Work</string>
+    <string name="places_kind_gym">Gym</string>
+    <string name="places_kind_school">School</string>
+    <string name="places_kind_hospital">Hospital</string>
+    <string name="places_kind_flight">Flight</string>
+    <string name="places_kind_travel">Travel</string>
+    <string name="places_kind_other">Other place</string>
+
+    <!-- The place editor. -->
+    <string name="places_editor_title_edit">Edit place</string>
+    <string name="places_editor_title_new">New place</string>
+    <string name="places_editor_name_placeholder">Name, such as Studio</string>
+    <string name="places_editor_name_description">Place name</string>
+    <string name="places_editor_icon">Icon</string>
+    <string name="places_editor_region">State or country</string>
+    <!-- %1$s is the chosen region, such as Texas, or "Not known". -->
+    <string name="places_editor_region_description">State or country: %1$s</string>
+    <string name="places_editor_location">Location</string>
+    <string name="places_editor_location_use">Use my current location</string>
+    <string name="places_editor_location_reading">Reading your location…</string>
+    <string name="places_editor_location_allow">Allow location</string>
+    <string name="places_editor_location_remove">Remove location</string>
+    <string name="places_editor_location_saved">This place has a location.</string>
+    <string name="places_editor_location_none">Without a location, the app cannot tell when you are here.</string>
+    <string name="places_editor_location_none_never_record">Without a location, this place can never be ruled out, so no call is recorded anywhere.</string>
+    <!-- %1$s is a distance, such as 15 m. -->
+    <string name="places_editor_location_taken">Location taken, to within %1$s. Save the place to keep it.</string>
+    <string name="places_editor_location_simulated">Simulated location taken. This preview never reads your real location.</string>
+    <string name="places_editor_location_needs_precise">Precise location is needed to save where a place is.</string>
+    <!-- %1$s and %2$s are distances, such as 250 m and 100 m. -->
+    <string name="places_editor_location_too_rough">Only known to within %1$s. %2$s or better is needed. Try again near a window or outdoors.</string>
+    <string name="places_editor_location_unavailable">This app cannot read your location yet.</string>
+    <string name="places_editor_tag">Tag added to calls here</string>
+    <string name="places_editor_tag_placeholder">Optional, such as Work</string>
+    <string name="places_editor_size">Size</string>
+    <string name="places_editor_radius_description">Radius</string>
+    <string name="places_editor_never_record">Never record calls here</string>
+    <string name="places_editor_save">Save place</string>
+    <string name="places_editor_name_needed">Give the place a name to save it.</string>
+    <string name="places_editor_delete">Delete place</string>
+    <string name="places_editor_unreadable">This place could not be read, so it cannot be changed. Calls are not recorded while saved places cannot be read.</string>
+
+    <!-- The region picker. -->
+    <string name="places_picker_not_known">Not known</string>
+    <string name="places_picker_us">United States</string>
+    <string name="places_picker_other">Other countries</string>
+    <string name="places_picker_cancel">Cancel</string>
+
+    <!-- Region search, in the picker and on the rules page. -->
+    <string name="places_search_placeholder">Search states and countries</string>
+    <string name="places_search_none">Not listed</string>
+    <string name="places_search_none_supporting">Handled as unknown</string>
+    <!-- Read aloud after a search. %d is how many regions match. -->
+    <plurals name="places_search_found">
+        <item quantity="one">%d region found</item>
+        <item quantity="other">%d regions found</item>
+    </plurals>
+
+    <!-- The recording rules page. Keep "information, not legal advice" in every translation. -->
+    <string name="places_rules_title">Recording rules</string>
+    <string name="places_rules_not_advice">Information, not legal advice. Check current law before recording.</string>
+    <!-- %1$s is a date, such as December 1, 2026. -->
+    <string name="places_rules_banner">Information, not legal advice. Check current law before recording. Summaries were read on %1$s; many source pages are years old.</string>
+    <string name="places_rules_unreadable">Saved recording choices could not be read, so nothing is recorded.</string>
+
+    <!-- %1$s is a person’s name or number. -->
+    <string name="places_rules_call_with">A call with %1$s right now</string>
+    <string name="places_rules_call_unknown">A call right now</string>
+    <!-- %1$s is one or more region names, or "Unknown region". -->
+    <string name="places_rules_side_you">You: %1$s</string>
+    <string name="places_rules_side_number">Them, from the number: %1$s</string>
+    <string name="places_rules_side_set">Them, set by you: %1$s</string>
+    <string name="places_rules_side_set_supporting">Set by you</string>
+    <string name="places_rules_side_number_guess">Guess from the number</string>
+    <string name="places_rules_side_number_none">The number gives no region</string>
+    <!-- %1$s is one or more region names. -->
+    <string name="places_rules_side_could_be">Could also be %1$s</string>
+
+    <string name="places_rules_reason_one_party">Every side looks one-party</string>
+    <string name="places_rules_reason_unknown">One side’s rule is not known</string>
+    <string name="places_rules_reason_everyone">At least one side needs everyone’s consent</string>
+    <string name="places_rules_reason_one_party_off">Every side looks one-party, and your choice is not to record</string>
+    <string name="places_rules_reason_unknown_off">One side’s rule is not known, and your choice is not to record</string>
+    <string name="places_rules_reason_everyone_off">At least one side needs everyone’s consent, and your choice is not to record</string>
+    <string name="places_rules_reason_emergency">Emergency calls are never recorded</string>
+    <string name="places_rules_reason_unreadable">Saved choices, places or a contact’s region could not be read</string>
+    <!-- %1$s is a place name. -->
+    <string name="places_rules_reason_place">Recording is off at %1$s</string>
+    <!-- %1$s is a place name. -->
+    <string name="places_rules_reason_maybe_place">You may be at %1$s, where recording is off</string>
+    <!-- %1$s is a region name, such as Australia. -->
+    <string name="places_rules_reason_region">Recording is off for calls involving %1$s</string>
+    <string name="places_rules_reason_cannot_speak">This phone cannot speak the recording notice into a call</string>
+
+    <string name="places_rules_action_quiet">Record without a notice</string>
+    <string name="places_rules_action_announce">Give a notice, then record</string>
+    <string name="places_rules_action_off">Do not record</string>
+
+    <string name="places_rules_choices">What to do when</string>
+    <string name="places_rules_choice_one_party">Both ends listed one-party</string>
+    <string name="places_rules_choice_everyone">Either end needs everyone</string>
+    <string name="places_rules_choice_unknown">Either end unknown</string>
+    <string name="places_rules_notice_required">The notice cannot be turned off where anyone must consent or a rule is unknown.</string>
+
+    <string name="places_rules_notice">The notice</string>
+    <!-- %1$s is the exact notice spoken into the call, in English. -->
+    <string name="places_rules_notice_quoted">“%1$s”</string>
+    <string name="places_rules_notice_supporting">The app says this. Recording starts after it if they stay on the line.</string>
+    <string name="places_rules_notice_preview">Preview a phone that cannot speak it</string>
+    <string name="places_rules_notice_unproven_sample">Speaking into a call has not been proven on your phones yet, so this preview only acts it out. On a phone that cannot, calls that need the notice are not recorded, and screening and Take a Message pause.</string>
+    <string name="places_rules_notice_unproven">Speaking into a call has not been proven on this phone, so calls that need the notice are not recorded, and screening and Take a Message pause.</string>
+
+    <string name="places_rules_regions">Regions</string>
+    <string name="places_rules_badge_one">One-party</string>
+    <string name="places_rules_badge_all">Everyone</string>
+    <string name="places_rules_badge_mixed">Disputed</string>
+    <string name="places_rules_badge_unknown">Unknown</string>
+    <string name="places_rules_region_expanded">Expanded</string>
+    <string name="places_rules_region_collapsed">Collapsed</string>
+    <string name="places_rules_region_stricter_set">You require everyone’s consent</string>
+    <string name="places_rules_region_stricter">Always require everyone’s consent</string>
+    <string name="places_rules_region_already_strict">Already handled as everyone must consent.</string>
+    <string name="places_rules_region_off">Recording is always off</string>
+    <string name="places_rules_region_off_detail">Recording is always off here. There is no setting to change this.</string>
+    <!-- Shown when the app is not in English. -->
+    <string name="places_rules_region_english">Summary in English, as sourced.</string>
+    <!-- %1$s is a web address; %2$s is a month, such as October 2025. -->
+    <string name="places_rules_source_dated">Source: %1$s · %2$s</string>
+    <!-- %1$s is a web address; %2$s is the month the page was read, such as December 2026. -->
+    <string name="places_rules_source_undated">Source: %1$s · page read %2$s</string>
+</resources>

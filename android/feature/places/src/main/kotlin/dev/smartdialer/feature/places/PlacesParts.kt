@@ -11,54 +11,36 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FitnessCenter
-import androidx.compose.material.icons.outlined.Flight
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.LocalHospital
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.School
-import androidx.compose.material.icons.outlined.TravelExplore
-import androidx.compose.material.icons.outlined.Work
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.smartdialer.ui.a11y.announceChanges
+import dev.smartdialer.ui.components.Banner
+import dev.smartdialer.ui.components.BannerKind
 import dev.smartdialer.ui.components.DialerTopBar
-import dev.smartdialer.ui.nav.Navigator
 
-/** The values [dev.smartdialer.ui.data.Place.kind] can take, with the icon and spoken name of each. */
-internal enum class PlaceKind(val id: String, val label: String, val icon: ImageVector) {
-    Home("home", "Home", Icons.Outlined.Home),
-    Work("work", "Work", Icons.Outlined.Work),
-    Gym("gym", "Gym", Icons.Outlined.FitnessCenter),
-    School("school", "School", Icons.Outlined.School),
-    Hospital("hospital", "Hospital", Icons.Outlined.LocalHospital),
-    Flight("flight", "Flight", Icons.Outlined.Flight),
-    Travel("travel", "Travel", Icons.Outlined.TravelExplore),
-    Other("other", "Other place", Icons.Outlined.LocationOn),
-}
-
-internal fun placeIcon(kind: String): ImageVector =
-    (PlaceKind.entries.firstOrNull { it.id == kind } ?: PlaceKind.Other).icon
-
-/** Top bar over a scrolling column that stays readable on wide panes. */
+/**
+ * Top bar over a scrolling column that stays readable on wide panes. [onBack] is null when there is
+ * nowhere to go back to.
+ */
 @Composable
 internal fun PageColumn(
     title: String,
-    navigator: Navigator,
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxSize()) {
-        val back: (() -> Unit)? = if (navigator.canGoBack) ({ navigator.back() }) else null
-        DialerTopBar(title, onBack = back)
+        DialerTopBar(title, onBack = onBack)
         Box(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             contentAlignment = Alignment.TopCenter,
@@ -85,12 +67,28 @@ internal fun SectionLabel(text: String) {
 }
 
 @Composable
-internal fun Footnote(text: String) {
+internal fun Footnote(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        modifier.fillMaxWidth().padding(horizontal = 8.dp),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodySmall,
         textAlign = TextAlign.Center,
     )
+}
+
+/** Something went wrong with saved data. It is announced when it appears. */
+@Composable
+internal fun Problem(text: String) {
+    Banner(
+        text = text,
+        icon = Icons.Outlined.ErrorOutline,
+        modifier = Modifier.fillMaxWidth().announceChanges(),
+        kind = BannerKind.Warning,
+    )
+}
+
+@Composable
+internal fun SaveFailed(failed: Boolean) {
+    if (failed) Problem(stringResource(R.string.places_save_failed))
 }
