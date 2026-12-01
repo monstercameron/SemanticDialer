@@ -82,6 +82,7 @@ dependencies {
     implementation(project(":engine:speech"))
     implementation(project(":engine:summary"))
     implementation(project(":platform:audio"))
+    implementation(project(":platform:widget"))
     implementation(project(":feature:everyday"))
     implementation(project(":feature:calls"))
     implementation(project(":feature:records"))

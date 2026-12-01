@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_surface">@android:color/system_surface_container_light</color>
+    <color name="widget_on_surface">@android:color/system_on_surface_light</color>
+    <color name="widget_on_surface_variant">@android:color/system_on_surface_variant_light</color>
+    <color name="widget_primary">@android:color/system_primary_light</color>
+    <color name="widget_primary_container">@android:color/system_primary_container_light</color>
+    <color name="widget_on_primary_container">@android:color/system_on_primary_container_light</color>
+    <color name="widget_error">@android:color/system_error_light</color>
+    <color name="widget_ripple">#1F000000</color>
+</resources>

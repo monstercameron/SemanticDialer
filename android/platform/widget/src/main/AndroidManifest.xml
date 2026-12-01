@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Never add INTERNET. Nothing here is exported: only Android itself reaches these, and no
+         other app can ask for a call. Every permission may be missing, and the widgets say so. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- The call permission suggests a telephony radio, which is not required. -->
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false" />
+    <!-- Lets the phone's own dialer be found, to hand an emergency call to it. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+        </intent>
+    </queries>
+    <application>
+        <receiver
+            android:name="dev.smartdialer.platform.widget.FavoritesWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_favorites_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_favorites_info" />
+        </receiver>
+        <receiver
+            android:name="dev.smartdialer.platform.widget.RecentCallsWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_recents_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_recents_info" />
+        </receiver>
+        <!-- Dates and numbers are written into the widgets, so they are written again. -->
+        <receiver
+            android:name="dev.smartdialer.platform.widget.WidgetSettingsReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
+        <!-- Woken by Android when the contacts or the call log change. -->
+        <service
+            android:name="dev.smartdialer.platform.widget.WidgetRefreshJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- A tap on a widget entry. It can place a call. -->
+        <activity
+            android:name="dev.smartdialer.platform.widget.WidgetCallActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+        <!-- Holds no data. It only lets the widgets be redrawn when the app's screens are left,
+             for instance after a permission was granted. -->
+        <provider
+            android:name="dev.smartdialer.platform.widget.WidgetStartup"
+            android:authorities="${applicationId}.widgetstartup"
+            android:exported="false" />
+    </application>
+</manifest>

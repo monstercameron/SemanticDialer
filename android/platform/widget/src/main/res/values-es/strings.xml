@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_favorites_label">Contactos favoritos</string>
+    <string name="widget_recents_label">Llamadas recientes</string>
+    <string name="widget_favorites_description">Llama a un contacto favorito con un toque.</string>
+    <string name="widget_recents_description">Llamadas recientes y perdidas. Toca una para devolverla.</string>
+    <string name="widget_favorites_open">Contactos favoritos. Abrir la aplicación</string>
+    <string name="widget_recents_open">Llamadas recientes. Abrir la aplicación</string>
+
+    <string name="widget_loading">Cargando…</string>
+    <string name="widget_locked">Desbloquea el teléfono para ver esto.</string>
+    <string name="widget_favorites_permission">No hay acceso a los contactos. Toca para abrir la aplicación y permitirlo.</string>
+    <string name="widget_recents_permission">No hay acceso al historial de llamadas. Toca para abrir la aplicación y permitirlo.</string>
+    <string name="widget_favorites_empty">Todavía no hay favoritos con número de teléfono.</string>
+    <string name="widget_recents_empty">No hay llamadas recientes.</string>
+    <string name="widget_unavailable">No se ha podido leer. Toca para abrir la aplicación.</string>
+
+    <string name="widget_call_person">Llamar a %1$s</string>
+    <string name="widget_keypad_person">Mostrar el número de %1$s en el teclado</string>
+    <string name="widget_recent_call_back">%1$s. %2$s. Devolver la llamada</string>
+    <string name="widget_recent_keypad">%1$s. %2$s. Mostrar en el teclado</string>
+    <string name="widget_recent_plain">%1$s. %2$s</string>
+
+    <string name="widget_hidden_number">Número oculto</string>
+    <!-- A caller and how many calls in a row. -->
+    <string name="widget_counted">%1$s (%2$d)</string>
+    <!-- What kind of call, and when. -->
+    <string name="widget_detail">%1$s · %2$s</string>
+    <string name="widget_kind_incoming">Entrante</string>
+    <string name="widget_kind_outgoing">Saliente</string>
+    <string name="widget_kind_missed">Perdida</string>
+    <string name="widget_kind_rejected">Rechazada</string>
+    <string name="widget_kind_blocked">Bloqueada</string>
+
+    <string name="widget_check_number">Comprueba el número y pulsa llamar.</string>
+    <string name="widget_not_default">No se ha llamado. Elige esta aplicación como teléfono predeterminado para llamar desde un widget.</string>
+    <string name="widget_no_call_permission">No se ha llamado. Permite las llamadas telefónicas para llamar desde un widget.</string>
+    <string name="widget_call_failed">No se ha podido realizar la llamada.</string>
+    <string name="widget_entry_changed">No se ha llamado. Esa entrada ha cambiado.</string>
+</resources>

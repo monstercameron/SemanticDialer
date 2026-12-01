@@ -11,6 +11,10 @@ object ModuleRules {
     // Temporary: these still need AppState from core:ui. Delete both entries in wave 7.
     private val temporary = setOf(":core:storage" to ":core:ui", ":data:sample" to ":core:ui")
 
+    // A call placed from a widget has to be told to call screening, like every call the app places,
+    // so that a call back after an emergency call is never blocked.
+    private val exceptions = setOf(":platform:widget" to ":platform:telecom")
+
     private val appMayUse = listOf(":core:", ":data:", ":engine:", ":feature:", ":platform:")
     private val implementations = listOf(":data:", ":engine:", ":platform:")
 
@@ -48,7 +52,7 @@ object ModuleRules {
             from == ":core:domain" -> to == ":core:model"
             from == TESTING -> to in shared
             from == ":core:storage" -> to in shared || (from to to) in temporary
-            implementations.any(from::startsWith) -> to in shared || (from to to) in temporary
+            implementations.any(from::startsWith) -> to in shared || (from to to) in temporary + exceptions
             else -> false
         }
         return if (allowed) null else "$from may not depend on $to ($configuration)."
@@ -106,6 +110,9 @@ abstract class TestModuleRules : DefaultTask() {
             Triple(":feature:calls", "implementation", "androidx.core:core-ktx"),
             Triple(":platform:audio", "api", ":core:domain"),
             Triple(":platform:audio", "testImplementation", ":core:testing"),
+            Triple(":app", "implementation", ":platform:widget"),
+            Triple(":platform:widget", "implementation", ":core:domain"),
+            Triple(":platform:widget", "implementation", ":platform:telecom"),
         )
         val forbidden = listOf(
             Triple(":feature:calls", "implementation", ":feature:records"),
@@ -137,6 +144,10 @@ abstract class TestModuleRules : DefaultTask() {
             Triple(":app", "testImplementation", "com.google.android.play:core"),
             Triple(":platform:audio", "implementation", ":platform:telecom"),
             Triple(":platform:audio", "implementation", ":core:storage"),
+            Triple(":platform:telecom", "implementation", ":platform:widget"),
+            Triple(":platform:widget", "implementation", ":platform:audio"),
+            Triple(":platform:widget", "implementation", ":data:android"),
+            Triple(":platform:widget", "implementation", ":core:ui"),
         )
         val wrong = allowed.filter { ModuleRules.problem(it.first, it.second, it.third) != null }
             .map { "rejected but allowed: $it" } +

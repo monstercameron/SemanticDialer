@@ -43,6 +43,7 @@ include(":data:sample", ":data:android")
 include(":platform:telecom")
 include(":engine:speech", ":engine:summary")
 include(":platform:audio")
+include(":platform:widget")
 // An empty app that shows what the engines bring into an app's manifest and dependencies.
 include(":checks:engines")
 include(":feature:everyday", ":feature:calls", ":feature:records", ":feature:portraits")

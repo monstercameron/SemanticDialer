@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_favorites_label">Favorite contacts</string>
+    <string name="widget_recents_label">Recent calls</string>
+    <string name="widget_favorites_description">Call a favorite contact with one tap.</string>
+    <string name="widget_recents_description">Recent and missed calls. Tap one to call back.</string>
+    <string name="widget_favorites_open">Favorite contacts. Open the app</string>
+    <string name="widget_recents_open">Recent calls. Open the app</string>
+
+    <string name="widget_loading">Loading…</string>
+    <string name="widget_locked">Unlock your phone to see this.</string>
+    <string name="widget_favorites_permission">Contacts access is off. Tap to open the app and allow it.</string>
+    <string name="widget_recents_permission">Call history access is off. Tap to open the app and allow it.</string>
+    <string name="widget_favorites_empty">No favorites with a phone number yet.</string>
+    <string name="widget_recents_empty">No recent calls.</string>
+    <string name="widget_unavailable">This could not be read. Tap to open the app.</string>
+
+    <string name="widget_call_person">Call %1$s</string>
+    <string name="widget_keypad_person">Show the number of %1$s on the keypad</string>
+    <string name="widget_recent_call_back">%1$s. %2$s. Call back</string>
+    <string name="widget_recent_keypad">%1$s. %2$s. Show on the keypad</string>
+    <string name="widget_recent_plain">%1$s. %2$s</string>
+
+    <string name="widget_hidden_number">Hidden number</string>
+    <!-- A caller and how many calls in a row. -->
+    <string name="widget_counted">%1$s (%2$d)</string>
+    <!-- What kind of call, and when. -->
+    <string name="widget_detail">%1$s · %2$s</string>
+    <string name="widget_kind_incoming">Incoming</string>
+    <string name="widget_kind_outgoing">Outgoing</string>
+    <string name="widget_kind_missed">Missed</string>
+    <string name="widget_kind_rejected">Declined</string>
+    <string name="widget_kind_blocked">Blocked</string>
+
+    <string name="widget_check_number">Check this number, then press call.</string>
+    <string name="widget_not_default">Not called. Make this app your default phone app to call from a widget.</string>
+    <string name="widget_no_call_permission">Not called. Allow phone calls to call from a widget.</string>
+    <string name="widget_call_failed">The call could not be placed.</string>
+    <string name="widget_entry_changed">Not called. That entry has changed.</string>
+</resources>
