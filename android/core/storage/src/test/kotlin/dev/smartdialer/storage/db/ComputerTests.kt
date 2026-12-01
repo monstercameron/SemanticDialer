@@ -1,5 +1,10 @@
 package dev.smartdialer.storage.db
 
+import dev.smartdialer.model.FileRef
+import dev.smartdialer.model.PersonId
+import dev.smartdialer.model.Portrait
+import dev.smartdialer.model.PortraitMedia
+import dev.smartdialer.model.PortraitType
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -119,6 +124,31 @@ class SqlTextTest {
         assertEquals("INSERT INTO ack (row_id) VALUES (?)", SqlText.insert("ack", mapOf("row_id" to 1L)).sql)
         assertEquals("DELETE FROM ack WHERE 0", SqlText.delete("ack", mapOf("id" to emptyList<Long>())).sql)
         assertThrows(IllegalArgumentException::class.java) { SqlText.delete("ack; --", emptyMap()) }
+    }
+}
+
+class PortraitLayoutTest {
+    private val portrait = Portrait(
+        PersonId("ada"),
+        PortraitType.Photo,
+        media = PortraitMedia(FileRef("portrait/a"), showAll = true, fileName = "beach.jpg"),
+    )
+
+    @Test
+    fun theFramingChoiceAndTheFileNameAreSaved() {
+        val written = portraitLayout.write(portrait)
+
+        assertEquals(portrait, portraitLayout.read(asFields(Codec.read(Codec.write(written)))))
+    }
+
+    @Test
+    fun aPictureSavedBeforeThemFillsTheScreenAndHasNoName() {
+        val written = portraitLayout.write(portrait)
+        val old = written + ("media" to (asFields(written["media"]) - "showAll" - "fileName"))
+
+        val read = portraitLayout.read(old).media
+
+        assertEquals(PortraitMedia(FileRef("portrait/a")), read)
     }
 }
 

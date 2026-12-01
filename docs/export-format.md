@@ -162,7 +162,7 @@ The `data` of each record, as laid out in `Documents.kt` and `Settings.kt`. Time
 | `recording` | `id`, `call`, `startedAt`, `duration`, `audio` (file id), `complete`, `consent` (consent id), `saved` (saved call) |
 | `message` | `id`, `party`, `receivedAt`, `duration`, `origin`, `unread`, `transcript`, `audio` (file id), `call`, `consent` (consent id) |
 | `person` | `person`, `note`, `sim`, `region`, `mode`, `tone`, `pattern`, `ringThroughSilent`, `screening` (`Automatic`, `Ring`, `Never` or null), `speedDial` [{`key` (2 to 9), `number` (as saved)}]. The last two since version 2 |
-| `portrait` | `person`, `type`, `layout`, `seedColor`, `preset`, `media` {`file` (file id), `framing` [{`shape`, `zoom`, `x`, `y`}], `videoStart`, `useVideoSound`}, `letterStyle`, `nameAtBottom`, `matchColors`, `keepDuringCall`, `fullScreen` |
+| `portrait` | `person`, `type`, `layout`, `seedColor`, `preset`, `media` {`file` (file id), `framing` [{`shape`, `zoom`, `x`, `y`}], `videoStart`, `useVideoSound`, `showAll`, `fileName` (or null)}, `letterStyle`, `nameAtBottom`, `matchColors`, `keepDuringCall`, `fullScreen`. `showAll` and `fileName` since version 3 |
 | `place` | `id`, `name`, `kind`, `region`, `center` [latitude, longitude], `radius`, `neverRecord`, `tag` |
 | `blocking` | `rules` [{`id`, `match` {`type`, ...}, `action`, `schedule` {`type`, ...}}], `blockedNumbers`, `blockHidden`, `warnSpam`, `blockSpam` |
 | `tone` | `id`, `name`, `file` (file id), `startAt` |
@@ -343,7 +343,8 @@ A reader takes only versions it knows. Raise `ExportFormat.VERSION` for any chan
 could misread or silently drop, including a new field, record type or choice, and keep reading the
 older versions: new fields need a default. Two tests guard this: one lists the fields of every
 record, and one opens a stored version 1 file. Version 2 added the `contact` and `call` records, and
-`screening` and `speedDial` to `person`. Version 3 added `line` to `call`.
+`screening` and `speedDial` to `person`. Version 3 added `line` to `call`, and `showAll` and `fileName` to
+a portrait's `media`.
 
 ## For the screens and the app
 

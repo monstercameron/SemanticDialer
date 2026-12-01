@@ -75,6 +75,19 @@
     <string name="portraits_frame_right_action">Show more to the right</string>
     <string name="portraits_frame_up_action">Show more above</string>
     <string name="portraits_frame_down_action">Show more below</string>
+    <string name="portraits_frame_fill">Fill screen</string>
+    <string name="portraits_frame_show_all">Show all</string>
+    <!-- Screen reader moves of a picture that is shown whole. -->
+    <string name="portraits_frame_move_left_action">Move the picture left</string>
+    <string name="portraits_frame_move_right_action">Move the picture right</string>
+    <string name="portraits_frame_move_up_action">Move the picture up</string>
+    <string name="portraits_frame_move_down_action">Move the picture down</string>
+
+    <!-- %1$s is a kind, such as "Photo"; %2$s is the file’s name, such as "beach.jpg". -->
+    <string name="portraits_file_line">%1$s · %2$s · stays on this device</string>
+    <!-- %1$s is a kind, such as "Photo". -->
+    <string name="portraits_file_line_unnamed">%1$s · stays on this device</string>
+    <string name="portraits_problem_no_colors">Saved, but colors could not be read from this file.</string>
 
     <!-- Video -->
     <string name="portraits_video_title">Video loop</string>

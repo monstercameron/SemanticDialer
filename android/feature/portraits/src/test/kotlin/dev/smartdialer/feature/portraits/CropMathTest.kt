@@ -72,6 +72,47 @@ class CropMathTest {
     }
 
     @Test
+    fun `a picture shown whole fits inside every screen and is centred`() {
+        val pictures = listOf(4000 to 3000, 300 to 4000, 1 to 1)
+        for ((width, height) in pictures) {
+            for (shape in ScreenShape.entries) {
+                val (viewWidth, viewHeight) = shape.pixels
+                val at = placement(width, height, viewWidth.toFloat(), viewHeight.toFloat(), Framing(), showAll = true)
+                assertTrue(at.left >= -0.5f && at.top >= -0.5f)
+                assertTrue(at.width <= viewWidth + 0.5f && at.height <= viewHeight + 0.5f)
+                // It fills one direction, keeps its shape and has equal room on both sides.
+                assertTrue(at.width >= viewWidth - 0.5f || at.height >= viewHeight - 0.5f)
+                assertEquals(width.toFloat() / height, at.width / at.height, CLOSE)
+                assertEquals(at.left, viewWidth - at.left - at.width, 0.5f)
+                assertEquals(at.top, viewHeight - at.top - at.height, 0.5f)
+            }
+        }
+    }
+
+    @Test
+    fun `a picture shown whole can be moved within the room left over and zoomed past it`() {
+        val top = placement(400, 200, 100f, 200f, Framing(offsetY = -1f), showAll = true)
+        val bottom = placement(400, 200, 100f, 200f, Framing(offsetY = 1f), showAll = true)
+        assertEquals(Placement(0f, 0f, 100f, 50f), top)
+        assertEquals(Placement(0f, 150f, 100f, 50f), bottom)
+
+        val zoomed = placement(400, 200, 100f, 200f, Framing(zoom = 2f), showAll = true)
+        assertEquals(Placement(-50f, 50f, 200f, 100f), zoomed)
+    }
+
+    @Test
+    fun `a picture shown whole follows the finger too`() {
+        val before = placement(400, 200, 100f, 200f, Framing(), showAll = true)
+        val moved = Framing().moved(0f, 30f, 1f, 400, 200, 100f, 200f, showAll = true)
+        val after = placement(400, 200, 100f, 200f, moved, showAll = true)
+
+        assertEquals(before.top + 30f, after.top, CLOSE)
+        assertEquals(0.4f, moved.offsetY, CLOSE)
+        // Across there is no room at this size, so nothing changes.
+        assertEquals(0f, moved.offsetX, CLOSE)
+    }
+
+    @Test
     fun `an empty view or picture places nothing odd`() {
         assertEquals(Placement(0f, 0f, 0f, 0f), placement(100, 100, 0f, 0f, Framing()))
         assertEquals(Placement(0f, 0f, 50f, 60f), placement(0, 0, 50f, 60f, Framing()))

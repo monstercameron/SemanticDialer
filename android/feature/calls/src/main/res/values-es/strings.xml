@@ -65,6 +65,10 @@
     <string name="calls_ring_vibration">Vibración %1$s</string>
     <!-- %1$s es el nombre de un tono, %2$s el nombre de un patrón de vibración. -->
     <string name="calls_ring_tone_and_vibration">%1$s · Vibración %2$s</string>
+    <string name="calls_ring_play_description">Reproducir el timbre</string>
+    <string name="calls_ring_stop_sound">Detener vista previa</string>
+    <string name="calls_ring_video">El sonido del vídeo</string>
+    <string name="calls_preview_note">Vista previa · nadie está llamando</string>
 
     <!-- La llamada en curso -->
     <string name="calls_control_keypad">Teclado</string>

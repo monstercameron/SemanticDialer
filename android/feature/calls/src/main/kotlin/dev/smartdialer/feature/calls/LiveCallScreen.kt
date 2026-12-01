@@ -530,9 +530,10 @@ private fun RealTranscript(
 }
 
 /**
- * The saved portrait that fills the screen for [caller]: always while the call rings, and afterwards
- * where it is to be kept behind the call. Whether a portrait asks for the full screen decides only
- * whether a phone in use opens this screen at all, which the call notifications see to.
+ * The portrait, saved or standing in for one, that fills the screen for [caller]: always while the
+ * call rings, and afterwards where it is to be kept behind the call. Whether a portrait asks for
+ * the full screen decides only whether a phone in use opens this screen at all, which the call
+ * notifications see to.
  */
 internal fun fillingPicture(caller: LiveCaller, ringing: Boolean): CallerPicture? =
     caller.picture?.takeIf { ringing || it.portrait.keepDuringCall }
@@ -571,7 +572,9 @@ internal fun liveExtras(
     loadingName: String? = null,
 ): CallExtras {
     val picture = caller?.let { fillingPicture(it, ringing) }
-    val placeholder = loadingName?.takeIf { caller?.pictureLoading == true }?.let(::placeholderPicture)
+    val placeholder = loadingName
+        ?.takeIf { caller?.pictureLoading == true && caller.signals?.likelySpam != true }
+        ?.let(::placeholderPicture)
     return CallExtras(
         // Behind a call under way the portrait also stands, small and still, for the avatar.
         picture = picture.takeUnless { ringing } ?: placeholder,

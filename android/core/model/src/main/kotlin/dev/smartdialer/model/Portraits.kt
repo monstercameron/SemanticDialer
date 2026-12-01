@@ -58,6 +58,13 @@ data class PortraitMedia(
     val videoStart: Duration = Duration.ZERO,
     /** The video's sound plays in place of the ringtone. */
     val useVideoSound: Boolean = false,
+    /**
+     * The whole picture is shown on every screen, over a plain ground where it does not reach the
+     * edges. Otherwise it covers the screen and is cropped.
+     */
+    val showAll: Boolean = false,
+    /** What the picked file was called, to tell the user which one it is. Null when not known. */
+    val fileName: String? = null,
 )
 
 /** What is shown for one person's calls. The name it draws comes from the [Person]. */

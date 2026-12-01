@@ -260,6 +260,18 @@ class PortraitScreensTest {
     }
 
     @Test
+    fun theWholePictureCanBeShownAndItsFileIsNamed() {
+        val named = pictured(photo).let { it.copy(media = it.media?.copy(fileName = "beach.jpg")) }
+        showEditor(editorOf(named, PictureStatus.Ready(photo)))
+
+        compose.onNodeWithText("beach.jpg", substring = true).performScrollTo()
+        compose.onNodeWithText(text(R.string.portraits_frame_show_all)).performScrollTo().performClick()
+
+        compose.runOnIdle { assertEquals(listOf("change"), actions.calls) }
+        checkAccessibility()
+    }
+
+    @Test
     fun videoStartsLaterByButton() {
         showEditor(editorOf(pictured(video), PictureStatus.Ready(video)))
 

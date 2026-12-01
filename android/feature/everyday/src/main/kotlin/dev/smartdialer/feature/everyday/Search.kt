@@ -28,6 +28,7 @@ import dev.smartdialer.domain.data.SearchField
 import dev.smartdialer.domain.data.SearchHit
 import dev.smartdialer.ui.a11y.announceChanges
 import dev.smartdialer.ui.components.Avatar
+import dev.smartdialer.ui.components.AvatarSubject
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SegmentedGroup
 import dev.smartdialer.ui.format.CountOf
@@ -129,7 +130,7 @@ private fun LazyListScope.contactResults(
                     segment = segment,
                     onClick = { navigator.open(Destination.Contact(contact.id)) },
                     supporting = contact.primaryNumber?.number?.let(numbers::display),
-                    leading = { Avatar(contact.name) },
+                    leading = { Avatar(contact.name, subject = AvatarSubject(contact.id)) },
                 )
             }
         } else if (!state.access.needsNotice) {
@@ -187,7 +188,9 @@ private fun LazyListScope.textResults(
                         )
                     },
                     supporting = found,
-                    leading = { Avatar(match.who.avatarName, spam = match.who.spam) },
+                    leading = {
+                        Avatar(match.who.avatarName, spam = match.who.spam, subject = match.who.avatarSubject)
+                    },
                     trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) },
                 )
             }

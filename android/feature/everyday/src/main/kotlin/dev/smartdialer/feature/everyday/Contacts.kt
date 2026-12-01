@@ -33,6 +33,7 @@ import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.domain.data.followMerge
 import dev.smartdialer.model.Contact
 import dev.smartdialer.ui.components.Avatar
+import dev.smartdialer.ui.components.AvatarSubject
 import dev.smartdialer.ui.format.isolate
 import dev.smartdialer.ui.format.rememberPhoneNumberFormat
 import dev.smartdialer.ui.nav.Destination
@@ -228,7 +229,7 @@ private fun ContactsScreen(
                     title = contact.name,
                     segment = segment,
                     onClick = { navigator.open(Destination.Contact(contact.id)) },
-                    leading = { Avatar(contact.name) },
+                    leading = { Avatar(contact.name, subject = AvatarSubject(contact.id)) },
                     trailing = if (contact.favorite) {
                         { Icon(Icons.Rounded.Star, contentDescription = favorite) }
                     } else {

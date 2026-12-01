@@ -22,6 +22,7 @@ import dev.smartdialer.model.CallId
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.model.RingMode
 import dev.smartdialer.model.RingSettings
 import dev.smartdialer.model.Tone
 import dev.smartdialer.model.VibrationPattern
@@ -74,6 +75,14 @@ private data class Choices(
 
 /** A ringtone to play, from [startMillis] on. */
 private data class Source(val uri: String, val startMillis: Long = 0)
+
+/** What a call rings with: a sound at [uri] from [startMillis] on, a vibration, both or neither. */
+internal data class Heard(
+    val uri: String?,
+    val startMillis: Long,
+    val pattern: VibrationPattern?,
+    val startQuiet: Boolean,
+)
 
 /** How the app's own sound is made: as an alarm or not, and [volume], the most it is played at. */
 private data class Output(val asAlarm: Boolean, val volume: Float)
@@ -201,6 +210,22 @@ internal class AppRinger(
         else -> withTimeoutOrNull(DND_TIMEOUT_MILLIS) {
             attempt { devices.phone.doNotDisturbAllows(call.number) }
         } ?: false
+    }
+
+    /**
+     * What [call] would ring with, found as for a real call, for a preview. Nothing is played and
+     * the ringer's own state does not change.
+     */
+    suspend fun heardBy(call: RingingCall): Heard = withContext(dispatchers.compute) {
+        val choices = readChoices(call)
+        val mode = choices.settings.mode
+        val source = if (mode == RingMode.Both || mode == RingMode.Ring) toneFor(call, choices) else null
+        Heard(
+            uri = source?.uri,
+            startMillis = source?.startMillis ?: 0,
+            pattern = choices.pattern.takeIf { mode == RingMode.Both || mode == RingMode.Vibrate },
+            startQuiet = choices.settings.startQuiet,
+        )
     }
 
     /** Nothing the app plays or vibrates would get through, so Android is asked to ring. */

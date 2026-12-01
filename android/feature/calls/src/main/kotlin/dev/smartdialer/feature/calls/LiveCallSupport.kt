@@ -37,12 +37,14 @@ data class CallerSignals(
     val registrySource: String? = null,
 )
 
-/** A caller's own saved portrait, and how to draw it. */
+/** A caller's portrait, saved or standing in for one, and how to draw it. */
 @Immutable
 class CallerPicture(
     val portrait: Portrait,
     /** What typography draws, and the name written over a picture. */
     val name: String,
+    /** The user saved no portrait: this typography stands in for one. Never for likely spam. */
+    val standIn: Boolean = false,
     /**
      * Fills the bounds with the portrait, moving only while `playing`, and says whether the name is
      * part of what is drawn. Null draws only what needs no file.

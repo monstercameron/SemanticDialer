@@ -81,7 +81,8 @@ internal fun EditorPreview(
     val pictureShown = portrait.type.usesFile && picture != null && artwork == CallArtwork.Picture
     val framing by rememberUpdatedState(portrait.media?.framingFor(shape) ?: Framing())
     val description = stringResource(R.string.portraits_editor_preview_description, isolate(firstName(name)))
-    val framingActions = if (pictureShown) framingAccessibilityActions(framing, actions) else emptyList()
+    val showAll = portrait.media?.showAll == true
+    val framingActions = if (pictureShown) framingAccessibilityActions(framing, actions, showAll) else emptyList()
 
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         BoxWithConstraints(
@@ -93,7 +94,7 @@ internal fun EditorPreview(
                 .clip(RoundedCornerShape(28.dp))
                 .then(
                     if (pictureShown) {
-                        Modifier.framingGestures(picture, { framing }, actions)
+                        Modifier.framingGestures(picture, { framing }, actions, showAll)
                     } else {
                         Modifier
                     },

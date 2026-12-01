@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.smartdialer.ui.components.Avatar
+import dev.smartdialer.ui.components.AvatarSubject
 
 @Composable
 private fun PlaceTag(name: String) {
@@ -65,6 +66,8 @@ internal fun CallRow(
     action: (@Composable () -> Unit)? = null,
     /** The caller shown by [avatarName] is likely spam. */
     spam: Boolean = false,
+    /** Whose picture the avatar shows, where there is one. */
+    avatarSubject: AvatarSubject? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -87,7 +90,7 @@ internal fun CallRow(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (avatarName != null) Avatar(avatarName, spam = spam)
+                if (avatarName != null) Avatar(avatarName, spam = spam, subject = avatarSubject)
                 if (icon != null) Icon(icon, contentDescription = iconLabel, tint = colors.onSurfaceVariant)
                 Column(Modifier.weight(1f)) {
                     Text(

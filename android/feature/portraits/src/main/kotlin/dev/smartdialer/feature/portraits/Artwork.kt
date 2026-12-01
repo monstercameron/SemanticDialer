@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntOffset
@@ -74,7 +75,8 @@ internal fun PortraitArtwork(
         } else {
             val image = remember(bitmap) { bitmap.asImageBitmap() }
             Canvas(Modifier.fillMaxSize()) {
-                val at = placement(image.width, image.height, size.width, size.height, framing)
+                val at = placement(image.width, image.height, size.width, size.height, framing, media.showAll)
+                if (media.showAll) drawRect(Color(LETTERBOX_COLOR))
                 drawImage(
                     image,
                     dstOffset = IntOffset(at.left.roundToInt(), at.top.roundToInt()),
@@ -87,7 +89,14 @@ internal fun PortraitArtwork(
                     type = portrait.type,
                     media = media,
                     pictures = pictures,
-                    at = placement(image.width, image.height, width.toFloat(), height.toFloat(), framing),
+                    at = placement(
+                        image.width,
+                        image.height,
+                        width.toFloat(),
+                        height.toFloat(),
+                        framing,
+                        media.showAll,
+                    ),
                     decodeSize = IntSize(width * detail, height * detail),
                     playing = playing,
                 )

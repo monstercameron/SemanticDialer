@@ -5,12 +5,17 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import dev.smartdialer.designsystem.ColorSource
+import dev.smartdialer.designsystem.ColorStyle
 import dev.smartdialer.designsystem.SeedColor
 import dev.smartdialer.designsystem.ThemeMode
 import dev.smartdialer.designsystem.ThemeSettings
+import dev.smartdialer.designsystem.builtScheme
 import dev.smartdialer.feature.calls.state.CallTitle
+import dev.smartdialer.feature.calls.ui.CallTheme
 import dev.smartdialer.feature.calls.ui.PortraitScrim
+import dev.smartdialer.feature.calls.ui.matchedTheme
 import dev.smartdialer.feature.calls.ui.portraitTheme
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PhoneNumber
@@ -102,14 +107,41 @@ class LivePortraitTest {
     fun callColorsFollowThePortraitWhereAskedAndAreAlwaysDark() {
         val own = ThemeSettings(mode = ThemeMode.Light, source = ColorSource.Wallpaper)
         val matched = portraitTheme(own, portrait.copy(seedColor = SeedColor.Violet.argb))
-        assertEquals(ThemeMode.Dark, matched.mode)
-        assertEquals(ColorSource.Seed, matched.source)
-        assertEquals(SeedColor.Violet, matched.seed)
-        assertEquals(SeedColor.Violet, matched.secondSeed)
+        assertNull(matched.tint)
+        assertEquals(ThemeMode.Dark, matched.settings.mode)
+        assertEquals(ColorSource.Seed, matched.settings.source)
+        assertEquals(SeedColor.Violet, matched.settings.seed)
+        assertEquals(SeedColor.Violet, matched.settings.secondSeed)
 
-        val dark = own.copy(mode = ThemeMode.Dark)
+        val dark = CallTheme(own.copy(mode = ThemeMode.Dark))
         assertEquals(dark, portraitTheme(own, portrait.copy(matchColors = false, seedColor = SeedColor.Rose.argb)))
+        // A grey, here almost black, has no color to lend.
         assertEquals(dark, portraitTheme(own, portrait.copy(seedColor = 0xFF010203)))
+    }
+
+    @Test
+    fun theColorOfAPictureOrBackgroundTintsTheCallWhereAsked() {
+        val own = ThemeSettings(mode = ThemeMode.System, style = ColorStyle.Vibrant)
+        // Such as the color of a photo, or of the built-in Slate background.
+        for (color in listOf(0xFF336699, 0xFF4A5D70)) {
+            val picture = portrait.copy(seedColor = color)
+            val tinted = portraitTheme(own, picture)
+            assertEquals(color, tinted.tint)
+            assertEquals(ThemeMode.Dark, tinted.settings.mode)
+            assertEquals(ColorStyle.Vibrant, tinted.settings.style)
+
+            assertNull(portraitTheme(own, picture.copy(matchColors = false)).tint)
+        }
+        // A preview keeps the user's light or dark where no artwork fills the page.
+        assertEquals(CallTheme(own), matchedTheme(own, null))
+        assertEquals(ThemeMode.System, matchedTheme(own, portrait.copy(seedColor = 0xFF336699)).settings.mode)
+    }
+
+    @Test
+    fun likelySpamGetsNoPlaceholderWhileItsPortraitLoads() {
+        val loading = LiveCaller(signals = CallerSignals(likelySpam = true), pictureLoading = true)
+
+        assertNull(liveExtras(loading, ringing = true, covered = false, loadingName = "+15550100").picture)
     }
 
     private fun contrast(text: Color, ground: Color): Float {
@@ -125,11 +157,44 @@ class LivePortraitTest {
     @Test
     fun textBehindACallStaysReadableOverAWhitePicture() {
         for (letters in listOf(true, false)) {
-            val ground = overWhite(scheme.surfaceContainer, PortraitScrim.backdrop(letters))
+            val ground = overWhite(scheme.surfaceContainer, PortraitScrim.backdrop(letters, scheme))
             for (text in listOf(scheme.onSurface, scheme.onSurfaceVariant, scheme.primary)) {
                 assertTrue("$letters ${contrast(text, ground)}", contrast(text, ground) >= 4.5f)
             }
         }
+    }
+
+    // The colors a portrait page can have: every offered color and every color a picture can give.
+    @Test
+    fun textBehindACallStaysReadableInEveryColorAPortraitCanGive() {
+        val offered = SeedColor.entries.map { seed ->
+            ThemeSettings(source = ColorSource.Seed, seed = seed, secondSeed = seed) to null
+        }
+        val pictured = (0 until 360 step 5).flatMap { hue ->
+            listOf(0.35f, 1f).flatMap { saturation ->
+                listOf(0.35f, 1f).map { value ->
+                    ThemeSettings() to (Color.hsv(hue.toFloat(), saturation, value).toArgb().toLong() and 0xFFFFFFFF)
+                }
+            }
+        }
+        val low = mutableListOf<String>()
+        for (style in ColorStyle.entries) {
+            for ((settings, tint) in offered + pictured) {
+                val colors = builtScheme(settings.copy(style = style), dark = true, tint = tint)
+                for (letters in listOf(true, false)) {
+                    val veil = PortraitScrim.backdrop(letters, colors)
+                    val name = "$style ${settings.seed} ${tint?.toString(16)} $letters"
+                    // The picture is never veiled much more than letters are.
+                    assertTrue("$name is veiled $veil", veil <= 0.92f)
+                    val ground = overWhite(colors.surfaceContainer, veil)
+                    for (text in listOf(colors.onSurface, colors.onSurfaceVariant, colors.primary)) {
+                        val ratio = contrast(text, ground)
+                        if (ratio < 4.5f) low += "$name: $ratio"
+                    }
+                }
+            }
+        }
+        assertTrue("${low.size} too low:\n" + low.take(30).joinToString("\n"), low.isEmpty())
     }
 
     @Test

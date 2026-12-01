@@ -378,6 +378,8 @@ private fun writeMedia(media: PortraitMedia): Fields = mapOf(
     },
     "videoStart" to time(media.videoStart),
     "useVideoSound" to media.useVideoSound,
+    "showAll" to media.showAll,
+    "fileName" to media.fileName,
 )
 
 private fun readMedia(fields: Fields) = PortraitMedia(
@@ -388,6 +390,9 @@ private fun readMedia(fields: Fields) = PortraitMedia(
     }.toMap(),
     videoStart = fields.duration("videoStart"),
     useVideoSound = fields.flag("useVideoSound"),
+    // These two came later, so rows and files written before have neither.
+    showAll = fields["showAll"] as Boolean? ?: false,
+    fileName = fields["fileName"] as String?,
 )
 
 internal val portraitLayout = Layout<Portrait>(

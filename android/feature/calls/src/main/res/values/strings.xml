@@ -66,6 +66,11 @@
     <string name="calls_ring_vibration">%1$s vibration</string>
     <!-- %1$s is a ringtone name, %2$s a vibration pattern name. -->
     <string name="calls_ring_tone_and_vibration">%1$s · %2$s vibration</string>
+    <string name="calls_ring_play_description">Play the ringing</string>
+    <string name="calls_ring_stop_sound">Stop preview</string>
+    <!-- Stands where a ringtone's name would, when a portrait video's sound rings instead. -->
+    <string name="calls_ring_video">The video’s sound</string>
+    <string name="calls_preview_note">Preview · nobody is calling</string>
 
     <!-- The call in progress -->
     <string name="calls_control_keypad">Keypad</string>

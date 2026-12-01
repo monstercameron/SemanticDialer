@@ -38,7 +38,9 @@ import dev.smartdialer.ui.components.ActionSize
 import dev.smartdialer.ui.components.ActionStyle
 import dev.smartdialer.ui.components.Banner
 import dev.smartdialer.ui.components.BannerKind
+import dev.smartdialer.ui.components.ConnectedChoice
 import dev.smartdialer.ui.components.LoadingShape
+import dev.smartdialer.ui.format.isolate
 import dev.smartdialer.ui.format.rememberDurationFormat
 import java.time.Duration
 import kotlin.math.roundToInt
@@ -75,6 +77,7 @@ internal fun PictureSection(
         }
     }
     state.problem?.let { Warning(stringResource(it.message)) }
+    if (media != null && portrait.type.usesFile) FileLine(portrait.type, media.fileName)
     Footnote(
         stringResource(
             if (onChoose == null) R.string.portraits_choose_unavailable else R.string.portraits_choose_note,
@@ -95,7 +98,7 @@ internal fun PictureSection(
             )
         } else {
             // One framing serves every screen, so any of them tells what it is.
-            FramingControls(media.framingFor(ScreenShape.Phone), actions)
+            FramingControls(media.framingFor(ScreenShape.Phone), media.showAll, actions)
             if (portrait.type == PortraitType.Video) {
                 VideoStartControls(media.videoStart, details.duration, actions)
             }
@@ -117,15 +120,40 @@ private fun Warning(text: String) {
     Banner(text, Icons.Rounded.ErrorOutline, Modifier.padding(top = 12.dp), kind = BannerKind.Warning)
 }
 
-/** The sliders do everything that dragging and pinching the preview do. */
+/** What the shown file is: its kind, its name where known, and that it stays here. */
 @Composable
-private fun FramingControls(framing: Framing, actions: EditorActions) {
+private fun FileLine(type: PortraitType, fileName: String?) {
+    val kind = stringResource(type.label)
+    Footnote(
+        if (fileName == null) {
+            stringResource(R.string.portraits_file_line_unnamed, kind)
+        } else {
+            stringResource(R.string.portraits_file_line, kind, isolate(fileName))
+        },
+    )
+}
+
+/**
+ * Whether the screen is filled or the whole picture shown, and where it lies. The sliders do
+ * everything that dragging and pinching the preview do.
+ */
+@Composable
+private fun FramingControls(framing: Framing, showAll: Boolean, actions: EditorActions) {
     fun show(zoom: Float = framing.zoom, x: Float = framing.offsetX, y: Float = framing.offsetY) =
         actions.previewFraming(framingOf(zoom, x, y))
 
     fun percent(offset: Float) = ((offset + 1f) * 50f).roundToInt()
 
     SectionLabel(stringResource(R.string.portraits_frame_title))
+    ConnectedChoice(
+        choices = listOf(
+            false to stringResource(R.string.portraits_frame_fill),
+            true to stringResource(R.string.portraits_frame_show_all),
+        ),
+        selected = showAll,
+        onSelect = { all -> actions.change { it.copy(media = it.media?.copy(showAll = all)) } },
+        modifier = Modifier.fillMaxWidth(),
+    )
     Footnote(stringResource(R.string.portraits_frame_note))
     LabeledSlider(
         label = stringResource(R.string.portraits_frame_zoom),

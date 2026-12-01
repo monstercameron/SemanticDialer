@@ -65,6 +65,16 @@
     <string name="portraits_frame_right_action">Mostrar más a la derecha</string>
     <string name="portraits_frame_up_action">Mostrar más arriba</string>
     <string name="portraits_frame_down_action">Mostrar más abajo</string>
+    <string name="portraits_frame_fill">Llenar pantalla</string>
+    <string name="portraits_frame_show_all">Mostrar todo</string>
+    <string name="portraits_frame_move_left_action">Mover la imagen a la izquierda</string>
+    <string name="portraits_frame_move_right_action">Mover la imagen a la derecha</string>
+    <string name="portraits_frame_move_up_action">Subir la imagen</string>
+    <string name="portraits_frame_move_down_action">Bajar la imagen</string>
+
+    <string name="portraits_file_line">%1$s · %2$s · se queda en este dispositivo</string>
+    <string name="portraits_file_line_unnamed">%1$s · se queda en este dispositivo</string>
+    <string name="portraits_problem_no_colors">Guardado, pero no se pudieron leer los colores de este archivo.</string>
 
     <string name="portraits_video_title">Bucle del vídeo</string>
     <string name="portraits_video_start">El bucle empieza en</string>

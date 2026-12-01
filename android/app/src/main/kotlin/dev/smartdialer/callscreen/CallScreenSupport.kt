@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.smartdialer.domain.data.ContactRepository
 import dev.smartdialer.domain.data.PortraitRepository
+import dev.smartdialer.domain.data.defaultPortrait
 import dev.smartdialer.domain.telecom.TelecomGateway
 import dev.smartdialer.feature.calls.CallerPicture
 import dev.smartdialer.feature.calls.CallerSignals
@@ -84,23 +85,41 @@ internal fun chosenPortrait(
     portraits: PortraitRepository,
     number: PhoneNumber,
 ): Flow<ChosenPortrait?> = flow<ChosenPortrait?> {
-    val person = knownCaller(contacts, number)
-    val ids = listOfNotNull(person?.person, PersonId.ofNumber(number))
-    emitAll(
-        portraits.saved().map { saved ->
-            ids.firstNotNullOfOrNull { saved[it] }?.let { ChosenPortrait(it, person?.name ?: number.raw) }
-        },
-    )
+    emitAll(savedFor(knownCaller(contacts, number), portraits, number))
 }.catch { emit(null) }.distinctUntilChanged()
 
-/** What the call screen draws for [chosenPortrait]; [picture] makes it. */
+private fun savedFor(person: KnownCaller?, portraits: PortraitRepository, number: PhoneNumber): Flow<ChosenPortrait?> {
+    val ids = listOfNotNull(person?.person, PersonId.ofNumber(number))
+    return portraits.saved().map { saved ->
+        ids.firstNotNullOfOrNull { saved[it] }?.let { ChosenPortrait(it, person?.name ?: number.raw) }
+    }
+}
+
+/**
+ * What the call screen draws for whoever has [number]: their [chosenPortrait], else, for a contact
+ * without one, the typography made from their name that stands in for it. Null for anyone else, and
+ * when the portraits cannot be read. [picture] makes what is drawn.
+ */
 internal fun savedPicture(
     contacts: ContactRepository,
     portraits: PortraitRepository,
     number: PhoneNumber,
     picture: (Portrait, String) -> CallerPicture,
-): Flow<CallerPicture?> =
-    chosenPortrait(contacts, portraits, number).map { chosen -> chosen?.let { picture(it.portrait, it.name) } }
+): Flow<CallerPicture?> = flow<CallerPicture?> {
+    val person = knownCaller(contacts, number)
+    emitAll(
+        savedFor(person, portraits, number).distinctUntilChanged().map { chosen ->
+            if (chosen != null) picture(chosen.portrait, chosen.name) else standIn(person, picture)
+        },
+    )
+}.catch { emit(null) }
+
+private fun standIn(person: KnownCaller?, picture: (Portrait, String) -> CallerPicture): CallerPicture? {
+    val contact = person?.takeIf { it.isContact } ?: return null
+    val name = contact.name?.takeIf { it.isNotBlank() } ?: return null
+    val made = picture(defaultPortrait(contact.person), name)
+    return CallerPicture(made.portrait, made.name, standIn = true, draw = made.draw)
+}
 
 /** A portrait drawn by [renderer]. */
 internal fun callerPicture(renderer: CallPortraitRenderer, portrait: Portrait, name: String) =
@@ -114,12 +133,14 @@ private data class Looked(val picture: CallerPicture?)
 /**
  * What is known about each of [calls]. A conference has neither signals nor a portrait. Nothing
  * waits for [picture]: a call is listed at once, as still loading until [picture] first says what
- * there is, and keeps that while the calls change around it.
+ * there is, and keeps that while the calls change around it. A call in [spam], or one whose signals
+ * say likely spam, gets no stand-in portrait: only one the user saved.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun liveCallers(
     calls: Flow<List<PhoneCall>>,
     signals: Flow<Map<CallId, CallSignals>>,
+    spam: Flow<Set<CallId>> = flowOf(emptySet()),
     picture: (PhoneNumber) -> Flow<CallerPicture?>,
 ): Flow<Map<CallId, LiveCaller>> {
     val shown = HashMap<CallId, Looked>()
@@ -144,12 +165,13 @@ internal fun liveCallers(
                 }
             }
         }
-    return combine(pictures, signals) { drawn, found ->
-        (drawn.keys + found.keys).associateWith {
+    return combine(pictures, signals, spam) { drawn, found, marked ->
+        (drawn.keys + found.keys).associateWith { id ->
+            val isSpam = id in marked || found[id]?.likelySpam == true
             LiveCaller(
-                signals = found[it]?.let(::callerSignals),
-                picture = drawn[it]?.picture,
-                pictureLoading = it in drawn && drawn[it] == null,
+                signals = found[id]?.let(::callerSignals),
+                picture = drawn[id]?.picture?.takeUnless { it.standIn && isSpam },
+                pictureLoading = id in drawn && drawn[id] == null,
             )
         }
     }
@@ -181,7 +203,7 @@ internal class CallScreenViewModel(
         transcripts = transcripts,
         captions = captions,
         translations = translations,
-        callers = liveCallers(gateway.calls, signals) { number ->
+        callers = liveCallers(gateway.calls, signals, spam) { number ->
             savedPicture(contacts, portraits, number) { portrait, name -> callerPicture(renderer, portrait, name) }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap()),
         touchBlocked = touchBlocked,

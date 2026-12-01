@@ -137,6 +137,8 @@ abstract class SavingTests : DatabaseTest() {
                 mapOf(ScreenShape.FoldOpen to Framing(2.5f, -0.5f, 1f)),
                 Duration.ofSeconds(3),
                 true,
+                showAll = true,
+                fileName = "Ada waving.mp4",
             ),
             LetterStyle.Light,
             nameAtBottom = true,

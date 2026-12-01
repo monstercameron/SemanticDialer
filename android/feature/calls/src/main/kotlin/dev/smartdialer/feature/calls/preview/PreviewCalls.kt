@@ -1,20 +1,24 @@
 package dev.smartdialer.feature.calls.preview
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import dev.smartdialer.designsystem.ColorSource
-import dev.smartdialer.designsystem.SeedColor
+import androidx.compose.ui.unit.dp
 import dev.smartdialer.designsystem.SmartDialerTheme
 import dev.smartdialer.designsystem.ThemeMode
+import dev.smartdialer.feature.calls.CallerPicture
 import dev.smartdialer.feature.calls.NoCall
 import dev.smartdialer.feature.calls.state.CallActions
 import dev.smartdialer.feature.calls.state.CallTitle
@@ -23,13 +27,13 @@ import dev.smartdialer.feature.calls.state.CallerView
 import dev.smartdialer.feature.calls.ui.CallAppearance
 import dev.smartdialer.feature.calls.ui.CallScreens
 import dev.smartdialer.feature.calls.ui.CallSurface
-import dev.smartdialer.feature.calls.ui.toCard
+import dev.smartdialer.feature.calls.ui.PortraitBackdrop
+import dev.smartdialer.feature.calls.ui.PortraitPauseButton
+import dev.smartdialer.feature.calls.ui.matchedTheme
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.Portrait
-import dev.smartdialer.model.PortraitType
-import dev.smartdialer.ui.components.PortraitView
 import dev.smartdialer.ui.nav.Destination
 import dev.smartdialer.ui.nav.LocalRepositories
 import dev.smartdialer.ui.nav.Navigator
@@ -94,13 +98,18 @@ internal fun PreviewCalls(
     // The shell leaves the portrait page full bleed; without artwork it stays clear of the bars.
     val inset = if (page == Page.IncomingPortrait && artwork == null) Modifier.safeDrawingPadding() else Modifier
 
+    val name = info?.name.orEmpty()
+    val behind = previewPicture(backdrop, name) ?: backdrop?.let { CallerPicture(it, name) }
+    // Movement behind the call, stopped by the user.
+    var still by rememberSaveable(front.id.value) { mutableStateOf(false) }
+
     PortraitTheme(page, artwork ?: backdrop, dark = artwork != null, hooks) {
         CallSurface(
             modifier,
             color = if (backdrop != null) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent,
         ) {
             Box(Modifier.fillMaxSize()) {
-                if (backdrop != null) Backdrop(backdrop, info?.name.orEmpty())
+                if (behind != null) PortraitBackdrop(behind, playing = !still, Modifier.matchParentSize())
                 CallScreens(
                     view,
                     actions,
@@ -110,6 +119,14 @@ internal fun PreviewCalls(
                     modifier = Modifier.fillMaxSize().then(inset),
                     extras = extras,
                 )
+                if (behind?.draw != null) {
+                    PortraitPauseButton(
+                        behind.portrait,
+                        playing = !still,
+                        onToggle = { still = !still },
+                        modifier = Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(4.dp),
+                    )
+                }
             }
         }
     }
@@ -132,15 +149,6 @@ private fun PortraitTheme(
         return
     }
     val base = hooks.theme.let { if (dark) it.copy(mode = ThemeMode.Dark) else it }
-    val seed = SeedColor.entries.firstOrNull { portrait?.matchColors == true && it.argb == portrait.seedColor }
-    val theme = if (seed == null) base else base.copy(source = ColorSource.Seed, seed = seed, secondSeed = seed)
-    SmartDialerTheme(theme, content)
-}
-
-@Composable
-private fun Backdrop(portrait: Portrait, name: String) {
-    PortraitView(portrait.toCard(name), Modifier.fillMaxSize())
-    // A fixed veil over the artwork keeps the controls readable; typography needs more of it.
-    val veil = if (portrait.type == PortraitType.Preset) 0.66f else 0.85f
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = veil)))
+    val theme = matchedTheme(base, portrait)
+    SmartDialerTheme(theme.settings, theme.tint, content)
 }

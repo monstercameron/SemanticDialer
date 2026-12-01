@@ -32,6 +32,9 @@ internal enum class EditorProblem {
     NoSpace,
     Unreadable,
     NotSaved,
+
+    /** The picture was saved, but no call color could be taken from it. */
+    NoColors,
     ;
 
     companion object {

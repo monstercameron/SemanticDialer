@@ -40,11 +40,39 @@ enum class ImportFailure {
 
 /** What came of an import. */
 sealed interface ImportResult {
-    /** The app now has its own copy. It stays marked as pending until it is settled. */
-    data class Imported(val file: FileRef, val details: MediaDetails) : ImportResult
+    /**
+     * The app now has its own copy. It stays marked as pending until it is settled. [name] is what
+     * the picked file is called, made safe to show, or null when that cannot be told.
+     */
+    data class Imported(val file: FileRef, val details: MediaDetails, val name: String? = null) : ImportResult
 
     /** Nothing was kept. */
     data class Failed(val reason: ImportFailure) : ImportResult
+}
+
+/** The longest file name kept, and how much of its end stays when a longer one is cut. */
+private const val NAME_MAX = 80
+private const val NAME_END = 20
+
+/**
+ * A file's name as another app tells it, made safe to keep and show: one line without control or
+ * direction characters, and cut in the middle when long, so that the ending stays. Null when
+ * nothing is left.
+ */
+internal fun shownFileName(raw: String?): String? {
+    if (raw == null) return null
+    val plain = raw.filterNot { it.isISOControl() || it.category == CharCategory.FORMAT }
+        .replace(' ', ' ')
+        .replace(' ', ' ')
+        .trim()
+    if (plain.isEmpty()) return null
+    if (plain.length <= NAME_MAX) return plain
+    var start = NAME_MAX - NAME_END - 1
+    var end = plain.length - NAME_END
+    // Not between the two halves of one character.
+    if (plain[start - 1].isHighSurrogate()) start--
+    if (plain[end].isLowSurrogate()) end++
+    return plain.substring(0, start) + "…" + plain.substring(end)
 }
 
 private const val MEGABYTE = 1024L * 1024

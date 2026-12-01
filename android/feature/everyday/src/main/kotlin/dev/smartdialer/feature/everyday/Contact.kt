@@ -46,6 +46,7 @@ import dev.smartdialer.model.RegionCode
 import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.ActionSize
 import dev.smartdialer.ui.components.ActionStyle
+import dev.smartdialer.ui.components.AvatarSubject
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SegmentedGroup
 import dev.smartdialer.ui.format.isolate
@@ -156,7 +157,13 @@ private fun ContactScreen(
 
             else -> {
                 item(key = "hero") {
-                    Hero(name, person.name ?: person.avatarNumber, 128.dp, spam = state.spam)
+                    Hero(
+                        name,
+                        person.name ?: person.avatarNumber,
+                        128.dp,
+                        spam = state.spam,
+                        avatarSubject = AvatarSubject(person.id),
+                    )
                 }
                 item(key = "actions") { ContactButtons(person, name, model) }
                 if (state.rtt) {

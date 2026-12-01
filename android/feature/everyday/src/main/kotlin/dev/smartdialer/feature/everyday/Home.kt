@@ -163,6 +163,7 @@ private fun RecentCallRow(
         title = if (row.count > 1) stringResource(R.string.everyday_home_name_count, shown, row.count) else shown,
         detail = stringResource(R.string.everyday_home_detail, row.happened(numbers), times.inList(row.at)),
         avatarName = who.avatarName,
+        avatarSubject = who.avatarSubject,
         spam = who.spam,
         detailIcon = row.kind.icon,
         detailIconLabel = stringResource(row.kind.title),

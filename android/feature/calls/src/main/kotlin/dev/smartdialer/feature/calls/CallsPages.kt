@@ -15,6 +15,7 @@ import dev.smartdialer.feature.calls.preview.PretendPhone
 import dev.smartdialer.feature.calls.preview.PreviewCalls
 import dev.smartdialer.feature.calls.preview.PreviewViewModel
 import dev.smartdialer.feature.calls.preview.SampleHooks
+import dev.smartdialer.feature.calls.preview.SavedPortraitPreview
 import dev.smartdialer.feature.calls.preview.ScreeningPreview
 import dev.smartdialer.feature.calls.state.CallViewModel
 import dev.smartdialer.feature.calls.ui.LocalCallClock
@@ -41,10 +42,14 @@ fun CallsPage(page: Page, navigator: Navigator, modifier: Modifier = Modifier) {
     val time = LocalTimeSource.current
     val phone = gateway as? PretendPhone
     if (route.origin != DataOrigin.Sample || phone == null) {
-        if (gateway.calls.collectAsState().value.isEmpty()) {
-            NoCall(modifier)
-        } else {
-            LiveCallScreen(gateway, time, modifier)
+        // A portrait page asked for with a person and no call is the editor's preview.
+        val previewed = (route.destination as? Destination.DuringCall)
+            ?.takeIf { page == Page.IncomingPortrait && it.call == null }
+            ?.person
+        when {
+            gateway.calls.collectAsState().value.isNotEmpty() -> LiveCallScreen(gateway, time, modifier)
+            previewed != null -> SavedPortraitPreview(navigator, previewed, modifier)
+            else -> NoCall(modifier)
         }
         return
     }

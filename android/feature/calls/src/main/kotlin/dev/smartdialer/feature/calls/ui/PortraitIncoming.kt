@@ -48,6 +48,8 @@ internal fun PortraitIncoming(
     modifier: Modifier = Modifier,
     /** Lines under the name, such as what the carrier and screening say. */
     lines: List<String> = emptyList(),
+    /** What the call is doing, with its SIM, said where the kind of number is not known. */
+    status: String? = null,
 ) {
     val card = artwork.portrait.toCard(artwork.name)
     val draw = artwork.draw
@@ -84,7 +86,7 @@ internal fun PortraitIncoming(
                         val kind = artwork.kind?.let(::kindName)
                         Text(
                             if (kind == null) {
-                                stringResource(R.string.calls_status_incoming)
+                                status ?: stringResource(R.string.calls_status_incoming)
                             } else {
                                 stringResource(R.string.calls_incoming_kind, stringResource(kind))
                             },

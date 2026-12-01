@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.smartdialer.ui.components.Avatar
+import dev.smartdialer.ui.components.AvatarSubject
 import dev.smartdialer.ui.components.DialerTopBar
 import dev.smartdialer.ui.nav.LocalPaneInfo
 import dev.smartdialer.ui.nav.Navigator
@@ -94,12 +95,13 @@ internal fun Hero(
     modifier: Modifier = Modifier,
     detail: String? = null,
     spam: Boolean = false,
+    avatarSubject: AvatarSubject? = null,
 ) {
     Column(
         modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Avatar(avatarName, size = avatarSize, shaped = true, spam = spam)
+        Avatar(avatarName, size = avatarSize, shaped = true, spam = spam, subject = avatarSubject)
         Text(
             name,
             Modifier.padding(top = 12.dp).semantics { heading() },

@@ -64,8 +64,21 @@ internal fun IncomingScreen(
     val found = listOfNotNull(textCall) + signalLines(extras.incoming.signals)
     val artwork = extras.incoming.artwork
     if (artwork != null) {
-        val lines = listOfNotNull(verificationLine(view.verification)) + found
-        PortraitIncoming(artwork, regionLine(view.region, extras), controls, modifier, lines)
+        val others = view.others.size
+        val waiting = if (others > 0) {
+            pluralStringResource(UiR.plurals.ui_count_other_calls, others, others)
+        } else {
+            null
+        }
+        val lines = listOfNotNull(verificationLine(view.verification)) + found + listOfNotNull(waiting)
+        PortraitIncoming(
+            artwork,
+            regionLine(view.region, extras),
+            controls,
+            modifier,
+            lines,
+            status = callStatus(call, withSim = true).shown,
+        )
         return
     }
     CallSurface(modifier) {

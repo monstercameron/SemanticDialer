@@ -3,6 +3,7 @@
 package dev.smartdialer.ui.components
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -52,6 +53,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -287,12 +289,13 @@ fun TranscriptBubble(text: String, fromMe: Boolean, modifier: Modifier = Modifie
 }
 
 /**
- * A round avatar with initials, or a person icon for bare numbers and empty names. Large sizes may
- * use scalloped shapes ([shaped]).
+ * A round avatar with the picture of [subject] where [LocalAvatarPictures] has one, otherwise with
+ * initials, or a person icon for bare numbers and empty names. Large sizes may use scalloped shapes
+ * ([shaped]).
  *
- * [spam] draws the warning picture and says "Likely spam" to screen readers. Take it from typed
- * data, such as a spam list match: the [name] is never read to decide it. Otherwise the avatar is
- * silent, as the name is shown beside it.
+ * [spam] draws the warning picture, never the person's own, and says "Likely spam" to screen
+ * readers. Take it from typed data, such as a spam list match: the [name] is never read to decide
+ * it. Otherwise the avatar is silent, as the name is shown beside it.
  */
 @Composable
 fun Avatar(
@@ -301,9 +304,11 @@ fun Avatar(
     size: Dp = 40.dp,
     shaped: Boolean = false,
     spam: Boolean = false,
+    subject: AvatarSubject? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val face = avatarFace(name, spam)
+    val picture = if (spam || subject == null) null else avatarPicture(subject, size)
     // Each name keeps one of the dynamic color pairs.
     val (container, content) = if (face == AvatarFace.Spam) {
         colors.errorContainer to colors.onErrorContainer
@@ -321,6 +326,11 @@ fun Avatar(
         modifier = modifier.size(size).clip(shape).background(container),
         contentAlignment = Alignment.Center,
     ) {
+        if (picture != null) {
+            // The name is shown beside the avatar, so the picture has no words of its own.
+            Image(picture, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            return@Box
+        }
         when (face) {
             AvatarFace.Spam -> Icon(
                 Icons.Outlined.Report,

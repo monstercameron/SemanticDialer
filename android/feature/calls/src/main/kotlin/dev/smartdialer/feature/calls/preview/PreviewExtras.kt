@@ -5,6 +5,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
+import dev.smartdialer.feature.calls.CallerPicture
+import dev.smartdialer.feature.calls.LocalCallPreviewSupport
 import dev.smartdialer.feature.calls.R
 import dev.smartdialer.feature.calls.state.CallViewModel
 import dev.smartdialer.feature.calls.state.CallsView
@@ -64,7 +66,7 @@ internal fun previewExtras(
         onRecordingRules = { navigator.open(Page.RecordingRules) },
         note = { NoteField(editor.text, editor::change) },
         transcriptPeek = { LivePeek(latestLine(lines)) { navigator.open(Page.LiveTranscript) } },
-        incoming = incomingExtras(view, info, artwork),
+        incoming = incomingExtras(view, info, artwork) { RingPreview(it, person, number) },
     )
 }
 
@@ -72,8 +74,17 @@ internal fun previewExtras(
 internal fun latestLine(lines: List<TranscriptLine>): String? =
     lines.lastOrNull { it.speaker == Speaker.Them && it.at < PREVIEW_LINES_UNTIL }?.shownText
 
+/**
+ * What a previewed ringing screen shows of [info], with [artwork] filling it, its files drawn
+ * where the app can. [above] stands over the answer buttons.
+ */
 @Composable
-private fun incomingExtras(view: CallsView, info: IncomingInfo?, artwork: Portrait?): IncomingExtras {
+internal fun incomingExtras(
+    view: CallsView,
+    info: IncomingInfo?,
+    artwork: Portrait?,
+    above: @Composable (RingSummary) -> Unit,
+): IncomingExtras {
     if (info == null) return IncomingExtras()
     val detail = when {
         info.isContact -> null
@@ -93,12 +104,21 @@ private fun incomingExtras(view: CallsView, info: IncomingInfo?, artwork: Portra
         ?: guessed?.let { stringResource(R.string.calls_incoming_region_guess, isolate(it)) }
         ?: stringResource(R.string.calls_incoming_region_unknown)
     val region = info.here?.let { stringResource(R.string.calls_incoming_region_here, theirs, isolate(it)) } ?: theirs
+    val name = info.name.orEmpty()
+    val saved = previewPicture(artwork, name)
     return IncomingExtras(
         detail = detail,
         region = region,
-        artwork = artwork?.let { CallerArtwork(it, info.name.orEmpty(), info.kind) },
-        above = { RingPreview(info.ring) },
+        artwork = artwork?.let { CallerArtwork(it, name, info.kind, saved?.draw) },
+        above = { above(info.ring) },
     )
+}
+
+/** [portrait] ready to be drawn as the app draws it, files included, or null where it cannot. */
+@Composable
+internal fun previewPicture(portrait: Portrait?, name: String): CallerPicture? {
+    val draw = LocalCallPreviewSupport.current.picture
+    return remember(draw, portrait, name) { portrait?.let { draw?.invoke(it, name) } }
 }
 
 /** How far into the call the front call is, for stamping a typed line. */

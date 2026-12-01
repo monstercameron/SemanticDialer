@@ -58,9 +58,12 @@ suspend fun portraitStill(
             } else {
                 picture
             } ?: return@withContext null
-            val at = placement(readable.width, readable.height, sidePx.toFloat(), sidePx.toFloat(), framing)
+            val side = sidePx.toFloat()
+            val at = placement(readable.width, readable.height, side, side, framing, media.showAll)
             val square = Bitmap.createBitmap(sidePx, sidePx, Bitmap.Config.ARGB_8888)
-            Canvas(square).drawBitmap(
+            val canvas = Canvas(square)
+            if (media.showAll) canvas.drawColor(LETTERBOX_COLOR.toInt())
+            canvas.drawBitmap(
                 readable,
                 null,
                 RectF(at.left, at.top, at.left + at.width, at.top + at.height),

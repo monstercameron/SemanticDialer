@@ -37,6 +37,7 @@ class FakePortraitFiles(val log: MutableList<String> = mutableListOf()) : Portra
     val kept = mutableMapOf<FileRef, PictureDetails>()
     val pending = mutableSetOf<FileRef>()
     var next: PictureDetails = photo
+    var nextName: String? = null
     var refusal: ImportProblem? = null
     var sweptWith: Set<FileRef>? = null
     var failSweep = false
@@ -53,7 +54,7 @@ class FakePortraitFiles(val log: MutableList<String> = mutableListOf()) : Portra
         kept[file] = next
         pending += file
         log += "import ${file.value}"
-        return ImportOutcome.Imported(file, next)
+        return ImportOutcome.Imported(file, next, nextName)
     }
 
     override suspend fun details(file: FileRef) = kept[file]

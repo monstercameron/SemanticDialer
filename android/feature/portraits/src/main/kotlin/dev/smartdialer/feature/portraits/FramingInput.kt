@@ -28,7 +28,9 @@ internal fun Modifier.framingGestures(
     picture: PictureDetails,
     framing: () -> Framing,
     actions: EditorActions,
-): Modifier = pointerInput(picture, actions) {
+    /** The picture is shown whole, so it is smaller than the view until zoomed. */
+    showAll: Boolean = false,
+): Modifier = pointerInput(picture, actions, showAll) {
     awaitEachGesture {
         awaitFirstDown(requireUnconsumed = false)
         var shown = framing()
@@ -55,6 +57,7 @@ internal fun Modifier.framingGestures(
                     picture.height,
                     size.width.toFloat(),
                     size.height.toFloat(),
+                    showAll,
                 )
                 actions.previewFraming(shown)
                 event.changes.forEach { if (it.positionChanged()) it.consume() }
@@ -64,9 +67,16 @@ internal fun Modifier.framingGestures(
     }
 }
 
-/** Every move that dragging and pinching make, for the screen reader's actions menu. */
+/**
+ * Every move that dragging and pinching make, for the screen reader's actions menu. A picture shown
+ * whole is moved itself, so with [showAll] the moves are worded that way.
+ */
 @Composable
-internal fun framingAccessibilityActions(framing: Framing, actions: EditorActions): List<CustomAccessibilityAction> {
+internal fun framingAccessibilityActions(
+    framing: Framing,
+    actions: EditorActions,
+    showAll: Boolean = false,
+): List<CustomAccessibilityAction> {
     @Composable
     fun action(label: Int, next: Framing): CustomAccessibilityAction =
         CustomAccessibilityAction(stringResource(label)) {
@@ -81,10 +91,22 @@ internal fun framingAccessibilityActions(framing: Framing, actions: EditorAction
     return listOf(
         action(R.string.portraits_frame_zoom_in_action, moved(zoom = ZOOM_STEP)),
         action(R.string.portraits_frame_zoom_out_action, moved(zoom = 1f / ZOOM_STEP)),
-        action(R.string.portraits_frame_left_action, moved(x = -OFFSET_STEP)),
-        action(R.string.portraits_frame_right_action, moved(x = OFFSET_STEP)),
-        action(R.string.portraits_frame_up_action, moved(y = -OFFSET_STEP)),
-        action(R.string.portraits_frame_down_action, moved(y = OFFSET_STEP)),
+        action(
+            if (showAll) R.string.portraits_frame_move_left_action else R.string.portraits_frame_left_action,
+            moved(x = -OFFSET_STEP),
+        ),
+        action(
+            if (showAll) R.string.portraits_frame_move_right_action else R.string.portraits_frame_right_action,
+            moved(x = OFFSET_STEP),
+        ),
+        action(
+            if (showAll) R.string.portraits_frame_move_up_action else R.string.portraits_frame_up_action,
+            moved(y = -OFFSET_STEP),
+        ),
+        action(
+            if (showAll) R.string.portraits_frame_move_down_action else R.string.portraits_frame_down_action,
+            moved(y = OFFSET_STEP),
+        ),
         action(R.string.portraits_frame_centre_action, Framing()),
     )
 }

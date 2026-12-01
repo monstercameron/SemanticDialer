@@ -12,23 +12,31 @@ import dev.smartdialer.feature.calls.state.regionGuess
 import dev.smartdialer.model.Contact
 import dev.smartdialer.model.NumberKind
 import dev.smartdialer.model.Party
+import dev.smartdialer.model.Person
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.Portrait
 import dev.smartdialer.model.RegionCode
 import dev.smartdialer.model.RingMode
 import dev.smartdialer.model.SAMPLE_ID_PREFIX
+import dev.smartdialer.model.soundVideo
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /** How calls from someone would ring. A null part is not played. */
 @Immutable
-internal data class RingSummary(val tone: String?, val vibration: String?) {
+internal data class RingSummary(
+    val tone: String?,
+    val vibration: String?,
+    /** Their portrait video's sound plays in place of the tone. */
+    val video: Boolean = false,
+) {
     val silent: Boolean get() = tone == null && vibration == null
 }
 
@@ -46,6 +54,8 @@ internal data class IncomingInfo(
     /** The place the user is at, while calls are tagged with places. */
     val here: String?,
     val ring: RingSummary,
+    /** The number they are shown to call from. */
+    val number: PhoneNumber? = null,
 )
 
 /** Reads about the people of sample calls from the repositories. */
@@ -85,38 +95,52 @@ internal class PreviewPeople(private val repositories: Repositories) {
     @OptIn(ExperimentalCoroutinesApi::class)
     fun incoming(number: PhoneNumber): Flow<IncomingInfo> = flow { emit(repositories.contacts.lookup(number)) }
         .flatMapLatest { person ->
-            val id = person?.id ?: Party.Known(number).personId ?: PersonId.ofNumber(number)
-            val place = combine(repositories.places.places(), repositories.settings.places.value) { places, choice ->
-                places.firstOrNull { it.id == choice.chosenPlace }?.name.takeIf { choice.tagging }
-            }
-            val ring = combine(
-                repositories.personPrefs.prefs(id),
-                repositories.settings.ring.value,
-                repositories.sounds.catalog(),
-            ) { prefs, everyone, catalog ->
-                val used = everyone.withChoicesOf(prefs.sound)
-                val tone = catalog.tones.firstOrNull { it.id == used.tone } ?: catalog.tones.firstOrNull()
-                val pattern = catalog.patterns.firstOrNull { it.id == used.pattern }
-                    ?: catalog.patterns.firstOrNull()
-                val summary = RingSummary(
-                    tone?.name.takeIf { used.mode == RingMode.Both || used.mode == RingMode.Ring },
-                    pattern?.name.takeIf { used.mode == RingMode.Both || used.mode == RingMode.Vibrate },
-                )
-                prefs.region to summary
-            }
-            val portrait = repositories.portraits.saved().map { it[id] ?: defaultPortrait(id) }
-            combine(place, ring, portrait) { here, (region, summary), card ->
-                IncomingInfo(
-                    name = person?.name,
-                    isContact = person is Contact,
-                    kind = person?.numbers?.firstOrNull()?.kind,
-                    portrait = card.takeIf { person is Contact },
-                    setRegion = RecordingRegions.byCode(region)?.code,
-                    // The sample numbers are written the North American way.
-                    guessedRegion = (regionGuess(number) as? RegionHint.Guess)?.region,
-                    here = here,
-                    ring = summary,
-                )
-            }
+            about(person, person?.id ?: Party.Known(number).personId ?: PersonId.ofNumber(number), number)
         }
+
+    /**
+     * What to show about a call from the person with [id], from their first number, as a preview of
+     * their portrait does. Null when nobody has the id.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun callFrom(id: PersonId): Flow<IncomingInfo?> = repositories.contacts.person(id).flatMapLatest { person ->
+        if (person == null) flowOf(null) else about(person, id, person.numbers.firstOrNull()?.number)
+    }
+
+    private fun about(person: Person?, id: PersonId, number: PhoneNumber?): Flow<IncomingInfo> {
+        val place = combine(repositories.places.places(), repositories.settings.places.value) { places, choice ->
+            places.firstOrNull { it.id == choice.chosenPlace }?.name.takeIf { choice.tagging }
+        }
+        val ring = combine(
+            repositories.personPrefs.prefs(id),
+            repositories.settings.ring.value,
+            repositories.sounds.catalog(),
+        ) { prefs, everyone, catalog ->
+            val used = everyone.withChoicesOf(prefs.sound)
+            val tone = catalog.tones.firstOrNull { it.id == used.tone } ?: catalog.tones.firstOrNull()
+            val pattern = catalog.patterns.firstOrNull { it.id == used.pattern }
+                ?: catalog.patterns.firstOrNull()
+            val summary = RingSummary(
+                tone?.name.takeIf { used.mode == RingMode.Both || used.mode == RingMode.Ring },
+                pattern?.name.takeIf { used.mode == RingMode.Both || used.mode == RingMode.Vibrate },
+            )
+            prefs.region to summary
+        }
+        val portrait = repositories.portraits.saved().map { it[id] ?: defaultPortrait(id) }
+        return combine(place, ring, portrait) { here, (region, summary), card ->
+            IncomingInfo(
+                name = person?.name,
+                isContact = person is Contact,
+                kind = person?.numbers?.firstOrNull()?.kind,
+                portrait = card.takeIf { person is Contact },
+                setRegion = RecordingRegions.byCode(region)?.code,
+                // The sample numbers are written the North American way.
+                guessedRegion = number?.let { regionGuess(it) as? RegionHint.Guess }?.region,
+                here = here,
+                // A portrait video that is to be heard rings instead of any ringtone.
+                ring = if (card.soundVideo != null && summary.tone != null) summary.copy(video = true) else summary,
+                number = number,
+            )
+        }
+    }
 }

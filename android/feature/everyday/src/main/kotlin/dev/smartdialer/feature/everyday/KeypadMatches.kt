@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.ui.components.Avatar
+import dev.smartdialer.ui.components.AvatarSubject
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SegmentedGroup
 import dev.smartdialer.ui.format.rememberPhoneNumberFormat
@@ -46,7 +47,7 @@ internal fun Matches(
                     ListRow(
                         title = match.name,
                         supporting = match.number?.let(numbers::display),
-                        leading = { Avatar(match.name) },
+                        leading = { Avatar(match.name, subject = AvatarSubject(match.id)) },
                         onClick = { navigator.open(Destination.Contact(match.id)) },
                     )
                 }

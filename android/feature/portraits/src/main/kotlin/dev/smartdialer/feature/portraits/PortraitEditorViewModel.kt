@@ -9,6 +9,7 @@ import dev.smartdialer.domain.data.ContactManager
 import dev.smartdialer.domain.data.ContactProblem
 import dev.smartdialer.domain.data.ContactRepository
 import dev.smartdialer.domain.data.PortraitRepository
+import dev.smartdialer.domain.data.defaultPortrait
 import dev.smartdialer.model.Contact
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.Framing
@@ -46,12 +47,18 @@ import java.time.Duration
  *
  * [contactStill] makes the image file for the contact's picture, drawing the name it is given, or
  * null when it cannot; it must be safe to call on the main thread (see [contactPictureFile]).
+ *
+ * [callColor] takes the color that call screens use from a copied file, a video's at the given
+ * moment, or null when it cannot be read; it must be safe to call on the main thread (see
+ * [pictureColor]). The color is saved with the portrait whenever a file, or the moment of a video,
+ * is chosen. Without it the portrait keeps its color.
  */
 internal class PortraitEditorViewModel(
     private val person: PersonId,
     private val contacts: ContactRepository,
     private val portraits: PortraitRepository,
     private val files: PortraitFiles?,
+    private val callColor: (suspend (FileRef, Duration) -> Long?)? = null,
     private val contactStill: suspend (Portrait, String) -> ByteArray? = { _, _ -> null },
 ) : ViewModel(),
     EditorActions {
@@ -173,7 +180,28 @@ internal class PortraitEditorViewModel(
 
     override fun usePicture() {
         val ready = state.value.picture as? PictureStatus.Ready ?: return
-        change { if (it.media == null) it else it.copy(type = ready.details.type) }
+        act {
+            val before = current()
+            val media = before.media ?: return@act
+            // A background or typography replaced the picture's color, so it is taken again.
+            saveColored(before.copy(type = ready.details.type), media)
+        }
+    }
+
+    /** Saves [portrait], which shows [media], with the color taken from that file. */
+    private suspend fun saveColored(portrait: Portrait, media: PortraitMedia) {
+        val color = colorOf(media)
+        portraits.save(if (color == null) portrait else portrait.copy(seedColor = color))
+        if (color == null && callColor != null) report(EditorProblem.NoColors)
+    }
+
+    // A file that cannot be read for its color is still a portrait.
+    private suspend fun colorOf(media: PortraitMedia): Long? = try {
+        callColor?.invoke(media.file, media.videoStart)
+    } catch (stopped: CancellationException) {
+        throw stopped
+    } catch (_: Exception) {
+        null
     }
 
     override fun change(change: (Portrait) -> Portrait) = act {
@@ -200,7 +228,16 @@ internal class PortraitEditorViewModel(
             try {
                 val before = current()
                 val after = before.with(draft)
-                if (after != before) portraits.save(after)
+                if (after != before) {
+                    portraits.save(after)
+                    // Another moment of a video can have other colors.
+                    val media = after.media
+                    if (media != null && after.type == PortraitType.Video &&
+                        media.videoStart != before.media?.videoStart
+                    ) {
+                        saveColored(after, media)
+                    }
+                }
             } finally {
                 // A newer drag keeps its own draft.
                 local.update { if (it.draft === draft) it.copy(draft = null) else it }
@@ -228,22 +265,33 @@ internal class PortraitEditorViewModel(
     }
 
     private suspend fun attach(store: PortraitFiles, copy: ImportOutcome.Imported) {
+        val media = PortraitMedia(copy.file, fileName = copy.name)
+        val color: Long?
         try {
+            color = colorOf(media)
             val before = current()
-            val after = before.copy(type = copy.details.type, media = PortraitMedia(copy.file))
+            val after = before.copy(
+                type = copy.details.type,
+                media = media,
+                seedColor = color ?: before.seedColor,
+            )
             dropping(before.media?.file) { portraits.save(after) }
         } catch (failed: Exception) {
             store.delete(copy.file)
             throw failed
         }
         store.settle(copy.file)
+        if (color == null && callColor != null) report(EditorProblem.NoColors)
     }
 
     override fun removePicture() = act {
         val before = current()
         val file = before.media?.file ?: return@act
-        val type = if (before.type.usesFile) PortraitType.Typography else before.type
-        dropping(file) { portraits.save(before.copy(type = type, media = null)) }
+        val shown = before.type.usesFile
+        val type = if (shown) PortraitType.Typography else before.type
+        // The picture's color goes with it.
+        val color = if (shown) defaultPortrait(person).seedColor else before.seedColor
+        dropping(file) { portraits.save(before.copy(type = type, media = null, seedColor = color)) }
     }
 
     override fun reset() = act {

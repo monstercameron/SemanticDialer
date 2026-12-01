@@ -40,6 +40,7 @@ import dev.smartdialer.model.PortraitType
 import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.ActionSize
 import dev.smartdialer.ui.components.Avatar
+import dev.smartdialer.ui.components.AvatarSubject
 import dev.smartdialer.ui.components.Banner
 import dev.smartdialer.ui.components.BannerKind
 import dev.smartdialer.ui.components.ConnectedChoice
@@ -174,7 +175,7 @@ internal fun ContactPicture(name: String, state: EditorState, onUse: () -> Unit)
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Avatar(name, size = 56.dp)
+        Avatar(name, size = 56.dp, subject = state.person?.let { AvatarSubject(it.id) })
         Text(
             stringResource(R.string.portraits_contact_picture),
             style = MaterialTheme.typography.bodyLarge,

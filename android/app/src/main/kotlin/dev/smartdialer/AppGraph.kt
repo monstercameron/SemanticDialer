@@ -34,7 +34,9 @@ import dev.smartdialer.assistant.StrandedWorld
 import dev.smartdialer.callscreen.AppLiveNotes
 import dev.smartdialer.callscreen.CallLooks
 import dev.smartdialer.callscreen.CallNames
+import dev.smartdialer.callscreen.CallPreviewRing
 import dev.smartdialer.callscreen.CallScreenViewModel
+import dev.smartdialer.callscreen.callerPicture
 import dev.smartdialer.callscreen.chosenPortrait
 import dev.smartdialer.data.AppFiles
 import dev.smartdialer.data.AppMedia
@@ -44,6 +46,7 @@ import dev.smartdialer.data.RealData
 import dev.smartdialer.data.openRealData
 import dev.smartdialer.data.simDiallingPlan
 import dev.smartdialer.data.spamCheck
+import dev.smartdialer.designsystem.ThemeSettings
 import dev.smartdialer.domain.assistant.CallOpenings
 import dev.smartdialer.domain.assistant.SpeechTurns
 import dev.smartdialer.domain.capability.CapabilityState
@@ -75,6 +78,8 @@ import dev.smartdialer.domain.voicemail.TranscribedVoicemail
 import dev.smartdialer.domain.voicemail.VoicemailRepository
 import dev.smartdialer.engine.speech.models.androidModelStore
 import dev.smartdialer.engine.speech.tts.deviceVoice
+import dev.smartdialer.feature.calls.CallPreviewSupport
+import dev.smartdialer.feature.calls.PreviewRingState
 import dev.smartdialer.feature.everyday.SpamCheck
 import dev.smartdialer.feature.places.PlacesDevice
 import dev.smartdialer.feature.portraits.PortraitMediaStore
@@ -82,6 +87,7 @@ import dev.smartdialer.feature.portraits.callPortraitRenderer
 import dev.smartdialer.feature.portraits.portraitStill
 import dev.smartdialer.feature.records.SealedAudio
 import dev.smartdialer.feature.settings.ports.SettingsPorts
+import dev.smartdialer.feature.sound.ring.androidCallRingPreview
 import dev.smartdialer.features.CallAudioProbes
 import dev.smartdialer.features.CheckingProbes
 import dev.smartdialer.features.DATA_READ_PERMISSIONS
@@ -106,6 +112,7 @@ import dev.smartdialer.platform.telecom.CallModule
 import dev.smartdialer.platform.telecom.CallModuleOwner
 import dev.smartdialer.platform.telecom.screening.ScreeningRole
 import dev.smartdialer.platform.widget.WidgetCallOwner
+import dev.smartdialer.portraits.AppAvatarPictures
 import dev.smartdialer.portraits.AppPortraitMedia
 import dev.smartdialer.portraits.notificationPictureSide
 import dev.smartdialer.recording.AssistantOnCalls
@@ -134,6 +141,7 @@ import dev.smartdialer.telecom.RealTelecomGateway
 import dev.smartdialer.telecom.SamplePhone
 import dev.smartdialer.telecom.ScreeningBoard
 import dev.smartdialer.telecom.showBlockedSpam
+import dev.smartdialer.ui.components.AvatarPictures
 import dev.smartdialer.voicemail.VoicemailTranscriber
 import dev.smartdialer.voicemail.voicemailSounds
 import kotlinx.coroutines.CancellationException
@@ -415,9 +423,59 @@ internal class AppGraph(private val app: Application) {
 
     private val samplePortraits by lazy { AppPortraitMedia(AndroidPortraitMedia(app, dispatchers, sample = true)) }
 
-    fun portraitMedia(origin: DataOrigin): PortraitMediaStore = when (origin) {
+    fun portraitMedia(origin: DataOrigin): PortraitMediaStore = appPortraits(origin)
+
+    private fun appPortraits(origin: DataOrigin): AppPortraitMedia = when (origin) {
         DataOrigin.Real -> realPortraits
         DataOrigin.Sample -> samplePortraits
+    }
+
+    private val avatars = HashMap<DataOrigin, AvatarPictures>()
+
+    /** The pictures of the avatars on the pages of [origin]. Main thread only. */
+    fun avatarPictures(origin: DataOrigin): AvatarPictures = avatars.getOrPut(origin) {
+        AppAvatarPictures(
+            repositories = repositories(origin),
+            pictures = { appPortraits(origin) },
+            // Sample pages never read the phone's contacts.
+            contactPhoto = { photo ->
+                if (origin == DataOrigin.Real) androidData.contactPhotos.read(photo).valueOrNull() else null
+            },
+            dispatchers = dispatchers,
+            scope = appScope,
+        )
+    }
+
+    private val previewRings = HashMap<DataOrigin, CallPreviewRing>()
+
+    /**
+     * What the previews on the call pages of [origin] draw and play, in the user's [theme]. Main
+     * thread only.
+     */
+    fun callPreview(origin: DataOrigin, theme: ThemeSettings): CallPreviewSupport {
+        val renderer = callPortraitRenderer(portraitMedia(origin))
+        return CallPreviewSupport(
+            picture = { portrait, name -> callerPicture(renderer, portrait, name) },
+            ring = previewRings.getOrPut(origin) { newPreviewRing(origin) },
+            theme = theme,
+        )
+    }
+
+    private fun newPreviewRing(origin: DataOrigin): CallPreviewRing {
+        val real = origin == DataOrigin.Real
+        val preview = androidCallRingPreview(
+            context = app,
+            repositories = repositories(origin),
+            scope = mainScope,
+            dispatchers = dispatchers,
+            sample = !real,
+            toneFile = { file -> if (real) files.find(file)?.let { Uri.fromFile(it).toString() } else null },
+            videoSound = { file -> appPortraits(origin).soundFile(file)?.let { Uri.fromFile(it).toString() } },
+        )
+        val heard = preview.state
+            .map { PreviewRingState(it.playing, it.notice) }
+            .stateIn(mainScope, SharingStarted.Eagerly, PreviewRingState())
+        return CallPreviewRing(heard, preview::toggle, preview::stop, callActive, mainScope)
     }
 
     private val location by lazy { AndroidLocationSource(app) }

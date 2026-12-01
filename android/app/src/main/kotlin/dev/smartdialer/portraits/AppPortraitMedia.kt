@@ -27,7 +27,8 @@ internal fun pictureDetails(details: MediaDetails) =
     PictureDetails(details.type, details.width, details.height, details.duration, details.hasSound)
 
 internal fun importOutcome(result: ImportResult): ImportOutcome = when (result) {
-    is ImportResult.Imported -> ImportOutcome.Imported(result.file, pictureDetails(result.details))
+    is ImportResult.Imported ->
+        ImportOutcome.Imported(result.file, pictureDetails(result.details), result.name)
 
     is ImportResult.Failed -> ImportOutcome.Refused(
         when (result.reason) {

@@ -135,4 +135,5 @@ internal val EditorProblem.message: Int
         EditorProblem.NoSpace -> R.string.portraits_problem_no_space
         EditorProblem.Unreadable -> R.string.portraits_problem_unreadable
         EditorProblem.NotSaved -> R.string.portraits_problem_not_saved
+        EditorProblem.NoColors -> R.string.portraits_problem_no_colors
     }

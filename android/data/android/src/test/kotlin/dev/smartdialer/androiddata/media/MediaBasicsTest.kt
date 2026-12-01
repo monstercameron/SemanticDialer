@@ -33,6 +33,29 @@ class MediaBasicsTest {
     }
 
     @Test
+    fun `a file name is made safe to show`() {
+        assertEquals("beach.jpg", shownFileName("  beach.jpg "))
+        assertEquals("a b.png", shownFileName("a‮ b\n.png"))
+        assertNull(shownFileName(null))
+        assertNull(shownFileName(" ‏\n "))
+    }
+
+    @Test
+    fun `a long file name is cut in the middle, whole characters kept`() {
+        val long = "a".repeat(200) + ".jpeg"
+        val shown = checkNotNull(shownFileName(long))
+        assertEquals(80, shown.length)
+        assertTrue(shown.startsWith("aaaa") && shown.endsWith(".jpeg") && "…" in shown)
+
+        val faces = checkNotNull(shownFileName("x" + "😀".repeat(100)))
+        assertTrue(faces.length <= 80)
+        faces.forEachIndexed { i, c ->
+            if (c.isHighSurrogate()) assertTrue(faces[i + 1].isLowSurrogate())
+            if (c.isLowSurrogate()) assertTrue(faces[i - 1].isHighSurrogate())
+        }
+    }
+
+    @Test
     fun `a large picture is made to fit its edge and area`() {
         assertEquals(PixelSize(3200, 1600), fitWithin(PixelSize(8000, 4000), 3200, 100_000_000))
         val squared = fitWithin(PixelSize(8000, 8000), 3200, 7_000_000)

@@ -7,6 +7,7 @@ import dev.smartdialer.callscreen.liveCallers
 import dev.smartdialer.callscreen.savedPicture
 import dev.smartdialer.domain.data.ContactRepository
 import dev.smartdialer.domain.data.PortraitRepository
+import dev.smartdialer.domain.data.defaultPortrait
 import dev.smartdialer.domain.speech.ImportResult
 import dev.smartdialer.feature.calls.CallerPicture
 import dev.smartdialer.feature.calls.LiveCaller
@@ -76,14 +77,70 @@ class CallScreenSupportTest {
     }
 
     @Test
-    fun onlyASavedPortraitIsShown() = runTest {
+    fun aContactWithoutASavedPortraitGetsTypographyFromTheirName() = runTest {
         data.contacts.put(Contact(person, "Ada", listOf(PersonNumber(number))))
         val pictures = savedPicture(data.repositories.contacts, data.repositories.portraits, number, ::picture)
-        assertNull(pictures.first())
+        val standIn = pictures.first()
+        assertEquals("Ada", standIn?.name)
+        assertEquals(defaultPortrait(person), standIn?.portrait)
+        assertEquals(true, standIn?.standIn)
+
         data.portraits.save(Portrait(person, nameAtBottom = true))
-        val shown = pictures.first { it != null }
+        val shown = pictures.first { it?.standIn == false }
         assertEquals("Ada", shown?.name)
         assertEquals(true, shown?.portrait?.nameAtBottom)
+    }
+
+    @Test
+    fun someoneNotInTheContactsHasOnlyAPortraitSavedForThem() = runTest {
+        val pictures = savedPicture(data.repositories.contacts, data.repositories.portraits, number, ::picture)
+        assertNull(pictures.first())
+        data.portraits.save(Portrait(PersonId.ofNumber(number)))
+        assertEquals(false, pictures.first { it != null }?.standIn)
+    }
+
+    @Test
+    fun noPictureIsMadeUpWhilePortraitsCannotBeRead() = runTest {
+        data.contacts.put(Contact(person, "Ada", listOf(PersonNumber(number))))
+        val broken = object : PortraitRepository by data.repositories.portraits {
+            override fun saved(): Flow<Map<PersonId, Portrait>> = flow { error("unreadable") }
+        }
+        assertNull(savedPicture(data.repositories.contacts, broken, number, ::picture).first())
+    }
+
+    @Test
+    fun likelySpamGetsNoStandInButKeepsASavedPortrait() = runTest {
+        val standIn = CallerPicture(defaultPortrait(person), "Ada", standIn = true)
+        val saved = picture(Portrait(person), "Ada")
+        val calls = flowOf(listOf(call))
+        suspend fun shown(
+            picture: CallerPicture,
+            signals: Map<CallId, CallSignals> = emptyMap(),
+            spam: Set<CallId> = emptySet(),
+        ) = liveCallers(calls, flowOf(signals), flowOf(spam)) { flowOf(picture) }
+            .first { it[call.id]?.pictureLoading == false }
+            .getValue(call.id).picture
+
+        assertSame(standIn, shown(standIn))
+        assertNull(shown(standIn, spam = setOf(call.id)))
+        assertNull(shown(standIn, signals = mapOf(call.id to CallSignals(likelySpam = true))))
+        assertSame(saved, shown(saved, spam = setOf(call.id)))
+    }
+
+    @Test
+    fun aStandInGoesWhenTheCallIsMarkedLater() = runTest {
+        val standIn = CallerPicture(defaultPortrait(person), "Ada", standIn = true)
+        val spam = MutableStateFlow(emptySet<CallId>())
+        val seen = mutableListOf<Map<CallId, LiveCaller>>()
+        val job = launch {
+            liveCallers(flowOf(listOf(call)), flowOf(emptyMap()), spam) { flowOf(standIn) }.collect { seen += it }
+        }
+        runCurrent()
+        assertSame(standIn, seen.last().getValue(call.id).picture)
+        spam.value = setOf(call.id)
+        runCurrent()
+        assertNull(seen.last().getValue(call.id).picture)
+        job.cancel()
     }
 
     @Test

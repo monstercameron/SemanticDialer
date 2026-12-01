@@ -2,10 +2,14 @@ package dev.smartdialer
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.smartdialer.aftercall.CallWorkNotice
 import dev.smartdialer.domain.data.DataOrigin
+import dev.smartdialer.feature.calls.CallPreviewSupport
+import dev.smartdialer.feature.calls.LocalCallPreviewSupport
 import dev.smartdialer.feature.calls.LocalLiveCallSupport
 import dev.smartdialer.feature.everyday.LocalSpamCheck
 import dev.smartdialer.feature.everyday.SpamCheck
@@ -17,6 +21,7 @@ import dev.smartdialer.feature.records.LocalVoicemailTranscripts
 import dev.smartdialer.feature.settings.home.LocalHearingPhone
 import dev.smartdialer.feature.settings.setup.LocalSetupExtras
 import dev.smartdialer.model.CallId
+import dev.smartdialer.ui.components.LocalAvatarPictures
 import dev.smartdialer.ui.nav.Area
 import dev.smartdialer.ui.nav.LocalIds
 import dev.smartdialer.ui.nav.LocalRepositories
@@ -46,7 +51,16 @@ internal fun PageEnvironment(graph: AppGraph, route: Route, content: @Composable
     val setupExtras = LocalSetupExtras.current.takeIf { route.origin == DataOrigin.Real }
     // Likewise the TTY and real-time text rows of Settings.
     val hearing = LocalHearingPhone.current.takeIf { route.origin == DataOrigin.Real }
+    // Only the call pages preview anything.
+    val preview = if (route.page.area == Area.Calls) {
+        val appearance by graph.repositories(route.origin).settings.appearance.value.collectAsState()
+        remember(graph, route.origin, appearance) { graph.callPreview(route.origin, appearance.theme()) }
+    } else {
+        remember { CallPreviewSupport() }
+    }
     CompositionLocalProvider(
+        LocalCallPreviewSupport provides preview,
+        LocalAvatarPictures provides graph.avatarPictures(route.origin),
         LocalHearingPhone provides hearing,
         LocalVoicemail provides voicemail,
         LocalVoicemailTranscripts provides voicemailText,

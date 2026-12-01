@@ -13,6 +13,7 @@ import dev.smartdialer.model.PersonNumber
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.SAMPLE_ID_PREFIX
 import dev.smartdialer.model.UnsavedPerson
+import dev.smartdialer.ui.components.AvatarSubject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -27,6 +28,9 @@ internal data class Who(
 ) {
     /** What stands for this person in an avatar: never a formatted number. Empty when hidden. */
     val avatarName: String get() = name ?: number?.raw.orEmpty()
+
+    /** Whose picture the avatar shows. Null for a hidden number. */
+    val avatarSubject: AvatarSubject? get() = id?.let(::AvatarSubject)
 }
 
 /** Who [party] is, using the [people] already looked up and the [spam] numbers. */

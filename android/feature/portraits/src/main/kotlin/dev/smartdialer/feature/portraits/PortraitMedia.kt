@@ -28,8 +28,11 @@ enum class ImportProblem { Unsupported, TooLarge, TooLong, NoSpace, Unreadable }
 
 /** What came of copying a picked file. */
 sealed interface ImportOutcome {
-    /** The app has its own copy, pending until it is settled. */
-    data class Imported(val file: FileRef, val details: PictureDetails) : ImportOutcome
+    /**
+     * The app has its own copy, pending until it is settled. [name] is what the picked file is
+     * called, or null when that is not known.
+     */
+    data class Imported(val file: FileRef, val details: PictureDetails, val name: String? = null) : ImportOutcome
 
     data class Refused(val problem: ImportProblem) : ImportOutcome
 }

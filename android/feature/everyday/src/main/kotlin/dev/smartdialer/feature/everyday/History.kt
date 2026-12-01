@@ -102,7 +102,14 @@ private fun HistoryScreen(
         item(key = "hero") {
             val number = person.number?.takeIf { person.name != null }
             val detail = number?.let(numbers::display)
-            Hero(name, person.avatarName, 92.dp, detail = detail, spam = person.spam)
+            Hero(
+                name,
+                person.avatarName,
+                92.dp,
+                detail = detail,
+                spam = person.spam,
+                avatarSubject = person.avatarSubject,
+            )
         }
         item(key = "actions") { HistoryButtons(person, model) }
         if (state.calls.needsNotice) {

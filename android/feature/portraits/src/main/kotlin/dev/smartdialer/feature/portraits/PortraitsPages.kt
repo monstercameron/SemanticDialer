@@ -100,9 +100,13 @@ private fun EditorRoute(navigator: Navigator, modifier: Modifier) {
     val repositories = LocalRepositories.current
     val media = LocalPortraitMedia.current
     val viewModel = viewModel(key = route.key) {
-        PortraitEditorViewModel(person, repositories.contacts, repositories.portraits, media) { portrait, name ->
-            contactPictureFile(portrait, name, media, Dispatchers.Default)
-        }
+        PortraitEditorViewModel(
+            person,
+            repositories.contacts,
+            repositories.portraits,
+            media,
+            callColor = media?.let { store -> { file, at -> pictureColor(store, file, at, Dispatchers.Default) } },
+        ) { portrait, name -> contactPictureFile(portrait, name, media, Dispatchers.Default) }
     }
     val state by viewModel.state.collectAsState()
     // Contacts are asked for only here, once the user has confirmed the change to one.

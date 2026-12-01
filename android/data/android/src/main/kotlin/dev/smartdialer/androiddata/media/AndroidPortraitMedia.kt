@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.net.Uri
+import android.provider.OpenableColumns
 import dev.smartdialer.domain.platform.AppDispatchers
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.SAMPLE_ID_PREFIX
@@ -65,9 +66,21 @@ class AndroidPortraitMedia(
             if (address.scheme != ContentResolver.SCHEME_CONTENT) {
                 ImportResult.Failed(ImportFailure.Unreadable)
             } else {
-                importer.import({ resolver.openInputStream(address) }) { ensureActive() }
+                when (val result = importer.import({ resolver.openInputStream(address) }) { ensureActive() }) {
+                    is ImportResult.Imported -> result.copy(name = nameOf(address))
+                    is ImportResult.Failed -> result
+                }
             }
         }
+    }
+
+    // Only for showing, so a provider that fails to tell it changes nothing else.
+    private fun nameOf(address: Uri): String? = try {
+        resolver.query(address, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { row ->
+            if (row.moveToFirst() && !row.isNull(0)) shownFileName(row.getString(0)) else null
+        }
+    } catch (_: RuntimeException) {
+        null
     }
 
     /** What a copy holds, or null when it is missing or unreadable. */

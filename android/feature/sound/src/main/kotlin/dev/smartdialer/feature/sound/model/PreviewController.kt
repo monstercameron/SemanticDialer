@@ -48,9 +48,10 @@ internal data class PreviewState(
 
 /**
  * A sound to preview; a null [uri] is a tone that has no audio. [standIn] says that [uri] is the
- * phone's default ringtone, played because the chosen tone has no audio of its own.
+ * phone's default ringtone, played because the chosen tone has no audio of its own. It starts, and
+ * each repeat starts, at [startMillis].
  */
-internal data class ToneRequest(val uri: String?, val standIn: Boolean = false)
+internal data class ToneRequest(val uri: String?, val standIn: Boolean = false, val startMillis: Long = 0)
 
 /** Something to play: a [tone], a melody [pattern], or both, called [key]. */
 internal data class PreviewRequest(
@@ -118,6 +119,7 @@ internal class PreviewController(private val devices: PlaybackDevices, private v
                         tone.uri,
                         looping = request.loopTone,
                         volume = ringVolume(0, request.startQuiet),
+                        startMillis = tone.startMillis,
                     ) { failed -> toneEnded(request, failed) }
                     notice = when {
                         !sounds -> PreviewNotice.ToneFailed

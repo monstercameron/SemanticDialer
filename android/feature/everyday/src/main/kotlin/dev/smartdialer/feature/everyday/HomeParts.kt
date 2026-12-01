@@ -168,7 +168,7 @@ private fun FavoriteButton(favorite: Favorite, numbers: PhoneNumberFormat, size:
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Avatar(favorite.who.avatarName, size = size)
+        Avatar(favorite.who.avatarName, size = size, subject = favorite.who.avatarSubject)
         // The first name, as it is only a label under the picture. A screen reader reads the same.
         Text(
             name.substringBefore(' '),
