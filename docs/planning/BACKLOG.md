@@ -58,6 +58,16 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
 - [ ] Background location during a call needs "Allow all the time" unless an app screen or a
       location foreground service is active; the in-call service does not count. Decide which.
 
+## App wiring after the screen moves
+
+- [ ] Places: provide `LocalPlacesDevice` (`PlacesDevice(AndroidLocationSource, CurrentPlace(...,
+      NetworkCountryGuesser), canSpeakNotice)`); background location is not requested.
+- [ ] Sound: call the ringer from the call service (declare `IN_CALL_SERVICE_RINGING`, silent
+      channel, ring on ringing, silence on request, stop on leave; foreground first on Android 17);
+      enable Ringtones and Vibration. Built-in tones have no audio yet; picked files are not copied;
+      ring-through-silent and contact system ringtones are missing.
+- [ ] The sample "cannot speak notice" switch still lives in `AppState`.
+
 ## Third-party obligations
 
 - [ ] Show third-party notices: sherpa-onnx (Apache-2.0) and ONNX Runtime (MIT) ship no license
