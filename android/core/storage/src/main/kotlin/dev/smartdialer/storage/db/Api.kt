@@ -64,17 +64,18 @@ interface RecordingWriter {
     /**
      * Saves a new, unfinished recording of the grant's call together with its consent record. Call
      * it before any audio is kept. Throws [NoConsentException], saving nothing, when the grant is
-     * withdrawn, also while this is being written.
+     * withdrawn, also while this is being written or saved.
      *
      * @param call the recording's own copy of the call
      */
     suspend fun startRecording(grant: RecordingGrant, call: SavedCall, audio: FileRef, startedAt: Instant): Recording
 
     /**
-     * Marks a recording as complete, with its length and, if given, a newer copy of the call.
-     * False when there is no such recording.
+     * Closes an unfinished recording: marks it complete, with its length. It works after the
+     * permission is withdrawn, which is how capturing ends, and changes nothing else. False, changing
+     * nothing, when there is no such recording or it was already finished or cut short.
      */
-    suspend fun finishRecording(id: RecordingId, duration: Duration, call: SavedCall? = null): Boolean
+    suspend fun finishRecording(id: RecordingId, duration: Duration): Boolean
 
     /**
      * Sets how much sound a recording that was cut short holds. It stays marked incomplete. False

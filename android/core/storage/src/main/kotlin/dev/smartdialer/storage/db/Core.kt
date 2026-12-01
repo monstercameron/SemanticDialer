@@ -84,11 +84,40 @@ internal class Core(
         withContext(NonCancellable + dispatchers.io) {
             tracked.written.clear()
             val result = db.transaction(block)
-            val changed = tracked.written.toSet()
-            listeners.forEach { it(changed) }
-            versions.update { now -> now + changed.map { it to (now[it] ?: 0L) + 1 } }
+            tellOfWrite()
             result
         }
+    }
+
+    /**
+     * [write] for what a permission allows. [check], which throws once the permission is gone, is
+     * asked after the write is saved: a withdrawal that came between the last look inside [block]
+     * and the commit is caught there. Then what [block] returned beside its result takes the write
+     * back, before any other write and before anyone is told, and the failure is thrown on.
+     */
+    suspend fun <T> writeThenCheck(check: () -> Unit, block: () -> Pair<T, () -> Unit>): T = writing.withLock {
+        withContext(NonCancellable + dispatchers.io) {
+            tracked.written.clear()
+            val (result, undo) = db.transaction(block)
+            var kept = false
+            try {
+                check()
+                kept = true
+            } finally {
+                try {
+                    if (!kept) db.transaction(undo)
+                } finally {
+                    tellOfWrite()
+                }
+            }
+            result
+        }
+    }
+
+    private fun tellOfWrite() {
+        val changed = tracked.written.toSet()
+        listeners.forEach { it(changed) }
+        versions.update { now -> now + changed.map { it to (now[it] ?: 0L) + 1 } }
     }
 
     /**

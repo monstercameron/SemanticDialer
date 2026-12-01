@@ -230,6 +230,7 @@
     <string name="everyday_book_remove_number">Remove number</string>
     <string name="everyday_book_other_app">More fields in the contacts app</string>
     <string name="everyday_book_saved">Contact saved.</string>
+    <string name="everyday_book_saved_choices_left">Contact saved, but this app’s own choices for it couldn’t be moved.</string>
     <string name="everyday_book_duplicates">Merge duplicates</string>
     <string name="everyday_book_no_duplicates">No likely duplicates</string>
     <string name="everyday_book_merge_with">Merge with another contact</string>

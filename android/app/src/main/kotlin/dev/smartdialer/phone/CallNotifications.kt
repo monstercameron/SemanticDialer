@@ -68,7 +68,7 @@ internal class CallNotifications(private val service: Service) {
         val plan = planAlerts(calls, screen, before, canAlert)
         shown = plan
         var open = mustOpenScreen(before, plan, screen, canAlert)
-        if (!show(before, plan) && !callScreenShown) open = true
+        if (!show(before, plan) && !callScreenShown && plan.incoming?.call?.held != true) open = true
         if (open) DialerInCallService.showCall(service)
     }
 

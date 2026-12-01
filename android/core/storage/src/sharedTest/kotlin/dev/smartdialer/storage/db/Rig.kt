@@ -67,9 +67,14 @@ internal class Rig(
     /** Runs in the middle of a write, after storage has added or changed a row of the given table. */
     var onWrite: (String) -> Unit = {}
 
+    /** Runs after all of a transaction's work, last checks included, and before it is saved. */
+    var beforeCommit: () -> Unit = {}
+
     private val opener = DatabaseOpener { migrations ->
         val inner = environment.opener.open(migrations)
         object : Database by inner {
+            override fun <T> transaction(block: () -> T): T = inner.transaction { block().also { beforeCommit() } }
+
             override fun insert(table: String, values: Map<String, Any?>): Long =
                 inner.insert(table, values).also { onWrite(table) }
 

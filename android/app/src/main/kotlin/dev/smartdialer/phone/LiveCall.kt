@@ -154,6 +154,8 @@ internal class LiveCall(
         connectedAt = details.connectTimeMillis,
         verification = details.callerNumberVerificationStatus,
         name = name.takeUnless { isConference },
+        held = state == Call.STATE_RINGING &&
+            heldByDoNotDisturb(asRinging().suppressedByDoNotDisturb, emergency.standing),
     )
 
     override fun raw() = RawCall(

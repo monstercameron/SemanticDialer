@@ -16,40 +16,55 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
       listed places.
 - [x] On real data, automatic recording and message taking are off until switched on. Choices
       saved by an earlier build keep what they held.
-- [ ] People are identified by display name (history and message deletions, per-person settings).
-- [ ] A ringing call opens the call screen on a locked phone even when Do Not Disturb would block
-      that caller (chosen so a callback is never hidden). Once contacts access exists, respect Do Not
-      Disturb for blocked callers.
+- [x] People are identified by contact lookup key or number on real data (history by `PersonId`,
+      messages by `MessageId`), and a renamed contact's new key is followed
+      (`followRenamed`; `FollowRenamedTest`, `ContactViewModelTest`).
+- [ ] The sample preview still keys its invented people by name: it goes with `AppState`.
+- [x] A caller Do Not Disturb keeps out no longer gets the call screen opened, unless the call may be
+      an emergency callback (`CallAlerts.heldByDoNotDisturb`; `CallAlertsTest`). Android 13 does not
+      say whom it keeps out, so there the screen still opens.
 
 ## Wiring notes from the contract wave
 
-- [ ] Platform adapters place calls only through `OutgoingCallRouter` (emergency rules).
+- [x] Platform adapters place calls only through `OutgoingCallRouter`; the app's second copy of the
+      rules is gone (`SampleRouteCallsTest.onlyTheRoutersPhonesAskAndroidForACall`,
+      `OutgoingCallRouterTest`).
 - [x] `AppGraph` gives `SystemTimeSource` Android's elapsed-time clock.
 - [x] Callers of the recording policy pass "unreadable" when the chosen place cannot be found, so a
       deleted place cannot drop a never-record setting.
-- [ ] `CallAudioInjector` takes no recording grant: the caller of the injector must give the notice
-      first. `CallAudioChunk` may duplicate the speech package's `AudioChunk`.
-- [ ] Rules: "Hang up" for spam rings when blocking is off; country rules skip +1 and +7.
-- [ ] The old consent logic in `core:ui` (preview) still has the number gaps fixed in `core:domain`;
-      delete it when screens move to the domain policy.
-- [ ] A bare national `04...` number with an unknown user region is still notice-then-record.
+- [x] `CallAudioInjector` takes no recording grant by design (`CallAudio.kt`): nothing is captured
+      through it, and capture needs the grant given after the notice
+      (`NoticeRecordingControllerTest`). `CallAudioChunk` (PCM with a side) and `AudioChunk` (engine
+      samples) are different forms.
+- [x] Rules: "Hang up" with blocking off still rings, now by decision and said on the screening page
+      (`spamChoiceNote`; `AssistantViewModelsTest`). Country rules match +1 by area code, and Russia
+      or Kazakhstan after +7 (`OrderedRulesEngineTest.countryRules`).
+- [x] The old consent logic in `core:ui` is deleted; only `core:domain` decides
+      (`LocationConsentPolicyTest`).
+- [x] A bare national Australian number (`04...` and the fixed forms) is not recorded while any part
+      of the user's region is unknown (`LocationConsentPolicyTest`, DECISIONS.md).
 
 ## Real database follow-ups
 
 - [x] The app opens real storage once, gives recording `ConsentReadings`, and calls `acknowledge`
       from the screen that reports unreadable data.
-- [ ] A lost Keystore key leaves no repositories: the app needs a clear fallback screen.
+- [x] A lost key or unreadable database shows its own screen with backup import, the keypad and going
+      on without it (`Notices.kt`; `SavedDataLostTest`, `AppBackupFilesTest`).
 - [x] Voice messages: call `addMessage` during the call, then `finishMessage`.
-- [ ] A consent withdrawal between the last check and the commit is not detected; transcript
-      corrections need no proof; `finishRecording` works after withdrawal (decide if that is right).
+- [x] A withdrawal before a write is saved takes the write back, and `finishRecording` only closes an
+      open entry, once (`ConsentTests`). Transcript corrections need no proof, by decision
+      (DECISIONS.md).
 - [x] Retention runs when the app starts, after calls and daily in a platform job.
-- [ ] Portrait file deletion (recheck), and search keeps all text in memory.
+- [ ] Portrait file deletion (recheck), and search keeps all text in memory. Left to the search and
+      memory work.
 
 ## Build and engine follow-ups
 
 - [x] Android lint passes (`:app:lintDebug`).
-- [ ] Ship only arm64-v8a; pass `ModelCoordinator.loaded` to the model store; importing Parakeet
-      includes `silero_vad.onnx`; LiteRT adds foreground-service permissions (review).
+- [x] Only arm64-v8a ships (`app/build.gradle.kts`), the model store gets `ModelCoordinator.loaded`
+      (`AppGraph`), and importing Parakeet includes `silero_vad.onnx` (`ModelCatalogTest`).
+- [x] LiteRT's foreground-service permissions are reviewed: the two it asks for are ones the app
+      declares for its own call and import services (release manifest merger report).
 - [x] RECORD_AUDIO is declared (used for the greeting only).
 
 ## Location wiring
@@ -61,84 +76,87 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
 ## App wiring after the screen moves
 
 - [x] Places: `LocalPlacesDevice` is provided and background location is requested.
-- [ ] Sound: call the ringer from the call service (declare `IN_CALL_SERVICE_RINGING`, silent
-      channel, ring on ringing, silence on request, stop on leave; foreground first on Android 17);
-      enable Ringtones and Vibration. Built-in tones have no audio yet; picked files are not copied;
-      ring-through-silent and contact system ringtones are missing.
+- [x] Sound is wired: the service rings (`DialerInCallService`, manifest, silent channel,
+      foreground first), Ringtones and Vibration are on, built-in tones have audio, picked files are
+      copied, and ring-through-silent and contact ringtones work (`CallRingingTest`,
+      `AppRingerTest`, `GeneratedTonesTest`, `PickedSoundsTest`).
 - [ ] Portraits: implement `PortraitMediaStore` over `AndroidPortraitMedia` per origin and provide
       `LocalPortraitMedia`; move `CallPortrait.kt` to `core:ui` and draw it full-bleed on calls (name
       for pictures, motion with pause, `matchColors`, `nameAtBottom`, `fullScreen`, `keepDuringCall`).
       No video sound, contact-picture option or per-screen framing; media files are not encrypted.
-- [ ] Settings: provide `LocalSettingsPorts` (model store with a foreground service for long
-      imports, `BackupFiles` over the export, voice list); real rules and settings stores. Decide the
-      backup passphrase policy. The sample Home Shizuku banner can no longer be cleared from Setup.
-- [ ] Everyday: `SampleRouteBridge` must clear `dialRequest`; the sample keypad still uses
-      `KeypadDialer` so real and emergency calls never reach the simulated phone (keep that true).
-      Missing: video, history menu, screening reason, note provenance, email, results for favorite and
-      delete writes, a `CallId` from placing a call, a lazy segmented list; `core:ui` hardcodes
-      "Back", "Clear" and "Likely spam".
-- [ ] Screening: the app depends on `:platform:telecom`; implements `CallModuleOwner` (lazy
-      `CallModule`, throwing when blocking choices are unreadable); calls `inCallSession` and
-      forwards call events; shows signals; honours `touchBlocked`; calls `noteDialing`; requests the
-      screening role; passes `silentRingingRequested` to the ringer.
-- [ ] Ringer gaps: ignores audio focus refusal; no contact ringtone; ignores the tone start time;
-      **ring mode Silent also silences emergency callbacks** (must always ring).
-- [ ] Records: define how a `FileRef` is opened (records assumes a path under `filesDir`, the app
-      adds sealed recordings and voicemail); records has its own copy of the audio player (move its
-      semantics into core:ui). Recording delete and playing all of a call's recordings are done.
-- [ ] Audio: the app supplies `LiveAudioCalls`, `MicrophoneMute`, `AudioLedger`, file deletion, a
-      foreground service and the Shizuku MIT notice; add a Shizuku-permission pause reason; quiet
-      screening is not built. **Owner to confirm:** the per-phone probe measures call loudness during a
-      real call without a recording grant (nothing is kept).
-- [ ] Shared components: pass `Avatar(spam = true)` where a caller is spam (everyday and call
-      screens lost the spam styling); `ToggleControl(toggles = false)` for Keypad, Add call and Type to
-      speak; use `Page.titleRes` on the places page.
-- [ ] Spam styling: the app provides `LocalSpamNumbers` (everyday) and `LiveCallScreen(spam = ...)`
-      from `InCallSession.signals.likelySpam`; repositories and sample data carry no spam flag;
-      blocked calls and record and sound avatars are not marked.
-- [ ] The sample "cannot speak notice" switch still lives in `AppState`.
+- [x] Settings ports, real rules and settings stores and the passphrase rule are in
+      (`AppSettingsPorts`, `ForegroundModelStore`, `AppBackupFilesTest`,
+      `MIN_BACKUP_PASSPHRASE`).
+- [ ] The sample Home Shizuku banner cannot be cleared from Setup: preview only; Home dismisses it.
+- [x] Everyday: `dialRequest` is cleared (`SampleRouteBridgeTest`), sample pages cannot reach the
+      phone (`SampleRouteCallsTest`), and video, favorite and delete results, the lazy segmented list
+      and the fixed words in `core:ui` are done.
+- [ ] Everyday still lacks the history menu (it says "not enabled"), a screening reason, note
+      provenance, contacts' email addresses, and a `CallId` from placing a call (Android returns none).
+- [x] Screening is wired (`CallScreeningLink`, `AppCallData`, `ScreeningRoleNotice`, `AppRinging`;
+      `AppCallDataTest`, `InCallCoordinatorTest`, `CallRingingTest`).
+- [x] Ringer: ring mode Silent never silences a possible emergency callback (`RingPlanTest`,
+      `AppRingerTest`); contact ringtones and the tone start time work. Playing without audio focus
+      is intended (`Ringer.kt`).
+- [x] Records: sealed audio is opened through `SealedAudio` (`VoicemailAudioTest`), there is one
+      audio player (`StoredPlayerTest`), and recording delete and playing all recordings are done.
+- [x] Audio: the app supplies the calls, mute, ledger, file deletion, foreground service and Shizuku
+      notice (`AppAudioCalls`, `CallAudioService`; `RecordingWiringTest`, `RecordingLedgerTest`).
+- [ ] Shizuku not allowing the app has no pause reason of its own (shown as a missing permission
+      with the Shizuku fix), and quiet screening is not built. **Owner to confirm:** the per-phone
+      probe measures call loudness during a real call without a recording grant (nothing is kept).
+- [x] Shared components: spam avatars on everyday and call screens, `toggles = false`
+      (`ControlGrid.kt`) and the places page title are done.
+- [x] Spam styling: the app provides `LocalSpamNumbers` and the call screen's marks
+      (`PageEnvironment`, `CallActivity`; `LikelySpamTest`).
+- [ ] Record and sound avatars carry no spam mark.
+- [ ] The sample "cannot speak notice" switch still lives in `AppState`: preview only, goes with it.
 
 ## After the first wiring (open)
 
 - [x] Recording: history rows link to recordings (matched by number and time), with delete and
       play-all on the call's notes; a failed location refresh drops the old position.
-- [ ] Recording: no-notice recording needs a saved regional place plus location; models run in the
-      main process.
+- [ ] Recording: no-notice recording needs a known region on every side (kept: it is the stricter
+      rule); models run in the main process (performance work).
 - [x] Assistant: after the process ends mid-call, the next one rings the user with the microphone
       off, shows the call, and ends it if nobody comes.
-- [ ] Assistant: the call log shows assistant-answered calls as answered; any external unmute counts
-      as takeover; brief ringing may precede automatic screening.
+- [ ] Assistant: the call log kind is Android's, so assistant-answered calls show as answered; any
+      outside unmute counts as takeover; brief ringing may come first. Needs a phone.
 - [ ] Spoken recording notice and voice are English only; the app module has no Spanish yet.
 - [x] Place tags, the background-location request and the third-party notices screen.
-- [ ] Media (portraits, ringtones, greetings) is not encrypted.
-- [ ] Assistant wiring: implement `AssistantArchive`, `AssistantHistory` and `UserAlert`; the audio
-      recorder accepts the assistant's audio; app recording skips calls the assistant owns; injectors
-      share `SpeechTurns`; per-person greetings do not exist (only the contacts greeting).
+- [ ] Media (portraits, ringtones, greetings) is not encrypted: players read plain app-private files.
+- [x] Assistant wiring is done, with shared `SpeechTurns` (`AssistantKeepingTest`,
+      `RecordingWiringTest`). Greetings are one for everyone and one for contacts, by decision.
 - [x] Sample previews add and delete no real file, and Setup shows no real controls in them.
 - [x] Voicemail is wired (list among messages, state, call voicemail, playback, read, confirmed
       delete). It appears only when Android's voicemail store has something.
-- [ ] Voicemail: the phone and carrier checks in docs/voicemail.md; no notification, no on-phone
-      transcription.
+- [ ] Voicemail: the checks in docs/voicemail.md need a phone and carrier; no notification and no
+      on-phone transcription are built.
 - [ ] Watch and car (B20) are not built.
 
 ## Third-party obligations
 
 - [x] Notices screen (Setup): every released library with its declared license, the models, and the
       license texts available from files. `checkNoticesRelease` keeps the list current.
-- [ ] Not available from any file here, so not shown: copyright lines for Shizuku, ONNX Runtime and
-      Moonshine; the texts for code built into Moonshine (Eigen MPL-2.0 and others); the CC BY 4.0
-      text. Needed before the app is given to others.
-- [ ] Do not ship Kokoro's `espeak-ng-data` (GPL-3.0). Without it, numbers and unknown words are
-      reportedly skipped: normalize text first or choose another voice path.
-- [ ] Moonshine's library asks for INTERNET: remove it in manifest merging and keep the build check.
-- [ ] LiteRT-LM pulls proprietary Play libraries: exclude them and prove summaries still run.
+- [x] ONNX Runtime and Moonshine copyright lines and the MPL and CC BY 4.0 texts are shown
+      (`licenses/`, `NoticesTest`).
+- [ ] Not available from any file here: Shizuku's copyright line, and texts for KissFFT and other code
+      built into Moonshine and sherpa-onnx (`assets/notices/about.txt`). Needed before the app is
+      given to others.
+- [x] Kokoro's `espeak-ng-data` (GPL-3.0) is never imported, and text is normalized first
+      (`SherpaKokoroEngineTest`, `FileModelStoreTest`, `TextNormalizerTest`).
+- [x] Moonshine's INTERNET request is removed in manifest merging (`engine/speech` manifest); the
+      `checkOffline` and `forbidInternet` build tasks prove it.
+- [x] LiteRT-LM's Play libraries are excluded (`engine/summary`; `checkOffline`, `forbidPlay`).
+- [ ] That summaries still run without them is unproven: it needs `GemmaSummaryDeviceTest` on a device.
 
 ## Quality
 
 - [ ] Keypad keys can shrink below 48 dp and clip at large text sizes.
 - [ ] Shape animations ignore the reduced-motion setting.
 - [ ] At least 357 interface strings are not in resources; some displayed text drives logic.
-- [ ] Mockup: in-call notes for sample people without a record are saved to Ada's call.
+- [ ] Mockup only: in-call notes for sample people without a record are saved to Ada's call
+      (`callFor`); the app saves notes by call id.
 
 ## Found while closing gaps
 
@@ -146,10 +164,11 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
       the process ends, and on the call keeping its creation time. Not tried on a phone.
 - [ ] Place tags assume the call log dates a call by its creation or connection time. Check on a
       phone that tags show in the history.
-- [ ] Place tags are not in the export file.
-- [ ] A location refresh that fails during a recording now brings a new notice (or stops it where a
-      never-record place is saved). Without "Allow all the time" this may happen often.
-- [ ] Setting up visual voicemail has no link to the source app's settings page.
+- [x] Place tags are not in the export file, by decision (DECISIONS.md).
+- [ ] A location refresh that fails during a recording brings a new notice or stops it (decided in
+      DECISIONS.md). How often that happens without "Allow all the time" needs a phone.
+- [ ] Visual voicemail setup has no link to the source app's settings: its address is read
+      (`VoicemailState.NotWorking.settings`) but no page opens it.
 - [ ] Strings added to `app` (notices screen) have no Spanish, as the module has none.
 - [ ] The daily retention job and the new screens have not run on a virtual or real phone.
 
@@ -157,3 +176,5 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
 
 - [ ] Hold dropped some calls on the virtual phone; resume and speaker-off are unverified.
 - [ ] Nothing has run on a real phone.
+- [ ] The saved-data screen, Do Not Disturb holding the call screen and following a renamed contact
+      have computer tests only.

@@ -59,8 +59,11 @@
     <string name="saved_data_unavailable_title">Saved data can’t be opened</string>
     <string name="saved_data_key_lost">The phone’s key for this app’s saved data is gone or can’t be used, so notes, rules, places, portraits and choices saved here can’t be read.</string>
     <string name="saved_data_damaged">The saved data is damaged or was written by a newer version of the app.</string>
-    <string name="saved_data_still_works">Calls, contacts and call history still work. Nothing was changed or deleted. Until this is put right, nothing new can be saved and nobody is blocked. Clearing the app’s storage in Android settings starts over and deletes what was saved.</string>
-    <string name="saved_data_ok">OK</string>
+    <string name="saved_data_recover">If this has only just happened, restart the phone first. To get your data back, import a backup file: it goes into a new database, and the old data stays on the phone, unchanged. Without a backup, what was saved cannot be read here.</string>
+    <string name="saved_data_still_works">Calls, contacts and call history still work. Nothing was changed or deleted. Until this is put right, nothing new can be saved and nobody is blocked. Clearing the app’s storage in Android settings also starts over, and deletes what was saved.</string>
+    <string name="saved_data_import">Import a backup</string>
+    <string name="saved_data_keypad">Open the keypad</string>
+    <string name="saved_data_continue">Continue without saved data</string>
     <string name="saved_choices_unreadable_title">Some saved choices can’t be read</string>
     <!-- %1$s is a list of what cannot be read, one to a line. -->
     <string name="saved_choices_unreadable_text">These can’t be read:\n%1$s\n\nThey are kept as they are. While they can’t be read, calls are not blocked on their account and nothing is recorded. Continue without them, then set them again.</string>

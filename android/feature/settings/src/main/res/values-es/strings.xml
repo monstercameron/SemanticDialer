@@ -217,6 +217,8 @@
     <string name="settings_screening_ask">Preguntarme</string>
     <string name="settings_screening_ring">Sonar</string>
     <string name="settings_screening_hang_up">Colgar</string>
+    <string name="settings_screening_spam_blocked_note">Bloquear posible spam está activado en Spam y bloqueo, así que estas llamadas se bloquean salvo que una de tus reglas las permita.</string>
+    <string name="settings_screening_spam_rings_note">Bloquear posible spam está desactivado en Spam y bloqueo, así que estas llamadas suenan. Actívalo para colgarlas.</string>
     <string name="settings_screening_assistant">Asistente</string>
     <string name="settings_screening_voice">Voz</string>
     <string name="settings_screening_voice_gone">La voz elegida no está importada</string>

@@ -51,7 +51,7 @@ internal val ContactProblem.words: Int
 internal class ContactChanges(
     private val scope: CoroutineScope,
     private val manager: ContactManager?,
-    /** Moves what the app keeps about people to the contact they were merged into. */
+    /** Moves what the app keeps about people to the contact they were merged into or renamed to. */
     private val follow: suspend (former: List<PersonId>, merged: PersonId) -> Unit,
     private val say: (Int) -> Unit,
 ) {
@@ -82,8 +82,13 @@ internal class ContactChanges(
             when (val result = manager.save(draft)) {
                 is ContactChangeResult.Done -> {
                     shown.value = null
-                    say(R.string.everyday_book_saved)
-                    saved(result.person)
+                    val former = draft.id
+                    val now = result.person
+                    // A change, such as a new name, can give the contact a new id.
+                    val kept = former == null || now == null || former == now ||
+                        attempt { follow(listOf(former), now) }
+                    say(if (kept) R.string.everyday_book_saved else R.string.everyday_book_saved_choices_left)
+                    saved(now)
                 }
 
                 is ContactChangeResult.Refused -> say(result.problem.words)

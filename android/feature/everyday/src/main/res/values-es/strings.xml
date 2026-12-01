@@ -230,6 +230,7 @@
     <string name="everyday_book_remove_number">Quitar número</string>
     <string name="everyday_book_other_app">Más campos en la aplicación de contactos</string>
     <string name="everyday_book_saved">Contacto guardado.</string>
+    <string name="everyday_book_saved_choices_left">Contacto guardado, pero no se pudieron trasladar sus ajustes en esta aplicación.</string>
     <string name="everyday_book_duplicates">Combinar duplicados</string>
     <string name="everyday_book_no_duplicates">No hay posibles duplicados</string>
     <string name="everyday_book_merge_with">Combinar con otro contacto</string>

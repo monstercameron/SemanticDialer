@@ -19,7 +19,7 @@ Where the code still differs from the intended structure:
 | The old shared `AppState` and `SampleData` still back the sample preview | `core/ui/src/main/kotlin/dev/smartdialer/ui/data/`, `data:sample`, `core:storage` |
 | So `core:storage` and `data:sample` depend on `core:ui` | `gradle/module-rules.gradle.kts` (`temporary`) |
 | Routes are mirrored into `AppState` for screens that still read it | `app:SampleRouteBridge.kt` |
-| An older copy of the recording rules and region table serves the sample screens | `ui/data/Places.kt`, `ui/data/RegionTable.kt` |
+| An older copy of the region table and of the saved recording choices serves the sample screens (the rules themselves are only in `core:domain`) | `ui/data/Places.kt`, `ui/data/RegionTable.kt` |
 | The app, not `platform:telecom`, owns Android's calls | `app:phone/` |
 | `:checks:engines` remains although the app now includes both engines | `checks/engines/` |
 | No Compose stability configuration for `core:model` | build files |

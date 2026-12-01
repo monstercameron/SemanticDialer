@@ -344,6 +344,27 @@ class ContactViewModelTest {
     }
 
     @Test
+    fun aChangeThatGivesAContactANewIdKeepsTheAppsChoicesWithIt() = main.run {
+        val fakes = filledRepositories()
+        fakes.personPrefs.update(ADA.id) { PersonPrefs(it.person, note = "One", region = RegionCode("US-CA")) }
+        val renamed = PersonId("renamed")
+        val contact = model(fakes.writable(Book(ContactChangeResult.Done(renamed))))
+        watch(contact.state)()
+
+        contact.edit()
+        watch(contact.state)()
+        contact.changes.change(contact.changes.draft.value!!.copy(name = "Ada O"))
+        contact.saveContact()
+        watch(contact.state)()
+
+        assertEquals(
+            PersonPrefs(renamed, note = "One", region = RegionCode("US-CA")),
+            fakes.personPrefs.prefs(renamed).first(),
+        )
+        assertEquals(PersonPrefs(ADA.id), fakes.personPrefs.prefs(ADA.id).first())
+    }
+
+    @Test
     fun mergingMovesTheAppsChoicesToTheMergedContact() = main.run {
         val fakes = filledRepositories()
         fakes.personPrefs.update(ADA.id) { PersonPrefs(it.person, note = "One", screening = PersonScreening.Ring) }

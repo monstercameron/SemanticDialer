@@ -87,16 +87,17 @@ emergency number. It keeps no sound
 6. A notice that cannot be spoken on this phone and audio output: off.
 
 The sides are where you are, a guess from each other person's number, and any region you set for
-them. A set region can only add strictness. Number guesses are rough: mobile numbers move. If your
+them. A set region can only add strictness. Number guesses are rough: mobile numbers move. While any
+part of where you are is unknown, ten digits starting `02`, `03`, `04`, `07` or `08` count as an
+Australian number. If your
 position is uncertain or unavailable, the app adds an unknown region and applies your strictest
 choice
 ([PlaceUse.kt](../../android/core/domain/src/main/kotlin/dev/smartdialer/domain/location/PlaceUse.kt)).
 
 The region table is
 [RegionTable.kt](../../android/core/domain/src/main/kotlin/dev/smartdialer/domain/recording/RegionTable.kt),
-generated from the mockup by `tools/generate-android-data.mjs`. One entry disagrees with
-[DECISIONS.md](../../DECISIONS.md): the table lists Hawaii as one-party, while the decisions name it
-among the places that get a notice. With default choices, the code would not announce there.
+generated from the mockup by `tools/generate-android-data.mjs`. A test pins that the places
+[DECISIONS.md](../../DECISIONS.md) names get the notice.
 
 ## Notice and grant
 
@@ -104,8 +105,8 @@ The notice counts only if it played completely, lasted at least one second, and 
 is still connected with the same people, places, sides and outcome.
 
 A grant is withdrawn for good when you stop recording, the call is held or ends, or the people,
-your place or the rules for the call change. Recording again needs a new decision and, where
-required, a new notice. If capture or saving fails, the screen says so and the app does not restart
+your place or the rules for the call change. A write still being saved at that moment is not kept.
+Recording again needs a new decision and, where required, a new notice. If capture or saving fails, the screen says so and the app does not restart
 it by itself.
 
 ## Screening and Take a Message

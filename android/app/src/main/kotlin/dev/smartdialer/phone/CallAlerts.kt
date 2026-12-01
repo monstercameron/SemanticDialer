@@ -1,6 +1,7 @@
 package dev.smartdialer.phone
 
 import android.telecom.Call
+import dev.smartdialer.platform.telecom.screening.EmergencyStanding
 
 // Which call notifications should be up, and when the call screen has to be opened without one.
 // Plain functions, so they can be tested without a phone.
@@ -18,7 +19,18 @@ internal data class CallSnapshot(
     val verification: Int = 0,
     /** The contact's name, once it is known and where contacts may be read. */
     val name: String? = null,
+    /** Do Not Disturb keeps this call from opening the call screen; see [heldByDoNotDisturb]. */
+    val held: Boolean = false,
 )
+
+/**
+ * Whether Do Not Disturb keeps a ringing call from opening the call screen by itself. [suppressed]
+ * is what Android says of the call, from Android 14; where it says nothing, the screen opens. A call
+ * that is or may be an emergency callback is never held. While that is still being looked into, the
+ * screen waits for the answer, which comes within a moment either way.
+ */
+internal fun heldByDoNotDisturb(suppressed: Boolean?, emergency: EmergencyStanding): Boolean =
+    suppressed == true && emergency != EmergencyStanding.Possible
 
 /** How the phone is being used at this moment. */
 internal data class ScreenSituation(
@@ -89,11 +101,12 @@ internal fun planAlerts(
 }
 
 /**
- * Whether the app has to open the call screen itself for a newly ringing call. A locked or sleeping
- * phone always gets it: Do Not Disturb, a missing permission or the user's settings can each stop
- * the notification from opening it, without the app being told. No banner shows there, and opening
- * the screen twice shows it once. On a phone in use the banner is enough, and the screen would only
- * cover it, so it is opened only when there can be no banner.
+ * Whether the app has to open the call screen itself for a newly ringing call, or for one that was
+ * [held][CallSnapshot.held] until now. A locked or sleeping phone otherwise always gets it: a
+ * missing permission or the user's settings can stop the notification from opening it, without the
+ * app being told. No banner shows there, and opening the screen twice shows it once. On a phone in
+ * use the banner is enough, and the screen would only cover it, so it is opened only when there can
+ * be no banner. A caller whom Do Not Disturb keeps out does not get the screen opened.
  */
 internal fun mustOpenScreen(
     previous: AlertPlan?,
@@ -102,7 +115,9 @@ internal fun mustOpenScreen(
     canAlert: Boolean,
 ): Boolean {
     val ringing = plan.incoming ?: return false
-    if (previous?.incoming?.call?.key == ringing.call.key || screen.callScreenShown) return false
+    if (screen.callScreenShown || ringing.call.held) return false
+    val before = previous?.incoming?.call
+    if (before != null && before.key == ringing.call.key && !before.held) return false
     return !canAlert || screen.locked || !screen.interactive
 }
 

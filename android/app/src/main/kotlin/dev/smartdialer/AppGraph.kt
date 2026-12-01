@@ -49,6 +49,7 @@ import dev.smartdialer.domain.capability.FeatureRegistry
 import dev.smartdialer.domain.data.CallFilter
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.data.Repositories
+import dev.smartdialer.domain.data.followRenamed
 import dev.smartdialer.domain.lists.CallerLists
 import dev.smartdialer.domain.lists.ListedCaller
 import dev.smartdialer.domain.lists.NumberListRepository
@@ -120,6 +121,7 @@ import dev.smartdialer.telecom.RealTelecomGateway
 import dev.smartdialer.telecom.SamplePhone
 import dev.smartdialer.telecom.ScreeningBoard
 import dev.smartdialer.telecom.showBlockedSpam
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -133,6 +135,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import dev.smartdialer.sample.sampleTelecom as newSampleTelecom
 
 /**
@@ -634,6 +637,25 @@ internal class AppGraph(private val app: Application) {
 
     private fun isDefaultDialer(): Boolean =
         app.getSystemService(TelecomManager::class.java)?.defaultDialerPackage == app.packageName
+
+    /**
+     * Moves what is kept about contacts whose id Android has changed, as after a rename in the
+     * contacts app, to their new ids. It never fails: what could not be moved is tried again the
+     * next time.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    fun followRenamedContacts() {
+        appScope.launch {
+            try {
+                val saved = realData.await()
+                if (saved.unavailable == null) saved.repositories.followRenamed()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failed: Exception) {
+                Log.w("SmartDialerContacts", "Renamed contacts were not followed: ${failed.javaClass.simpleName}")
+            }
+        }
+    }
 
     /**
      * Call when permissions or the phone app role may have changed. It updates what already

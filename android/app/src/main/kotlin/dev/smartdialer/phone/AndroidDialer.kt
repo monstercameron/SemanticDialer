@@ -17,8 +17,12 @@ import android.telephony.TelephonyManager
 import android.util.Log
 import dev.smartdialer.MainActivity
 import dev.smartdialer.R
+import dev.smartdialer.domain.telecom.OutgoingCallRouter
+import dev.smartdialer.domain.telecom.PlaceBlocker
+import dev.smartdialer.domain.telecom.PlaceResult
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.platform.telecom.CallModuleOwner
+import dev.smartdialer.telecom.AndroidPhoneSystem
 
 // Numbers are never written to the log.
 private const val TAG = "SmartDialerDial"
@@ -41,34 +45,34 @@ internal sealed interface DialAnswer {
  * sample page cannot reach the phone.
  */
 internal class AndroidDialer(private val context: Context) {
-    private val system = AndroidCallSystem(context)
-    private val calls = OutgoingCalls(system) { number ->
-        checkNotNull(context.getSystemService(TelephonyManager::class.java)).isEmergencyNumber(number)
+    private val system = AndroidPhoneSystem(context)
+    private val router = OutgoingCallRouter(system) { number ->
+        checkNotNull(context.getSystemService(TelephonyManager::class.java)).isEmergencyNumber(number.raw)
     }
 
     /** Why calls cannot be placed, in words for the user, or null when they can. */
     fun blockedReason(): String? = system.blocker()?.let(::reason)
 
-    fun call(number: String): DialAnswer = when (val outcome = calls.dial(number)) {
-        DialOutcome.Placed -> DialAnswer.Placed
-        DialOutcome.SystemDialer -> DialAnswer.Stayed()
-        is DialOutcome.Preview -> DialAnswer.Blocked(reason(outcome.blocker))
-        DialOutcome.Failed -> DialAnswer.Stayed(context.getString(R.string.call_failed))
+    fun call(number: String): DialAnswer = when (val result = router.place(PhoneNumber(number))) {
+        is PlaceResult.Placed -> DialAnswer.Placed
+        PlaceResult.HandedToSystemDialer -> DialAnswer.Stayed()
+        is PlaceResult.NotAllowed -> DialAnswer.Blocked(reason(result.blocker))
+        is PlaceResult.Failed -> DialAnswer.Stayed(context.getString(R.string.call_failed))
     }
 
-    private fun reason(blocker: CallBlocker): String = context.getString(
+    private fun reason(blocker: PlaceBlocker): String = context.getString(
         when (blocker) {
-            CallBlocker.NotDefaultDialer -> R.string.preview_not_default
-            CallBlocker.NoPhonePermission -> R.string.preview_no_permission
+            PlaceBlocker.NotDefaultDialer -> R.string.preview_not_default
+            PlaceBlocker.NoPhonePermission -> R.string.preview_no_permission
         },
     )
 }
 
-/** [CallSystem] on a real device. */
-internal class AndroidCallSystem(private val context: Context) : CallSystem {
+/** The calls to Android that placing a call needs. */
+internal class AndroidCallSystem(private val context: Context) {
     private val telecom = context.getSystemService(TelecomManager::class.java)
 
-    override fun blocker(): CallBlocker? = when {
+    fun blocker(): CallBlocker? = when {
         telecom?.defaultDialerPackage != context.packageName -> CallBlocker.NotDefaultDialer
 
         context.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED ->
@@ -77,10 +81,10 @@ internal class AndroidCallSystem(private val context: Context) : CallSystem {
         else -> null
     }
 
-    // Built from parts, so that # is not read as the start of a fragment.
-    override fun place(number: String): Boolean = placeOn(number, null)
-
-    /** [place] with the SIM or other [account] to use. */
+    /**
+     * Asks Android to call [number], exactly as given, with [account] or its own choice. False when
+     * it refused. The address is built from parts, so that # is not read as the start of a fragment.
+     */
     fun placeOn(number: String, account: PhoneAccountHandle?): Boolean =
         request(Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null), account).also { noteDialing(number) }
 
@@ -107,7 +111,8 @@ internal class AndroidCallSystem(private val context: Context) : CallSystem {
         false
     }
 
-    override fun openSystemDialer(number: String): Boolean = openDialer(number).also { noteDialing(number) }
+    /** Hands [number] to the phone app that came with the device. False when none could be opened. */
+    fun openSystemDialer(number: String): Boolean = openDialer(number).also { noteDialing(number) }
 
     /**
      * Tells screening of a number being called, so that a call back after an emergency call is never

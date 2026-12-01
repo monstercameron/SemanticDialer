@@ -19,6 +19,8 @@ import dev.smartdialer.domain.assistant.AssistantNoticeAudio
 import dev.smartdialer.domain.assistant.CallOpenings
 import dev.smartdialer.domain.assistant.GreetingRecordings
 import dev.smartdialer.domain.assistant.SpeechTurns
+import dev.smartdialer.domain.data.followRenamed
+import dev.smartdialer.domain.export.isContactKey
 import dev.smartdialer.domain.location.CurrentPlace
 import dev.smartdialer.domain.location.PlaceFinding
 import dev.smartdialer.domain.location.callTag
@@ -415,6 +417,14 @@ internal class RecordingHub(private val parts: RecordingParts) {
         val bundle = parts.data.await()
         val person = bundle.repositories.contacts.lookup(number)
         val id = person?.id ?: PersonId.ofNumber(number)
+        // A region set before Android gave this contact a new id must still count, so it is moved
+        // to them first. Should that fail, the caller takes their region as unreadable.
+        if (person is Contact &&
+            bundle.repositories.personPrefs.changed().first().values
+                .any { it.region != null && it.person != id && it.person.isContactKey }
+        ) {
+            bundle.repositories.followRenamed()
+        }
         var region = bundle.consent.setRegion(id).first()
         // Without the contacts, someone with a region of their own may not be told apart.
         if (app.checkSelfPermission(Manifest.permission.READ_CONTACTS) != GRANTED &&

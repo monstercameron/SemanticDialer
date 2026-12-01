@@ -5,6 +5,7 @@ import dev.smartdialer.domain.data.SettingsStore
 import dev.smartdialer.feature.settings.common.SettingsViewModel
 import dev.smartdialer.feature.settings.ports.AssistantVoice
 import dev.smartdialer.feature.settings.ports.VoiceList
+import dev.smartdialer.model.BlockingConfig
 import dev.smartdialer.model.ScreeningSettings
 import dev.smartdialer.model.SpamCallerAction
 import dev.smartdialer.model.UnknownCallerAction
@@ -55,6 +56,22 @@ internal class ScreeningViewModel(private val store: SettingsStore<ScreeningSett
     fun setSaveAudio(on: Boolean) = change { it.copy(saveAudio = on) }
 
     private fun change(change: (ScreeningSettings) -> ScreeningSettings) = save { store.update(change) }
+}
+
+/** Where the blocking switch for likely spam decides instead of the screening choice for it. */
+internal enum class SpamChoiceNote {
+    /** Blocking is on, so such calls are blocked whatever else is chosen. */
+    Blocked,
+
+    /** Blocking is off, so "Hang up" does nothing and such calls ring. */
+    Rings,
+}
+
+/** What to say beside the [choice] for likely spam. [blocking] is null until it has been read. */
+internal fun spamChoiceNote(choice: SpamCallerAction, blocking: BlockingConfig?): SpamChoiceNote? = when {
+    blocking == null -> null
+    blocking.blockSpam -> SpamChoiceNote.Blocked.takeIf { choice != SpamCallerAction.HangUp }
+    else -> SpamChoiceNote.Rings.takeIf { choice == SpamCallerAction.HangUp }
 }
 
 /** [text] cut at a word to fit a line of a list, with an ellipsis when anything was left out. */

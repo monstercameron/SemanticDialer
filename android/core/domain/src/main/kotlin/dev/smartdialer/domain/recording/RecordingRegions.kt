@@ -35,6 +35,9 @@ object RecordingRegions {
     /** `61` and the nine digits of an Australian geographic or mobile number. */
     private const val BARE_AUSTRALIAN_LENGTH = 11
 
+    /** An Australian geographic or mobile number as it is dialled inside the country. */
+    private val australianNationalNumber = Regex("0[23478][0-9]{8}")
+
     /**
      * A guess from the country code, or from the area code of a North American number. Null when
      * neither is recognised. Mobile numbers move. Where a number can be read more than one way, the
@@ -57,7 +60,9 @@ object RecordingRegions {
      * entry is Australia, and the destination follows it.
      *
      * A number is Australian whenever it plausibly is: `61` or `672` after `+`, `00`, `011` or
-     * `0011`, and, outside North America, eleven bare digits starting `61`.
+     * `0011`; outside North America, eleven bare digits starting `61`; and, while any part of where
+     * the user is is unknown or Australian, ten bare digits starting `02`, `03`, `04`, `07` or `08`,
+     * which is how fixed and mobile numbers are written there.
      *
      * Sources, checked 2026-12-01 (the first two through search excerpts, not opened in full):
      * - `0011` is Australia's international access code: Telecommunications Numbering Plan,
@@ -76,9 +81,14 @@ object RecordingRegions {
             }
         }
         val inNorthAmerica = yourRegions.isNotEmpty() && yourRegions.all { countryOf(it) in northAmericanPlan }
-        if (couldBeAustralian(dialled, inNorthAmerica)) return RegionCode("AU")
-
         val inAustralia = yourRegions.any { countryOf(it) == "AU" }
+        val unsure = yourRegions.isEmpty() || yourRegions.any { it == null }
+        if (couldBeAustralian(dialled, inNorthAmerica) ||
+            ((unsure || inAustralia) && australianNationalNumber.matches(dialled))
+        ) {
+            return RegionCode("AU")
+        }
+
         val prefix = when {
             dialled.startsWith("+") -> "+"
             inAustralia && dialled.startsWith("0011") -> "0011"

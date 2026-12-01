@@ -130,6 +130,19 @@ internal class RecordTables(private val core: Core) {
         return consents.put(saved, mapOf("call_key" to key)) to saved
     }
 
+    /**
+     * Inside a write: what takes back the consent records saved for [call] after this was asked. Run
+     * it once whatever uses them is gone.
+     */
+    fun consentUndo(call: CallId): () -> Unit {
+        val rows = mapOf<String, Any?>("call_key" to callKey(call))
+        val before = core.db.select(Tables.CONSENT, rows).map { it.id }.toSet()
+        return {
+            core.db.select(Tables.CONSENT, rows).filterNot { it.id in before }
+                .forEach { core.db.delete(Tables.CONSENT, mapOf("id" to it.id)) }
+        }
+    }
+
     /** Inside a write: removes a call's consent records once nothing else about it is saved. */
     fun forgetConsentIfUnused(call: CallId) {
         val key = callKey(call)
@@ -228,15 +241,31 @@ internal class RealTranscriptRepository(
 
     private fun recordingCall(id: RecordingId): CallId? = tables.recordings.find(tables.recordingKey(id))?.call
 
-    /** One write of heard words, all or nothing, allowed from its start to its end. */
-    private suspend fun writeWords(call: CallId, proof: TranscriptProof, block: () -> Unit) = core.write {
-        proof.requireFor(call, ::recordingCall)
-        // Words heard live are saved with the record of why they may be.
-        if (proof is TranscriptProof.LiveCall) tables.saveConsent(call, proof.grant.consent)
-        block()
-        // Withdrawn while this was being written: nothing of it is kept.
-        proof.requireFor(call, ::recordingCall)
-        index.changed(call)
+    /**
+     * One write of heard words, all or nothing, allowed from its start until it is saved. [block]
+     * returns what takes its words back, should a live permission be gone by then.
+     */
+    private suspend fun writeWords(call: CallId, proof: TranscriptProof, block: () -> (() -> Unit)) {
+        val live = proof as? TranscriptProof.LiveCall
+        core.writeThenCheck({ live?.requireFor(call, ::recordingCall) }) {
+            proof.requireFor(call, ::recordingCall)
+            // Words heard live are saved with the record of why they may be.
+            val undoConsent = live?.let { tables.consentUndo(call) }
+            if (live != null) tables.saveConsent(call, live.grant.consent)
+            val undoWords = block()
+            index.changed(call)
+            Unit to {
+                undoWords()
+                undoConsent?.invoke()
+                index.changed(call)
+            }
+        }
+    }
+
+    /** Inside a write: what makes the live ones of [rows] that are left live again. */
+    private fun stillLive(rows: Map<String, Any?>): () -> Unit {
+        val ids = core.db.select(Tables.LINE, rows + ("live" to 1L)).map { it.id }
+        return { if (ids.isNotEmpty()) core.db.update(Tables.LINE, mapOf("live" to 1L), mapOf("id" to ids)) }
     }
 
     // Oldest row first, so a stable sort keeps lines of the same moment as they arrived.
@@ -245,14 +274,33 @@ internal class RealTranscriptRepository(
     }
 
     override suspend fun append(id: CallId, line: TranscriptLine, proof: TranscriptProof) = writeWords(id, proof) {
+        val item = mapOf<String, Any?>("item" to tables.lineKey(id, line.id))
         val old = saved.find(tables.lineKey(id, line.id))?.line
+        val restore = stillLive(item)
         save(id, if (old == null) line else line.copy(correction = old.correction))
+        val undo = {
+            if (old == null) {
+                saved.removeReadable(item)
+                restore()
+            } else {
+                save(id, old)
+            }
+        }
+        undo
     }
 
     override suspend fun replace(id: CallId, lines: List<TranscriptLine>, proof: TranscriptProof) =
         writeWords(id, proof) {
+            val were = saved.list(of(id)).map { it.line }
+            val restore = stillLive(of(id))
             saved.clear(of(id))
             lines.sortedBy { it.at }.forEach { save(id, it) }
+            val undo = {
+                saved.removeReadable(of(id))
+                were.forEach { save(id, it) }
+                restore()
+            }
+            undo
         }
 
     override suspend fun correct(id: CallId, line: LineId, text: String?): Boolean = core.write {
@@ -327,9 +375,10 @@ internal class RealRecordingRepository(private val core: Core, private val table
     ): Recording {
         refuseSample(grant.call.value, audio.value)
         refuseSample(call)
-        return core.write {
+        return core.writeThenCheck({ requireActive(grant) }) {
             requireActive(grant)
             tables.requireUnused(audio)
+            val undoConsent = tables.consentUndo(grant.call)
             val (row, consent) = tables.saveConsent(grant.call, grant.consent)
             val recording = SavedRecording(
                 id = RecordingId(core.ids.newId()),
@@ -350,22 +399,23 @@ internal class RealRecordingRepository(private val core: Core, private val table
                     "file_key" to tables.fileKey(audio),
                 ),
             )
-            // Withdrawn while this was being written: nothing of it is kept.
-            requireActive(grant)
-            recording.with(consent.record)
+            recording.with(consent.record) to {
+                saved.erase(mapOf("item" to tables.recordingKey(recording.id)))
+                undoConsent()
+            }
         }
     }
 
-    override suspend fun finishRecording(id: RecordingId, duration: Duration, call: SavedCall?): Boolean {
+    // It takes no grant, because capturing ends when the permission does, so this comes after a
+    // withdrawal. It can therefore do no more than close an open entry, once, with its length.
+    override suspend fun finishRecording(id: RecordingId, duration: Duration): Boolean {
         refuseSample(id.value)
-        call?.let(::refuseSample)
         require(!duration.isNegative) { "A length cannot be negative." }
         return core.write {
-            val old = saved.find(tables.recordingKey(id))
-            if (old != null) {
-                saved.put(old.copy(duration = duration, complete = true, saved = call ?: old.saved))
-            }
-            old != null
+            // A length is written only when a recording ends, so none means that it never did.
+            val open = saved.find(tables.recordingKey(id))?.takeIf { !it.complete && it.duration.isZero }
+            if (open != null) saved.put(open.copy(duration = duration, complete = true))
+            open != null
         }
     }
 
@@ -425,18 +475,21 @@ internal class RealMessageRepository(private val core: Core, private val tables:
         refuseSample(message.id.value, message.call?.value, message.audio?.value, grant?.call?.value)
         refuseSample(message.party)
         requireConsent(message, grant)
-        return core.write {
+        return core.writeThenCheck({ grant?.let(::requireActive) }) {
             grant?.let(::requireActive)
-            if (saved.find(tables.messageKey(message.id)) != null) return@write false
+            val key = tables.messageKey(message.id)
+            if (saved.find(key) != null) return@writeThenCheck false to {}
             message.audio?.let(tables::requireUnused)
+            val undoConsent = grant?.let { tables.consentUndo(it.call) }
             val consent = grant?.let { tables.saveConsent(it.call, it.consent) }
             saved.put(
                 SavedMessage(message.copy(consent = null), consent?.second?.id),
                 tables.messageColumns(message, consent?.first),
             )
-            // Withdrawn while this was being written: nothing of it is kept.
-            grant?.let(::requireActive)
-            true
+            true to {
+                saved.removeReadable(mapOf("item" to key))
+                undoConsent?.invoke()
+            }
         }
     }
 
@@ -452,10 +505,10 @@ internal class RealMessageRepository(private val core: Core, private val tables:
 
     override suspend fun attachMessageAudio(id: MessageId, audio: FileRef, grant: RecordingGrant): Boolean {
         refuseSample(id.value, audio.value, grant.call.value)
-        return core.write {
+        return core.writeThenCheck({ requireActive(grant) }) {
             requireActive(grant)
             val old = saved.find(tables.messageKey(id))
-            if (old == null || old.message.audio != null) return@write false
+            if (old == null || old.message.audio != null) return@writeThenCheck false to {}
             // The same permission an app-taken message needs for words heard on the call.
             requireWordsAllowed(old, grant)
             tables.requireUnused(audio)
@@ -463,9 +516,7 @@ internal class RealMessageRepository(private val core: Core, private val tables:
                 old.copy(message = old.message.copy(audio = audio)),
                 mapOf("file_key" to tables.fileKey(audio)),
             )
-            // Withdrawn while this was being written: nothing of it is kept.
-            requireActive(grant)
-            true
+            true to { saved.put(old, mapOf("file_key" to null)) }
         }
     }
 
@@ -504,14 +555,12 @@ internal class RealMessageRepository(private val core: Core, private val tables:
 
     override suspend fun setMessageTranscript(id: MessageId, transcript: String, grant: RecordingGrant?): Boolean {
         refuseSample(id.value, grant?.call?.value)
-        return core.write {
+        return core.writeThenCheck({ grant?.let(::requireActive) }) {
             val old = saved.find(tables.messageKey(id))
-            if (old != null) {
-                requireWordsAllowed(old, grant)
-                saved.put(old.copy(message = old.message.copy(transcript = transcript)))
-                grant?.let(::requireActive)
-            }
-            old != null
+            if (old == null) return@writeThenCheck false to {}
+            requireWordsAllowed(old, grant)
+            saved.put(old.copy(message = old.message.copy(transcript = transcript)))
+            true to { saved.put(old) }
         }
     }
 

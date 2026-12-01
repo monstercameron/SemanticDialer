@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -49,6 +50,7 @@ import dev.smartdialer.ui.nav.LocalRepositories
 import dev.smartdialer.ui.nav.LocalRoute
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
+import kotlinx.coroutines.flow.catch
 
 private enum class ScreeningDialog { Voice, Script, Replies }
 
@@ -61,6 +63,9 @@ internal fun ScreeningSettingsPage(navigator: Navigator, modifier: Modifier) {
     val voices by model.voices.collectAsState()
     val saveFailed by model.saveFailed.collectAsState()
     var dialog by rememberSaveable { mutableStateOf<ScreeningDialog?>(null) }
+    val rules = LocalRepositories.current.rules
+    // Rules that cannot be read say nothing here; the blocking page says that they cannot.
+    val blocking by remember(rules) { rules.rules().catch { } }.collectAsState(null)
 
     val appWording = stringResource(R.string.settings_screening_script_default)
     val script = settings.script ?: appWording
@@ -88,6 +93,17 @@ internal fun ScreeningSettingsPage(navigator: Navigator, modifier: Modifier) {
                 model::setSpamCallers,
                 Modifier.fillMaxWidth(),
             )
+            spamChoiceNote(settings.spamCallers, blocking)?.let { note ->
+                val words = when (note) {
+                    SpamChoiceNote.Blocked -> R.string.settings_screening_spam_blocked_note
+                    SpamChoiceNote.Rings -> R.string.settings_screening_spam_rings_note
+                }
+                Text(
+                    stringResource(words),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         SegmentedGroup(title = stringResource(R.string.settings_screening_assistant)) {
             ListRow(

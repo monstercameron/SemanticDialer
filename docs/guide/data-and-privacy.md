@@ -54,9 +54,11 @@ Unencrypted files rely on Android's own protection of app storage.
 
 ## When saved data cannot be read
 
-If the database is damaged or its key is gone, nothing in it is changed. The app says so; contacts
-and call history still work, and nothing is recorded. A single row that cannot be read is kept in the
-file, and where its choice protects someone, the app does not fall back to a looser default.
+If the database is damaged or its key is gone, nothing in it is changed. The app shows a screen that
+says so and offers importing a backup into a new database, the keypad, and going on without the saved
+data; contacts and call history still work, and nothing is recorded. A single row that cannot be read
+is kept in the file, and where its choice protects someone, the app does not fall back to a looser
+default.
 
 ## Backup and deletion
 

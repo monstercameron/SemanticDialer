@@ -66,9 +66,11 @@ class RuleDraftTest {
     @Test
     fun countriesThatShareACallingCodeAreRefused() {
         assertTrue(countries.canMatch(RegionCode("GB")))
-        assertFalse(countries.canMatch(RegionCode("US")))
-        assertFalse(countries.canMatch(RegionCode("CA")))
-        val draft = RuleDraft(match = MatchKind.Country, country = "Canada")
+        // The +1 countries are told apart by area code, and Russia and Kazakhstan after +7.
+        listOf("US", "CA", "JM", "RU", "KZ").forEach { assertTrue(it, countries.canMatch(RegionCode(it))) }
+        // Guernsey's numbers count for no country of their own.
+        assertFalse(countries.canMatch(RegionCode("GG")))
+        val draft = RuleDraft(match = MatchKind.Country, country = "Guernsey")
         assertEquals(RuleProblem.CountryShared, problem(draft))
     }
 

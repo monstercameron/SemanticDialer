@@ -1,5 +1,7 @@
 package dev.smartdialer.domain.rules
 
+import dev.smartdialer.domain.recording.RecordingRegions
+import dev.smartdialer.domain.recording.exchangeRegions
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.RegionCode
 
@@ -98,9 +100,9 @@ internal fun startsWithPrefix(number: PhoneNumber, prefix: String, home: Diallin
 }
 
 /**
- * Country calling codes that point to one country. `+1` and `+7` are shared between large countries,
- * so a country rule cannot match them; a prefix rule can. Where a code also serves small territories
- * (such as `+44`), it counts for the main country only.
+ * Country calling codes that point to one country. `+1` and `+7` are shared and are told apart by
+ * what follows them, in [isFrom]. Where another code also serves small territories (such as `+44`),
+ * it counts for the main country only.
  */
 private val callingCodes: Map<String, String> = mapOf(
     "AD" to "376", "AE" to "971", "AF" to "93", "AL" to "355", "AM" to "374", "AO" to "244", "AR" to "54",
@@ -130,11 +132,34 @@ private val callingCodes: Map<String, String> = mapOf(
     "ZA" to "27", "ZM" to "260", "ZW" to "263",
 )
 
-/** Whether [number] is known to come from [country]. */
+/** The length of a whole `+1` number: the calling code, the area code and the local number. */
+private const val NORTH_AMERICAN_LENGTH = 11
+
+/** What may follow `+7` in each of the two countries that share it. */
+private val afterSeven = mapOf("RU" to "3489", "KZ" to "67")
+
+/** Whether a rule for [country] can match any number. A rule for another country never applies. */
+fun canTellCountry(country: RegionCode): Boolean {
+    val code = country.value.trim().uppercase()
+    return code in callingCodes || code in afterSeven || code in RecordingRegions.northAmericanPlan
+}
+
+/**
+ * Whether [number] is known to come from [country]. A country of `+1` is known by the area code of
+ * a whole number, so a toll-free or unassigned one is from none. Russia and Kazakhstan are known by
+ * what follows `+7`.
+ */
 internal fun isFrom(number: PhoneNumber, country: RegionCode, home: DiallingPlan?): Boolean {
-    val code = callingCodes[country.value.trim().uppercase()] ?: return false
-    val actual = comparable(number, home)
-    return actual is ComparableNumber.International && actual.digits.startsWith(code)
+    val wanted = country.value.trim().uppercase()
+    val international = comparable(number, home) as? ComparableNumber.International ?: return false
+    val whole = international.digits
+    callingCodes[wanted]?.let { return whole.startsWith(it) }
+    afterSeven[wanted]?.let { return whole.length > 1 && whole[0] == '7' && whole[1] in it }
+    if (whole.length != NORTH_AMERICAN_LENGTH || !whole.startsWith("1")) return false
+    val national = whole.drop(1)
+    val region = exchangeRegions.entries.firstOrNull { national.startsWith(it.key) }?.value
+        ?: RecordingRegions.areaCodes[national.take(3)]
+    return region?.substringBefore('-') == wanted
 }
 
 /**

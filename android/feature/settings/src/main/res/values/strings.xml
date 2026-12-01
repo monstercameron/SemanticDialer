@@ -215,6 +215,8 @@
     <string name="settings_screening_ask">Ask me</string>
     <string name="settings_screening_ring">Ring</string>
     <string name="settings_screening_hang_up">Hang up</string>
+    <string name="settings_screening_spam_blocked_note">Block likely spam is on in Spam and blocking, so these calls are blocked unless one of your rules allows them.</string>
+    <string name="settings_screening_spam_rings_note">Block likely spam is off in Spam and blocking, so these calls ring. Turn it on to hang up on them.</string>
     <string name="settings_screening_assistant">Assistant</string>
     <string name="settings_screening_voice">Voice</string>
     <string name="settings_screening_voice_gone">The chosen voice is not imported</string>

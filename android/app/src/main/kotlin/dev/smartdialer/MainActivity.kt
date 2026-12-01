@@ -21,7 +21,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -137,8 +140,29 @@ class MainActivity : ComponentActivity() {
                     // shows only its background, so that it is not drawn twice. The keypad
                     // needs none of it, and calling must not wait for it.
                     val waiting = if (preview) !storage.ready else opened == null
+                    var lostSeen by rememberSaveable { mutableStateOf(false) }
+                    val lost = opened?.unavailable?.takeIf {
+                        showsSavedDataLost(
+                            it,
+                            model.navigator.current,
+                            calling = LiveCalls.calls.isNotEmpty(),
+                            preview = preview,
+                            dismissed = lostSeen,
+                        )
+                    }
                     if (waiting && model.navigator.current != Page.Keypad) {
                         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {}
+                    } else if (lost != null) {
+                        SavedDataLost(
+                            lost,
+                            onImport = {
+                                lostSeen = true
+                                model.navigator.open(Page.OfflineData)
+                            },
+                            onKeypad = { model.navigator.switchTab(Page.Keypad) },
+                            onContinue = { lostSeen = true },
+                        )
+                        setup.Dialog()
                     } else {
                         DeviceHinge {
                             Box {
@@ -184,6 +208,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Permissions and the phone app role may have been changed while the app was away.
         graph.deviceChanged()
+        // So may a contact's name, which can change its id.
+        graph.followRenamedContacts()
         val dialing = isDial(intent) || model.navigator.current == Page.Keypad
         setup.offer(busy = dialing || LiveCalls.calls.isNotEmpty())
     }

@@ -283,10 +283,23 @@ class OrderedRulesEngineTest {
             Triple("FR", "+34 912 345 678", false),
             Triple("FR", "(330) 555-0100", false),
             Triple("IE", "+353 1 555 0100", true),
-            // +1 and +7 are shared, so a country rule cannot tell who is calling.
-            Triple("US", "+1 415 555 0112", false),
+            // +1 is shared: the area code of a whole number says whose it is.
+            Triple("US", "+1 415 555 0112", true),
             Triple("CA", "+1 415 555 0112", false),
-            Triple("RU", "+7 495 000 0000", false),
+            Triple("CA", "+1 416 555 0112", true),
+            Triple("US", "+1 416 555 0112", false),
+            Triple("JM", "+1 876 555 0112", true),
+            Triple("US", "+1 876 555 0112", false),
+            // Toll-free and unassigned codes, and numbers that are not whole, are from nowhere.
+            Triple("US", "+1 800 555 0112", false),
+            Triple("US", "+1 415 555", false),
+            Triple("US", "+1 415 555 01120", false),
+            // +7 is shared between two countries.
+            Triple("RU", "+7 495 000 0000", true),
+            Triple("KZ", "+7 495 000 0000", false),
+            Triple("KZ", "+7 701 000 0000", true),
+            Triple("RU", "+7 701 000 0000", false),
+            Triple("RU", "+7", false),
             Triple("nonsense", "+33 1 23 45 67 89", false),
         )
         for ((country, number, matches) in table) {

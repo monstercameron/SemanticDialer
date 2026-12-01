@@ -4,10 +4,12 @@
  */
 package dev.smartdialer.domain.data
 
+import dev.smartdialer.domain.export.isContactKey
 import dev.smartdialer.domain.export.mergePrefs
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonPrefs
 import dev.smartdialer.model.PersonScreening
+import dev.smartdialer.model.Portrait
 import dev.smartdialer.model.RegionCode
 import kotlinx.coroutines.flow.first
 
@@ -52,5 +54,47 @@ suspend fun Repositories.followMerge(former: List<PersonId>, merged: PersonId) {
     val saved = portraits.saved().first()
     if (merged !in saved) {
         ids.firstNotNullOfOrNull(saved::get)?.let { portraits.save(it.copy(person = merged)) }
+    }
+}
+
+/**
+ * Brings what is kept under a contact's former id along to the id they have now, so that nothing is
+ * told by name. Android can give a contact a new lookup key, as when a name kept only on the phone
+ * is changed, and the former key still finds them. Where the new id has choices of its own they
+ * stay, with the stricter region and screening choice of the two. Nothing happens while the contacts
+ * cannot be read.
+ */
+suspend fun Repositories.followRenamed() {
+    val choices = personPrefs.changed().first()
+    val pictures = portraits.saved().first()
+    val chosen = settings.recording.value.value.selectedPeople
+    val kept = (choices.keys + pictures.keys + chosen).filter { it.isContactKey }.toSet()
+    if (kept.isEmpty()) return
+    for ((former, person) in contacts.people(kept).first()) {
+        if (person.id != former) move(former, person.id, choices[former], pictures)
+    }
+}
+
+private suspend fun Repositories.move(
+    former: PersonId,
+    now: PersonId,
+    own: PersonPrefs?,
+    pictures: Map<PersonId, Portrait>,
+) {
+    if (own != null) {
+        val stricter = settings.recordingRules.value.value.stricterRegions
+        val both = listOf(personPrefs.prefs(now).first(), own).filter { it != PersonPrefs(it.person) }
+        val combined = combinedChoices(now, both, stricter)
+        // The new id is written first, so that nothing is lost should clearing the old one fail.
+        personPrefs.update(now) { combined }
+        personPrefs.update(former) { PersonPrefs(former) }
+    }
+    if (former in settings.recording.value.value.selectedPeople) {
+        settings.recording.update { it.copy(selectedPeople = it.selectedPeople - former + now) }
+    }
+    val picture = pictures[former]
+    if (picture != null && now !in pictures) {
+        portraits.save(picture.copy(person = now))
+        portraits.reset(former)
     }
 }

@@ -61,8 +61,8 @@ about contacts unless the app may read them. The decision is kept in a small jou
   makes the service a foreground service and posts the call notification. The decisions are plain
   functions in [CallAlerts.kt](../../android/app/src/main/kotlin/dev/smartdialer/phone/CallAlerts.kt):
   on a phone in use you get a banner; on a locked or sleeping phone the app also opens the call
-  screen itself. It does this even when Do Not Disturb suppressed the call, which is a
-  [known open question](../planning/BACKLOG.md).
+  screen itself. It does not do so for a caller Do Not Disturb keeps out (Android 14 and later say
+  which), unless the call is or may be an emergency callback.
 - The app rings, not Android. [CallRinging](../../android/app/src/main/kotlin/dev/smartdialer/ringing/AppRinging.kt)
   drives the ringer in `feature:sound`, with a backup ringer if that fails.
 - If the assistant is available it may hold the ringing for a moment while it decides. See
@@ -107,10 +107,10 @@ notifications are handled by
   [RealTelecomGateway](../../android/app/src/main/kotlin/dev/smartdialer/telecom/RealTelecomGateway.kt)
   uses `OutgoingCallRouter`
   ([Placing.kt](../../android/core/domain/src/main/kotlin/dev/smartdialer/domain/telecom/Placing.kt)).
-- The sample keypad uses
-  [AndroidDialer](../../android/app/src/main/kotlin/dev/smartdialer/phone/AndroidDialer.kt), so a
-  typed number is never handed to the pretend phone.
-- Both pass the number on unchanged. If the app may not place calls, or Android refuses, an
+- A missed call's "Call back" uses
+  [AndroidDialer](../../android/app/src/main/kotlin/dev/smartdialer/phone/AndroidDialer.kt), and
+  widgets use their own phone, each through the same router.
+- All pass the number on unchanged. If the app may not place calls, or Android refuses, an
   emergency number goes to the phone's own dialer. A number the phone cannot judge counts as an
   emergency number.
 - `tel:` links and dial requests only fill in the keypad. They never call.

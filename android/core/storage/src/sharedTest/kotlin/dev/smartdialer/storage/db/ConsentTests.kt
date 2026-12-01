@@ -258,6 +258,78 @@ abstract class ConsentTests : DatabaseTest() {
     }
 
     @Test
+    fun aWithdrawalBetweenTheLastCheckAndTheCommitKeepsNothing() = runTest {
+        val rig = openRig()
+        val messages = rig.storage.messageWriter
+        val transcripts = rig.repositories.transcripts
+        val line = TranscriptLine(LineId("a"), Duration.ZERO, Speaker.Them, "hi")
+
+        suspend fun withdrawnAtCommit(write: suspend (RecordingGrant) -> Unit) {
+            val allowed = rig.allowed(call)
+            var reached = false
+            rig.beforeCommit = {
+                reached = true
+                allowed.controller.stop(call)
+            }
+            throws<NoConsentException> { write(allowed.grant) }
+            rig.beforeCommit = {}
+            assertTrue("The write must have reached its commit", reached)
+        }
+
+        withdrawnAtCommit { rig.storage.recordingWriter.startRecording(it, saved, FileRef("a"), started) }
+        withdrawnAtCommit { messages.addMessage(taken(), it) }
+        withdrawnAtCommit { transcripts.append(call, line, TranscriptProof.LiveCall(it)) }
+        withdrawnAtCommit { transcripts.replace(call, listOf(line), TranscriptProof.LiveCall(it)) }
+        listOf(Tables.RECORDING, Tables.MESSAGE, Tables.LINE, Tables.CONSENT)
+            .forEach { assertTrue(it, rig.rows(it).isEmpty()) }
+
+        // What was saved before stays as it was.
+        transcripts.append(call, line, rig.live(call))
+        withdrawnAtCommit { transcripts.append(call, line.copy(text = "late"), TranscriptProof.LiveCall(it)) }
+        withdrawnAtCommit {
+            transcripts.append(call, line.copy(id = LineId("b")), TranscriptProof.LiveCall(it))
+        }
+        withdrawnAtCommit {
+            transcripts.replace(call, listOf(line.copy(id = LineId("c"))), TranscriptProof.LiveCall(it))
+        }
+        assertEquals(listOf(line), transcripts.lines(call).first())
+        assertEquals(1, rig.rows(Tables.CONSENT).size)
+
+        val message = taken(audio = null)
+        assertTrue(messages.addMessage(message, rig.grant(call)))
+        withdrawnAtCommit { messages.setMessageTranscript(message.id, "late", it) }
+        withdrawnAtCommit { messages.attachMessageAudio(message.id, FileRef("late"), it) }
+        val kept = rig.repositories.messages.message(message.id).first()
+        assertEquals(null, kept?.transcript)
+        assertEquals(null, kept?.audio)
+        // The file that was not kept is free again.
+        assertTrue(messages.attachMessageAudio(message.id, FileRef("late"), rig.grant(call)))
+        rig.reopen()
+        assertEquals(listOf(line), rig.repositories.transcripts.lines(call).first())
+    }
+
+    @Test
+    fun finishingAfterAWithdrawalOnlyClosesAnOpenRecordingOnce() = runTest {
+        val rig = openRig()
+        val writer = rig.storage.recordingWriter
+        val allowed = rig.allowed(call)
+        val recording = writer.startRecording(allowed.grant, saved, FileRef("audio-1"), started)
+        val cut = writer.startRecording(allowed.grant, saved, FileRef("audio-2"), started)
+        allowed.controller.stop(call)
+
+        assertTrue(writer.finishRecording(recording.id, Duration.ofSeconds(5)))
+        assertFalse(writer.finishRecording(recording.id, Duration.ofSeconds(500)))
+        assertTrue(writer.interruptRecording(cut.id, Duration.ofSeconds(3)))
+        assertFalse(writer.finishRecording(cut.id, Duration.ofSeconds(500)))
+        assertFalse(writer.finishRecording(RecordingId("none"), Duration.ofSeconds(1)))
+
+        val stored = rig.repositories.recordings.forCall(call).first().associateBy { it.id }
+        assertEquals(recording.copy(duration = Duration.ofSeconds(5), complete = true), stored[recording.id])
+        assertEquals(cut.copy(duration = Duration.ofSeconds(3)), stored[cut.id])
+        assertEquals(saved, writer.savedCall(recording.id).first())
+    }
+
+    @Test
     fun wordsWithoutStoredAudioNeedTheCallToBeUp() = runTest {
         val rig = openRig()
         val messages = rig.storage.messageWriter

@@ -156,6 +156,24 @@ All **Claude's call**.
 | An unknown caller says nothing | Your phone rings; a likely-spam caller is hung up on |
 | Screening gets no answer from you | It takes a message, if messages for missed calls are on |
 
+## Claude's calls: gaps closed from the backlog
+
+All **Claude's call**, taking the stricter or safer behavior where there were two. Information, not
+legal advice.
+
+| Situation | Decision |
+|---|---|
+| Recording permission is withdrawn while something is being saved | Nothing of that write is kept, also when the withdrawal comes after the last check and before the save is complete |
+| A recording is finished after the permission is withdrawn | That is how every recording ends, so it is allowed, but it can only close an unfinished entry, once, with its length. It cannot lengthen or reopen one, make a cut-short one complete, or change the call |
+| Correcting a transcript | Needs no permission: it is your own wording of a line that was saved with one, and adds no line |
+| `02`, `03`, `04`, `07` or `08` and eight more digits, while any part of where you are is unknown | Taken as an Australian number, so not recorded. Saving a place with its region tells the app you are elsewhere |
+| "Hang up" for likely spam while "Block likely spam" is off | The call rings, and the screening page says so. "Hang up" is the starting choice, so acting on it would leave the blocking switch doing nothing |
+| "Block likely spam" is on and another screening choice is picked | Blocking wins, and the screening page says so |
+| Country rules for shared calling codes | `+1` countries are told by the area code of a whole number; Russia and Kazakhstan by the digit after `+7`. Toll-free and unassigned numbers match no country |
+| Do Not Disturb keeps a caller out | The app does not open the call screen by itself. A call that is or may be an emergency callback always opens it, and while that is still being checked the screen waits for the answer. Android 13 does not say whom it keeps out, so there the screen opens |
+| The saved data cannot be opened, as after a lost key | A screen of its own says so and offers importing a backup, the keypad, and going on without the saved data. Nothing old is changed |
+| Android gives a contact a new id, as after a rename | What the app keeps about them moves to the new id. Choices already under the new id stay, with the stricter region and screening choice of the two |
+
 ## Still to be checked, not decided
 
 Whether each phone allows call capture and speech into calls, whether the app can tell that the

@@ -1,6 +1,7 @@
 package dev.smartdialer.phone
 
 import android.telecom.Call
+import dev.smartdialer.platform.telecom.screening.EmergencyStanding
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -43,6 +44,37 @@ class CallAlertsTest {
             assertTrue(opens(screen, canAlert = false))
         }
         assertTrue(plan(listOf(ringing), asleep).incoming!!.loud)
+    }
+
+    @Test
+    fun aCallerDoNotDisturbKeepsOutDoesNotOpenTheScreen() {
+        val held = ringing.copy(held = true)
+        for (screen in listOf(asleep, lockedButAwake, inUse)) {
+            for (canAlert in listOf(true, false)) {
+                val plan = plan(listOf(held), screen, canAlert = canAlert)
+                assertFalse(mustOpenScreen(null, plan, screen, canAlert))
+            }
+        }
+    }
+
+    @Test
+    fun theScreenOpensOnceACallTurnsOutToBeAPossibleEmergencyCallback() {
+        val before = plan(listOf(ringing.copy(held = true)), asleep)
+        val after = plan(listOf(ringing), asleep, before)
+        assertTrue(mustOpenScreen(before, after, asleep, canAlert = true))
+        assertFalse(mustOpenScreen(after, after, asleep, canAlert = true))
+    }
+
+    @Test
+    fun onlyAnAnswerOfNoEmergencyOrNoneYetHoldsASuppressedCall() {
+        assertTrue(heldByDoNotDisturb(true, EmergencyStanding.RuledOut))
+        assertTrue(heldByDoNotDisturb(true, EmergencyStanding.Undecided))
+        assertFalse(heldByDoNotDisturb(true, EmergencyStanding.Possible))
+        for (standing in EmergencyStanding.entries) {
+            // A caller let through, or a phone that does not say, opens the screen as ever.
+            assertFalse(heldByDoNotDisturb(false, standing))
+            assertFalse(heldByDoNotDisturb(null, standing))
+        }
     }
 
     @Test

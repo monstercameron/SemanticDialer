@@ -8,6 +8,7 @@ import dev.smartdialer.feature.settings.ports.GreetingStudio
 import dev.smartdialer.feature.settings.ports.GreetingTake
 import dev.smartdialer.feature.settings.ports.SavedGreeting
 import dev.smartdialer.feature.settings.watch
+import dev.smartdialer.model.BlockingConfig
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.GreetingKind
 import dev.smartdialer.model.PersonId
@@ -166,6 +167,20 @@ class AssistantViewModelsTest {
             saveAudio = true,
         )
         assertEquals(expected, screening.value.value)
+    }
+
+    @Test
+    fun theSpamChoiceSaysWhenTheBlockingSwitchDecidesInstead() {
+        val on = BlockingConfig(blockSpam = true)
+        val off = BlockingConfig(blockSpam = false)
+
+        assertEquals(SpamChoiceNote.Rings, spamChoiceNote(SpamCallerAction.HangUp, off))
+        assertEquals(SpamChoiceNote.Blocked, spamChoiceNote(SpamCallerAction.Ring, on))
+        assertEquals(SpamChoiceNote.Blocked, spamChoiceNote(SpamCallerAction.Screen, on))
+        assertNull(spamChoiceNote(SpamCallerAction.HangUp, on))
+        assertNull(spamChoiceNote(SpamCallerAction.Ring, off))
+        assertNull(spamChoiceNote(SpamCallerAction.Screen, off))
+        assertNull(spamChoiceNote(SpamCallerAction.HangUp, null))
     }
 
     @Test

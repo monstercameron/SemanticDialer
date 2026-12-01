@@ -43,15 +43,15 @@ PLAN.md, BUILD-LIST.md and the code now say this.
 |---|---|---|---|
 | R1 | No audio or transcript is saved until the notice has finished with the call still up; hold or playback failure does not count as finished | PC, RP | Preview only: a 4 s timer stands in (`NOTICE_PREVIEW_MILLIS`) |
 | R2 | A call that ends during the notice leaves nothing recorded | PC, RP | RecordingNoticeTest |
-| R3 | Choices: no notice (every side one-party only), notice then record, do not record. The notice cannot be turned off elsewhere | PC | Places.kt, ConsentTest |
+| R3 | Choices: no notice (every side one-party only), notice then record, do not record. The notice cannot be turned off elsewhere | PC | LocationConsentPolicy.kt, LocationConsentPolicyTest |
 | R4 | Strictest of your place, number guess and a region you set. Disputed counts as everyone; unknown or unreadable data never loosens | PC | Partly; see F124 bug and X05 |
 | R5 | If the phone cannot speak the notice, recording that needs it stays off with the reason; screening and Take a Message pause | PC, RP | `canSpeakNotice` **defaults to true**; must be false for real calls until a test passes* |
 | R6 | The assistant's opening carries the notice, even in one-party places. "Do not record": screening rings normally, Take a Message asks for a text or callback | PC, RP | ScreeningPage.kt (sample) |
 | R7 | The Record button during the notice cancels it; pressing again starts over | PC | RecordingNoticeTest |
 | R8 | A changed region, place or participant (merge, added call, swap) requires a new notice* | PC, RP | Region and place only; participants not handled |
-| R9 | A never-record place wins over everything | PC | ConsentTest |
+| R9 | A never-record place wins over everything | PC | LocationConsentPolicyTest |
 | R10 | The record says the notice was given, when, and that they stayed; never that they agreed | PC, VP | Sample records |
-| R11 | No recording, even with a notice, when Australia is involved on any side; no setting overrides it (DECISIONS) | PC, RP | `RECORDING_OFF_REGIONS`, ConsentTest. **Not triggered by a +61 number alone** (F124) |
+| R11 | No recording, even with a notice, when Australia is involved on any side; no setting overrides it (DECISIONS) | PC, RP | `RECORDING_OFF_COUNTRIES`, LocationConsentPolicyTest |
 
 Not legal advice: whether staying on the line is enough in each region is not checked.
 

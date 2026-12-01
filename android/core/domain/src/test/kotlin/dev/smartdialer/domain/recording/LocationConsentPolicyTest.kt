@@ -220,6 +220,26 @@ class LocationConsentPolicyTest {
     }
 
     @Test
+    fun aNationalAustralianNumberIsAustralianWhereverTheUserMayBeInAustralia() {
+        val numbers = listOf("0412 345 678", "(02) 9374 4000", "03 9650 1234", "07 3000 1234", "08 9200 1234")
+        for (number in numbers) {
+            for (home in listOf(null, "AU", "AU-NSW")) assertGuess("AU", number, home)
+            assertGuess("AU", number)
+            assertGuess("AU", number, "US-TX", null)
+            assertGuess("AU", number, "GB", null)
+            // Somewhere else known, it is that country's own number, whose rules are the user's.
+            for (home in listOf("US-TX", "GB", "FR")) assertGuess(null, number, home)
+            val decision = evaluate(input(null, number))
+            assertEquals(number, ConsentAction.Off, decision.action)
+            assertEquals(number, ConsentReason.RecordingOffRegion(RegionCode("AU")), decision.reason)
+        }
+        // Not a fixed or mobile number there: another opening digit, or another length.
+        for (number in listOf("0112 345 678", "0512 345 678", "0912 345 678", "0412 345 67", "0412 345 6789")) {
+            assertGuess(null, number, null)
+        }
+    }
+
+    @Test
     fun aBareNumberAbroadIsNeverRecordedSilently() {
         for (home in listOf("GB", "IE", "IT", "IN", null)) {
             val decision = evaluate(input(home, OREGON))

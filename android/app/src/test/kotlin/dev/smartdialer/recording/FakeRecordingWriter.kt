@@ -58,7 +58,7 @@ internal class FakeRecordingWriter(private val data: FakeRepositories) : Recordi
         return recording
     }
 
-    override suspend fun finishRecording(id: RecordingId, duration: Duration, call: SavedCall?): Boolean =
+    override suspend fun finishRecording(id: RecordingId, duration: Duration): Boolean =
         change(id) { it.copy(duration = duration, complete = true) }
 
     override suspend fun interruptRecording(id: RecordingId, duration: Duration): Boolean =
