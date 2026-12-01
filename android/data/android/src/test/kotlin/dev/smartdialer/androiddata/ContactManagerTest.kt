@@ -8,6 +8,7 @@ import android.provider.ContactsContract.Data
 import android.provider.ContactsContract.RawContacts
 import dev.smartdialer.androiddata.contacts.AndroidContactRepository
 import dev.smartdialer.androiddata.provider.ContactChange
+import dev.smartdialer.androiddata.provider.PORTRAIT_PHOTO_TAG
 import dev.smartdialer.androiddata.provider.PORTRAIT_PHOTO_VERSION
 import dev.smartdialer.androiddata.provider.ProviderQuery
 import dev.smartdialer.androiddata.provider.Table
@@ -228,19 +229,44 @@ class ContactManagerTest {
         val added = phone.applied.filterIsInstance<ContactChange.AddPortraitPhoto>().single()
         assertEquals(mine, added.key.rawContact)
         assertSame(picture, added.picture)
-        assertEquals(1, phone.fields.single { it[Data.DATA14] != null }[Data.IS_SUPER_PRIMARY])
+        assertEquals(1, phone.fields.single { it[PORTRAIT_PHOTO_TAG] != null }[Data.IS_SUPER_PRIMARY])
 
         val next = byteArrayOf(4)
         val id = PersonId("ada")
         assertEquals(ContactChangeResult.Done(id), manager.setPicture(id, next, onlyIfOwned = true))
         assertEquals(1, phone.applied.filterIsInstance<ContactChange.RemovePortraitPhoto>().size)
-        assertSame(next, phone.fields.single { it[Data.DATA14] != null }[Photo.PHOTO])
+        assertSame(next, phone.fields.single { it[PORTRAIT_PHOTO_TAG] != null }[Photo.PHOTO])
 
         // A recreated manager can still find the persisted ownership tag.
         assertEquals(ContactChangeResult.Done(id), manager().setPicture(id, null))
-        assertTrue(phone.fields.none { it[Data.DATA14] != null })
+        assertTrue(phone.fields.none { it[PORTRAIT_PHOTO_TAG] != null })
         assertTrue(original in phone.fields)
         assertTrue(phone.fields.any { it[Data.RAW_CONTACT_ID] == theirs })
+    }
+
+    @Test
+    fun aDisplayPhotoFileIdDoesNotPreventSettingOrRemovingThePortrait() = runTest {
+        val raw = phone.addRaw(add("ada", "Ada", "1"))
+        val originalId = phone.addField(raw, Photo.CONTENT_ITEM_TYPE, null)
+        val original = byteArrayOf(1)
+        phone.fields.single().apply {
+            put(Photo.PHOTO, original)
+            put(Photo.PHOTO_FILE_ID, 100L)
+        }
+        phone.portraitPhotoFileId = 101L
+        val id = PersonId("ada")
+        val manager = manager()
+
+        assertEquals(ContactChangeResult.Done(id), manager.setPicture(id, byteArrayOf(2)))
+        val portrait = phone.fields.single { it[Data._ID] != originalId }
+        assertEquals(101L, portrait[Photo.PHOTO_FILE_ID])
+        assertEquals(pictureOwners.getValue(raw), portrait[PORTRAIT_PHOTO_TAG])
+
+        assertEquals(ContactChangeResult.Done(id), manager.setPicture(id, null))
+        val remaining = phone.fields.single()
+        assertEquals(originalId, remaining[Data._ID])
+        assertEquals(100L, remaining[Photo.PHOTO_FILE_ID])
+        assertSame(original, remaining[Photo.PHOTO])
     }
 
     @Test

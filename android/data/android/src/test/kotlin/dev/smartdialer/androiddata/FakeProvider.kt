@@ -9,6 +9,7 @@ import android.provider.ContactsContract.PhoneLookup
 import android.provider.ContactsContract.RawContacts
 import dev.smartdialer.androiddata.calllog.olderThanCursor
 import dev.smartdialer.androiddata.provider.ContactChange
+import dev.smartdialer.androiddata.provider.PORTRAIT_PHOTO_TAG
 import dev.smartdialer.androiddata.provider.PORTRAIT_PHOTO_VERSION
 import dev.smartdialer.androiddata.provider.PortraitPhotoKey
 import dev.smartdialer.androiddata.provider.ProviderGateway
@@ -79,6 +80,7 @@ private val dataColumns = setOf(
     Data.DATA1,
     Data.DATA2,
     Data.DATA3,
+    Data.DATA12,
     Data.DATA13,
     Data.DATA14,
     Data.DATA15,
@@ -124,6 +126,9 @@ internal class FakeProvider : ProviderGateway {
     /** Every change to the contacts, oldest first. */
     val applied = mutableListOf<ContactChange>()
     var beforeContactBatch: () -> Unit = {}
+
+    /** The display photo file ID assigned by photo processing, or null for a thumbnail only. */
+    var portraitPhotoFileId: Long? = null
 
     /** Whether joining raw contacts has no effect, as when Android keeps them apart. */
     var keepsApart = false
@@ -304,6 +309,14 @@ internal class FakeProvider : ProviderGateway {
         if (removals.any { change -> fields.none { it[Data._ID] == change.rowId && it.matches(change.key) } }) {
             return DataResult.Unavailable(UnavailableReason.ProviderFailed)
         }
+        // AOSP replaces PHOTO_FILE_ID on insert, even if the caller supplied it. Check the processed
+        // values before making changes so a failed ownership assertion rolls back the whole batch.
+        val portraits = changes.filterIsInstance<ContactChange.AddPortraitPhoto>().associateWith {
+            it.values + (Photo.PHOTO_FILE_ID to portraitPhotoFileId)
+        }
+        if (portraits.any { (change, values) -> values[PORTRAIT_PHOTO_TAG] != change.key.tag }) {
+            return DataResult.Unavailable(UnavailableReason.ProviderFailed)
+        }
         applied += changes
         var added: Long? = null
         for (change in changes) {
@@ -328,11 +341,9 @@ internal class FakeProvider : ProviderGateway {
                 is ContactChange.AddPortraitPhoto -> {
                     val id = addField(change.key.rawContact, Photo.CONTENT_ITEM_TYPE, null)
                     fields.single { it[Data._ID] == id }.apply {
+                        putAll(portraits.getValue(change))
                         put(Data.DATA13, id.toString())
-                        put(Data.DATA14, change.key.tag)
                         put(Data.DATA_VERSION, PORTRAIT_PHOTO_VERSION)
-                        put(Data.IS_SUPER_PRIMARY, 1)
-                        put(Photo.PHOTO, change.picture)
                     }
                 }
 
@@ -348,7 +359,7 @@ internal class FakeProvider : ProviderGateway {
     private fun Columns.matches(key: PortraitPhotoKey) =
         this[Data.CONTACT_ID] == key.contact && this[Data.RAW_CONTACT_ID] == key.rawContact &&
             this[Data.MIMETYPE] == Photo.CONTENT_ITEM_TYPE && this[Data.DATA13] == this[Data._ID].toString() &&
-            this[Data.DATA14] == key.tag &&
+            this[PORTRAIT_PHOTO_TAG] == key.tag &&
             this[Data.DATA_VERSION] == PORTRAIT_PHOTO_VERSION
 
     private fun join(first: Long, second: Long) {

@@ -12,6 +12,7 @@ import dev.smartdialer.androiddata.DataResult
 import dev.smartdialer.androiddata.UnavailableReason
 import dev.smartdialer.androiddata.provider.ContactChange
 import dev.smartdialer.androiddata.provider.PAGE_ROWS
+import dev.smartdialer.androiddata.provider.PORTRAIT_PHOTO_TAG
 import dev.smartdialer.androiddata.provider.PORTRAIT_PHOTO_VERSION
 import dev.smartdialer.androiddata.provider.PortraitPhotoKey
 import dev.smartdialer.androiddata.provider.ProviderGateway
@@ -64,8 +65,8 @@ private fun fieldsOf(contact: Long, column: String, value: String) = ProviderQue
         Data.DATA1,
         Data.DATA2,
         Data.DATA3,
+        PORTRAIT_PHOTO_TAG,
         Data.DATA13,
-        Data.DATA14,
         Data.DATA_VERSION,
         Data.IS_SUPER_PRIMARY,
     ),
@@ -98,7 +99,7 @@ private fun field(row: Row): Field? {
         type = row.number(Data.DATA2)?.toInt(),
         label = row.text(Data.DATA3),
         pictureRow = if (photo) row.text(Data.DATA13)?.toLongOrNull() else null,
-        pictureTag = if (photo) row.text(Data.DATA14) else null,
+        pictureTag = if (photo) row.text(PORTRAIT_PHOTO_TAG) else null,
         version = row.number(Data.DATA_VERSION),
         superPrimary = row.number(Data.IS_SUPER_PRIMARY) == 1L,
     )

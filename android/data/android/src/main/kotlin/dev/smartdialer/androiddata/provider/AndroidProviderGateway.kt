@@ -183,12 +183,9 @@ internal class AndroidProviderGateway(private val context: Context) : ProviderGa
         is ContactChange.RemoveData -> ContentProviderOperation.newDelete(dataRow(change.rowId)).build()
 
         is ContactChange.AddPortraitPhoto -> ContentProviderOperation.newInsert(Data.CONTENT_URI)
+            .withValues(contentValues(change.values))
             .withValue(Data.RAW_CONTACT_ID, change.key.rawContact)
             .withValue(Data.MIMETYPE, Photo.CONTENT_ITEM_TYPE)
-            .withValue(Data.DATA14, change.key.tag)
-            .withValue(Photo.PHOTO, change.picture)
-            .withValue(Data.IS_PRIMARY, 1)
-            .withValue(Data.IS_SUPER_PRIMARY, 1)
             .build()
 
         // The item URI's delete path can ignore the caller's selection. Use the collection URI.
@@ -230,7 +227,7 @@ internal class AndroidProviderGateway(private val context: Context) : ProviderGa
     private val portraitPhotoSelection =
         "${Data._ID} = ? AND ${Data.DATA13} = ? AND ${Data.CONTACT_ID} = ? " +
             "AND ${Data.RAW_CONTACT_ID} = ? AND ${Data.MIMETYPE} = ? " +
-            "AND ${Data.DATA14} = ? AND ${Data.DATA_VERSION} = ?"
+            "AND $PORTRAIT_PHOTO_TAG = ? AND ${Data.DATA_VERSION} = ?"
 
     private fun portraitPhotoArgs(key: PortraitPhotoKey, rowId: Long) = arrayOf(
         rowId.toString(),
