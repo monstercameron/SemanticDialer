@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.core.view.WindowCompat
+import dev.smartdialer.designsystem.ThemeSettings
 import dev.smartdialer.designsystem.isDark
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.ui.data.LocalAppState
@@ -74,23 +75,29 @@ private val PaneGap = 24.dp
 
 /**
  * Everything around the pages: navigation bar or rail, one or two panes, system bar insets,
- * system back and the review tools. Pages draw none of these.
+ * system back, the mark of a sample preview and, in debug builds, the page picker. Pages draw none
+ * of these. [onPreview] opens a page as a sample preview.
  */
 @Composable
-internal fun AppShell(navigator: Navigator, graph: AppGraph) {
+internal fun AppShell(navigator: Navigator, graph: AppGraph, theme: ThemeSettings, onPreview: (Page) -> Unit) {
     val pageStates = rememberSaveableStateHolder()
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     // The portrait fills the whole window, behind the system bars, and is always dark.
     val fullBleed = navigator.current == Page.IncomingPortrait
     val appState = LocalAppState.current
-    val darkTheme = appState.shownTheme.isDark()
+    val darkTheme = theme.isDark()
     SystemBarIcons(dark = fullBleed || darkTheme)
+    val preview = navigator.route.origin == DataOrigin.Sample
+    val tools = ShellTools(
+        onExitPreview = if (preview) ({ navigator.showTab(Page.Home) }) else null,
+        onAllPages = if (BuildConfig.DEBUG) ({ pickerOpen = true }) else null,
+    )
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val windowWidth = maxWidth
             val windowHeight = maxHeight
-            val hasNotes = appState.endedCallId != null
+            val hasNotes = preview && appState.endedCallId != null
             fun layoutOf(page: Page) = layoutFor(page, windowWidth.value, windowHeight.value, hasNotes)
             fun panesFor(page: Page) = layoutOf(page).panes
 
@@ -122,8 +129,8 @@ internal fun AppShell(navigator: Navigator, graph: AppGraph) {
             val keyboardOpen = WindowInsets.ime.getBottom(density) > 0
             // Where the review tools go: in the rail, beside a short page (height is scarce
             // there), over the full-bleed page, or in a slim strip under any other page.
-            val sideTools = !layout.rail && layout.short && !fullBleed
-            val strip = !layout.rail && !layout.short && !fullBleed
+            val sideTools = tools.any && !layout.rail && layout.short && !fullBleed
+            val strip = tools.any && !layout.rail && !layout.short && !fullBleed
             var barHeight by remember { mutableIntStateOf(0) }
 
             val startInset = with(density) {
@@ -145,10 +152,10 @@ internal fun AppShell(navigator: Navigator, graph: AppGraph) {
                         insets = bars.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
                         onSelect = { navigator.showTab(it.page) },
                     ) {
-                        SampleDataLabel()
-                        AllPagesButton({
-                            pickerOpen = true
-                        }, Modifier.padding(top = 4.dp, bottom = 16.dp), showText = false)
+                        tools.onExitPreview?.let { PreviewMark(it, stacked = true) }
+                        tools.onAllPages?.let {
+                            AllPagesButton(it, Modifier.padding(top = 4.dp, bottom = 16.dp), showText = false)
+                        }
                     }
                 }
                 Column(Modifier.weight(1f).fillMaxHeight()) {
@@ -180,19 +187,20 @@ internal fun AppShell(navigator: Navigator, graph: AppGraph) {
                                     verticalFold = verticalFold,
                                     modifier = Modifier.weight(1f).fillMaxWidth(),
                                 )
-                                if (strip && !keyboardOpen) ReviewStrip({ pickerOpen = true })
+                                // A preview stays marked while the keyboard is up.
+                                if (strip && (preview || !keyboardOpen)) ReviewStrip(tools)
                             }
-                            if (fullBleed) {
+                            if (fullBleed && tools.any) {
                                 FloatingReviewTools(
-                                    onAllPages = { pickerOpen = true },
-                                    modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(8.dp),
+                                    tools,
+                                    modifier = Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(8.dp),
                                 )
                             }
                         }
                         if (sideTools) {
                             val sides = WindowInsetsSides.End + WindowInsetsSides.Top
                             SideReviewTools(
-                                onAllPages = { pickerOpen = true },
+                                tools,
                                 modifier = Modifier.fillMaxHeight().windowInsetsPadding(
                                     bars.only(if (layout.bar) sides else sides + WindowInsetsSides.Bottom),
                                 ),
@@ -218,12 +226,15 @@ internal fun AppShell(navigator: Navigator, graph: AppGraph) {
             current = navigator.current,
             onPick = {
                 pickerOpen = false
-                navigator.switchTab(it)
+                onPreview(it)
             },
             onDismiss = { pickerOpen = false },
         )
     }
 }
+
+/** The pages that ask for the call screening role. */
+private val screeningPages = setOf(Page.Blocking, Page.OfflineData)
 
 /** Under which a page's saved state is kept. */
 private fun stateKey(page: Page, origin: DataOrigin) = "$origin/${page.name}"
@@ -280,7 +291,13 @@ private fun Panes(
                         CompositionLocalProvider(LocalPaneInfo provides info) {
                             states.SaveableStateProvider(state) {
                                 PageEnvironment(graph, route) {
-                                    PageHost(page, navigator, Modifier.fillMaxSize())
+                                    Column(Modifier.fillMaxSize()) {
+                                        if (route.origin == DataOrigin.Real && page in screeningPages) {
+                                            val role = remember(graph) { graph.screeningRole() }
+                                            role?.let { ScreeningRoleNotice(it) }
+                                        }
+                                        PageHost(page, navigator, Modifier.weight(1f).fillMaxWidth())
+                                    }
                                 }
                             }
                         }

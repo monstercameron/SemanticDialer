@@ -2,6 +2,9 @@ package dev.smartdialer.feature.calls.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Modifier
+import dev.smartdialer.feature.calls.CallerPicture
+import dev.smartdialer.feature.calls.CallerSignals
 import dev.smartdialer.model.AnswerStyle
 import dev.smartdialer.model.InCallLayout
 import dev.smartdialer.model.NumberKind
@@ -16,7 +19,13 @@ internal data class CallAppearance(
 
 /** A ringing caller's picture that fills the screen. */
 @Immutable
-internal data class CallerArtwork(val portrait: Portrait, val name: String, val kind: NumberKind?)
+internal data class CallerArtwork(
+    val portrait: Portrait,
+    val name: String,
+    val kind: NumberKind?,
+    /** Draws a saved portrait, files included. Null draws only what needs no file. */
+    val draw: (@Composable (Boolean, Modifier, (Boolean) -> Unit) -> Unit)? = null,
+)
 
 /** What a ringing screen shows beyond what the phone says. */
 internal class IncomingExtras(
@@ -27,11 +36,15 @@ internal class IncomingExtras(
     val artwork: CallerArtwork? = null,
     /** Sits above the answer buttons. */
     val above: (@Composable () -> Unit)? = null,
+    /** What screening found about the caller. */
+    val signals: CallerSignals? = null,
+    /** Something covers the phone, so touches on the answer controls are ignored. */
+    val touchBlocked: Boolean = false,
 )
 
 /**
- * What the call screens can do beyond the phone itself. Real calls have none of it: a control whose
- * action is null says "Not enabled yet" when pressed.
+ * What the call screens can do beyond the phone itself. Real calls have none of the actions: a
+ * control whose action is null says "Not enabled yet" when pressed.
  */
 internal class CallExtras(
     val onScreen: (() -> Unit)? = null,
@@ -48,4 +61,6 @@ internal class CallExtras(
     /** The latest words of the call, above the controls while recording. */
     val transcriptPeek: (@Composable () -> Unit)? = null,
     val incoming: IncomingExtras = IncomingExtras(),
+    /** A portrait shown in place of the avatar. */
+    val picture: CallerPicture? = null,
 )

@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,8 +15,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -26,9 +28,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -37,18 +41,70 @@ import androidx.compose.ui.unit.dp
 import dev.smartdialer.ui.nav.Area
 import dev.smartdialer.ui.nav.Page
 
-// Tools for reviewing the UI stage. They are not part of the designed app.
+// The mark of a sample preview, which every build shows, and the page picker, which only debug
+// builds offer. The picker opens pages as sample previews.
 
-/** Says that everything on screen is invented. */
+/** What the shell shows around a page besides the app's own navigation. */
+@Immutable
+internal data class ShellTools(
+    /** Leaves the sample preview; null while the page shows the user's own data. */
+    val onExitPreview: (() -> Unit)? = null,
+    /** Opens the page picker; null where there is none. */
+    val onAllPages: (() -> Unit)? = null,
+) {
+    val any: Boolean get() = onExitPreview != null || onAllPages != null
+}
+
+/** Says that everything on the page is invented. */
 @Composable
 internal fun SampleDataLabel(modifier: Modifier = Modifier) {
     Text(
-        text = "Sample data",
+        text = stringResource(R.string.sample_preview),
         modifier = modifier,
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.onTertiaryContainer,
         textAlign = TextAlign.Center,
     )
+}
+
+/** The mark of a preview with the way out of it. */
+@Composable
+internal fun PreviewMark(onExit: () -> Unit, modifier: Modifier = Modifier, stacked: Boolean = false) {
+    val surface = MaterialTheme.colorScheme.tertiaryContainer
+    val exit: @Composable () -> Unit = {
+        Box(
+            Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onExit).heightIn(min = 32.dp)
+                .padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (stacked) {
+                Icon(
+                    Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.sample_preview_exit),
+                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+            } else {
+                Text(
+                    stringResource(R.string.sample_preview_exit),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+            }
+        }
+    }
+    Surface(modifier, shape = RoundedCornerShape(16.dp), color = surface) {
+        if (stacked) {
+            Column(Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                SampleDataLabel()
+                exit()
+            }
+        } else {
+            Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                SampleDataLabel()
+                exit()
+            }
+        }
+    }
 }
 
 /**
@@ -80,41 +136,42 @@ internal fun AllPagesButton(onClick: () -> Unit, modifier: Modifier = Modifier, 
 
 /** The slim line under a page on windows without a rail. */
 @Composable
-internal fun ReviewStrip(onAllPages: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ReviewStrip(tools: ShellTools, modifier: Modifier = Modifier) {
     Row(
-        modifier = modifier.fillMaxWidth().height(32.dp).padding(start = 16.dp, end = 8.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 32.dp).padding(start = 16.dp, end = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SampleDataLabel()
-        AllPagesButton(onAllPages)
+        val exit = tools.onExitPreview
+        if (exit != null) PreviewMark(exit) else Spacer(Modifier)
+        tools.onAllPages?.let { AllPagesButton(it) }
     }
 }
 
 /** The narrow column beside a page on short windows, where height is scarce. */
 @Composable
-internal fun SideReviewTools(onAllPages: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SideReviewTools(tools: ShellTools, modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier.width(56.dp).padding(bottom = 8.dp),
+        modifier = modifier.width(72.dp).padding(bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.Bottom),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        SampleDataLabel()
-        AllPagesButton(onAllPages, showText = false)
+        tools.onExitPreview?.let { PreviewMark(it, stacked = true) }
+        tools.onAllPages?.let { AllPagesButton(it, showText = false) }
     }
 }
 
 /** A small pill over a full-bleed page. */
 @Composable
-internal fun FloatingReviewTools(onAllPages: () -> Unit, modifier: Modifier = Modifier) {
+internal fun FloatingReviewTools(tools: ShellTools, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SampleDataLabel(Modifier.padding(start = 12.dp))
-            AllPagesButton(onAllPages, showText = false)
+            tools.onExitPreview?.let { PreviewMark(it) }
+            tools.onAllPages?.let { AllPagesButton(it, showText = false) }
         }
     }
 }

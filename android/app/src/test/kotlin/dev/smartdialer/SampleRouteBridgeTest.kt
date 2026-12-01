@@ -94,6 +94,13 @@ class SampleRouteBridgeTest {
     }
 
     @Test
+    fun aTakenDialRequestIsNotGivenAgain() {
+        app.dialRequest = "5550134"
+        bridge.apply(Destination.Keypad(), Sample)
+        assertNull(app.dialRequest)
+    }
+
+    @Test
     fun realRoutesDoNotTouchSampleState() {
         val before = app.callId
         bridge.apply(Destination.CallNotes(CallId("real-call")), Real)

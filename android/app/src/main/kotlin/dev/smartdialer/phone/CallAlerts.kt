@@ -104,6 +104,16 @@ internal fun mustOpenScreen(
     return !canAlert || screen.locked || !screen.interactive
 }
 
+/** Which notification the call service runs in the foreground with. */
+internal enum class Foreground { Ongoing, Incoming }
+
+/** The ongoing call's when there is one, else the ringing call's, else none. */
+internal fun foregroundOf(plan: AlertPlan): Foreground? = when {
+    plan.ongoing != null -> Foreground.Ongoing
+    plan.incoming != null -> Foreground.Incoming
+    else -> null
+}
+
 /** What a button in a call notification asks for. */
 internal enum class NotificationAction { Decline, HangUp }
 

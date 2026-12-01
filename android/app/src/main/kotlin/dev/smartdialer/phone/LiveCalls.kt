@@ -134,6 +134,8 @@ internal object LiveCalls {
         // Allowed to the default phone app; a refusal is only reported.
         @SuppressLint("MissingPermission")
         override fun silenceRinger() = ask {
+            // The app's own ringing first, and then whatever Android still plays.
+            it.silenceRinging()
             checkNotNull(it.getSystemService(TelecomManager::class.java)).silenceRinger()
         }
 

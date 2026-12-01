@@ -17,6 +17,7 @@ import dev.smartdialer.feature.settings.common.RadioOptions
 import dev.smartdialer.feature.settings.common.SettingsDialog
 import dev.smartdialer.feature.settings.ports.BackupImportMode
 import dev.smartdialer.feature.settings.ports.BackupResult
+import dev.smartdialer.feature.settings.ports.MIN_BACKUP_PASSPHRASE
 import dev.smartdialer.ui.components.SwitchRow
 
 @Composable
@@ -33,7 +34,8 @@ internal fun ExportDialog(
         stringResource(R.string.settings_data_export),
         onDismiss = onDismiss,
         confirmLabel = stringResource(R.string.settings_data_export_action),
-        confirmEnabled = !askPassphrase || passphrase.text.isNotBlank(),
+        confirmEnabled = !askPassphrase ||
+            (passphrase.text.isNotBlank() && passphrase.text.length >= MIN_BACKUP_PASSPHRASE),
         onConfirm = { onExport(passphrase.take()) },
         dismissLabel = stringResource(R.string.settings_cancel_action),
     ) {
@@ -43,7 +45,9 @@ internal fun ExportDialog(
             onIncludeRecordings,
             supporting = stringResource(R.string.settings_data_one_file),
         )
-        if (askPassphrase) PassphraseField(passphrase)
+        if (askPassphrase) {
+            PassphraseField(passphrase, stringResource(R.string.settings_data_passphrase_rule, MIN_BACKUP_PASSPHRASE))
+        }
     }
 }
 
@@ -77,11 +81,12 @@ internal fun ImportDialog(
 private fun TextFieldState.take(): CharArray = CharArray(text.length) { text[it] }
 
 @Composable
-private fun PassphraseField(state: TextFieldState) {
+private fun PassphraseField(state: TextFieldState, rule: String? = null) {
     OutlinedSecureTextField(
         state,
         Modifier.fillMaxWidth(),
         label = { Text(stringResource(R.string.settings_data_passphrase_field)) },
+        supportingText = rule?.let { { Text(it) } },
     )
 }
 

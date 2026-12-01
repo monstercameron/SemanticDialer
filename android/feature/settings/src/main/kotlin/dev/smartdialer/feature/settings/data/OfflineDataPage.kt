@@ -50,7 +50,7 @@ internal fun OfflineDataPage(navigator: Navigator, modifier: Modifier) {
             Icons.Rounded.WifiOff,
             Modifier.padding(bottom = BlockGap),
         )
-        ModelsSection(models, navigator)
+        ModelsSection(models)
         NumberListsSection(lists, navigator)
         BackupSection(backup, navigator)
         if (origin == DataOrigin.Sample) Footnote(stringResource(R.string.settings_data_sample))

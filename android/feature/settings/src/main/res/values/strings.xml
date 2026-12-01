@@ -355,6 +355,9 @@
     <string name="settings_data_include_recordings">Include recordings</string>
     <string name="settings_data_one_file">One encrypted file</string>
     <string name="settings_data_passphrase_field">Passphrase</string>
+    <!-- %1$d is the fewest characters allowed. -->
+    <string name="settings_data_passphrase_rule">At least %1$d characters. A lost passphrase cannot be recovered.</string>
+    <string name="settings_data_models_unused">Imported models are kept for later: transcripts, summaries and the assistant’s voice are not enabled yet.</string>
     <string name="settings_data_merge">Merge with what is on this phone</string>
     <string name="settings_data_replace">Replace what is on this phone</string>
     <string name="settings_data_exporting">Exporting…</string>

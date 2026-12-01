@@ -31,6 +31,34 @@
     <string name="missed_call_no_number">Hidden or unknown number</string>
     <string name="missed_call_back">Call back</string>
 
+    <!-- Model imports -->
+    <string name="channel_imports">Importing files</string>
+    <string name="import_running">Importing a model…</string>
+
+    <!-- Sample previews -->
+    <string name="sample_preview">Sample preview</string>
+    <string name="sample_preview_exit">Exit preview</string>
+
+    <!-- Saved data that cannot be used -->
+    <string name="saved_data_unavailable_title">Saved data can’t be opened</string>
+    <string name="saved_data_key_lost">The phone’s key for this app’s saved data is gone or can’t be used, so notes, rules, places, portraits and choices saved here can’t be read.</string>
+    <string name="saved_data_damaged">The saved data is damaged or was written by a newer version of the app.</string>
+    <string name="saved_data_still_works">Calls, contacts and call history still work. Nothing was changed or deleted. Until this is put right, nothing new can be saved and nobody is blocked. Clearing the app’s storage in Android settings starts over and deletes what was saved.</string>
+    <string name="saved_data_ok">OK</string>
+    <string name="saved_choices_unreadable_title">Some saved choices can’t be read</string>
+    <!-- %1$s is a list of what cannot be read, one to a line. -->
+    <string name="saved_choices_unreadable_text">These can’t be read:\n%1$s\n\nThey are kept as they are. While they can’t be read, calls are not blocked on their account and nothing is recorded. Continue without them, then set them again.</string>
+    <string name="saved_choices_continue">Continue without them</string>
+    <string name="saved_choices_later">Not now</string>
+    <string name="saved_area_recording">Recording choices</string>
+    <string name="saved_area_places">Places</string>
+    <string name="saved_area_people">Choices about people</string>
+    <string name="saved_area_blocking">Blocking rules</string>
+
+    <!-- Call screening role -->
+    <string name="screening_role_title">Screen calls with Smart Dialer</string>
+    <string name="screening_role_text">While another app has Android’s caller ID and spam role, that app screens calls. Tap to give the role to Smart Dialer.</string>
+
     <!-- Setup -->
     <string name="full_screen_title">Full-screen incoming calls</string>
     <string name="full_screen_text">Android is not letting Smart Dialer open a ringing call over the locked screen. Allow full-screen notifications in the next screen.</string>

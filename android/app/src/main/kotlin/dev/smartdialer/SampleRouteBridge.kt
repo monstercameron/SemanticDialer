@@ -75,7 +75,8 @@ internal class SampleRouteBridge(private val app: AppState) : RouteBridge {
         when (destination) {
             is Destination.Plain -> Unit
 
-            is Destination.Keypad -> destination.number?.let { app.dialRequest = it.raw }
+            // A keypad without a number has taken it, so it is not given again.
+            is Destination.Keypad -> app.dialRequest = destination.number?.raw
 
             is Destination.Contact -> choose(destination.person)
 

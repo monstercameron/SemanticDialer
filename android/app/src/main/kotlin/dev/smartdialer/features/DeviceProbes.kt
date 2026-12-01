@@ -35,12 +35,20 @@ internal interface DeviceProbes {
      * with them for any in [alsoAsk] that are missing, so one question covers both.
      */
     fun permissions(required: Set<String>, alsoAsk: Set<String> = emptySet()): CapabilityProbe
+
+    /**
+     * Whether the app's saved data can be used. Asking opens it. There is nothing the user can do
+     * from a feature's notice; the app explains it on its own.
+     */
+    fun savedData(): CapabilityProbe
 }
 
 /** [DeviceProbes] that look again after each of [changes], on [io]. */
 internal class CheckingProbes(
     private val isDefaultDialer: () -> Boolean,
     private val isGranted: (String) -> Boolean,
+    /** True once the saved data is open, false when it cannot be. */
+    private val saved: Flow<Boolean>,
     private val changes: Flow<*>,
     private val io: CoroutineDispatcher,
 ) : DeviceProbes {
@@ -59,6 +67,12 @@ internal class CheckingProbes(
             val missing = (required + alsoAsk).filterNot(isGranted).toSet()
             CapabilityState.Paused(PauseReason.PermissionMissing, Fix.GrantPermissions(missing))
         }
+    }
+
+    override fun savedData() = CapabilityProbe {
+        saved.map { usable ->
+            if (usable) CapabilityState.Available else CapabilityState.Paused(PauseReason.Unknown)
+        }.distinctUntilChanged()
     }
 
     private fun probe(check: () -> CapabilityState) =

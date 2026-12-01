@@ -18,6 +18,8 @@ import dev.smartdialer.MainActivity
 import dev.smartdialer.R
 import dev.smartdialer.feature.everyday.DialAnswer
 import dev.smartdialer.feature.everyday.KeypadDialer
+import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.platform.telecom.CallModuleOwner
 
 // Numbers are never written to the log.
 private const val TAG = "SmartDialerDial"
@@ -84,7 +86,7 @@ internal class AndroidCallSystem(private val context: Context) : CallSystem {
 
     /** [place] with the SIM or other [account] to use. */
     fun placeOn(number: String, account: PhoneAccountHandle?): Boolean =
-        request(Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null), account)
+        request(Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null), account).also { noteDialing(number) }
 
     fun placeVoicemail(account: PhoneAccountHandle? = null): Boolean =
         request(Uri.fromParts(PhoneAccount.SCHEME_VOICEMAIL, "", null), account)
@@ -101,7 +103,23 @@ internal class AndroidCallSystem(private val context: Context) : CallSystem {
         false
     }
 
-    override fun openSystemDialer(number: String): Boolean {
+    override fun openSystemDialer(number: String): Boolean = openDialer(number).also { noteDialing(number) }
+
+    /**
+     * Tells screening of a number being called, so that a call back after an emergency call is never
+     * blocked or silenced. It comes after the request, so it cannot delay a call, and nothing it
+     * throws reaches the caller.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private fun noteDialing(number: String) {
+        try {
+            (context.applicationContext as? CallModuleOwner)?.callModule?.noteDialing(PhoneNumber(number))
+        } catch (failed: Exception) {
+            Log.w(TAG, "A call could not be noted: ${failed.javaClass.simpleName}")
+        }
+    }
+
+    private fun openDialer(number: String): Boolean {
         val dial = Intent(Intent.ACTION_DIAL, Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null))
         val preloaded = telecom?.systemDialerPackage?.takeIf { it != context.packageName }
         if (preloaded != null && start(Intent(dial).setPackage(preloaded))) return true

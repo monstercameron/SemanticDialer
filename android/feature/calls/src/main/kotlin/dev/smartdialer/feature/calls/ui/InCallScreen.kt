@@ -44,12 +44,13 @@ internal fun InCallScreen(
                 StatusLine(callStatus(call, withSim = true))
                 CallerName(titleText(call.title), size)
                 Spacer(Modifier.height(if (size.tight) 4.dp else 16.dp))
-                Avatar(
-                    call.title.avatarName,
-                    size = size.avatar(140.dp, asking = recording == RecordingUi.Telling),
-                    shaped = true,
-                    spam = call.spam,
-                )
+                val picture = extras.picture
+                val side = size.avatar(140.dp, asking = recording == RecordingUi.Telling)
+                if (picture != null) {
+                    SmallPortrait(picture, side)
+                } else {
+                    Avatar(call.title.avatarName, size = side, shaped = true, spam = call.spam)
+                }
             },
             controls = { size ->
                 if (recording != RecordingUi.Unavailable) {

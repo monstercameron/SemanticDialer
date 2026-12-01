@@ -1,6 +1,6 @@
 // Every feature's switch, requirements and checks, in one place. "Needs" in BUILD-LIST.md gives
-// the requirements. Turn a switch on only after the feature's "done when" check has passed, and
-// give it its probes then.
+// the requirements. A switch is on only for a feature whose parts are wired to the real phone and
+// real data; each still has its "done when" check to pass on a phone.
 
 package dev.smartdialer.features
 
@@ -19,33 +19,48 @@ internal val CALL_PERMISSIONS = setOf(Manifest.permission.CALL_PHONE, Manifest.p
 
 /** One spec for each [FeatureId]. */
 internal fun featureSpecs(probes: DeviceProbes): List<FeatureSpec> {
-    fun on(id: FeatureId, vararg checks: CapabilityProbe) = FeatureSpec(id, enabled = true, probes = checks.toList())
+    fun on(id: FeatureId, vararg checks: CapabilityProbe, requires: Set<FeatureId> = emptySet()) =
+        FeatureSpec(id, enabled = true, requires = requires, probes = checks.toList())
 
     fun off(id: FeatureId, vararg requires: FeatureId) = FeatureSpec(id, enabled = false, requires = requires.toSet())
+
+    fun needing(vararg requires: FeatureId) = requires.toSet()
 
     return listOf(
         // Real calls, made and shown by `phone/`.
         on(FeatureId.Calls, probes.defaultDialer(), probes.permissions(CALL_PERMISSIONS)),
+        // Nothing has proved what this phone allows with call audio.
         off(FeatureId.CallAudio, FeatureId.Calls),
-        // The phone's contacts and call history. On, because the data is read for real; screens
-        // show it as they move to the repositories. Reading it needs no phone app role, so this
-        // does not require Calls, although the build order puts it after.
+        // The phone's contacts and call history. Reading them needs no phone app role, so this does
+        // not require Calls, although the build order puts it after.
         on(FeatureId.Recents, probes.permissions(DATA_READ_PERMISSIONS, alsoAsk = DATA_WRITE_PERMISSIONS)),
-        off(FeatureId.Gestures, FeatureId.Calls),
-        off(FeatureId.Portraits, FeatureId.Recents),
-        off(FeatureId.Ringtones, FeatureId.Recents),
-        off(FeatureId.Vibration, FeatureId.Ringtones),
-        off(FeatureId.Blocking, FeatureId.Calls),
-        off(FeatureId.SpamLists, FeatureId.Blocking),
-        off(FeatureId.Places, FeatureId.Recents),
-        off(
-            FeatureId.Backup,
-            FeatureId.Portraits,
-            FeatureId.Ringtones,
-            FeatureId.Vibration,
+        // Flip to silence, pocket protection and the appearance choices.
+        on(FeatureId.Gestures, probes.savedData(), requires = needing(FeatureId.Calls)),
+        on(FeatureId.Portraits, probes.savedData(), requires = needing(FeatureId.Recents)),
+        // The app rings only while it is the phone app.
+        on(FeatureId.Ringtones, probes.defaultDialer(), probes.savedData(), requires = needing(FeatureId.Recents)),
+        on(FeatureId.Vibration, requires = needing(FeatureId.Ringtones)),
+        // Contacts are never blocked, and telling that needs the contacts and the call history.
+        on(
             FeatureId.Blocking,
-            FeatureId.SpamLists,
-            FeatureId.Places,
+            probes.permissions(DATA_READ_PERMISSIONS),
+            probes.savedData(),
+            requires = needing(FeatureId.Calls),
+        ),
+        on(FeatureId.SpamLists, requires = needing(FeatureId.Blocking)),
+        // Saved places and where the user is. Location is asked for on the pages that use it.
+        on(FeatureId.Places, probes.savedData(), requires = needing(FeatureId.Recents)),
+        on(
+            FeatureId.Backup,
+            probes.savedData(),
+            requires = needing(
+                FeatureId.Portraits,
+                FeatureId.Ringtones,
+                FeatureId.Vibration,
+                FeatureId.Blocking,
+                FeatureId.SpamLists,
+                FeatureId.Places,
+            ),
         ),
         off(FeatureId.Recording, FeatureId.CallAudio, FeatureId.Places),
         off(FeatureId.Transcripts, FeatureId.Recording),
@@ -56,7 +71,8 @@ internal fun featureSpecs(probes: DeviceProbes): List<FeatureSpec> {
         off(FeatureId.TypeToSpeak, FeatureId.CallAudio),
         off(FeatureId.RecordingBackup, FeatureId.Backup, FeatureId.Summaries),
         off(FeatureId.WatchAndCar, FeatureId.Calls),
-        off(FeatureId.CallerNames, FeatureId.SpamLists),
+        // Names from an imported list, shown on the ringing screen with the list they come from.
+        on(FeatureId.CallerNames, requires = needing(FeatureId.SpamLists)),
         off(FeatureId.VisualVoicemail, FeatureId.Recents),
         off(FeatureId.Translation, FeatureId.Transcripts, FeatureId.TypeToSpeak),
     )

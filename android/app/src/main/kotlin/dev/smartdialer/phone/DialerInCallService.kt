@@ -8,16 +8,32 @@ import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
 import android.widget.Toast
+import dev.smartdialer.appGraph
+import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.platform.telecom.CallModule
+import dev.smartdialer.platform.telecom.CallModuleOwner
+import dev.smartdialer.ringing.ringingFacts
+import dev.smartdialer.telecom.CallScreeningLink
+import dev.smartdialer.telecom.ScreeningBoard
+import kotlinx.coroutines.MainScope
 
 /**
  * Android binds this while the app is the default phone app and there is a call. Android only gives
- * the role to an app that has such a service, and then expects it to show every call. The system
- * still plays the ringtone. While bound, this also keeps the call notifications and the proximity
- * screen lock in step with the calls.
+ * the role to an app that has such a service, and then expects it to show every call and, as the
+ * manifest declares, to ring for it. While bound, this also keeps the call notifications, the
+ * screening, the gestures and the proximity screen lock in step with the calls.
  */
 class DialerInCallService : InCallService() {
     private var notifications: CallNotifications? = null
     private var proximity: ProximityGuard? = null
+    private val ringing by lazy { appGraph.ringing }
+    private val callModule: CallModule get() = (application as CallModuleOwner).callModule
+    private val screening = CallScreeningLink(
+        module = { callModule },
+        idOf = { call -> LiveCalls.keyOf(call)?.let(::callId) },
+        silenceRinger = { ringing.silence() },
+        scope = { MainScope() },
+    )
 
     // Unlocking changes what a ringing call needs, though nothing about the call has changed.
     private val unlocked = object : BroadcastReceiver() {
@@ -37,6 +53,9 @@ class DialerInCallService : InCallService() {
         LiveCalls.service = this
         LiveCalls.onChanged = ::refresh
         val added = LiveCalls.add(call)
+        // Before screening sets up the sensors, which a possible emergency callback keeps off.
+        noteCallbacks()
+        screening.callAdded(call)
         // A ringing call is announced by its notification, which opens the screen when it should.
         if (added.state != Call.STATE_RINGING) showCall(this)
         refresh()
@@ -44,6 +63,7 @@ class DialerInCallService : InCallService() {
 
     override fun onCallRemoved(call: Call) {
         val cause = call.details.disconnectCause
+        screening.callRemoved(call)
         LiveCalls.remove(call, cause?.let { callEnd(it.code, it.label, it.description) })
         refresh()
         // The screen closes with the call, so a failure has to be said somewhere else.
@@ -52,6 +72,16 @@ class DialerInCallService : InCallService() {
                 Toast.makeText(this, it, Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    override fun onSilenceRinger() {
+        silenceRinging()
+    }
+
+    /** Ends the noise of the ringing call, which goes on ringing. */
+    fun silenceRinging() {
+        ringing.silence()
+        screening.silenced()
     }
 
     override fun onBringToForeground(showDialpad: Boolean) {
@@ -78,16 +108,46 @@ class DialerInCallService : InCallService() {
     }
 
     private fun refresh() {
+        appGraph.callActive.value = LiveCalls.calls.isNotEmpty()
+        noteCallbacks()
         proximity?.update(LiveCalls.calls.map { it.state }, LiveCalls.route)
+        // The service is in the foreground before it rings.
         notifications?.update(LiveCalls.separate.map { it.snapshot() }, LiveCalls.callScreenShown)
+        ringing.update(
+            LiveCalls.separate.map { live ->
+                ringingFacts(
+                    id = callId(live.key),
+                    state = live.state,
+                    number = live.number?.let(::PhoneNumber),
+                    extras = live.details.extras,
+                    emergencyCallback = { mayBeEmergencyCallback(live.call) },
+                )
+            },
+        )
+    }
+
+    private fun noteCallbacks() {
+        ScreeningBoard.callbackRinging = LiveCalls.calls.any {
+            it.state == Call.STATE_RINGING && mayBeEmergencyCallback(it.call) != false
+        }
+    }
+
+    // Null, which counts as "it may be", whenever it cannot be told.
+    private fun mayBeEmergencyCallback(call: Call): Boolean? = try {
+        callModule.mayBeEmergencyCallback(call)
+    } catch (unknown: RuntimeException) {
+        null
     }
 
     /** Releases everything held for the calls. Safe to repeat. */
     private fun letGo() {
         LiveCalls.onChanged = null
+        ringing.stopAll()
+        screening.release()
         proximity?.stop()
         notifications?.clear()
         LiveCalls.clear()
+        appGraph.callActive.value = false
     }
 
     internal companion object {

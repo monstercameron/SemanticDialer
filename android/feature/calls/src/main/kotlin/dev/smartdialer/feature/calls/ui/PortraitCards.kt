@@ -10,7 +10,10 @@ import dev.smartdialer.ui.data.PresetArt
 import dev.smartdialer.ui.data.TypeLayout
 import dev.smartdialer.ui.data.PortraitType as CardType
 
-/** [name]'s portrait as the portrait components take it. A file portrait shows as typography for now. */
+/**
+ * [name]'s portrait as the portrait components take it. They draw no files: a file portrait shows as
+ * typography unless the app draws it.
+ */
 internal fun Portrait.toCard(name: String): PortraitCard = PortraitCard(
     name = name,
     type = if (type == PortraitType.Preset) CardType.Preset else CardType.Typography,

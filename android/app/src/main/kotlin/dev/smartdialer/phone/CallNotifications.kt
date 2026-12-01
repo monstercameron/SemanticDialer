@@ -45,7 +45,9 @@ internal fun clearCallNotifications(context: Context) {
 
 /**
  * Keeps Android's call notifications in step with the live calls, and makes [service] a foreground
- * service while a call is under way. The system plays the ringtone, so both channels are silent.
+ * service while a call rings or is under way. The service plays the ringtone itself (see
+ *
+inging/), so the channels have no sound and no vibration.
  */
 internal class CallNotifications(private val service: Service) {
     private val manager = service.getSystemService(NotificationManager::class.java)
@@ -66,9 +68,34 @@ internal class CallNotifications(private val service: Service) {
         val plan = planAlerts(calls, screen, before, canAlert)
         shown = plan
         var open = mustOpenScreen(before, plan, screen, canAlert)
-        if (plan.ongoing != before?.ongoing) showOngoing(plan.ongoing)
-        if (plan.incoming != before?.incoming && !showIncoming(plan.incoming) && !callScreenShown) open = true
+        if (!show(before, plan) && !callScreenShown) open = true
         if (open) DialerInCallService.showCall(service)
+    }
+
+    /**
+     * Posts what changed. The notification of [foregroundOf] runs the service in the foreground,
+     * which ringing needs from Android 17, so it is put up before any that stopped being it is
+     * taken down. Returns false when Android refused the ringing notification.
+     */
+    private fun show(before: AlertPlan?, plan: AlertPlan): Boolean {
+        val front = foregroundOf(plan)
+        val frontBefore = before?.let(::foregroundOf)
+        val moved = front != frontBefore
+        var rang = true
+        when (front) {
+            Foreground.Ongoing -> if (moved || plan.ongoing != before?.ongoing) showOngoing(plan.ongoing)
+
+            Foreground.Incoming -> if (moved || plan.incoming != before?.incoming) {
+                rang = showIncoming(plan.incoming, foreground = true)
+            }
+
+            null -> service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
+        }
+        if (front != Foreground.Ongoing && before?.ongoing != null) manager.cancel(ID_ONGOING)
+        if (front != Foreground.Incoming && (plan.incoming != before?.incoming || frontBefore == Foreground.Incoming)) {
+            rang = showIncoming(plan.incoming, foreground = false)
+        }
+        return rang
     }
 
     /** Takes every call notification down. */
@@ -103,7 +130,7 @@ internal class CallNotifications(private val service: Service) {
     }
 
     /** Returns false when Android refused the notification. */
-    private fun showIncoming(alert: IncomingAlert?): Boolean {
+    private fun showIncoming(alert: IncomingAlert?, foreground: Boolean): Boolean {
         if (alert == null) {
             manager.cancel(ID_INCOMING_BANNER)
             manager.cancel(ID_INCOMING_QUIET)
@@ -111,7 +138,14 @@ internal class CallNotifications(private val service: Service) {
         }
         // Two ids, so that changing between them takes the old banner away at once.
         val id = if (alert.loud) ID_INCOMING_BANNER else ID_INCOMING_QUIET
-        manager.cancel(if (alert.loud) ID_INCOMING_QUIET else ID_INCOMING_BANNER)
+        val other = if (alert.loud) ID_INCOMING_QUIET else ID_INCOMING_BANNER
+        if (foreground && startForeground(id, { incoming(alert) })) {
+            manager.cancel(other)
+            return true
+        }
+        // Without the foreground, no earlier notification may hold on to it.
+        if (foreground) service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
+        manager.cancel(other)
         return try {
             manager.notify(id, incoming(alert))
             true
@@ -121,27 +155,23 @@ internal class CallNotifications(private val service: Service) {
         }
     }
 
+    private fun startForeground(id: Int, notification: () -> Notification): Boolean = try {
+        service.startForeground(id, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL)
+        true
+    } catch (refused: RuntimeException) {
+        Log.w(TAG, "Could not run the call in the foreground", refused)
+        false
+    }
+
     private fun showOngoing(alert: OngoingAlert?) {
-        if (alert == null) {
-            service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
-            manager.cancel(ID_ONGOING)
-            return
-        }
+        if (alert == null) return
+        if (startForeground(ID_ONGOING) { ongoing(alert, fullScreen = false) }) return
+        // Outside a foreground service Android accepts this style only with a full-screen intent.
+        // The quiet channel keeps it from opening anything.
         try {
-            service.startForeground(
-                ID_ONGOING,
-                ongoing(alert, fullScreen = false),
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL,
-            )
-        } catch (refused: RuntimeException) {
-            Log.w(TAG, "Could not run the call in the foreground", refused)
-            // Outside a foreground service Android accepts this style only with a full-screen
-            // intent. The quiet channel keeps it from opening anything.
-            try {
-                manager.notify(ID_ONGOING, ongoing(alert, fullScreen = true))
-            } catch (alsoRefused: RuntimeException) {
-                Log.w(TAG, "Ongoing call notification refused", alsoRefused)
-            }
+            manager.notify(ID_ONGOING, ongoing(alert, fullScreen = true))
+        } catch (alsoRefused: RuntimeException) {
+            Log.w(TAG, "Ongoing call notification refused", alsoRefused)
         }
     }
 
@@ -164,6 +194,7 @@ internal class CallNotifications(private val service: Service) {
             // The same buttons, without saying who is calling.
             .setPublicVersion(builder(channel).setStyle(style(unnamed())).build())
             .setContentIntent(open)
+            .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
             .setFullScreenIntent(open, true)
             .build()
     }

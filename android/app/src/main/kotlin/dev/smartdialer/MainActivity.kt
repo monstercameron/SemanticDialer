@@ -20,6 +20,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -29,7 +30,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.smartdialer.designsystem.SmartDialerTheme
 import dev.smartdialer.designsystem.ThemeMode
+import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.feature.everyday.LocalKeypadDialer
+import dev.smartdialer.feature.places.LocalPlacesDevice
+import dev.smartdialer.feature.settings.ports.LocalSettingsPorts
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.permissions.FixLauncher
 import dev.smartdialer.permissions.PermissionsViewModel
@@ -52,7 +56,16 @@ import dev.smartdialer.ui.nav.Page
 
 /** Keeps the back stack while the window turns, folds or resizes. */
 class ShellViewModel(application: Application) : AndroidViewModel(application) {
-    val navigator = Navigator(bridge = SampleRouteBridge(application.appGraph.storage.state))
+    private val bridge = SampleRouteBridge(application.appGraph.storage.state)
+
+    /** The app starts on the user's own data; sample pages are previews opened from there. */
+    val navigator = Navigator(homeOrigin = DataOrigin.Real, bridge = bridge)
+
+    /** Opens [page] as a sample preview, with the real Home behind it. */
+    fun preview(page: Page) {
+        navigator.showTab(Page.Home)
+        navigator.openSample(bridge.destination(page, DataOrigin.Sample))
+    }
 }
 
 class MainActivity : ComponentActivity() {
@@ -79,26 +92,36 @@ class MainActivity : ComponentActivity() {
         if (LiveCalls.calls.isEmpty()) clearCallNotifications(this)
         // A recreated activity keeps where the user is; only a fresh start reads the intent.
         if (savedInstanceState == null) follow(intent)
+        graph.realData.start()
         setContent {
             val state = storage.state
             val permissionStep by permissions.step.collectAsState()
             LaunchedEffect(permissionStep) { permissionStep?.let(fixes::perform) }
+            val samplePorts = LocalSettingsPorts.current
+            val ports = remember(samplePorts) { graph.settingsPorts(samplePorts) }
+            val opened by graph.realData.state.collectAsState()
+            val appearance by graph.realData.repositories.settings.appearance.value.collectAsState()
+            val preview = model.navigator.route.origin == DataOrigin.Sample
+            val theme = if (preview) state.shownTheme else appearance.theme()
             CompositionLocalProvider(
                 LocalAppState provides state,
                 LocalKeypadDialer provides dialer,
                 LocalFeatures provides graph.features,
                 LocalTimeSource provides graph.time,
                 LocalFix provides fixes::fix,
+                LocalSettingsPorts provides ports,
+                LocalPlacesDevice provides graph.placesDevice,
             ) {
-                SmartDialerTheme(state.shownTheme) {
+                SmartDialerTheme(theme) {
                     // Reading the saved data takes a moment. Until it is in place the window
-                    // shows only its background, so nothing can be changed and then replaced.
-                    // The keypad changes nothing saved, and calling must not wait for it.
-                    if (!storage.ready && model.navigator.current != Page.Keypad) {
+                    // shows only its background, so that it is not drawn twice. The keypad
+                    // needs none of it, and calling must not wait for it.
+                    val waiting = if (preview) !storage.ready else opened == null
+                    if (waiting && model.navigator.current != Page.Keypad) {
                         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {}
                     } else {
                         Box {
-                            AppShell(model.navigator, graph)
+                            AppShell(model.navigator, graph, theme, model::preview)
                             // A real call stays reachable from anywhere in the app.
                             if (LiveCalls.calls.isNotEmpty()) {
                                 ActionButton(
@@ -111,7 +134,11 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                         }
-                        StorageNotice(storage)
+                        if (preview) StorageNotice(storage)
+                        // Nothing gets in the way of dialing or of a call.
+                        if (model.navigator.current != Page.Keypad && LiveCalls.calls.isEmpty()) {
+                            SavedDataNotice(graph.realData)
+                        }
                         setup.Dialog()
                     }
                 }
@@ -149,9 +176,6 @@ class MainActivity : ComponentActivity() {
     /** A dial request from a link or another app. It fills in the keypad and never calls. */
     private fun openKeypad(intent: Intent) {
         val number = dialRequestNumber(intent.data?.scheme, intent.data?.schemeSpecificPart)
-        // The keypad that reads the shared state takes the number from there, whatever the
-        // origin of its page; one that reads routes takes it from the destination.
-        if (number.isNotEmpty()) storage.state.dialRequest = number
         model.navigator.showTab(Destination.Keypad(number.takeIf { it.isNotEmpty() }?.let(::PhoneNumber)))
         dialer.blockedReason()?.let {
             Toast.makeText(this, getString(R.string.keypad_blocked, it), Toast.LENGTH_LONG).show()
@@ -159,12 +183,13 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Extras for automated screenshots, in debug builds only, since any app can send them:
+     * Extras for automated screenshots, in debug builds only, since any app can send them. The page
+     * opens as a sample preview:
      * `adb shell am start -n dev.smartdialer/.MainActivity --es page InCall --ez dark true`
      */
     private fun applyScreenshotExtras(intent: Intent) {
         val name = intent.getStringExtra(EXTRA_PAGE)
-        Page.entries.firstOrNull { it.name == name }?.let { model.navigator.showTab(it) }
+        Page.entries.firstOrNull { it.name == name }?.let { model.preview(it) }
         if (intent.hasExtra(EXTRA_DARK)) {
             val mode = if (intent.getBooleanExtra(EXTRA_DARK, false)) ThemeMode.Dark else ThemeMode.Light
             storage.state.previewMode = mode

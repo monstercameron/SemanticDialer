@@ -14,6 +14,9 @@ internal sealed interface PermissionStep {
     data object OpenSettings : PermissionStep
 }
 
+private const val PRECISE_LOCATION = "android.permission.ACCESS_FINE_LOCATION"
+private const val APPROXIMATE_LOCATION = "android.permission.ACCESS_COARSE_LOCATION"
+
 /**
  * One runtime permission request at a time, such as for contacts and the call history. Nothing is
  * asked unless the user pressed something that calls [request].
@@ -59,7 +62,11 @@ internal class PermissionsViewModel(private val isGranted: (String) -> Boolean, 
         explainableBefore = null
         onChanged()
         if (before == null) return
-        val blocked = results.any { (name, granted) -> !granted && name !in before && name !in explainable }
+        val blocked = results.any { (name, granted) ->
+            // Choosing approximate location answers the question; it is not a refusal for good.
+            val enough = name == PRECISE_LOCATION && results[APPROXIMATE_LOCATION] == true
+            !granted && !enough && name !in before && name !in explainable
+        }
         if (blocked) next.value = PermissionStep.OpenSettings
     }
 

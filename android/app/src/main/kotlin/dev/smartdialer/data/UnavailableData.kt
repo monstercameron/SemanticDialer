@@ -1,8 +1,7 @@
-// The real data that has nowhere to be kept yet. Each of these is plainly empty: nothing here
+// The real data when it cannot be read, such as after a lost key. Each of these is plainly empty: nothing here
 // shows, or ever falls back to, sample data. A read finds nothing; a write that would have to keep
 // something throws, so that nothing is lost silently; a removal has nothing to remove. Screens
-// must look at the feature registry before offering a change. Each class goes when core:storage
-// has the real one.
+// must look at the feature registry before offering a change.
 
 package dev.smartdialer.data
 
@@ -66,7 +65,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOf
 
 /** A change to real data that the app cannot keep yet. Nothing was changed. */
-class DataUnavailableException(what: String) : UnsupportedOperationException("The app cannot keep real $what yet.")
+class DataUnavailableException(what: String) : UnsupportedOperationException("The app cannot keep real $what.")
 
 private fun unavailable(what: String): Nothing = throw DataUnavailableException(what)
 

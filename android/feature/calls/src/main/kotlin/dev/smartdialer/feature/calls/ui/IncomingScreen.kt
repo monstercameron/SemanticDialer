@@ -50,15 +50,20 @@ internal fun IncomingScreen(
         onReply = extras.onReply ?: notice::show,
     )
     val controls: @Composable (CallSize) -> Unit = { size ->
-        AnswerControls(answerStyle, size, answers) {
-            extras.incoming.above?.invoke()
-            // Only where a button can need it.
-            if (extras.onScreen == null) NoticeLine(notice)
+        TouchGuard(extras.incoming.touchBlocked) {
+            AnswerControls(answerStyle, size, answers) {
+                if (extras.incoming.touchBlocked) CoveredLine()
+                extras.incoming.above?.invoke()
+                // Only where a button can need it.
+                if (extras.onScreen == null) NoticeLine(notice)
+            }
         }
     }
+    val found = signalLines(extras.incoming.signals)
     val artwork = extras.incoming.artwork
     if (artwork != null) {
-        PortraitIncoming(artwork, regionLine(view.region, extras), controls, modifier)
+        val lines = listOfNotNull(verificationLine(view.verification)) + found
+        PortraitIncoming(artwork, regionLine(view.region, extras), controls, modifier, lines)
         return
     }
     CallSurface(modifier) {
@@ -67,9 +72,15 @@ internal fun IncomingScreen(
                 StatusLine(callStatus(call, withSim = true))
                 CallerName(titleText(call.title), size)
                 (extras.incoming.detail ?: verificationLine(view.verification))?.let { CallerLine(it) }
+                found.forEach { CallerLine(it) }
                 regionLine(view.region, extras)?.let { PlaceLine(it) }
                 Spacer(Modifier.height(if (size.short) 8.dp else 16.dp))
-                Avatar(call.title.avatarName, size = size.avatar(168.dp), shaped = true, spam = call.spam)
+                val picture = extras.picture
+                if (picture != null) {
+                    SmallPortrait(picture, size.avatar(168.dp))
+                } else {
+                    Avatar(call.title.avatarName, size = size.avatar(168.dp), shaped = true, spam = call.spam)
+                }
                 val others = view.others.size
                 if (others > 0) {
                     CallerLine(

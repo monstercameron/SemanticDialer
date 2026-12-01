@@ -8,10 +8,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -26,7 +37,9 @@ import androidx.compose.ui.unit.sp
 import dev.smartdialer.feature.calls.R
 import dev.smartdialer.model.LetterStyle
 import dev.smartdialer.model.NumberKind
+import dev.smartdialer.model.Portrait
 import dev.smartdialer.model.PortraitType
+import dev.smartdialer.model.TypeLayout
 import dev.smartdialer.ui.components.PortraitView
 import dev.smartdialer.ui.format.isolate
 
@@ -41,13 +54,22 @@ internal fun PortraitIncoming(
     region: String?,
     controls: @Composable (CallSize) -> Unit,
     modifier: Modifier = Modifier,
+    /** Lines under the name, such as what the carrier and screening say. */
+    lines: List<String> = emptyList(),
 ) {
     val card = artwork.portrait.toCard(artwork.name)
-    val typography = artwork.portrait.type != PortraitType.Preset
+    val draw = artwork.draw
+    var nameDrawn by remember { mutableStateOf(true) }
+    var playing by rememberSaveable { mutableStateOf(true) }
+    val typography = if (draw == null) artwork.portrait.type != PortraitType.Preset else nameDrawn
     val scrim = MaterialTheme.colorScheme.scrim
     CallSurface(modifier, color = MaterialTheme.colorScheme.surfaceContainer) {
         Box(Modifier.fillMaxSize()) {
-            PortraitView(card, Modifier.fillMaxSize())
+            if (draw == null) {
+                PortraitView(card, Modifier.fillMaxSize())
+            } else {
+                draw(playing, Modifier.fillMaxSize()) { nameDrawn = it }
+            }
             // Fixed overlay strengths over artwork, so that text stays readable on any picture.
             Box(
                 Modifier.fillMaxSize().background(
@@ -86,13 +108,43 @@ internal fun PortraitIncoming(
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
+                    lines.forEach { line ->
+                        OnArtwork(Modifier.padding(top = 6.dp)) {
+                            Text(
+                                line,
+                                Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.bodyMedium,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
                     if (region != null) OnArtwork(Modifier.padding(top = 6.dp)) { PlaceRow(region) }
                 },
                 controls = {},
                 pinned = { controls(it) },
             )
+            // A way to stop what moves.
+            if (draw != null && artwork.portrait.mayMove()) {
+                IconButton(
+                    onClick = { playing = !playing },
+                    modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(4.dp),
+                ) {
+                    Icon(
+                        if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        contentDescription = stringResource(
+                            if (playing) R.string.calls_portrait_pause else R.string.calls_portrait_play,
+                        ),
+                    )
+                }
+            }
         }
     }
+}
+
+private fun Portrait.mayMove(): Boolean = when (type) {
+    PortraitType.Gif, PortraitType.Video, PortraitType.Preset -> true
+    PortraitType.Typography -> layout == TypeLayout.Flow
+    PortraitType.Photo -> false
 }
 
 private fun kindName(kind: NumberKind): Int? = when (kind) {

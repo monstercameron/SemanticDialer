@@ -129,6 +129,17 @@ subprojects {
     }
 }
 
+// ---- Lint --------------------------------------------------------------------------------------
+// Android lint crashes inside its opt-in check (ExperimentalDetector) on engine:speech's
+// Recordings.kt, so that one check is off for that module. Try without this after upgrading.
+project(":engine:speech") {
+    plugins.withId("com.android.library") {
+        extensions.configure<LibraryExtension> {
+            lint { disable += setOf("UnsafeOptInUsageError", "UnsafeOptInUsageWarning") }
+        }
+    }
+}
+
 // ---- ktlint ------------------------------------------------------------------------------------
 // Run directly, without a third-party Gradle plugin. The style is set in .editorconfig.
 //   ktlintCheck   lists violations and fails if there are any (report: build/reports/ktlint)

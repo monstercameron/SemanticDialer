@@ -72,6 +72,16 @@ class PermissionsViewModelTest {
     }
 
     @Test
+    fun choosingApproximateLocationIsAnAnswer() {
+        val fine = "android.permission.ACCESS_FINE_LOCATION"
+        val coarse = "android.permission.ACCESS_COARSE_LOCATION"
+        model.request(setOf(fine, coarse))
+        model.asked(emptySet())
+        model.answered(mapOf(fine to false, coarse to true), emptySet())
+        assertNull(model.step.value)
+    }
+
+    @Test
     fun anInterruptedQuestionDoesNothing() {
         model.request(both)
         model.asked(emptySet())

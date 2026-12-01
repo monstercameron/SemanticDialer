@@ -27,6 +27,9 @@ enum class BackupResult {
     Failed,
 }
 
+/** The fewest characters a new backup's passphrase may have. */
+const val MIN_BACKUP_PASSPHRASE = 8
+
 /** The one encrypted export file (feature X06). */
 interface BackupFiles {
     /** Whether this only pretends: no file is picked, read or written, and no passphrase is asked. */

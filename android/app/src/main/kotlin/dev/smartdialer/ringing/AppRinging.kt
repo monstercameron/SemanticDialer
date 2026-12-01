@@ -1,0 +1,300 @@
+// The whole joint between the call service and feature:sound's ringer: what the ringer is told
+// about a call, when it is called, and what rings should it fail. See `Ringer` for the contract.
+
+package dev.smartdialer.ringing
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.Ringtone
+import android.media.RingtoneManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.VibratorManager
+import android.provider.Settings
+import android.telecom.Call
+import android.util.Log
+import dev.smartdialer.domain.data.Repositories
+import dev.smartdialer.domain.platform.AppDispatchers
+import dev.smartdialer.feature.sound.ring.RingProblem
+import dev.smartdialer.feature.sound.ring.Ringer
+import dev.smartdialer.feature.sound.ring.RingingCall
+import dev.smartdialer.feature.sound.ring.androidRinger
+import dev.smartdialer.model.CallId
+import dev.smartdialer.model.FileRef
+import dev.smartdialer.model.PhoneNumber
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+private const val TAG = "SmartDialerRinging"
+
+/** The longest an ordinary call waits for the saved ringing choices before it rings. */
+internal const val CHOICES_WAIT_MILLIS = 1_000L
+
+/** One call of the service that stands on its own, as the ringing needs it. */
+internal class RingingFacts(
+    val id: CallId,
+    /** `Call.STATE_*`. */
+    val state: Int,
+    val number: PhoneNumber? = null,
+    val silentRingingRequested: Boolean = false,
+    val suppressedByDoNotDisturb: Boolean? = null,
+    /** False only when every check says so. Asked once, when the call starts to ring. */
+    val emergencyCallback: () -> Boolean? = { null },
+)
+
+/** What Android's extras of a call ask of the ringer: silence, and what Do Not Disturb says. */
+internal fun ringingFacts(
+    id: CallId,
+    state: Int,
+    number: PhoneNumber?,
+    extras: Bundle?,
+    emergencyCallback: () -> Boolean?,
+): RingingFacts {
+    val knowsDoNotDisturb = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+        extras?.containsKey(Call.EXTRA_IS_SUPPRESSED_BY_DO_NOT_DISTURB) == true
+    return RingingFacts(
+        id = id,
+        state = state,
+        number = number,
+        silentRingingRequested = extras?.getBoolean(Call.EXTRA_SILENT_RINGING_REQUESTED) == true,
+        suppressedByDoNotDisturb = if (knowsDoNotDisturb) {
+            extras.getBoolean(Call.EXTRA_IS_SUPPRESSED_BY_DO_NOT_DISTURB)
+        } else {
+            null
+        },
+        emergencyCallback = emergencyCallback,
+    )
+}
+
+private val notInProgress =
+    setOf(Call.STATE_RINGING, Call.STATE_SIMULATED_RINGING, Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED)
+
+/**
+ * Keeps the ringer in step with the calls. Main thread only.
+ *
+ * @param ringer the app's ringer, made when first needed
+ * @param backup rings when the app's ringer cannot be made, fails, or announces nothing
+ * @param ready returns once the saved choices can be read
+ * @param scope runs on the main thread
+ * @param log is told of failures; it is given no number
+ */
+internal class CallRinging(
+    ringer: () -> Ringer,
+    backup: () -> Ringer,
+    private val ready: suspend () -> Unit,
+    private val scope: CoroutineScope,
+    private val log: (String) -> Unit = { Log.w(TAG, it) },
+) {
+    private val primary = lazy(ringer)
+    private val other = lazy(backup)
+
+    /** The calls that ring now, with what was said about each once the ringer was asked. */
+    private val ringing = LinkedHashMap<CallId, RingingCall?>()
+    private val silenced = mutableSetOf<CallId>()
+    private val waiting = HashMap<CallId, Job>()
+
+    /** Call after anything about the calls changed. */
+    fun update(calls: List<RingingFacts>) {
+        val now = calls.filter { it.state == Call.STATE_RINGING }
+        val gone = ringing.keys - now.map { it.id }.toSet()
+        gone.toList().forEach(::forget)
+        val fresh = now.filter { it.id !in ringing }
+        // After one stops, another that still rings takes its turn.
+        val again = if (gone.isEmpty()) emptyList() else now.filter { it.id in ringing && it.id !in silenced }
+        (again + fresh).forEach { ring(it, calls) }
+    }
+
+    /** The user, a gesture or screening silenced the ringing. The calls go on ringing. */
+    fun silence() {
+        silenced.addAll(ringing.keys)
+        waiting.values.forEach { it.cancel() }
+        waiting.clear()
+        made { it.silence() }
+    }
+
+    /** The service is going away. Safe to repeat. */
+    fun stopAll() {
+        waiting.values.forEach { it.cancel() }
+        waiting.clear()
+        ringing.clear()
+        silenced.clear()
+        made { it.stop() }
+    }
+
+    /** The app's ringer announces nothing for [call], so the backup tries. */
+    fun alertFailed(call: CallId) {
+        if (call in silenced) return
+        val request = ringing[call] ?: return
+        safely { other.value.ring(request) }
+    }
+
+    private fun forget(call: CallId) {
+        ringing.remove(call)
+        silenced.remove(call)
+        waiting.remove(call)?.cancel()
+        made { it.stop(call) }
+    }
+
+    private fun ring(facts: RingingFacts, calls: List<RingingFacts>) {
+        val callback = try {
+            facts.emergencyCallback()
+        } catch (_: RuntimeException) {
+            null
+        }
+        val request = RingingCall(
+            id = facts.id,
+            number = facts.number,
+            silentRingingRequested = facts.silentRingingRequested,
+            suppressedByDoNotDisturb = facts.suppressedByDoNotDisturb,
+            otherCallInProgress = calls.any { it.id != facts.id && it.state !in notInProgress },
+            emergencyCallback = callback,
+        )
+        ringing[facts.id] = request
+        waiting.remove(facts.id)?.cancel()
+        // A call that may be a callback after an emergency waits for nothing.
+        if (callback != false) {
+            start(request)
+            return
+        }
+        val job = scope.launch {
+            waitForChoices()
+            if (facts.id in ringing && facts.id !in silenced) start(request)
+        }
+        if (job.isActive) waiting[facts.id] = job
+    }
+
+    // Choices that cannot be waited for are done without: the call rings either way.
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun waitForChoices() {
+        try {
+            withTimeoutOrNull(CHOICES_WAIT_MILLIS) { ready() }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Throwable) {
+            log("The ringing choices could not be read: ${e.javaClass.simpleName}")
+        }
+    }
+
+    private fun start(call: RingingCall) {
+        if (!safely { primary.value.ring(call) }) safely { other.value.ring(call) }
+    }
+
+    /** Does [action] to every ringer that exists. */
+    private fun made(action: (Ringer) -> Unit) {
+        listOf(primary, other).filter { it.isInitialized() }.forEach { safely { action(it.value) } }
+    }
+
+    // A call must alert whatever fails on the way.
+    @Suppress("TooGenericExceptionCaught")
+    private fun safely(action: () -> Unit): Boolean = try {
+        action()
+        true
+    } catch (e: Exception) {
+        log("Ringing failed: ${e.javaClass.simpleName}")
+        false
+    }
+}
+
+/**
+ * The last resort: the phone's default ringtone and a plain vibration, following the silent switch.
+ * Android itself keeps both quiet under Do Not Disturb.
+ */
+internal class SystemRinger(context: Context) : Ringer {
+    private val app = context.applicationContext
+    private val audio = app.getSystemService(AudioManager::class.java)
+    private val vibrator = app.getSystemService(VibratorManager::class.java)?.defaultVibrator
+    private var current: CallId? = null
+    private var tone: Ringtone? = null
+
+    override fun ring(call: RingingCall) {
+        if (current != null) return
+        val maySilence = call.emergencyCallback == false
+        val quiet = call.otherCallInProgress || call.suppressedByDoNotDisturb == true ||
+            (call.silentRingingRequested && maySilence)
+        val mode = attempt { audio?.ringerMode } ?: AudioManager.RINGER_MODE_NORMAL
+        if (quiet || mode == AudioManager.RINGER_MODE_SILENT) return
+        current = call.id
+        attempt {
+            vibrator?.vibrate(
+                VibrationEffect.createWaveform(longArrayOf(0, 1_000, 1_000), 0),
+                VibrationAttributes.createForUsage(VibrationAttributes.USAGE_RINGTONE),
+            )
+        }
+        if (mode != AudioManager.RINGER_MODE_NORMAL) return
+        attempt {
+            val address: Uri = Settings.System.DEFAULT_RINGTONE_URI
+            tone = RingtoneManager.getRingtone(app, address)?.apply {
+                audioAttributes = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                isLooping = true
+                play()
+            }
+        }
+    }
+
+    override fun silence() {
+        attempt { tone?.stop() }
+        tone = null
+        attempt { vibrator?.cancel() }
+    }
+
+    override fun stop(call: CallId?) {
+        if (current == null || (call != null && call != current)) return
+        current = null
+        silence()
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun <T> attempt(action: () -> T): T? = try {
+        action()
+    } catch (e: Exception) {
+        Log.w(TAG, "The backup ringer failed: ${e.javaClass.simpleName}")
+        null
+    }
+}
+
+/**
+ * The ringing of the real phone.
+ *
+ * @param repositories the real ones
+ * @param processScope lives as long as the process
+ * @param toneFile an address the player can open for a file of the app's own tones
+ * @param showCallScreen called when nothing sounds or vibrates for a call that should
+ */
+internal fun androidCallRinging(
+    context: Context,
+    repositories: () -> Repositories,
+    processScope: CoroutineScope,
+    dispatchers: AppDispatchers,
+    ready: suspend () -> Unit,
+    toneFile: suspend (FileRef) -> String?,
+    showCallScreen: () -> Unit,
+): CallRinging {
+    lateinit var ringing: CallRinging
+    ringing = CallRinging(
+        ringer = {
+            androidRinger(context, repositories(), processScope, dispatchers, toneFile) { call, problem ->
+                Log.w(TAG, "Ringing: $problem")
+                if (problem == RingProblem.NoAlert) {
+                    ringing.alertFailed(call)
+                    showCallScreen()
+                }
+            }
+        },
+        backup = { SystemRinger(context) },
+        ready = ready,
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+    )
+    return ringing
+}

@@ -20,15 +20,14 @@ import androidx.compose.ui.res.stringResource
 import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.feature.settings.R
-import dev.smartdialer.feature.settings.common.Gated
-import dev.smartdialer.feature.settings.common.rememberGate
+import dev.smartdialer.feature.settings.common.Footnote
+import dev.smartdialer.feature.settings.common.notEnabledHere
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.ModelKind
 import dev.smartdialer.ui.a11y.Announcement
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SegmentedGroup
 import dev.smartdialer.ui.nav.LocalRoute
-import dev.smartdialer.ui.nav.Navigator
 
 internal val ModelKind.title: Int
     get() = when (this) {
@@ -48,7 +47,7 @@ private val ModelKind.icon: ImageVector
 
 /** The speech and summary models. Real ones come from the system file picker. */
 @Composable
-internal fun ModelsSection(model: ModelsViewModel, navigator: Navigator) {
+internal fun ModelsSection(model: ModelsViewModel) {
     val state by model.state.collectAsState()
     val sample = LocalRoute.current.origin == DataOrigin.Sample
     var chosen by rememberSaveable { mutableStateOf<ModelKind?>(null) }
@@ -63,25 +62,25 @@ internal fun ModelsSection(model: ModelsViewModel, navigator: Navigator) {
     val files = rememberLauncherForActivityResult(OpenMultipleDocuments()) { picked(it) }
     val folder = rememberLauncherForActivityResult(OpenDocumentTree()) { picked(listOfNotNull(it)) }
 
-    Gated(rememberGate(FeatureId.Transcripts), navigator) {
-        SegmentedGroup(title = stringResource(R.string.settings_data_models)) {
-            val rows = state.rows
-            if (rows == null) {
-                ListRow(stringResource(R.string.settings_setup_models), supporting = notEnabledText())
-            } else {
-                rows.forEach { (kind, row) ->
-                    ImportRow(stringResource(kind.title), modelText(kind, row, sample), kind.icon) {
-                        // A sample import reads nothing, so there is nothing to choose.
-                        if (sample && row.model == null) {
-                            model.import(kind, listOf(FileRef(SAMPLE_SOURCE)))
-                        } else {
-                            chosen = kind
-                        }
+    // Importing works by itself; only the features that would use a model may be switched off.
+    SegmentedGroup(title = stringResource(R.string.settings_data_models)) {
+        val rows = state.rows
+        if (rows == null) {
+            ListRow(stringResource(R.string.settings_setup_models), supporting = notEnabledText())
+        } else {
+            rows.forEach { (kind, row) ->
+                ImportRow(stringResource(kind.title), modelText(kind, row, sample), kind.icon) {
+                    // A sample import reads nothing, so there is nothing to choose.
+                    if (sample && row.model == null) {
+                        model.import(kind, listOf(FileRef(SAMPLE_SOURCE)))
+                    } else {
+                        chosen = kind
                     }
                 }
             }
         }
     }
+    if (notEnabledHere(FeatureId.Transcripts)) Footnote(stringResource(R.string.settings_data_models_unused))
     Announcement(eventText(state.event))
 
     val kind = chosen

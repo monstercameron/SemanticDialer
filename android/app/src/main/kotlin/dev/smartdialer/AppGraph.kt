@@ -2,47 +2,108 @@ package dev.smartdialer
 
 import android.app.Application
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.SystemClock
 import android.telecom.TelecomManager
 import android.telephony.TelephonyManager
 import dev.smartdialer.androiddata.AndroidData
+import dev.smartdialer.androiddata.location.AndroidLocationSource
+import dev.smartdialer.androiddata.location.NetworkCountryGuesser
+import dev.smartdialer.androiddata.media.AndroidPortraitMedia
 import dev.smartdialer.androiddata.valueOrNull
-import dev.smartdialer.data.realRepositories
+import dev.smartdialer.callscreen.CallScreenViewModel
+import dev.smartdialer.data.AppFiles
+import dev.smartdialer.data.PickedFileSource
+import dev.smartdialer.data.RealData
+import dev.smartdialer.data.openRealData
+import dev.smartdialer.data.simDiallingPlan
+import dev.smartdialer.data.spamNumbers
 import dev.smartdialer.domain.capability.DefaultFeatureRegistry
 import dev.smartdialer.domain.capability.FeatureRegistry
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.data.Repositories
+import dev.smartdialer.domain.lists.CallerLists
+import dev.smartdialer.domain.lists.ListedCaller
+import dev.smartdialer.domain.lists.NumberListRepository
+import dev.smartdialer.domain.location.CurrentPlace
 import dev.smartdialer.domain.platform.AppDispatchers
 import dev.smartdialer.domain.platform.IdSource
 import dev.smartdialer.domain.platform.RandomIds
 import dev.smartdialer.domain.platform.SystemTimeSource
 import dev.smartdialer.domain.platform.TimeSource
+import dev.smartdialer.domain.rules.ContactStatus
+import dev.smartdialer.domain.speech.ModelCoordinator
+import dev.smartdialer.domain.speech.ModelStore
 import dev.smartdialer.domain.telecom.TelecomGateway
+import dev.smartdialer.engine.speech.models.androidModelStore
+import dev.smartdialer.engine.speech.tts.deviceVoice
+import dev.smartdialer.feature.places.PlacesDevice
+import dev.smartdialer.feature.portraits.PortraitMediaStore
+import dev.smartdialer.feature.portraits.callPortraitRenderer
+import dev.smartdialer.feature.settings.ports.SettingsPorts
 import dev.smartdialer.features.CheckingProbes
 import dev.smartdialer.features.DATA_READ_PERMISSIONS
 import dev.smartdialer.features.DATA_WRITE_PERMISSIONS
 import dev.smartdialer.features.DeviceChanges
 import dev.smartdialer.features.featureSpecs
+import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.models.ForegroundModelStore
+import dev.smartdialer.models.ImportKeepAlive
+import dev.smartdialer.phone.DialerInCallService
 import dev.smartdialer.phone.LiveCalls
+import dev.smartdialer.platform.telecom.CallModule
+import dev.smartdialer.platform.telecom.CallModuleOwner
+import dev.smartdialer.platform.telecom.screening.ScreeningRole
+import dev.smartdialer.portraits.AppPortraitMedia
+import dev.smartdialer.ringing.CallRinging
+import dev.smartdialer.ringing.androidCallRinging
 import dev.smartdialer.sample.SampleIds
 import dev.smartdialer.sample.SampleRepositories
+import dev.smartdialer.settings.AppBackupFiles
+import dev.smartdialer.settings.AppSettingsPorts
+import dev.smartdialer.settings.PickedDocuments
+import dev.smartdialer.settings.importedVoices
 import dev.smartdialer.storage.AppStorage
+import dev.smartdialer.storage.lists.OpenListsResult
+import dev.smartdialer.storage.lists.openNumberLists
 import dev.smartdialer.telecom.AndroidPhoneSystem
+import dev.smartdialer.telecom.AppCallData
 import dev.smartdialer.telecom.RealTelecomGateway
 import dev.smartdialer.telecom.SamplePhone
+import dev.smartdialer.telecom.ScreeningBoard
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
 import dev.smartdialer.sample.sampleTelecom as newSampleTelecom
 
-/** Makes the app's [graph]. Starting the process builds nothing else. */
-class SmartDialerApp : Application() {
+/**
+ * Makes the app's [graph] and the call module, which Android's screening service reaches however
+ * the process was started. Starting the process builds nothing else.
+ */
+class SmartDialerApp :
+    Application(),
+    CallModuleOwner {
     internal val graph by lazy { AppGraph(this) }
+
+    override val callModule by lazy { CallModule(this, graph.callData) }
 }
 
 /** The app's graph, for an activity or service. */
 internal val android.content.Context.appGraph: AppGraph
     get() = (applicationContext as SmartDialerApp).graph
+
+/** How far back the call history is checked against the spam list. */
+private const val SPAM_CHECKED_CALLS = 300
+
+private const val SPAM_KEPT_MILLIS = 5_000L
 
 /**
  * The app's few long-lived objects, wired by hand (ARCHITECTURE.md section 5). Everything is made
@@ -59,7 +120,7 @@ internal class AppGraph(private val app: Application) {
     /** Lives as long as the process. */
     val appScope by lazy { CoroutineScope(SupervisorJob() + dispatchers.compute) }
 
-    /** The saved state that the sample data and the screens not yet moved still use. */
+    /** The saved state of the sample preview. It holds nothing real. */
     val storage by lazy { AppStorage.get(app) }
 
     private val lazyAndroidData = lazy { AndroidData(app, dispatchers) }
@@ -67,9 +128,112 @@ internal class AppGraph(private val app: Application) {
     /** The phone's own contacts, call log and SIMs. */
     val androidData: AndroidData by lazyAndroidData
 
-    private val real by lazy { realRepositories(androidData.contacts, androidData.callLog) }
+    private val files by lazy { AppFiles(app.filesDir) }
+
+    private val numberLists by lazy {
+        appScope.async(start = CoroutineStart.LAZY) {
+            openNumberLists(app, dispatchers, time, PickedFileSource(app.contentResolver))
+        }
+    }
+
+    /** The imported number lists, or null when they cannot be opened. */
+    private suspend fun lists(): NumberListRepository? = (numberLists.await() as? OpenListsResult.Ready)?.lists
+
+    /** The user's own data. */
+    val realData by lazy {
+        RealData(appScope, androidData.contacts, androidData.callLog) {
+            openRealData(app, androidData, dispatchers, time, files, ::lists) { simDiallingPlan(app) }
+        }
+    }
 
     private val sample by lazy { SampleRepositories(storage.state, time, dispatchers.main).repositories }
+
+    private val callerLists = CallerLists { number, contact, home ->
+        (numberLists.await() as? OpenListsResult.Ready)?.lists?.identify(number, contact, home)
+            ?: ListedCaller.Nothing
+    }
+
+    /** What screening and the sensors read while a call rings. */
+    val callData by lazy {
+        AppCallData({ realData.await() }, callerLists, { simDiallingPlan(app) }) { ScreeningBoard.callbackRinging }
+    }
+
+    /** The ringing of real calls. Main thread only. */
+    val ringing: CallRinging by lazy {
+        androidCallRinging(
+            context = app,
+            repositories = { realData.repositories },
+            processScope = appScope,
+            dispatchers = dispatchers,
+            ready = { realData.await() },
+            toneFile = { file -> files.find(file)?.let { Uri.fromFile(it).toString() } },
+            showCallScreen = { DialerInCallService.showCall(app) },
+        )
+    }
+
+    /** Whether there is a real call. Large models wait while there is one. */
+    val callActive = MutableStateFlow(false)
+
+    private val modelCoordinator by lazy { ModelCoordinator(callActive) }
+
+    private val modelStore: ModelStore by lazy {
+        val store = androidModelStore(app, time, dispatchers) { modelCoordinator.loaded.value }
+        ForegroundModelStore(store, ImportKeepAlive(app))
+    }
+
+    private val voice by lazy { deviceVoice(app, modelCoordinator, dispatchers) }
+
+    private val backups by lazy {
+        AppBackupFiles({ realData.await().transfer }, PickedDocuments(app.contentResolver), dispatchers.io)
+    }
+
+    /** The settings pages' services, with [sample]'s stand-ins for the sample pages. */
+    fun settingsPorts(sample: SettingsPorts): SettingsPorts =
+        AppSettingsPorts(sample, { modelStore }, { backups }, importedVoices { voice })
+
+    private val realPortraits by lazy { AppPortraitMedia(AndroidPortraitMedia(app, dispatchers)) }
+
+    private val samplePortraits by lazy { AppPortraitMedia(AndroidPortraitMedia(app, dispatchers, sample = true)) }
+
+    fun portraitMedia(origin: DataOrigin): PortraitMediaStore = when (origin) {
+        DataOrigin.Real -> realPortraits
+        DataOrigin.Sample -> samplePortraits
+    }
+
+    /**
+     * Location for the places pages of real data. Nothing here has proved that this phone can speak
+     * the recording notice into a call, so it says it cannot.
+     */
+    val placesDevice by lazy {
+        val location = AndroidLocationSource(app)
+        PlacesDevice(location, CurrentPlace(location, NetworkCountryGuesser(app)), flowOf(false))
+    }
+
+    /** The numbers in the real call history that an imported list marks as likely spam. */
+    val spamNumbers: StateFlow<Set<PhoneNumber>> by lazy {
+        val data = realData.repositories
+        spamNumbers(
+            recent = data.callLog.calls(limit = SPAM_CHECKED_CALLS),
+            rules = data.rules.rules(),
+            lists = data.rules.numberLists(),
+        ) { number ->
+            callerLists.identify(number, ContactStatus.NotContact, simDiallingPlan(app)).spam != null
+        }.stateIn(appScope, SharingStarted.WhileSubscribed(SPAM_KEPT_MILLIS), emptySet())
+    }
+
+    /** The call screening role, or null when it cannot be told apart. */
+    fun screeningRole(): ScreeningRole? = (app as? CallModuleOwner)?.callModule?.screeningRole
+
+    /** What one window's real call screen shows beyond the phone. */
+    fun callScreenModel() = CallScreenViewModel(
+        gateway = telecom(DataOrigin.Real),
+        contacts = realData.repositories.contacts,
+        portraits = realData.repositories.portraits,
+        signals = ScreeningBoard.signals,
+        spam = ScreeningBoard.spam,
+        touchBlocked = ScreeningBoard.touchBlocked,
+        renderer = callPortraitRenderer(portraitMedia(DataOrigin.Real)),
+    )
 
     private val lazyTelecom = lazy {
         val telephony = app.getSystemService(TelephonyManager::class.java)
@@ -92,12 +256,13 @@ internal class AppGraph(private val app: Application) {
     private var dataPermissions: Set<String>? = null
 
     val features: FeatureRegistry by lazy {
-        val probes = CheckingProbes(::isDefaultDialer, ::isGranted, deviceChanges.changes, dispatchers.io)
+        val saved = flow { emit(realData.await().unavailable == null) }
+        val probes = CheckingProbes(::isDefaultDialer, ::isGranted, saved, deviceChanges.changes, dispatchers.io)
         DefaultFeatureRegistry(featureSpecs(probes), appScope)
     }
 
     fun repositories(origin: DataOrigin): Repositories = when (origin) {
-        DataOrigin.Real -> real
+        DataOrigin.Real -> realData.repositories
         DataOrigin.Sample -> sample
     }
 

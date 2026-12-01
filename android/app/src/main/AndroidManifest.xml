@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Only what real calls need. Never add INTERNET. The runtime permissions here come with the
-         default phone app role. data:android adds the contacts permissions. -->
+    <!-- Only what the app does. Never add INTERNET. The phone permissions here come with the default
+         phone app role. data:android adds the contacts and location permissions, platform:telecom
+         the screening service, and feature:sound vibration. -->
     <!-- Incoming, ongoing and missed call notifications. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- A ringing call may open its screen over the lock screen. -->
@@ -9,6 +10,8 @@
     <!-- The ongoing call notification belongs to a phone call foreground service. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+    <!-- Copying in a large model takes minutes, in a data foreground service. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <!-- Screen off while the phone is at the ear. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Placing calls from the keypad and calling voicemail. -->
@@ -79,10 +82,19 @@
             <meta-data
                 android:name="android.telecom.IN_CALL_SERVICE_UI"
                 android:value="true" />
+            <!-- The app plays the ringtone and vibration of incoming calls, so Android does not. -->
+            <meta-data
+                android:name="android.telecom.IN_CALL_SERVICE_RINGING"
+                android:value="true" />
             <intent-filter>
                 <action android:name="android.telecom.InCallService" />
             </intent-filter>
         </service>
+        <!-- Keeps the process alive while a model is imported. -->
+        <service
+            android:name=".models.ModelImportService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
         <!-- Decline and Hang up in call notifications. -->
         <receiver
             android:name=".phone.CallActionReceiver"

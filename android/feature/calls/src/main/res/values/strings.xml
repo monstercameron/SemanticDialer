@@ -24,6 +24,16 @@
     <string name="calls_no_call">No call in progress</string>
 
     <!-- Incoming call -->
+    <!-- What screening found about a caller. -->
+    <string name="calls_signal_spam">Likely spam</string>
+    <!-- %1$s is the name of the imported file that lists the number. -->
+    <string name="calls_signal_spam_listed">Likely spam · listed in %1$s</string>
+    <!-- %1$s is a name from an imported list, %2$s the name of that file. -->
+    <string name="calls_signal_listed_name">Listed as %1$s in %2$s</string>
+    <!-- Shown while something covers the screen of a ringing phone. -->
+    <string name="calls_covered">Something covers the phone, so touches are ignored</string>
+    <string name="calls_portrait_pause">Pause the picture</string>
+    <string name="calls_portrait_play">Play the picture</string>
     <string name="calls_incoming_verified">Caller verified by carrier</string>
     <string name="calls_incoming_verification_failed">Carrier check failed: the number may be faked</string>
     <string name="calls_incoming_not_in_contacts">Not in your contacts</string>

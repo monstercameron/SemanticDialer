@@ -26,6 +26,7 @@ import dev.smartdialer.platform.telecom.screening.PreferencesStore
 import dev.smartdialer.platform.telecom.screening.ScreeningJournal
 import dev.smartdialer.platform.telecom.screening.ScreeningRecord
 import dev.smartdialer.platform.telecom.screening.ScreeningRole
+import dev.smartdialer.platform.telecom.screening.screenedCall
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -93,6 +94,18 @@ class CallModule(context: Context, private val data: CallData) {
      */
     fun noteDialing(number: PhoneNumber) {
         background.launch { emergency.noteDialed(number) }
+    }
+
+    /**
+     * Whether [call] may be a call back after an emergency call: Android marks it as one, or says
+     * the last callback was lately, or this module's own record of emergency calls is recent. Null
+     * when that cannot be told. Reads a few small saved values and never throws.
+     */
+    fun mayBeEmergencyCallback(call: Call): Boolean? = try {
+        emergency.callbackExpected(screenedCall(call.details, time.now()))
+    } catch (e: Exception) {
+        log("Emergency callbacks cannot be told apart: ${e.javaClass.simpleName}")
+        null
     }
 
     /** What was done to recent calls, newest first. Reads a file: call it off the main thread. */

@@ -1,0 +1,78 @@
+package dev.smartdialer.data
+
+import android.content.Context
+import dev.smartdialer.androiddata.AndroidData
+import dev.smartdialer.domain.data.DataOrigin
+import dev.smartdialer.domain.data.Repositories
+import dev.smartdialer.domain.data.RuleRepository
+import dev.smartdialer.domain.lists.NumberListRepository
+import dev.smartdialer.domain.platform.AppDispatchers
+import dev.smartdialer.domain.platform.RandomIds
+import dev.smartdialer.domain.platform.TimeSource
+import dev.smartdialer.domain.rules.DiallingPlan
+import dev.smartdialer.feature.sound.pattern.builtInSoundCatalog
+import dev.smartdialer.storage.db.OpenResult
+import dev.smartdialer.storage.db.StorageParts
+import dev.smartdialer.storage.db.openRealStorage
+import dev.smartdialer.storage.export.dataTransfer
+
+/**
+ * Opens the encrypted database and makes the real bundle of it, the phone's contacts and call
+ * history, and the imported number lists. Call it once in the process.
+ */
+internal suspend fun openRealData(
+    context: Context,
+    phone: AndroidData,
+    dispatchers: AppDispatchers,
+    time: TimeSource,
+    files: AppFiles,
+    lists: suspend () -> NumberListRepository?,
+    home: () -> DiallingPlan?,
+): RealBundle {
+    val parts = StorageParts(
+        dispatchers = dispatchers,
+        time = time,
+        ids = RandomIds,
+        media = files,
+        importing = PickedFileSource(context.contentResolver),
+        builtInSounds = builtInSoundCatalog,
+    )
+    return when (val result = openRealStorage(context, parts)) {
+        is OpenResult.Ready -> {
+            val storage = result.storage
+            val saved = storage.repositories(phone.contacts, phone.callLog)
+            RealBundle(
+                repositories = saved.withRules(ListedRules(saved.rules, lists, home)),
+                consent = storage.consent,
+                transfer = storage.dataTransfer(files, time),
+            )
+        }
+
+        is OpenResult.Unavailable -> {
+            val empty = unavailableBundle(result.reason, phone.contacts, phone.callLog)
+            // The number lists have their own database and key.
+            RealBundle(
+                repositories = empty.repositories.withRules(ListedRules(empty.repositories.rules, lists, home)),
+                consent = empty.consent,
+                unavailable = result.reason,
+            )
+        }
+    }
+}
+
+/** This real bundle with other [rules]. */
+private fun Repositories.withRules(rules: RuleRepository) = Repositories(
+    origin = DataOrigin.Real,
+    contacts = contacts,
+    callLog = callLog,
+    notes = notes,
+    transcripts = transcripts,
+    recordings = recordings,
+    messages = messages,
+    personPrefs = personPrefs,
+    rules = rules,
+    places = places,
+    portraits = portraits,
+    sounds = sounds,
+    settings = settings,
+)

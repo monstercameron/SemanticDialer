@@ -19,6 +19,8 @@ android {
         versionCode = 1
         versionName = "0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // The phones are arm64, and so are the virtual ones. The speech runtimes are large.
+        ndk { abiFilters += "arm64-v8a" }
     }
     buildTypes {
         // Offers the pseudolocales en-XA (longer text) and ar-XB (right to left) on the device.
@@ -74,6 +76,8 @@ dependencies {
     implementation(project(":core:ui"))
     implementation(project(":data:android"))
     implementation(project(":data:sample"))
+    implementation(project(":platform:telecom"))
+    implementation(project(":engine:speech"))
     implementation(project(":feature:everyday"))
     implementation(project(":feature:calls"))
     implementation(project(":feature:records"))
