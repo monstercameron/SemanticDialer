@@ -1,5 +1,6 @@
 package dev.smartdialer.storage.db
 
+import dev.smartdialer.domain.lists.listNumberKey
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.PhoneNumber
 import java.io.ByteArrayOutputStream
@@ -40,7 +41,9 @@ internal fun readNumberList(source: ImportSource, file: FileRef): ParsedList? {
     text.removePrefix("﻿").lineSequence().filter { it.isNotBlank() }.forEach { line ->
         val end = line.indexOfAny(separators).takeIf { it >= 0 } ?: line.length
         val number = PhoneNumber(unquoted(line.substring(0, end))).normalized().raw
-        if (line.length > LONGEST_LINE || !listNumber.matches(number)) {
+        // Emergency numbers and short codes are never listed.
+        val usable = listNumber.matches(number) && listNumberKey(PhoneNumber(number), home = null) != null
+        if (line.length > LONGEST_LINE || !usable) {
             rejected++
         } else {
             entries[number] = unquoted(line.drop(end + 1)).take(LONGEST_NAME).ifEmpty { null }
