@@ -16,6 +16,7 @@ import dev.smartdialer.feature.sound.device.TonePlayer
 import dev.smartdialer.feature.sound.device.VibrationDevice
 import dev.smartdialer.feature.sound.pattern.Waveform
 import dev.smartdialer.feature.sound.pattern.builtInSoundCatalog
+import dev.smartdialer.model.CallId
 import dev.smartdialer.model.Contact
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonNumber
@@ -190,17 +191,28 @@ internal class FakeSystemRing : SystemRing {
 
     var available = true
 
+    /** Whether Android takes what it is asked to ring with; false drops it silently. */
+    var takes = true
+
+    /** The call Android was asked to ring for. */
+    var call: CallId? = null
+        private set
+
     /** What Android is ringing for now. */
     var ringing: Asked? = null
         private set
 
-    override fun start(number: PhoneNumber?, sound: Boolean, vibrate: Boolean): Boolean {
+    override val isUp: Boolean get() = ringing != null && takes
+
+    override fun start(call: CallId, number: PhoneNumber?, sound: Boolean, vibrate: Boolean): Boolean {
         ringing = Asked(number, sound, vibrate).takeIf { available }
+        this.call = call.takeIf { available }
         return available
     }
 
     override fun cancel() {
         ringing = null
+        call = null
     }
 }
 

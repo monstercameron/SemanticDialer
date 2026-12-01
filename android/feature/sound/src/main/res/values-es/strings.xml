@@ -60,6 +60,7 @@
     </plurals>
     <string name="sound_sounds_show_more">Mostrar más personas</string>
     <string name="sound_sounds_footnote">No molestar siempre tiene prioridad. También el modo silencio del teléfono, salvo para las personas a las que permitas sonar aun así.</string>
+    <string name="sound_sounds_footnote_android_rings">Cuando No molestar deja llamar a alguien pero no permite las alarmas, Android suena por la llamada, con el tono del teléfono al volumen del tono. Android limita la frecuencia con que una aplicación puede avisar: una segunda llamada en menos de un minuto puede sonar más bajo, y las llamadas con pocos segundos de diferencia pueden no sonar ni vibrar. La pantalla de la llamada se muestra igualmente.</string>
 
     <string name="sound_contact_title">Sonido de %1$s</string>
     <string name="sound_contact_title_unknown">Sonido</string>
@@ -136,7 +137,7 @@
     <string name="sound_preview_file">Archivo de sonido de ejemplo (no copiado)</string>
 
     <string name="sound_system_ring_title">Llamada entrante</string>
-    <string name="sound_system_ring_text">Android está sonando por una persona que No molestar deja pasar.</string>
+    <string name="sound_system_ring_text">No molestar deja pasar a esta persona, así que Android suena al volumen del tono. Si las llamadas llegan seguidas, Android puede sonar más bajo o no sonar.</string>
     <string name="sound_system_ring_channel">Llamadas con No molestar: sonido y vibración</string>
     <string name="sound_system_ring_channel_sound">Llamadas con No molestar: solo sonido</string>
     <string name="sound_system_ring_channel_vibrate">Llamadas con No molestar: solo vibración</string>

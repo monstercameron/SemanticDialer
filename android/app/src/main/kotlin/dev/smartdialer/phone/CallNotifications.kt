@@ -266,23 +266,29 @@ internal class CallNotifications(private val service: Service) {
     private fun unnamed() =
         Person.Builder().setName(service.getString(R.string.notification_private_caller)).setImportant(true).build()
 
-    /**
-     * Opens the call screen, and only that: Android sends this by itself as the full-screen intent,
-     * so it never answers (see [answerIntent]).
-     */
-    private fun screenIntent(key: Int): PendingIntent = PendingIntent.getActivity(
-        service,
-        key,
-        Intent(service, CallActivity::class.java)
-            .putExtra(EXTRA_CALL_KEY, key)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-    )
+    private fun screenIntent(key: Int): PendingIntent = screenIntent(service, key)
 
-    private fun buttonIntent(action: NotificationAction, key: Int): PendingIntent = PendingIntent.getBroadcast(
-        service,
+    private fun buttonIntent(action: NotificationAction, key: Int): PendingIntent = buttonIntent(service, action, key)
+}
+
+/**
+ * Opens the call screen, and only that: Android sends this by itself as the full-screen intent, so
+ * it never answers (see [answerIntent]).
+ */
+internal fun screenIntent(context: Context, key: Int): PendingIntent = PendingIntent.getActivity(
+    context,
+    key,
+    Intent(context, CallActivity::class.java)
+        .putExtra(EXTRA_CALL_KEY, key)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION),
+    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+)
+
+/** The Decline or Hang up button of a notification about the call [key]. */
+internal fun buttonIntent(context: Context, action: NotificationAction, key: Int): PendingIntent =
+    PendingIntent.getBroadcast(
+        context,
         key,
-        Intent(service, CallActionReceiver::class.java).setAction(action.name).putExtra(EXTRA_CALL_KEY, key),
+        Intent(context, CallActionReceiver::class.java).setAction(action.name).putExtra(EXTRA_CALL_KEY, key),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
-}

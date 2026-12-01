@@ -22,6 +22,8 @@ import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.platform.AppDispatchers
 import dev.smartdialer.feature.sound.device.DoNotDisturbRinging
 import dev.smartdialer.feature.sound.device.RingVia
+import dev.smartdialer.feature.sound.device.SystemRingButtons
+import dev.smartdialer.feature.sound.device.SystemRingButtonsFor
 import dev.smartdialer.feature.sound.device.androidSystemRing
 import dev.smartdialer.feature.sound.device.ringerModeBySwitch
 import dev.smartdialer.feature.sound.ring.RingProblem
@@ -31,6 +33,11 @@ import dev.smartdialer.feature.sound.ring.androidRinger
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.phone.NotificationAction
+import dev.smartdialer.phone.answerIntent
+import dev.smartdialer.phone.buttonIntent
+import dev.smartdialer.phone.callKey
+import dev.smartdialer.phone.screenIntent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -333,7 +340,7 @@ internal class SystemRinger(context: Context) : Ringer {
     private val notifications = app.getSystemService(NotificationManager::class.java)
     private val vibrator = app.getSystemService(VibratorManager::class.java)?.defaultVibrator
     private val doNotDisturb = DoNotDisturbRinging(app)
-    private val systemRing = androidSystemRing(app)
+    private val systemRing = androidSystemRing(app, systemRingButtons(app))
     private var current: CallId? = null
     private var tone: Ringtone? = null
 
@@ -343,7 +350,7 @@ internal class SystemRinger(context: Context) : Ringer {
         if (!does.vibrate && !does.sound) return
         current = call.id
         if (does.via == RingVia.System) {
-            attempt { systemRing.start(call.number, does.sound, does.vibrate) }
+            attempt { systemRing.start(call.id, call.number, does.sound, does.vibrate) }
             return
         }
         val asAlarm = does.via == RingVia.Alarm
@@ -430,6 +437,20 @@ internal class CallAlertRinger(private val ringing: CallRinging, private val fac
 }
 
 /**
+ * The buttons of the notification Android rings with under Do Not Disturb: those of the call's own
+ * notifications, so that Answer and Decline do what they say and a tap opens the call screen.
+ */
+internal fun systemRingButtons(context: Context) = SystemRingButtonsFor { id ->
+    callKey(id)?.let { key ->
+        SystemRingButtons(
+            open = screenIntent(context, key),
+            answer = answerIntent(context, key),
+            decline = buttonIntent(context, NotificationAction.Decline, key),
+        )
+    }
+}
+
+/**
  * The ringing of the real phone.
  *
  * @param repositories the real ones
@@ -452,7 +473,15 @@ internal fun androidCallRinging(
     ringing = CallRinging(
         ringer = {
             deleteOldRingChannel(context)
-            androidRinger(context, repositories(), processScope, dispatchers, toneFile, videoSound) { call, problem ->
+            androidRinger(
+                context,
+                repositories(),
+                processScope,
+                dispatchers,
+                toneFile,
+                videoSound,
+                systemRingButtons(context),
+            ) { call, problem ->
                 Log.w(TAG, "Ringing: $problem")
                 if (problem == RingProblem.NoAlert) {
                     ringing.alertFailed(call)

@@ -74,6 +74,8 @@
     </plurals>
     <string name="sound_sounds_show_more">Show more people</string>
     <string name="sound_sounds_footnote">Do Not Disturb always comes first. So does your phone’s silent mode, except for people you let ring through it.</string>
+    <!-- Where Do Not Disturb lets calls through but not alarms, Android rings for them itself. -->
+    <string name="sound_sounds_footnote_android_rings">When Do Not Disturb lets someone call but does not allow alarms, Android rings for the call, with the phone’s ringtone at the ring volume. Android limits how often one app may alert: a second call within a minute can ring quieter, and calls a few seconds apart may not ring or vibrate at all. The call screen still shows.</string>
 
     <!-- One person’s sound page -->
     <!-- %1$s is a first name, such as "Maya". -->
@@ -163,7 +165,7 @@
     <!-- The notification that has Android ring for a caller Do Not Disturb lets through, and the
          names of its channels in Android's settings. -->
     <string name="sound_system_ring_title">Incoming call</string>
-    <string name="sound_system_ring_text">Android is ringing for a caller Do Not Disturb lets through.</string>
+    <string name="sound_system_ring_text">Do Not Disturb lets this caller through, so Android rings at the ring volume. When calls come close together, Android may ring quieter or not at all.</string>
     <string name="sound_system_ring_channel">Do Not Disturb callers: ring and vibrate</string>
     <string name="sound_system_ring_channel_sound">Do Not Disturb callers: ring only</string>
     <string name="sound_system_ring_channel_vibrate">Do Not Disturb callers: vibrate only</string>

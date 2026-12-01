@@ -176,6 +176,7 @@ legal advice.
 | "Block likely spam" is on and another screening choice is picked | Blocking wins, and the screening page says so |
 | Country rules for shared calling codes | `+1` countries are told by the area code of a whole number; Russia and Kazakhstan by the digit after `+7`. Toll-free and unassigned numbers match no country |
 | Do Not Disturb keeps a caller out | The app does not open the call screen by itself. A call that is or may be an emergency callback always opens it, and while that is still being checked the screen waits for the answer. Android 13 does not say whom it keeps out, so there the screen opens |
+| Do Not Disturb lets a caller through but not alarms | Android rings for the call itself, at the ring volume, with the phone's ringtone. Android's own limit on repeated alerts from one app can make a second ring within a minute quieter and a third within ten seconds silent; the app cannot prevent that, and says so in the notification and on the Sounds page |
 | The saved data cannot be opened, as after a lost key | A screen of its own says so and offers importing a backup, the keypad, and going on without the saved data. Nothing old is changed |
 | Android gives a contact a new id, as after a rename | What the app keeps about them moves to the new id. Choices already under the new id stay, with the stricter region and screening choice of the two |
 

@@ -97,5 +97,6 @@ internal fun SoundsScreen(
             }
         }
         Footnote(stringResource(R.string.sound_sounds_footnote))
+        Footnote(stringResource(R.string.sound_sounds_footnote_android_rings))
     }
 }

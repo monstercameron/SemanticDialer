@@ -1,6 +1,9 @@
 package dev.smartdialer.feature.sound.ring
 
 import android.content.Context
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Process
 import android.util.Log
 import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.platform.AppDispatchers
@@ -11,6 +14,7 @@ import dev.smartdialer.feature.sound.device.ContactRingtones
 import dev.smartdialer.feature.sound.device.PhoneAudio
 import dev.smartdialer.feature.sound.device.PlaybackDevices
 import dev.smartdialer.feature.sound.device.RingVia
+import dev.smartdialer.feature.sound.device.SystemRingButtonsFor
 import dev.smartdialer.feature.sound.device.androidPlayback
 import dev.smartdialer.feature.sound.model.deviceUri
 import dev.smartdialer.feature.sound.model.plain
@@ -28,8 +32,10 @@ import dev.smartdialer.model.Tone
 import dev.smartdialer.model.VibrationPattern
 import dev.smartdialer.model.soundVideo
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.android.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -51,6 +57,9 @@ internal const val START_CHECK_MILLIS = 2_000L
 
 /** A ringtone between two rounds gets this long to come back. */
 internal const val START_RECHECK_MILLIS = 500L
+
+/** How long Android has to take the notification it is asked to ring with before that is a problem. */
+internal const val SYSTEM_RING_CHECK_MILLIS = 1_500L
 
 private const val RAMP_STEP_MILLIS = 200L
 
@@ -90,10 +99,17 @@ private data class Output(val asAlarm: Boolean, val volume: Float)
 /**
  * The ringer for the call service. [repositories] must be the real ones; [scope] lives as long as
  * the process. [toneFile] gives an address the player can open for the file of one of the app's own
- * tones, or null; without it such a tone rings as the phone's default. [videoSound] does the same
+ * tones, or null; without it such a tone rings as the phone's default. [systemRingButtons] gives the
+ * buttons of the notification Android rings with under Do Not Disturb; without them it cannot ring
+ * and [onProblem] is told. [videoSound] does the same
  * for a portrait's video, giving null for one that is gone or has no sound; the call then rings as
  * if the sound had not been chosen. [onProblem] is told, on the main thread, when a call cannot be
  * announced as chosen.
+ *
+ * The ringer works on a thread of its own, not the main thread: a call that wakes a cold app also
+ * starts its call screen, which keeps the main thread busy for seconds (measured: the sound came
+ * 8 s after ringing began, 4.5 s of them waiting to get back to the main thread, then more for the
+ * player's own steps). Nothing here draws or touches a view.
  */
 fun androidRinger(
     context: Context,
@@ -102,12 +118,13 @@ fun androidRinger(
     dispatchers: AppDispatchers,
     toneFile: suspend (FileRef) -> String? = { null },
     videoSound: suspend (FileRef) -> String? = { null },
+    systemRingButtons: SystemRingButtonsFor = SystemRingButtonsFor { null },
     onProblem: (CallId, RingProblem) -> Unit = { _, problem -> Log.w(TAG, "Ringing: $problem") },
 ): Ringer {
     val app = context.applicationContext
     return AppRinger(
         repositories,
-        androidPlayback(app, dispatchers),
+        androidPlayback(app, dispatchers, systemRingButtons),
         AndroidContactRingtones(app),
         AndroidBackupRingtone(app),
         scope,
@@ -115,7 +132,14 @@ fun androidRinger(
         toneFile,
         onProblem,
         videoSound,
+        ringThread,
     )
+}
+
+/** One thread, with the priority of audio, for the ringer of every ringing call. */
+private val ringThread: CoroutineDispatcher by lazy {
+    val thread = HandlerThread("SmartDialerRinger", Process.THREAD_PRIORITY_URGENT_AUDIO).apply { start() }
+    Handler(thread.looper).asCoroutineDispatcher("SmartDialerRinger")
 }
 
 /**
@@ -133,7 +157,18 @@ internal class AppRinger(
     private val toneFile: suspend (FileRef) -> String? = { null },
     private val onProblem: (CallId, RingProblem) -> Unit = { _, _ -> },
     private val videoSound: suspend (FileRef) -> String? = { null },
+    /** Where the ringer works, one thread; null for the main thread, where every call is direct. */
+    ringThread: CoroutineDispatcher? = null,
 ) : Ringer {
+    private val work: CoroutineDispatcher = ringThread ?: dispatchers.main
+    private val direct = ringThread == null
+
+    // Everything below that changes what the ringer holds runs on [work], so that calls from the main
+    // thread and the ringer's own steps never overlap.
+    private fun onWorkThread(action: () -> Unit) {
+        if (direct) action() else scope.launch(work) { action() }
+    }
+
     private var current: CallId? = null
     private var silenced = false
     private var job: Job? = null
@@ -145,22 +180,25 @@ internal class AppRinger(
     /** Whether this ringer has the phone vibrating for the current call. */
     private var vibrating = false
 
-    override fun ring(call: RingingCall) {
+    override fun ring(call: RingingCall) = onWorkThread { begin(call) }
+
+    private fun begin(call: RingingCall) {
         if (current != null) return
         current = call.id
         silenced = false
-        job = scope.launch(dispatchers.main) { start(call) }
+        job = scope.launch(work) { start(call) }
     }
 
-    override fun silence() {
+    override fun silence() = onWorkThread {
         silenced = true
         quiet()
     }
 
-    override fun stop(call: CallId?) {
-        if (call != null && call != current) return
-        current = null
-        quiet()
+    override fun stop(call: CallId?) = onWorkThread {
+        if (call == null || call == current) {
+            current = null
+            quiet()
+        }
     }
 
     private fun quiet() {
@@ -174,8 +212,7 @@ internal class AppRinger(
         vibrating = false
     }
 
-    // What has to be read is read off the main thread, which may be busy drawing the call screen:
-    // each return to it can then wait for a frame, so there are few of them.
+    // What has to be read is read off this thread, which has to stay free to start the sound.
     private suspend fun start(call: RingingCall) {
         val (choices, allowed) = withContext(dispatchers.compute) {
             val choices = withTimeoutOrNull(CHOICES_TIMEOUT_MILLIS) { readChoices(call) } ?: Choices()
@@ -230,8 +267,17 @@ internal class AppRinger(
 
     /** Nothing the app plays or vibrates would get through, so Android is asked to ring. */
     private fun askAndroid(call: RingingCall, plan: RingPlan) {
-        val asked = attemptNow { devices.systemRing.start(call.number, plan.sound, plan.vibrate) }
-        if (asked != true) report(call.id, RingProblem.NoAlert)
+        val asked = attemptNow { devices.systemRing.start(call.id, call.number, plan.sound, plan.vibrate) }
+        if (asked != true) {
+            report(call.id, RingProblem.NoAlert)
+            return
+        }
+        // Android drops a notification it dislikes without saying so. Whether it then sounds is not
+        // told at all (its cooldown), so only a notification that is not there can be reported.
+        check = scope.launch(work) {
+            delay(SYSTEM_RING_CHECK_MILLIS)
+            if (attemptNow { devices.systemRing.isUp } != true) report(call.id, RingProblem.NoAlert)
+        }
     }
 
     /** The app's own vibration and sound, as [plan] says. */
@@ -317,7 +363,7 @@ internal class AppRinger(
             instead()
             return
         }
-        check = scope.launch(dispatchers.main) {
+        check = scope.launch(work) {
             if (!heard { devices.player.isPlaying }) instead()
         }
         if (startQuiet) getLouder(output.volume)
@@ -332,7 +378,7 @@ internal class AppRinger(
     }
 
     private fun getLouder(most: Float) {
-        ramp = scope.launch(dispatchers.main) {
+        ramp = scope.launch(work) {
             var elapsed = 0L
             while (elapsed < RAMP_MILLIS) {
                 delay(RAMP_STEP_MILLIS)
@@ -352,7 +398,7 @@ internal class AppRinger(
             vibrateInstead(call, pattern, output.asAlarm)
             return
         }
-        check = scope.launch(dispatchers.main) {
+        check = scope.launch(work) {
             if (!heard { backup.isPlaying }) vibrateInstead(call, pattern, output.asAlarm)
         }
     }
@@ -385,8 +431,13 @@ internal class AppRinger(
 
     private fun alarmShare(): Float = attemptNow { devices.phone.alarmShareOfRing() } ?: UNKNOWN_ALARM_SHARE
 
+    // The app's answer to a problem shows a screen and starts other ringers, so it is told on the main thread.
     private fun report(call: CallId, problem: RingProblem) {
-        attemptNow { onProblem(call, problem) }
+        if (direct) {
+            attemptNow { onProblem(call, problem) }
+        } else {
+            scope.launch(dispatchers.main) { attemptNow { onProblem(call, problem) } }
+        }
     }
 
     /** The person's choices over everyone's. A part that cannot be read keeps its default. */

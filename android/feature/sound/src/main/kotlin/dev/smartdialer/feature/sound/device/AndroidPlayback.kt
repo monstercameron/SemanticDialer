@@ -37,13 +37,17 @@ private fun focusFor(attributes: AudioAttributes) = AudioFocusRequest.Builder(Au
     .build()
 
 /** The phone's player, vibrator and sound settings. */
-internal fun androidPlayback(context: Context, dispatchers: AppDispatchers) = PlaybackDevices(
+internal fun androidPlayback(
+    context: Context,
+    dispatchers: AppDispatchers,
+    systemRingButtons: SystemRingButtonsFor = SystemRingButtonsFor { null },
+) = PlaybackDevices(
     player = AndroidTonePlayer(context),
     vibrator = AndroidVibration(context),
     phone = AndroidPhoneSound(context, dispatchers),
     defaultTone = Settings.System.DEFAULT_RINGTONE_URI.toString(),
     builtIn = GeneratedTones(File(context.filesDir, "sounds/built-in"), dispatchers.io),
-    systemRing = androidSystemRing(context),
+    systemRing = androidSystemRing(context, systemRingButtons),
 )
 
 /** [TonePlayer] with the platform's media player. */
@@ -162,6 +166,7 @@ internal class AndroidVibration(context: Context) : VibrationDevice {
 
     private companion object {
         /** Who vibrated last. */
+        @Volatile
         var owner: AndroidVibration? = null
     }
 }

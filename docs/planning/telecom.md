@@ -483,8 +483,9 @@ app-private file or ungranted FileProvider URI probably fails; add it to MediaSt
   our binding has it, so a foreground service from `onCallAdded` may work **[infer]**). Letting a
   notification channel play the sound avoids app playback but gives only per-channel sounds.
 
-**Do Not Disturb, as built (option B).** Unlike the rest of this file this is in the code, but the
-new routes have **not** been tried on a phone.
+**Do Not Disturb, as built (option B).** Unlike the rest of this file this is in the code. The
+routes were measured on the virtual phone (Android 17), **not on a real phone**; nothing was heard
+by ear, so "heard" below means a started, unmuted player at the stated gain.
 
 Seen on Android 17: in priority mode the sound and vibration of ringtone usage were ignored from
 every package but four system ones, also for callers Android let through. The player still said it
@@ -502,7 +503,7 @@ nothing. For an allowed caller (`ringVia`):
 | Off (`ALL`) or unknown | Ringtone usage, as ever |
 | Priority, alarms allowed (or policy unreadable) | Alarm usage for both; the sound held to the ring volume |
 | Priority, no alarms, calls from anyone and repeat callers | Ringtone usage, which is then not muted |
-| Priority, no alarms, otherwise | Android is asked to ring (`SystemRing`) |
+| Priority, no alarms, otherwise | Android is asked to ring (`SystemRing`), at the ring volume; Android's cooldown may lower or drop repeated rings |
 | Alarms only, total silence | Nothing |
 
 "No alarms" includes an alarm volume of nothing, and a ringer switch that cannot be read while
@@ -524,22 +525,76 @@ volume only where an alarm gets through, and then plays at the full alarm volume
   followed.
 - **Alarm vibration** obeys the phone's alarm vibration setting, not its ring vibration setting
   **[infer]**.
-- **`SystemRing`** posts a call-category notification, with the caller's number as its person, on
-  a default-importance channel (no banner over the call screen), repeating until the ringing
-  stops. Android itself plays the sound and vibrates, so its Do Not Disturb exemption applies
-  **[AOSP]** [S44]. It rings with the **default** ringtone and a plain vibration, not the person's;
-  nothing tells the app whether it is heard; it fails, and is reported, when notifications or the
-  channel are off. Whether it is heard on a real build is **[open]**: an earlier backup
-  notification, on a high-importance channel, often made no sound.
+- **`SystemRing`** posts a notification and Android plays it. It was measured on Android 17
+  (virtual phone, priority mode, alarms off, 2026-12-01). Three faults of the first version came from
+  one cause, and a fourth is Android's and stays:
+  - **Usage.** Android's notification channel extractor (Android 16 and later) rewrites the
+    ringtone usage of a channel to a plain notification's unless the notification has
+    `Notification.CallStyle` **[measured, read from `services.jar` on the phone]**. So the first
+    version played on the notification volume: louder than the ring volume (ring 2, notification 7:
+    0 dB against -22 dB), and silent at notification volume 0 (no player at all). Now it is a
+    `CallStyle.forIncomingCall` notification, with the call's own Answer and Decline buttons and its
+    screen as tap and full-screen intent. Measured: player of `systemui`, usage 6, ring stream
+    (`ST=2`), gain equal to the ring volume's (-22 dB at ring 2 with notification 7; -8.7 dB at ring 5
+    with notification 0, where it used to be silent), vibration by `android` with usage RINGTONE.
+    Android sends a call style notification only with a full-screen intent or as a foreground
+    service's notification, else it drops it with a log line; the intent is given with the low flag on
+    a default-importance channel (the channel is unchanged; the earlier run checked it shows no banner over
+    the call screen, and the new notification was not looked at again), so nothing should open, and a
+    phone where the user took the full-screen permission away does not get the ring. `SystemRing`
+    then says so (`canUseFullScreenIntent`), and the ringer reports `NoAlert`, which opens the call
+    screen. `AppRinger` looks again 1.5 s later (`SystemRing.isUp`) and reports a notification Android
+    did not keep.
+  - **One notification for each call** (tag with the call id), so one call never updates another's
+    and a leftover cannot mute the next: Android lets only one insistent (looping) alert run at a
+    time and mutes a new one while another loops.
+  - **Cooldown, which stays.** Android 15 and later lower and then drop the alerts of an app that
+    alerts again soon (`NotificationAttentionHelper`, "polite notifications"; settings
+    `notification_cooldown_enabled` and `_all`, on by default). Measured thresholds on this build: a
+    second alert within 60 s plays at 30% (-10 dB); a third within 10 s of the previous one is muted,
+    **sound and vibration both**, though the notification is posted and `isUp` says so. Three calls
+    7 s apart rang full, quieter, not at all, then the same again; calls 13 s apart were all heard,
+    quieter. It is keyed by app, not by notification or call, so distinct notifications per call do
+    **not** help (measured: they were distinct in every run above). The only exemptions are the
+    categories `alarm`, `car_emergency` and `car_warning`, and apps holding
+    `RECEIVE_EMERGENCY_BROADCAST`; a call is none of them, and claiming one would be a misuse. Nothing
+    an app may set turns it off, and the app is told nothing about a muted alert. **This cannot be
+    guaranteed away.** What the user is told: the notification says Android may ring quieter or not at
+    all when calls come close together, and the Sounds page says so under its footnote (both
+    translated). The call screen always shows.
+  - It rings with the **default** ringtone and a plain vibration, not the person's.
 - The last-resort `SystemRinger` follows the same rules.
 
-**Late start of ringing.** Six sampled calls started their sound 1.4 to 3.6 s after
-`SET_RINGING`, the worst while the call screen was drawing. Likely cause **[infer]**, not
-measured: each step of the ringer went back to the busy main thread. Now the saved choices and
-the tone are read off it (one return each), and the waits for the emergency decision and for the
-saved choices run side by side instead of one after the other. The player's own "prepared"
-callback still arrives on the main thread, and the first ring after an install may still have to
-make the built-in tone. Re-time on the phone.
+**Other routes that were considered, and why they are not used** (all for an allowed caller in
+priority mode without alarms):
+- *Give the call back to Android's ringer.* Telecom asks the connected dialer's manifest
+  (`IN_CALL_SERVICE_RINGING`), once per bind, never per call. Two services, one enabled by the app
+  according to Do Not Disturb, would need the app awake at every Do Not Disturb change and would
+  race the call, which knows its caller only when it arrives. The other way round (system rings,
+  the screening service silences calls it wants to ring itself, option C above) has no cooldown and
+  would be exact, but inverts the ringer, never sees hidden callers, and rings twice or not at all when
+  screening is slow. Not built; it is the way to fix the cooldown if it matters on a real phone.
+- *The app's own player with ringtone usage.* Muted by Android for every package but four system ones.
+  Its player reports `started`, and nothing public says it is muted.
+- *Other usages.* `ALARM` is muted when alarms are off. `VOICE_COMMUNICATION_SIGNALLING`,
+  `ASSISTANCE_ACCESSIBILITY` are never muted but are not ringtones: they follow another stream and
+  would be a misuse. `MEDIA` depends on a Do Not Disturb choice and the media volume. None is used.
+- *A channel of the app with its own sound.* A channel's sound and vibration cannot change, and the
+  channel's ringtone usage survives only on a call style notification (above).
+
+**Late start of ringing: measured, and fixed.** The slowest start was 9.4 s on a locked cold start
+(6.7 s after ringing began). With timing lines in the app, forced cold, locked (ms since the process
+began, first ring after the install): `ring()` at 1.3 s, the saved choices at 2.9 s (first database
+open, off the main thread), the tone chosen at 3.1 s, **the sound's first line at 7.6 s**: the ringer
+had to get back to the main thread, which was busy starting the call screen, and waited 4.5 s; then
+the player's own steps on the main thread took 2 s more (create, `prepareAsync`, the prepared
+callback). Warm, the same steps take 0.1 s. So the cause was the main thread, in the app's own
+ringer, not Telecom. Now the ringer works on a thread of its own (`SmartDialerRinger`, audio
+priority, `androidRinger`): its state changes are posted to it, the player's `MediaPlayer` is made
+there so its callbacks come there, and only problems are reported on the main thread. Forced-cold
+locked rings, three of them, then started 0.99, 0.31 and 0.35 s after `SET_RINGING` (first one after
+the install 0.99 s). What is left before that is Telecom and process start: about 1 s from the call
+to the ring request on this emulator, and an unoptimized debug build.
 
 **Ring through silent.** Silent mode mutes ring audio. Changing ringer mode needs Do Not Disturb
 access and is also hardened; using the alarm stream would misuse it and bypass user intent
