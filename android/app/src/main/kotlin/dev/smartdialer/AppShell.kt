@@ -224,7 +224,8 @@ internal fun AppShell(navigator: Navigator, graph: AppGraph, theme: ThemeSetting
                                 wide = windowWidth >= 600.dp,
                                 insets = bars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                                 onSelect = { navigator.showTab(it.page) },
-                                modifier = Modifier.fillMaxWidth().offHinge(),
+                                // No minimum width: material's bar would pass it to each item.
+                                modifier = Modifier.offHinge(),
                             )
                         }
                     }

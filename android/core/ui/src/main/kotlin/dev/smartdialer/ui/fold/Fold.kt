@@ -82,28 +82,28 @@ fun rememberFoldArea(): FoldArea {
 
 /**
  * Keeps this element's content on the larger side of a hinge that crosses it, and changes nothing
- * otherwise. It acts only where the element's size across the hinge is set from outside, as after
- * `fillMaxWidth` for a vertical hinge: put it after such a modifier. The element keeps that size.
+ * otherwise. It acts where the element's size across the hinge has an upper limit. Where that size
+ * is set from outside (after `fillMaxWidth` for a vertical hinge) the element keeps it and the
+ * content fills the larger side. Elsewhere the content may take up to the larger side, and its
+ * minimum is only lowered (see [narrowedTo]).
  */
 @Composable
 fun Modifier.offHinge(): Modifier {
     val area = rememberFoldArea()
     val split = area.split ?: return then(area.tracking)
     return then(area.tracking).layout { measurable, constraints ->
-        val filled = if (split.vertical) constraints.hasFixedWidth else constraints.hasFixedHeight
-        val part = split.larger.takeIf { filled }
-        val inside = when {
-            part == null -> constraints
-
-            split.vertical -> {
-                val width = constraints.constrainWidth(part.width)
-                constraints.copy(minWidth = width, maxWidth = width)
-            }
-
-            else -> {
-                val height = constraints.constrainHeight(part.height)
-                constraints.copy(minHeight = height, maxHeight = height)
-            }
+        val part = split.larger
+        // The element keeps its full size across the hinge whenever that is limited: the fold area
+        // is measured on it, so an element that shrank to a part would no longer be crossed.
+        // Across a horizontal hinge only a set height counts: a limit on height is usual for
+        // content that wraps, and must not make it as high as the room there is.
+        val filled = if (split.vertical) constraints.hasBoundedWidth else constraints.hasFixedHeight
+        val inside = if (split.vertical) {
+            val span = narrowedTo(Span(constraints.minWidth, constraints.maxWidth), part.width, Constraints.Infinity)
+            constraints.copy(minWidth = span.min, maxWidth = span.max)
+        } else {
+            val span = narrowedTo(Span(constraints.minHeight, constraints.maxHeight), part.height, Constraints.Infinity)
+            constraints.copy(minHeight = span.min, maxHeight = span.max)
         }
         // The content takes the part's size; the element keeps its own.
         val placeable = measurable.measure(inside)
@@ -112,7 +112,7 @@ fun Modifier.offHinge(): Modifier {
             if (filled && !split.vertical) constraints.maxHeight else placeable.height,
         )
         // The parts are counted from the left in every language.
-        layout(width, height) { placeable.place(part?.left ?: 0, part?.top ?: 0) }
+        layout(width, height) { placeable.place(part.left, part.top) }
     }
 }
 

@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.LayoutDirection
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.then
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntRect
@@ -38,6 +40,7 @@ import dev.smartdialer.ui.nav.LocalFix
 import dev.smartdialer.ui.nav.LocalTimeSource
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -150,6 +153,26 @@ class HingeShellTest {
         // Short windows have the bar instead of the rail.
         show(Page.Keypad, DpSize(800.dp, 470.dp), vertical = true)
         assertNothingOnTheHinge()
+    }
+
+    /** The three destinations of the bar, each on screen and none as wide as the bar. */
+    private fun assertAllDestinationsShown(windowWidth: Int) {
+        val tabs = compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab), true)
+            .fetchSemanticsNodes()
+        assertEquals("destinations in the bar", Tab.entries.size, tabs.size)
+        tabs.forEach { assertTrue("a tab ${it.boundsInWindow} fills the bar", it.size.width < windowWidth / 2) }
+    }
+
+    @Test
+    fun theBottomBarShowsEveryDestination() {
+        show(Page.Keypad, DpSize(400.dp, 800.dp), vertical = false)
+        assertAllDestinationsShown(compose.onRoot().fetchSemanticsNode().size.width)
+    }
+
+    @Test
+    fun theBottomBarShowsEveryDestinationBesideAVerticalHinge() {
+        show(Page.Keypad, DpSize(800.dp, 470.dp), vertical = true)
+        assertAllDestinationsShown(compose.onRoot().fetchSemanticsNode().size.width)
     }
 
     @Test

@@ -14,6 +14,23 @@ data class Hinge(
     val vertical: Boolean,
 )
 
+/** The smallest and largest size of an element along one axis, in pixels. */
+data class Span(val min: Int, val max: Int)
+
+/**
+ * The sizes content may take across a hinge when the element's own are [own] and the larger side
+ * of the hinge is [part] pixels. Content never gets more than the part. When the element is told
+ * its exact size (min equals max, as after `fillMaxWidth`), the content fills the part exactly.
+ * Otherwise the minimum is only lowered, never raised: a minimum that reaches a navigation bar is
+ * handed on to each of its items, which would then each be as wide as the bar. A span whose max is
+ * [unbounded] is left as it is.
+ */
+fun narrowedTo(own: Span, part: Int, unbounded: Int = Int.MAX_VALUE): Span {
+    if (own.max == unbounded) return own
+    val across = part.coerceIn(0, own.max)
+    return if (own.min == own.max) Span(across, across) else Span(own.min.coerceAtMost(across), across)
+}
+
 /** The hinge to keep clear of: none for a flat fold that neither separates nor hides anything. */
 fun hingeOf(bounds: IntRect, vertical: Boolean, separating: Boolean, occluding: Boolean): Hinge? =
     if (separating || occluding) Hinge(bounds, vertical) else null

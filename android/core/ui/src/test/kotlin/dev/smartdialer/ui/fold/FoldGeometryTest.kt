@@ -17,6 +17,31 @@ class FoldGeometryTest {
     private val across = Hinge(IntRect(0, 880, 2000, 920), vertical = false)
 
     @Test
+    fun anElementToldItsExactSizeFillsOnlyTheLargerSide() {
+        // Both limits are the whole width, as after fillMaxWidth: the content gets the part, not 2000.
+        assertEquals(Span(988, 988), narrowedTo(Span(2000, 2000), 988))
+    }
+
+    @Test
+    fun aMinimumIsNeverRaisedSoABarsItemsStayNarrow() {
+        assertEquals(Span(0, 988), narrowedTo(Span(0, 2000), 988))
+        assertEquals(Span(500, 988), narrowedTo(Span(500, 2000), 988))
+        assertEquals(Span(988, 988), narrowedTo(Span(1500, 2000), 988))
+    }
+
+    @Test
+    fun aLargerPartThanTheLimitChangesNothing() {
+        assertEquals(Span(0, 600), narrowedTo(Span(0, 600), 988))
+        assertEquals(Span(600, 600), narrowedTo(Span(600, 600), 988))
+    }
+
+    @Test
+    fun noUpperLimitLeavesTheSpanAlone() {
+        val open = Span(0, Int.MAX_VALUE)
+        assertEquals(open, narrowedTo(open, 988))
+    }
+
+    @Test
     fun aFlatFoldIsNoHinge() {
         assertNull(hingeOf(crease.bounds, vertical = true, separating = false, occluding = false))
     }
