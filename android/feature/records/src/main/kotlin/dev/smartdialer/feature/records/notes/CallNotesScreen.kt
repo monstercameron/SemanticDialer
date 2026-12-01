@@ -29,6 +29,7 @@ import dev.smartdialer.feature.records.common.Load
 import dev.smartdialer.feature.records.common.LoadingRow
 import dev.smartdialer.feature.records.common.OnPageHidden
 import dev.smartdialer.feature.records.common.PageOptions
+import dev.smartdialer.feature.records.common.PrivateCopies
 import dev.smartdialer.feature.records.common.ReadableList
 import dev.smartdialer.feature.records.common.SampleLabel
 import dev.smartdialer.feature.records.common.StatusLine
@@ -77,6 +78,22 @@ internal fun CallNotesScreen(
         }
     }
 
+    // Words copied by hand from these notes are marked private too.
+    PrivateCopies {
+        NotesPane(viewModel, navigator, options, state, page, modifier)
+    }
+}
+
+/** The top bar and, below it, the notes or why there are none. */
+@Composable
+private fun NotesPane(
+    viewModel: CallNotesViewModel,
+    navigator: Navigator,
+    options: PageOptions,
+    state: CallNotesState,
+    page: NotesPage?,
+    modifier: Modifier,
+) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp
         // In short panes the player scrolls away so the text has room. The keyboard also makes the
@@ -94,6 +111,7 @@ internal fun CallNotesScreen(
             ) {
                 if (page != null) NotesActions(page)
             }
+            DiscardResult(viewModel)
             val work = LocalCallWork.current
             if (page != null) work?.invoke(page.call)
             val body = Modifier.weight(1f)

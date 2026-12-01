@@ -115,6 +115,51 @@
     <string name="records_recording_delete_title">Delete this recording?</string>
     <string name="records_recording_delete_last">The sound and the transcript are removed for good. Your notes and summary stay.</string>
     <string name="records_recording_delete_one">This sound is removed for good. The transcript and the other recordings stay.</string>
+    <!-- Where one recording lies in its call. %1$d counts from 1; %2$s and %3$s are times in the call, as in "1:05". -->
+    <string name="records_recording_span">Recording %1$d · %2$s to %3$s</string>
+    <string name="records_recording_span_open">Recording %1$d · from %2$s</string>
+    <!-- Which recording the player is on: number %1$d of %2$d, with its times in the call. -->
+    <string name="records_player_which">Recording %1$d of %2$d · %3$s to %4$s</string>
+    <string name="records_player_which_open">Recording %1$d of %2$d · from %3$s</string>
+    <string name="records_transcript_no_audio">No saved audio</string>
+    <string name="records_transcript_recording_empty">No transcript for this recording.</string>
+    <!-- %1$s is one recording number, or several in a list. -->
+    <plurals name="records_summary_uncovered">
+        <item quantity="one">Recording %1$s has no transcript, so the summary does not cover it.</item>
+        <item quantity="other">Recordings %1$s have no transcript, so the summary does not cover them.</item>
+    </plurals>
+    <string name="records_yours_show_action">Show the line said at %1$s</string>
+    <!-- Discarding what the app saved about one call -->
+    <string name="records_discard">Discard call record</string>
+    <string name="records_discard_while_recording">This call is still being recorded. You can discard it when the recording has ended.</string>
+    <string name="records_discard_title">Discard this call record?</string>
+    <string name="records_discard_deletes">These are deleted from this app for good:</string>
+    <!-- One line of a list. -->
+    <string name="records_discard_item">• %1$s</string>
+    <plurals name="records_discard_recordings">
+        <item quantity="one">%1$d recording</item>
+        <item quantity="other">%1$d recordings</item>
+    </plurals>
+    <string name="records_discard_recordings_unchecked">Recordings (could not be checked)</string>
+    <string name="records_discard_transcript">The transcript and your corrections to it</string>
+    <string name="records_discard_summary">The summary and next steps</string>
+    <string name="records_discard_own">Your notes, timed notes, highlights and tags</string>
+    <string name="records_discard_consent">The record of why recording was allowed, unless a message from this call still needs it</string>
+    <string name="records_discard_page">The saved notes page, with the call’s name, number, time and place</string>
+    <string name="records_discard_notes">The summary, your notes and the saved notes page</string>
+    <string name="records_discard_keeps">The call stays in your phone’s call history. Messages from the call, and copies you have shared or exported, are not deleted.</string>
+    <string name="records_discard_confirm">Discard</string>
+    <string name="records_discard_done">Call record discarded. The call is still in your phone’s call history.</string>
+    <string name="records_discard_partly_title">Not everything was deleted</string>
+    <string name="records_discard_partly_deleted">Deleted:</string>
+    <string name="records_discard_partly_left">Still saved, or could not be checked:</string>
+    <string name="records_discard_partly_history">Your phone’s call history was not changed.</string>
+    <string name="records_discard_retry">Try again</string>
+    <string name="records_discard_close">Close</string>
+    <!-- Headings in the copied or shared text. -->
+    <string name="records_export_recording">### Recording %1$d (%2$s to %3$s)</string>
+    <string name="records_export_recording_open">### Recording %1$d (from %2$s)</string>
+    <string name="records_export_no_audio">### No saved audio</string>
 
     <!-- Recordings -->
     <string name="records_recordings_title">Recordings</string>

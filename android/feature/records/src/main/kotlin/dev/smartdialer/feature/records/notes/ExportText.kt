@@ -2,6 +2,7 @@ package dev.smartdialer.feature.records.notes
 
 import dev.smartdialer.model.ConsentRecord
 import dev.smartdialer.model.Speaker
+import dev.smartdialer.model.TranscriptLine
 import java.time.Duration
 
 /** The words and formats of the copied text, in the user's language. */
@@ -21,6 +22,12 @@ internal class ExportWords(
     val consent: (ConsentRecord) -> String,
     val timedNote: (at: Duration, text: String) -> String,
     val line: (at: Duration, speaker: Speaker, text: String) -> String,
+    /** The heading of one recording's lines. [to] is null while it is being made. */
+    val recording: (number: Int, from: Duration, to: Duration?) -> String,
+    /** The heading of lines that no saved sound holds. */
+    val noAudio: String,
+    /** Stands under a recording that has no lines. */
+    val noLines: String,
 )
 
 /** The notes and transcript as plain text with Markdown headings, for copying and sharing. */
@@ -46,10 +53,24 @@ internal fun exportText(shown: NotesShown.Call, words: ExportWords): String {
         notes.timedNotes.takeIf { it.isNotEmpty() }
             ?.let { timed -> section(words.timed, list(timed.map { words.timedNote(it.at, it.text) })) },
         where.takeIf { it.isNotEmpty() }?.let { section(words.where, list(it)) },
-        shown.lines.takeIf { it.isNotEmpty() }?.let { lines ->
-            section(words.transcript, lines.joinToString("\n") { words.line(it.at, it.speaker, it.shownText) })
-        },
+        shown.lines.takeIf { it.isNotEmpty() }?.let { section(words.transcript, exportLines(shown, words)) },
     ).joinToString("\n\n").withoutDirectionMarks()
+}
+
+/** The transcript's lines, under a heading for each recording when it is divided by them. */
+private fun exportLines(shown: NotesShown.Call, words: ExportWords): String {
+    fun text(lines: List<TranscriptLine>) = lines.joinToString("\n") { words.line(it.at, it.speaker, it.shownText) }
+    if (!shown.divided) return text(shown.lines)
+    return shown.sections.joinToString("\n\n") { section ->
+        val number = section.number
+        val from = section.from
+        val heading = if (number == null || from == null) {
+            words.noAudio
+        } else {
+            words.recording(number, from, section.to)
+        }
+        heading + "\n" + text(section.lines).ifEmpty { words.noLines }
+    }
 }
 
 /** The Unicode direction isolates, which the formatters put around text for the screen. */

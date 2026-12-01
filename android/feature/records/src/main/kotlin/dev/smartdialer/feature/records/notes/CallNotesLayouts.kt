@@ -64,7 +64,7 @@ private fun rememberCurrentLine(page: NotesPage): State<LineId?> {
     val shown = page.shown
     return remember(shown) {
         derivedStateOf {
-            if (shown.playable) shown.lineAt(playback.value.position.plus(shown.audioStart))?.id else null
+            if (shown.playable) shown.lineHeard(playback.value.position)?.id else null
         }
     }
 }
@@ -186,7 +186,8 @@ private fun JumpToLine(page: NotesPage, list: LazyListState, enabled: Boolean, c
             // Let the unfiltered list and the shorter header be laid out first.
             try {
                 withFrameNanos { }
-                val index = page.shown.lines.indexOfFirst { it.id == target }
+                val rows = transcriptRows(page.shown, page.shown.lines.map { it.id }, searching = false)
+                val index = rows.indexOfFirst { it is TranscriptItem.Line && it.line.id == target }
                 if (index >= 0) {
                     val item = ITEMS_BEFORE_LINES + index
                     if (page.still) {

@@ -52,6 +52,7 @@ import dev.smartdialer.model.PlaceSettings
 import dev.smartdialer.model.PlaceTag
 import dev.smartdialer.model.Recording
 import dev.smartdialer.model.RecordingSettings
+import dev.smartdialer.model.SavedCall
 import dev.smartdialer.model.TranscriptLine
 import dev.smartdialer.places.CallStamp
 import dev.smartdialer.places.CallTagger
@@ -300,6 +301,9 @@ internal class RecordingHub(private val parts: RecordingParts) {
 
     /** A call's recordings, once the saved data is open. */
     fun recordingsOf(call: CallId): Flow<List<Recording>> = parts.data.repositories.recordings.forCall(call)
+
+    /** What the notes of a call say about the call itself, or null when it has none. */
+    fun savedCallOf(call: CallId): Flow<SavedCall?> = parts.data.repositories.notes.notes(call).map { it?.call }
 
     /** A call's saved transcript. */
     fun linesOf(call: CallId): Flow<List<TranscriptLine>> = parts.data.repositories.transcripts.lines(call)

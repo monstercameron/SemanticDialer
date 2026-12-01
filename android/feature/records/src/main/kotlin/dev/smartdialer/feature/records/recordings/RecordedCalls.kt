@@ -67,21 +67,24 @@ internal class RecordedCalls(
                 .map { Known(it.id, it, null) }
             found.map { extra ->
                 (listed + extra)
-                    .map { row(it, recorded[it.call]?.firstOrNull(), tagging) }
+                    .map { row(it, recorded[it.call].orEmpty(), tagging) }
                     .sortedByDescending { it.startedAt }
                     .take(limit)
             }
         }
 
-    private fun row(known: Known, audio: Recording?, tagging: Boolean): RecordingRow {
+    private fun row(known: Known, audio: List<Recording>, tagging: Boolean): RecordingRow {
         val saved = known.notes?.call
         val entry = known.entry
         val party = saved?.party ?: entry?.party
+        // A call known only by its sound began with its first recording, and all of them count.
+        val heardFrom = audio.minOfOrNull { it.startedAt }
+        val heard = audio.fold(Duration.ZERO) { sum, recording -> sum + recording.duration }
         return RecordingRow(
             call = known.call,
             who = party?.who(saved?.name) ?: Who(null, null, null),
-            startedAt = saved?.startedAt ?: entry?.startedAt ?: audio?.startedAt ?: Instant.EPOCH,
-            duration = saved?.duration ?: entry?.duration ?: audio?.duration ?: Duration.ZERO,
+            startedAt = saved?.startedAt ?: entry?.startedAt ?: heardFrom ?: Instant.EPOCH,
+            duration = saved?.duration ?: entry?.duration ?: heard,
             place = (saved?.place ?: entry?.place)?.name?.takeIf { tagging },
             line = known.notes?.summary?.firstOrNull { it.isNotBlank() },
         )

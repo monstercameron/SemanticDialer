@@ -1,6 +1,7 @@
 package dev.smartdialer.aftercall
 
 import dev.smartdialer.domain.data.NotesEdit
+import dev.smartdialer.domain.data.TranscriptProof
 import dev.smartdialer.domain.recording.Reading
 import dev.smartdialer.domain.speech.AudioSource
 import dev.smartdialer.domain.speech.EngineException
@@ -53,6 +54,7 @@ import java.time.Instant
 private val CALL = CallId("live:3")
 private val START: Instant = Instant.parse("2026-12-01T18:00:00Z")
 private val RECORDING = RecordingId("recording-1")
+private val SECOND = RecordingId("recording-2")
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AfterCallWorkTest {
@@ -60,6 +62,9 @@ class AfterCallWorkTest {
     private class Speech(private val log: MutableList<String>) : SpeechToText {
         val resumed = mutableListOf<Duration>()
         var problem: EngineProblem? = null
+
+        /** Recordings whose file name ends like a key fail with its problem. */
+        val failing = mutableMapOf<String, EngineProblem>()
 
         /** The run stops here, after the first piece, while set. */
         var stuck: CompletableDeferred<Unit>? = null
@@ -76,6 +81,7 @@ class AfterCallWorkTest {
             resumed += resumeAt
             log += "transcribe"
             val file = audio.sides.first().file.value
+            failing.entries.firstOrNull { it.key + "#" in file }?.let { throw EngineException(it.value) }
             val lines = listOf(0L, 10L).mapIndexed { index, at ->
                 TranscriptLine(LineId("stt-$index-$file"), Duration.ofSeconds(at), Speaker.Them, "piece $index")
             }
@@ -341,6 +347,75 @@ class AfterCallWorkTest {
     }
 
     @Test
+    fun deletingARecordingThatWaitsFreesTheSummaryOfTheOthers() = runTest {
+        recorded()
+        recorded(SECOND, after = 40)
+        speech.failing[SECOND.value] = EngineProblem.Failed
+        val (work, _) = process()
+        work.add(RECORDING, CALL)
+        work.add(SECOND, CALL)
+        runCurrent()
+        // The second was tried and failed, and the summary waits for it.
+        assertEquals(listOf("transcribe", "transcribe"), log)
+
+        data.recordings.delete(SECOND)
+        runCurrent()
+
+        assertEquals(listOf("transcribe", "transcribe", "summarize 2"), log)
+        assertTrue(work.jobs.value.isEmpty())
+    }
+
+    @Test
+    fun discardingACallEndsItsWaitingWorkWithoutAWordMore() = runTest {
+        recorded()
+        sums.problem = EngineProblem.ModelMissing(ModelKind.Summary)
+        val (work, _) = process()
+        work.add(RECORDING, CALL)
+        runCurrent()
+
+        data.recordings.delete(RECORDING)
+        data.transcripts.delete(CALL)
+        data.notes.delete(CALL)
+        runCurrent()
+
+        assertTrue(work.jobs.value.isEmpty())
+        assertEquals(listOf<WorkEvent>(WorkEvent.Waiting(CALL, WorkProblem.NoSummaryModel)), told)
+    }
+
+    @Test
+    fun liveWordsOfARecordingStayUntilItsOwnAreMade() = runTest {
+        recorded()
+        recorded(SECOND, after = 40)
+        listOf("live-first" to 6L, "live-second" to 42L).forEach { (id, at) ->
+            val heard = TranscriptLine(LineId(id), Duration.ofSeconds(at), Speaker.Them, id)
+            data.transcripts.append(CALL, heard, TranscriptProof.StoredRecording(RECORDING))
+        }
+        speech.failing[SECOND.value] = EngineProblem.UnreadableAudio
+        val (work, _) = process()
+        work.add(RECORDING, CALL)
+        work.add(SECOND, CALL)
+        runCurrent()
+
+        assertEquals(listOf("piece 0", "piece 1", "live-second"), lines().map { it.text })
+        // The summary covers the words of both.
+        assertEquals(listOf("transcribe", "transcribe", "summarize 3"), log)
+    }
+
+    @Test
+    fun aRecordingWithoutWordsCanBeAskedForBesideOneThatHasThem() = runTest {
+        recorded()
+        recorded(SECOND, after = 40)
+        val recordings = data.recordings.forCall(CALL).first()
+        val said = listOf(TranscriptLine(LineId("one"), Duration.ofSeconds(6), Speaker.Them, "Hello"))
+
+        assertEquals(listOf(SECOND), unwritten(recordings, said, START))
+        assertEquals(listOf(RECORDING, SECOND), unwritten(recordings, emptyList(), START))
+        // One still being made is not offered.
+        val making = recordings.map { it.copy(duration = Duration.ZERO, complete = false) }
+        assertTrue(unwritten(making, said, START).isEmpty())
+    }
+
+    @Test
     fun turnedOffMeansNotMade() = runTest {
         recorded()
         settings = Reading.Value(RecordingSettings(summarize = false))
@@ -392,12 +467,12 @@ class AfterCallWorkTest {
         )
         assertEquals(
             listOf(CallWorkLine.CutShort, CallWorkLine.NotWritten(listOf(RECORDING))),
-            callWorkLines(CALL, emptyList(), null, listOf(recording), hasWords = false),
+            callWorkLines(CALL, emptyList(), null, listOf(recording), unwritten = listOf(RECORDING)),
         )
         val waiting = AfterCallJob(RECORDING, CALL, problem = WorkProblem.NoTranscriptionModel)
         assertEquals(
             listOf<CallWorkLine>(CallWorkLine.Waiting(WorkProblem.NoTranscriptionModel)),
-            callWorkLines(CALL, listOf(waiting), null, listOf(recording.copy(complete = true)), hasWords = false),
+            callWorkLines(CALL, listOf(waiting), null, listOf(recording.copy(complete = true)), listOf(RECORDING)),
         )
         assertEquals(
             listOf<CallWorkLine>(CallWorkLine.Working(WorkStage.Transcribe, 40)),
@@ -406,7 +481,7 @@ class AfterCallWorkTest {
                 listOf(waiting),
                 WorkProgress(CALL, WorkStage.Transcribe, 0.4f),
                 listOf(recording.copy(complete = true)),
-                hasWords = true,
+                unwritten = emptyList(),
             ),
         )
     }

@@ -78,6 +78,47 @@
     <string name="records_recording_delete_title">¿Eliminar esta grabación?</string>
     <string name="records_recording_delete_last">El audio y la transcripción se eliminan para siempre. Tus notas y el resumen se conservan.</string>
     <string name="records_recording_delete_one">Este audio se elimina para siempre. La transcripción y las demás grabaciones se conservan.</string>
+    <string name="records_recording_span">Grabación %1$d · de %2$s a %3$s</string>
+    <string name="records_recording_span_open">Grabación %1$d · desde %2$s</string>
+    <string name="records_player_which">Grabación %1$d de %2$d · de %3$s a %4$s</string>
+    <string name="records_player_which_open">Grabación %1$d de %2$d · desde %3$s</string>
+    <string name="records_transcript_no_audio">Sin audio guardado</string>
+    <string name="records_transcript_recording_empty">No hay transcripción de esta grabación.</string>
+    <plurals name="records_summary_uncovered">
+        <item quantity="one">La grabación %1$s no tiene transcripción, así que el resumen no la incluye.</item>
+        <item quantity="many">Las grabaciones %1$s no tienen transcripción, así que el resumen no las incluye.</item>
+        <item quantity="other">Las grabaciones %1$s no tienen transcripción, así que el resumen no las incluye.</item>
+    </plurals>
+    <string name="records_yours_show_action">Mostrar la frase dicha en %1$s</string>
+    <string name="records_discard">Descartar el registro de la llamada</string>
+    <string name="records_discard_while_recording">Esta llamada aún se está grabando. Podrás descartarla cuando termine la grabación.</string>
+    <string name="records_discard_title">¿Descartar el registro de esta llamada?</string>
+    <string name="records_discard_deletes">Esto se borra de esta aplicación para siempre:</string>
+    <string name="records_discard_item">• %1$s</string>
+    <plurals name="records_discard_recordings">
+        <item quantity="one">%1$d grabación</item>
+        <item quantity="many">%1$d grabaciones</item>
+        <item quantity="other">%1$d grabaciones</item>
+    </plurals>
+    <string name="records_discard_recordings_unchecked">Grabaciones (no se pudo comprobar)</string>
+    <string name="records_discard_transcript">La transcripción y tus correcciones</string>
+    <string name="records_discard_summary">El resumen y los próximos pasos</string>
+    <string name="records_discard_own">Tus notas, notas con hora, destacados y etiquetas</string>
+    <string name="records_discard_consent">El registro de por qué se permitió grabar, salvo que un mensaje de esta llamada aún lo necesite</string>
+    <string name="records_discard_page">La página de notas guardada, con el nombre, número, hora y lugar de la llamada</string>
+    <string name="records_discard_notes">El resumen, tus notas y la página de notas guardada</string>
+    <string name="records_discard_keeps">La llamada sigue en el historial de llamadas del teléfono. No se borran los mensajes de la llamada ni las copias que hayas compartido o exportado.</string>
+    <string name="records_discard_confirm">Descartar</string>
+    <string name="records_discard_done">Registro descartado. La llamada sigue en el historial de llamadas del teléfono.</string>
+    <string name="records_discard_partly_title">No se borró todo</string>
+    <string name="records_discard_partly_deleted">Borrado:</string>
+    <string name="records_discard_partly_left">Sigue guardado, o no se pudo comprobar:</string>
+    <string name="records_discard_partly_history">El historial de llamadas del teléfono no ha cambiado.</string>
+    <string name="records_discard_retry">Reintentar</string>
+    <string name="records_discard_close">Cerrar</string>
+    <string name="records_export_recording">### Grabación %1$d (de %2$s a %3$s)</string>
+    <string name="records_export_recording_open">### Grabación %1$d (desde %2$s)</string>
+    <string name="records_export_no_audio">### Sin audio guardado</string>
 
     <!-- Un mensaje -->
     <string name="records_message_title">Mensaje</string>

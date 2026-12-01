@@ -197,6 +197,12 @@ internal class NotesEditor(
         )
     }
 
+    /** Runs [action] once every change asked for so far has been written. */
+    fun afterEdits(action: suspend () -> Unit) = queue.add {
+        action()
+        true
+    }
+
     fun dismissUndo() {
         gone.value = null
     }

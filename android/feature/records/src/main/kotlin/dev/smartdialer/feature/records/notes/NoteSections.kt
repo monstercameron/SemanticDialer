@@ -22,11 +22,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.smartdialer.feature.records.R
+import dev.smartdialer.feature.records.common.Footnote
 import dev.smartdialer.feature.records.common.Found
 import dev.smartdialer.feature.records.common.SectionTitle
 import dev.smartdialer.feature.records.common.rememberNow
@@ -44,6 +46,7 @@ internal fun LazyListScope.notesItems(page: NotesPage) {
     item(key = "note") { YourNotesSection(page) }
     item(key = "where") { WhereAndConsentSection(page) }
     if (page.view.editing && page.shown.edited) item(key = "restore-notes") { RestoreButton(page) }
+    item(key = "discard") { DiscardSection(page) }
 }
 
 internal val sectionSpacing = Modifier.fillMaxWidth().padding(bottom = 16.dp)
@@ -111,7 +114,19 @@ private fun SummarySection(page: NotesPage) {
             )
         }
         SummarySource(page)
+        SummaryGaps(page)
     }
+}
+
+/** Says which recordings a made summary cannot cover, for want of their words. */
+@Composable
+private fun SummaryGaps(page: NotesPage) {
+    val unwritten = page.shown.unwritten
+    if (unwritten.isEmpty() || page.shown.notes.originalSummary.isEmpty()) return
+    val separator = stringResource(R.string.records_list_separator)
+    Footnote(
+        pluralStringResource(R.plurals.records_summary_uncovered, unwritten.size, unwritten.joinToString(separator)),
+    )
 }
 
 @Composable

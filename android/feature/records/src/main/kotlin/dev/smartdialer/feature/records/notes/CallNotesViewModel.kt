@@ -52,6 +52,13 @@ internal data class CallNotesState(
     val capability: NotesCapability = NotesCapability(),
 )
 
+/** How discarding a call's records is going. */
+internal sealed interface DiscardStatus {
+    data object Working : DiscardStatus
+
+    data class Done(val report: DiscardReport) : DiscardStatus
+}
+
 /** What became of copying the notes. */
 internal sealed interface CopyStatus {
     data object Copied : CopyStatus
@@ -59,6 +66,9 @@ internal sealed interface CopyStatus {
     /** The clipboard refused [text], which the page then shows for selecting by hand. */
     data class Blocked(val text: String) : CopyStatus
 }
+
+/** How much of a recording's end is played for a moment at or just past it. */
+private val END_MARGIN: Duration = Duration.ofSeconds(1)
 
 internal class CallNotesViewModel(
     private val id: CallId?,
@@ -81,6 +91,10 @@ internal class CallNotesViewModel(
 
     private val copy = MutableStateFlow<CopyStatus?>(null)
     val copyStatus: StateFlow<CopyStatus?> = copy.asStateFlow()
+
+    private val discarding = MutableStateFlow<DiscardStatus?>(null)
+    val discardStatus: StateFlow<DiscardStatus?> = discarding.asStateFlow()
+    private val discarder = DiscardCall(notes, transcripts, recordings)
 
     private val front = MutableStateFlow(false)
     private val retry = Retry()
@@ -155,11 +169,33 @@ internal class CallNotesViewModel(
         }
     }
 
+    /**
+     * Deletes everything saved about the call shown, once the user has confirmed it: see
+     * [DiscardCall]. Nothing happens for another call, or while one of its recordings is being made.
+     */
+    fun discard(id: CallId) {
+        val shown = current?.takeIf { it.id == id && !it.recordingInProgress } ?: return
+        if (discarding.value == DiscardStatus.Working) return
+        discarding.value = DiscardStatus.Working
+        player.release()
+        clearMessages()
+        // After the changes already asked for, so that none of them arrives to find its notes gone.
+        editor.afterEdits { discarding.value = DiscardStatus.Done(discarder(shown.id)) }
+    }
+
+    /** Stops saying how a discard went. */
+    fun dismissDiscard() {
+        if (discarding.value is DiscardStatus.Done) discarding.value = null
+    }
+
     /** Readies the player and the editor for what is shown. */
     private fun follow(shown: NotesShown.Call?) {
         current = shown
         editor.read(shown)
-        if (shown == null) return
+        if (shown == null) {
+            player.release()
+            return
+        }
         if (following != shown.id) {
             // Nothing said or offered about the last call applies to this one.
             if (following != null) clearMessages()
@@ -181,16 +217,44 @@ internal class CallNotesViewModel(
 
     fun seekTo(position: Duration) = player.seekTo(position)
 
-    fun skip(by: Duration) = player.seekTo(player.state.value.position.plus(by))
+    /** Moves [by] this much, on into the next or the previous recording of the call past an end. */
+    fun skip(by: Duration) {
+        val now = player.state.value
+        val target = now.position + by
+        val shown = current
+        val at = shown?.recordings?.indexOfFirst { it.id == shown.recording?.id } ?: -1
+        val step = when {
+            at < 0 -> 0
+            target.isNegative -> -1
+            !by.isNegative && now.duration > Duration.ZERO && target >= now.duration -> 1
+            else -> 0
+        }
+        val other = shown?.recordings?.getOrNull(at + step)?.takeIf { step != 0 }
+        if (shown == null || other == null) {
+            player.seekTo(target)
+            return
+        }
+        select(shown, other)
+        player.seekTo(if (step < 0) other.duration + target else target - now.duration)
+        if (now.playing) player.play()
+    }
 
     fun setSpeed(speed: Float) = player.setSpeed(speed)
 
-    /** Plays from the time [at] in the call. */
+    /** Plays from the time [at] in the call, if saved sound holds that moment. */
     fun playFrom(at: Duration) {
-        val shown = current?.takeIf { it.playable } ?: return
+        val shown = current?.takeIf { it.canPlay(at) } ?: return
         val audio = shown.recordingAt(at)
-        if (audio != null && audio.id != shown.recording?.id) select(shown, audio)
-        player.playFrom(at.minus(audio?.let(shown::startOf) ?: Duration.ZERO))
+        if (audio == null) {
+            // A sample call, whose pretend sound is the whole call.
+            player.playFrom(at)
+            return
+        }
+        if (audio.id != shown.recording?.id) select(shown, audio)
+        var position = at - shown.startOf(audio)
+        // A moment just past the end plays the end; from the end itself, playing would start over.
+        if (!audio.duration.isZero && position >= audio.duration) position = audio.duration - END_MARGIN
+        player.playFrom(position.coerceAtLeast(Duration.ZERO))
     }
 
     fun copy(label: String, text: String) {
@@ -235,6 +299,8 @@ internal class CallNotesViewModel(
     fun hidden() {
         player.release()
         clearMessages()
+        // A report of what could not be deleted waits to be read.
+        if ((discarding.value as? DiscardStatus.Done)?.report?.complete == true) dismissDiscard()
     }
 
     override fun onCleared() = player.release()

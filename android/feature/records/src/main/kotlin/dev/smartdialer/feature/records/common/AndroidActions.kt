@@ -16,11 +16,19 @@ internal fun systemActions(context: Context, origin: DataOrigin): SystemActions 
     return if (origin == DataOrigin.Sample) SampleActions(android) else android
 }
 
-/** [SystemActions] through Android. Give it the application context, which outlives the page. */
-internal class AndroidActions(private val context: Context) : SystemActions {
+/**
+ * [SystemActions] through Android. Give it the application context, which outlives the page.
+ * [clipboard] puts a clip on the system's clipboard.
+ */
+internal class AndroidActions(
+    private val context: Context,
+    private val clipboard: (ClipData) -> Unit = { clip ->
+        checkNotNull(context.getSystemService(ClipboardManager::class.java)).setPrimaryClip(clip)
+    },
+) : SystemActions {
+    // What is copied here comes from call notes and transcripts, so it is marked private.
     override fun copy(label: String, text: String): ActionOutcome = outcome {
-        val clipboard = checkNotNull(context.getSystemService(ClipboardManager::class.java))
-        clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+        clipboard(ClipData.newPlainText(label, text).markSensitive())
     }
 
     override fun share(title: String, text: String): ActionOutcome = outcome {

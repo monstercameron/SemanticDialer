@@ -134,4 +134,13 @@ private fun exportWords(
     },
     timedNote = { at, text -> resources.getString(R.string.records_export_timed_note, time(at), text) },
     line = { at, who, text -> resources.getString(R.string.records_export_line, time(at), speaker(who), text) },
+    recording = { number, from, to ->
+        if (to == null) {
+            resources.getString(R.string.records_export_recording_open, number, time(from))
+        } else {
+            resources.getString(R.string.records_export_recording, number, time(from), time(to))
+        }
+    },
+    noAudio = resources.getString(R.string.records_export_no_audio),
+    noLines = resources.getString(R.string.records_transcript_recording_empty),
 )

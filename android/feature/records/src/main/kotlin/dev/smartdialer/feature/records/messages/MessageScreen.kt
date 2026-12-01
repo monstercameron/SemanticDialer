@@ -29,6 +29,7 @@ import dev.smartdialer.feature.records.common.Load
 import dev.smartdialer.feature.records.common.LoadingRow
 import dev.smartdialer.feature.records.common.OnPageHidden
 import dev.smartdialer.feature.records.common.PageOptions
+import dev.smartdialer.feature.records.common.PrivateCopies
 import dev.smartdialer.feature.records.common.ReadableList
 import dev.smartdialer.feature.records.common.SampleLabel
 import dev.smartdialer.feature.records.common.valueOrNull
@@ -70,57 +71,60 @@ internal fun MessageScreen(
         )
     }
 
-    Column(modifier.fillMaxSize()) {
-        DialerTopBar(
-            stringResource(R.string.records_message_title),
-            onBack = if (navigator.canGoBack) navigator::back else null,
-        ) {
-            if (shown is Shown.One) {
-                IconButton(
-                    onClick = {
-                        if (shown.voicemail) {
-                            asked = shown.item.message.id.value
-                            return@IconButton
+    // A transcript copied by hand is marked private on the clipboard.
+    PrivateCopies {
+        Column(modifier.fillMaxSize()) {
+            DialerTopBar(
+                stringResource(R.string.records_message_title),
+                onBack = if (navigator.canGoBack) navigator::back else null,
+            ) {
+                if (shown is Shown.One) {
+                    IconButton(
+                        onClick = {
+                            if (shown.voicemail) {
+                                asked = shown.item.message.id.value
+                                return@IconButton
+                            }
+                            // People who read or act slowly can ask the system for more time.
+                            val wait = accessibility?.calculateRecommendedTimeoutMillis(
+                                UNDO_MILLIS,
+                                containsText = true,
+                                containsControls = true,
+                            ) ?: UNDO_MILLIS
+                            if (viewModel.delete(Duration.ofMillis(wait))) navigator.back()
+                        },
+                    ) {
+                        Icon(
+                            Icons.Rounded.Delete,
+                            contentDescription = stringResource(R.string.records_message_delete_description),
+                        )
+                    }
+                }
+            }
+            ReadableList(Modifier.weight(1f)) {
+                item(key = "sample") { SampleLabel(options) }
+                if (state.capability != CapabilityState.Available) {
+                    item(key = "capability") {
+                        FeatureNotice(FeatureId.TakeMessage, state.capability, Page.Message, navigator, options)
+                    }
+                }
+                when (val load = state.load) {
+                    Load.Loading -> item(key = "loading") { LoadingRow() }
+
+                    Load.Failed -> item(key = "failed") { FailedRow(viewModel::retry) }
+
+                    is Load.Ready -> when (val value = load.value) {
+                        is Shown.One -> item(key = "message-" + value.item.message.id.value) {
+                            MessageDetail(value, viewModel, notice, navigator)
                         }
-                        // People who read or act slowly can ask the system for more time.
-                        val wait = accessibility?.calculateRecommendedTimeoutMillis(
-                            UNDO_MILLIS,
-                            containsText = true,
-                            containsControls = true,
-                        ) ?: UNDO_MILLIS
-                        if (viewModel.delete(Duration.ofMillis(wait))) navigator.back()
-                    },
-                ) {
-                    Icon(
-                        Icons.Rounded.Delete,
-                        contentDescription = stringResource(R.string.records_message_delete_description),
-                    )
-                }
-            }
-        }
-        ReadableList(Modifier.weight(1f)) {
-            item(key = "sample") { SampleLabel(options) }
-            if (state.capability != CapabilityState.Available) {
-                item(key = "capability") {
-                    FeatureNotice(FeatureId.TakeMessage, state.capability, Page.Message, navigator, options)
-                }
-            }
-            when (val load = state.load) {
-                Load.Loading -> item(key = "loading") { LoadingRow() }
 
-                Load.Failed -> item(key = "failed") { FailedRow(viewModel::retry) }
+                        // A feature that is switched off has no messages to speak of.
+                        Shown.Empty -> if (state.capability != CapabilityState.NotEnabled) {
+                            item(key = "empty") { EmptyMessage(R.string.records_messages_empty) }
+                        }
 
-                is Load.Ready -> when (val value = load.value) {
-                    is Shown.One -> item(key = "message-" + value.item.message.id.value) {
-                        MessageDetail(value, viewModel, notice, navigator)
+                        Shown.Gone -> item(key = "gone") { EmptyMessage(R.string.records_message_gone) }
                     }
-
-                    // A feature that is switched off has no messages to speak of.
-                    Shown.Empty -> if (state.capability != CapabilityState.NotEnabled) {
-                        item(key = "empty") { EmptyMessage(R.string.records_messages_empty) }
-                    }
-
-                    Shown.Gone -> item(key = "gone") { EmptyMessage(R.string.records_message_gone) }
                 }
             }
         }

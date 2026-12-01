@@ -21,10 +21,12 @@ import dev.smartdialer.R
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.Recording
 import dev.smartdialer.model.RecordingId
+import dev.smartdialer.model.TranscriptLine
+import dev.smartdialer.model.holding
 import dev.smartdialer.recording.RecordingHub
 import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.Banner
-import kotlinx.coroutines.flow.map
+import java.time.Instant
 import kotlin.math.roundToInt
 
 /** One thing to say about a call's recordings. */
@@ -39,26 +41,37 @@ internal sealed interface CallWorkLine {
     /** A recording was cut short and holds only part of its call. */
     data object CutShort : CallWorkLine
 
-    /** Nothing is waiting and nothing was written down: the user can ask for it. */
+    /** Nothing is waiting and these recordings were not written down: the user can ask for it. */
     data class NotWritten(val recordings: List<RecordingId>) : CallWorkLine
 }
 
-/** What to say about [call]. [hasWords] says whether any transcript line is saved. */
+/**
+ * The finished recordings of a call that began at [callStart] that have none of [lines] in their
+ * stretch of it. A call can have several recordings, and one may lack words while others have them.
+ */
+internal fun unwritten(
+    recordings: List<Recording>,
+    lines: List<TranscriptLine>,
+    callStart: Instant,
+): List<RecordingId> {
+    val written = lines.mapNotNull { recordings.holding(it.at, callStart)?.id }.toSet()
+    // One being made now has no length yet.
+    return recordings.filter { (it.complete || !it.duration.isZero) && it.id !in written }.map { it.id }
+}
+
+/** What to say about [call]. [unwritten] are its recordings that no transcript line comes from. */
 internal fun callWorkLines(
     call: CallId,
     jobs: List<AfterCallJob>,
     progress: WorkProgress?,
     recordings: List<Recording>,
-    hasWords: Boolean,
+    unwritten: List<RecordingId>,
 ): List<CallWorkLine> {
     val own = jobs.filter { it.call == call }
     val running = progress?.takeIf { it.call == call }
     val work = when {
         running != null -> CallWorkLine.Working(running.stage, running.fraction?.let { (it * 100).roundToInt() })
-
-        own.isEmpty() -> recordings.takeIf { it.isNotEmpty() && !hasWords }
-            ?.let { all -> CallWorkLine.NotWritten(all.map { it.id }) }
-
+        own.isEmpty() -> unwritten.takeIf { it.isNotEmpty() }?.let(CallWorkLine::NotWritten)
         else -> own.firstNotNullOfOrNull { it.problem }?.let(CallWorkLine::Waiting) ?: CallWorkLine.Queued
     }
     // A recording being made now is unfinished too, but has no length yet.
@@ -71,8 +84,11 @@ internal fun CallWorkNotice(hub: RecordingHub, call: CallId) {
     val jobs by hub.afterCall.jobs.collectAsState()
     val progress by hub.afterCall.progress.collectAsState()
     val recordings by remember(call) { hub.recordingsOf(call) }.collectAsState(emptyList())
-    val hasWords by remember(call) { hub.linesOf(call).map { it.isNotEmpty() } }.collectAsState(true)
-    val lines = callWorkLines(call, jobs, progress, recordings, hasWords)
+    val words by remember(call) { hub.linesOf(call) }.collectAsState(null)
+    val saved by remember(call) { hub.savedCallOf(call) }.collectAsState(null)
+    // Nothing is called unwritten before the words and the call have been read.
+    val missing = words?.let { said -> saved?.let { unwritten(recordings, said, it.startedAt) } }.orEmpty()
+    val lines = callWorkLines(call, jobs, progress, recordings, missing)
     if (lines.isEmpty()) return
     val place = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
     Column {

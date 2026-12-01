@@ -18,13 +18,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import dev.smartdialer.feature.records.R
-import dev.smartdialer.model.Recording
 import dev.smartdialer.model.RecordingId
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SegmentedGroup
-
-/** A recording still being made cannot be deleted: its length is written when it ends. */
-private val Recording.finished: Boolean get() = complete || !duration.isZero
 
 @Composable
 internal fun RecordingList(page: NotesPage) {
@@ -46,6 +42,7 @@ internal fun RecordingList(page: NotesPage) {
                     Icons.Rounded.GraphicEq
                 },
                 onClick = if (several) ({ page.model.play(audio.id) }) else null,
+                // A recording still being made cannot be deleted.
                 trailing = if (audio.finished) {
                     {
                         IconButton(onClick = { asked = audio.id.value }) {

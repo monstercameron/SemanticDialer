@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -17,6 +18,7 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,10 +51,15 @@ internal fun PlayerBlock(page: NotesPage) {
     if (!page.shown.playable) return
     val playback by page.model.playback.collectAsStateWithLifecycle()
     val start = page.shown.audioStart
-    val markers = remember(page.shown.notes.timedNotes, start) {
-        page.shown.notes.timedNotes.map { it.at.minus(start) }
+    val playing = page.shown.recording
+    val markers = remember(page.shown.notes.timedNotes, page.shown.recordings, playing?.id) {
+        // Only the moments that the recording being played holds.
+        page.shown.notes.timedNotes
+            .filter { playing == null || page.shown.recordingAt(it.at)?.id == playing.id }
+            .map { it.at.minus(start) }
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        WhichRecording(page)
         PlayerCard(
             playback,
             onPlayPause = page.model::playPause,
@@ -64,6 +71,31 @@ internal fun PlayerBlock(page: NotesPage) {
         page.view.noteAt?.let { at -> NoteForm(page, at) }
         RecordingList(page)
     }
+}
+
+/** Says which of the call's recordings the player is on, when it has several. */
+@Composable
+private fun WhichRecording(page: NotesPage) {
+    val shown = page.shown
+    val playing = shown.recording?.takeIf { shown.recordings.size > 1 } ?: return
+    val number = shown.recordings.indexOf(playing) + 1
+    val count = shown.recordings.size
+    val from = shown.startOf(playing)
+    val to = shown.endOf(playing)
+
+    @Composable
+    fun words(time: (Duration) -> String): String = if (to == null) {
+        stringResource(R.string.records_player_which_open, number, count, time(from))
+    } else {
+        stringResource(R.string.records_player_which, number, count, time(from), time(to))
+    }
+    val spoken = words(page.formats.lengths::spoken)
+    Text(
+        words(page.formats.lengths::clock),
+        Modifier.padding(horizontal = 8.dp).semantics { contentDescription = spoken },
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+    )
 }
 
 @Composable

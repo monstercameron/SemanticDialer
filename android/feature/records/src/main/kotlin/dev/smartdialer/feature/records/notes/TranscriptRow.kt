@@ -58,8 +58,8 @@ internal fun TranscriptRow(page: NotesPage, line: TranscriptLine, now: Boolean, 
     )
     val content = if (now) colors.onSecondaryContainer else colors.onSurface
     val bar = colors.tertiary
-    // Without audio there is nothing to play from here.
-    val play: (() -> Unit)? = if (!page.shown.playable) {
+    // Without audio for this moment there is nothing to play from here.
+    val play: (() -> Unit)? = if (!page.shown.canPlay(line.at)) {
         null
     } else {
         {

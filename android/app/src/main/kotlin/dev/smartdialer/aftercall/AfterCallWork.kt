@@ -29,9 +29,11 @@ import dev.smartdialer.model.RecordingSettings
 import dev.smartdialer.model.SavedCall
 import dev.smartdialer.model.Speaker
 import dev.smartdialer.model.StepId
+import dev.smartdialer.model.holding
 import dev.smartdialer.models.KeepAlive
 import dev.smartdialer.recording.RecordingsInHand
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -39,9 +41,17 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import java.time.Duration
+import java.time.Instant
 
 /** The saved data the work reads and writes. */
 internal class WorkData(
@@ -141,20 +151,67 @@ internal class AfterCallWork(
     }
 
     /** Does the work as it comes, until cancelled. Run it once in the process. */
-    suspend fun run() {
+    suspend fun run(): Unit = coroutineScope {
+        launch { watchRecordings() }
         kick()
         for (signal in signals) runPending()
+    }
+
+    /**
+     * Looks for work again when a recording of a call with work comes or goes. Deleting one may
+     * free the summary that waited for it.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun watchRecordings() {
+        store.jobs
+            .map { jobs -> jobs.map { it.call }.toSet() }
+            .distinctUntilChanged()
+            .flatMapLatest { calls ->
+                val from = if (calls.isEmpty()) null else data()
+                if (from == null) {
+                    emptyFlow()
+                } else {
+                    calls.map { call ->
+                        from.recordings.forCall(call)
+                            .map { all -> all.map { it.id } }
+                            .distinctUntilChanged()
+                            // What is there now is looked at anyway.
+                            .drop(1)
+                    }.merge()
+                }
+            }
+            // Without the watch, work is still looked for after calls and at the next start.
+            .catch { }
+            .collect { kick() }
+    }
+
+    /** Drops the work on recordings that have been deleted, which would otherwise hold up their call. */
+    private suspend fun forgetDeleted() {
+        if (store.jobs.value.isEmpty()) return
+        try {
+            val from = data() ?: return
+            for (job in store.jobs.value) {
+                if (recording(job, from) == null) store.remove { it.recording == job.recording }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // They are looked at again when each job's turn comes.
+        }
     }
 
     private suspend fun runPending() {
         var held = false
         try {
+            forgetDeleted()
             while (next() != null) {
                 if (!held) {
                     keep.begin()
                     held = true
                 }
                 callActive.first { !it }
+                // Looked again: recordings may have been deleted while this waited or worked.
+                forgetDeleted()
                 process(next() ?: break)
             }
         } finally {
@@ -285,7 +342,12 @@ internal class AfterCallWork(
                 saving.join()
             }
         }
-        dropLiveLines(job.call, recording, from, proof)
+        // Deleted while it was being written down: there is nothing to go on with or to announce.
+        if (recording(job, from) == null) {
+            store.remove { it.recording == job.recording }
+            return
+        }
+        dropLiveLines(job.call, recording, callStart ?: recording.startedAt, from, proof)
         if (chosen.summarize) {
             store.update(job.recording) {
                 it.copy(stage = WorkStage.Summarize, doneUpTo = Duration.ZERO, attempts = 0)
@@ -296,12 +358,23 @@ internal class AfterCallWork(
         }
     }
 
-    /** The rough lines heard live give way to those made from the recording, if there are any. */
-    private suspend fun dropLiveLines(call: CallId, recording: Recording, from: WorkData, proof: TranscriptProof) {
+    /**
+     * The rough lines heard live during one recording give way to those made from it, if there are
+     * any. Those of the call's other recordings stay until their own are made.
+     */
+    private suspend fun dropLiveLines(
+        call: CallId,
+        recording: Recording,
+        callStart: Instant,
+        from: WorkData,
+        proof: TranscriptProof,
+    ) {
         val lines = from.transcripts.lines(call).first()
         val (live, written) = lines.partition { it.id.value.startsWith(LIVE_LINE) }
-        val made = written.any { recording.audio.value in it.id.value }
-        if (live.isNotEmpty() && made) from.transcripts.replace(call, written, proof)
+        if (live.isEmpty() || written.none { recording.audio.value in it.id.value }) return
+        val recordings = from.recordings.forCall(call).first()
+        val replaced = live.filter { recordings.holding(it.at, callStart)?.id == recording.id }.toSet()
+        if (replaced.isNotEmpty()) from.transcripts.replace(call, lines.filterNot { it in replaced }, proof)
     }
 
     private suspend fun summarize(job: AfterCallJob, from: WorkData, chosen: RecordingSettings) {

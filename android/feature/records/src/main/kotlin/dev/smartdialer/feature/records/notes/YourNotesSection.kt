@@ -1,5 +1,6 @@
 package dev.smartdialer.feature.records.notes
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,7 +57,7 @@ internal fun YourNotesSection(page: NotesPage) {
                     at = note.at,
                     index = index,
                     count = count,
-                    onClick = if (page.shown.playable) ({ page.model.playFrom(note.at) }) else null,
+                    onClick = if (page.shown.canPlay(note.at)) ({ page.model.playFrom(note.at) }) else null,
                     text = { Found(note.text, page.view.find) },
                 ) {
                     IconButton(onClick = { page.editor.removeTimedNote(page.call, note) }) {
@@ -76,6 +77,12 @@ internal fun YourNotesSection(page: NotesPage) {
                     onClick = {
                         page.model.playFrom(line.at)
                         page.view.showLine(line.id)
+                    },
+                    // A highlighted line is still found in the transcript when its sound is gone.
+                    action = if (page.shown.canPlay(line.at)) {
+                        R.string.records_yours_play_action
+                    } else {
+                        R.string.records_yours_show_action
                     },
                     text = {
                         Text(
@@ -107,11 +114,12 @@ private fun Moment(
     count: Int,
     onClick: (() -> Unit)?,
     text: @Composable () -> Unit,
-    action: @Composable () -> Unit,
+    @StringRes action: Int = R.string.records_yours_play_action,
+    remove: @Composable () -> Unit,
 ) {
     val time = page.formats.lengths.clock(at)
     val spoken = page.formats.lengths.spoken(at)
-    val label = stringResource(R.string.records_yours_play_action, spoken)
+    val label = stringResource(action, spoken)
     Surface(
         Modifier.fillMaxWidth(),
         shape = segmentShape(index, count),
@@ -140,7 +148,7 @@ private fun Moment(
                 )
                 Box(Modifier.weight(1f)) { text() }
             }
-            action()
+            remove()
         }
     }
 }

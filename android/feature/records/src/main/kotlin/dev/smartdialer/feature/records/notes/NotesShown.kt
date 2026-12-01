@@ -12,6 +12,9 @@ import dev.smartdialer.model.Recording
 import dev.smartdialer.model.RecordingId
 import dev.smartdialer.model.RegionCode
 import dev.smartdialer.model.TranscriptLine
+import dev.smartdialer.model.endIn
+import dev.smartdialer.model.holding
+import dev.smartdialer.model.startIn
 import java.time.Duration
 
 /** What the Call notes page shows once it has been read. */
@@ -45,12 +48,50 @@ internal sealed interface NotesShown {
         val recording: Recording? get() = recordings.firstOrNull { it.id == selected } ?: recordings.firstOrNull()
 
         /** The time in the call at which [audio] begins. */
-        fun startOf(audio: Recording): Duration =
-            Duration.between(notes.call.startedAt, audio.startedAt).takeUnless { it.isNegative } ?: Duration.ZERO
+        fun startOf(audio: Recording): Duration = audio.startIn(notes.call.startedAt)
 
-        /** The recording that holds the moment [at] in the call, or the nearest one before it. */
-        fun recordingAt(at: Duration): Recording? =
-            recordings.lastOrNull { startOf(it) <= at } ?: recordings.firstOrNull()
+        /** The time in the call at which [audio] ends, or null while it is being made. */
+        fun endOf(audio: Recording): Duration? = audio.endIn(notes.call.startedAt)
+
+        /** The recording that holds the moment [at] in the call, or null when no saved sound does. */
+        fun recordingAt(at: Duration): Recording? = recordings.holding(at, notes.call.startedAt)
+
+        /** Whether the moment [at] in the call can be heard. A sample call has all of it. */
+        fun canPlay(at: Duration): Boolean = playable && (recordings.isEmpty() || recordingAt(at) != null)
+
+        /**
+         * The transcript is shown divided by recording: the call has several, or some of its words
+         * have no saved sound beside a recording that remains.
+         */
+        val divided: Boolean by lazy {
+            recordings.size > 1 || (recordings.size == 1 && lines.any { recordingAt(it.at) == null })
+        }
+
+        /** The transcript by recording, in the order of the call. One unnumbered section if not [divided]. */
+        val sections: List<TranscriptSection> by lazy {
+            if (divided) {
+                transcriptSections(recordings, lines, notes.call.startedAt)
+            } else {
+                listOf(TranscriptSection(number = null, from = null, to = null, lines = lines))
+            }
+        }
+
+        /**
+         * The numbers, counted from 1, of the finished recordings that have no words while the call
+         * has some, so that a summary cannot cover them.
+         */
+        val unwritten: List<Int> by lazy {
+            if (!divided || lines.isEmpty()) {
+                emptyList()
+            } else {
+                sections.filter { it.lines.isEmpty() }
+                    .mapNotNull { it.number }
+                    .filter { recordings[it - 1].finished }
+            }
+        }
+
+        /** A recording of this call is still being made. */
+        val recordingInProgress: Boolean get() = recordings.any { !it.finished }
 
         /** The summary or the transcript differs from how it was first made. */
         val edited: Boolean get() = notes.summaryEdited || lines.any { it.correction != null }
@@ -62,6 +103,13 @@ internal sealed interface NotesShown {
         val audioStart: Duration get() = recording?.let(::startOf) ?: Duration.ZERO
 
         val audioLength: Duration get() = recording?.duration ?: notes.call.duration
+
+        /**
+         * The line being heard at this [position] of the recording being played, or null when no
+         * line of that recording has been reached.
+         */
+        fun lineHeard(position: Duration): TranscriptLine? = lineAt(position + audioStart)
+            ?.takeIf { recordings.isEmpty() || recordingAt(it.at)?.id == recording?.id }
 
         /** The line being spoken [at] this time in the call, or null before the first. */
         fun lineAt(at: Duration): TranscriptLine? {
@@ -76,6 +124,9 @@ internal sealed interface NotesShown {
         }
     }
 }
+
+/** A recording still being made has no length yet: it is written when the recording ends. */
+internal val Recording.finished: Boolean get() = complete || !duration.isZero
 
 /**
  * The regions of a sample call, whose records keep none: where the user was, and a guess from the
