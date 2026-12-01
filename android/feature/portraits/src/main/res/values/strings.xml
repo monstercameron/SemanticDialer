@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Gallery -->
+    <string name="portraits_gallery_title">Portraits</string>
+    <!-- %1$s is how many people have a picture, such as "3"; %2$s is how many people there are,
+         such as "9 people". -->
+    <string name="portraits_gallery_summary">%1$s of %2$s have a picture. Everyone else gets typography.</string>
+    <plurals name="portraits_gallery_pictured">
+        <item quantity="one">%1$d</item>
+        <item quantity="other">%1$d</item>
+    </plurals>
+    <plurals name="portraits_gallery_people">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d people</item>
+    </plurals>
+    <string name="portraits_gallery_empty">No contacts to show. Portraits are for the people in your contacts.</string>
+    <string name="portraits_gallery_edit_action">Edit portrait</string>
+
+    <!-- What fills a portrait -->
+    <string name="portraits_kind_typography">Typography</string>
+    <string name="portraits_kind_preset">Built-in</string>
+    <string name="portraits_kind_photo">Photo</string>
+    <string name="portraits_kind_gif">GIF</string>
+    <string name="portraits_kind_video">Video</string>
+
+    <!-- Editor -->
+    <!-- %1$s is a first name, such as "Ada". -->
+    <string name="portraits_editor_title">%1$s’s portrait</string>
+    <string name="portraits_editor_title_plain">Portrait</string>
+    <!-- %1$s is a first name, such as "Ada". -->
+    <string name="portraits_editor_preview_description">Preview of %1$s’s portrait</string>
+    <string name="portraits_editor_nobody">Choose a person on the Portraits page to change their portrait.</string>
+    <string name="portraits_editor_unknown">This person is not in your contacts.</string>
+    <string name="portraits_editor_crops">How it crops</string>
+    <string name="portraits_shape_phone">Phone</string>
+    <string name="portraits_shape_fold_closed">Fold closed</string>
+    <string name="portraits_shape_fold_open">Fold open</string>
+    <string name="portraits_pause_action">Pause motion</string>
+    <string name="portraits_play_action">Play motion</string>
+
+    <!-- Photo, GIF or video -->
+    <string name="portraits_choose_action">Choose photo, GIF or video</string>
+    <string name="portraits_replace_action">Replace photo, GIF or video</string>
+    <string name="portraits_choose_unavailable">Your own photos, GIFs and videos are not available yet. They come in a later update.</string>
+    <string name="portraits_choose_note">The app keeps its own copy. Your original is not changed.</string>
+    <string name="portraits_copying">Copying your file…</string>
+    <string name="portraits_use_photo_action">Use your photo</string>
+    <string name="portraits_use_gif_action">Use your GIF</string>
+    <string name="portraits_use_video_action">Use your video</string>
+    <string name="portraits_remove_action">Remove file</string>
+    <string name="portraits_file_missing">The file is missing or cannot be read, so typography is shown.</string>
+    <string name="portraits_problem_unsupported">This file cannot be used. Choose another photo, GIF or video.</string>
+    <string name="portraits_problem_too_large">This file is too large. Photos can be up to 40 MB, GIFs 20 MB and videos 150 MB. Very large picture sizes are refused too.</string>
+    <string name="portraits_problem_too_long">This video is too long. Choose one of 10 minutes or less.</string>
+    <string name="portraits_problem_no_space">There is not enough free storage to copy this file.</string>
+    <string name="portraits_problem_unreadable">The file could not be read. Try choosing it again.</string>
+    <string name="portraits_problem_not_saved">The change could not be saved.</string>
+
+    <!-- Framing -->
+    <string name="portraits_frame_title">Framing</string>
+    <string name="portraits_frame_note">Drag and pinch the preview, or use these sliders. You frame it once for every screen.</string>
+    <string name="portraits_frame_zoom">Zoom</string>
+    <!-- %1$d is the magnification in percent, such as 150. -->
+    <string name="portraits_frame_zoom_value">%1$d%%</string>
+    <string name="portraits_frame_horizontal">Left to right</string>
+    <!-- %1$d is where the view lies, from 0 at the left edge to 100 at the right. -->
+    <string name="portraits_frame_horizontal_value">%1$d%% from the left</string>
+    <string name="portraits_frame_vertical">Top to bottom</string>
+    <!-- %1$d is where the view lies, from 0 at the top edge to 100 at the bottom. -->
+    <string name="portraits_frame_vertical_value">%1$d%% from the top</string>
+    <string name="portraits_frame_centre_action">Centre the picture</string>
+    <string name="portraits_frame_zoom_in_action">Zoom in</string>
+    <string name="portraits_frame_zoom_out_action">Zoom out</string>
+    <string name="portraits_frame_left_action">Show more to the left</string>
+    <string name="portraits_frame_right_action">Show more to the right</string>
+    <string name="portraits_frame_up_action">Show more above</string>
+    <string name="portraits_frame_down_action">Show more below</string>
+
+    <!-- Video -->
+    <string name="portraits_video_title">Video, without sound</string>
+    <string name="portraits_video_start">Loop starts at</string>
+    <string name="portraits_video_earlier_action">1 second earlier</string>
+    <string name="portraits_video_later_action">1 second later</string>
+
+    <!-- Typography and backgrounds -->
+    <string name="portraits_typography">Typography</string>
+    <string name="portraits_typography_or">Or typography, no picture needed</string>
+    <string name="portraits_backgrounds">Or a built-in background</string>
+    <string name="portraits_layout_initials">Initials</string>
+    <string name="portraits_layout_stack">Stack</string>
+    <string name="portraits_layout_poster">Poster</string>
+    <string name="portraits_layout_vertical">Vertical</string>
+    <string name="portraits_layout_flow">Flow</string>
+    <string name="portraits_preset_dusk">Dusk</string>
+    <string name="portraits_preset_lagoon">Lagoon</string>
+    <string name="portraits_preset_plum">Plum</string>
+    <string name="portraits_preset_slate">Slate</string>
+    <string name="portraits_preset_aurora">Aurora</string>
+    <!-- %1$s is the name of a layout or background, such as "Aurora". -->
+    <string name="portraits_moving_description">%1$s (moving)</string>
+    <string name="portraits_color_blue">Blue</string>
+    <string name="portraits_color_green">Green</string>
+    <string name="portraits_color_violet">Violet</string>
+    <string name="portraits_color_orange">Orange</string>
+    <string name="portraits_color_rose">Rose</string>
+    <string name="portraits_letter_style">Letter style</string>
+    <string name="portraits_name">Name</string>
+    <string name="portraits_letters_wide">Wide</string>
+    <string name="portraits_letters_bold">Bold</string>
+    <string name="portraits_letters_light">Light</string>
+    <string name="portraits_name_top">Top</string>
+    <string name="portraits_name_bottom">Bottom</string>
+
+    <!-- Behaviour during calls and page actions -->
+    <string name="portraits_when_they_call">When they call</string>
+    <string name="portraits_full_screen">Full screen while using the phone</string>
+    <string name="portraits_full_screen_note">Otherwise a banner appears</string>
+    <string name="portraits_match_colors">Match call colors to the portrait</string>
+    <string name="portraits_keep_behind">Keep it behind the call</string>
+    <string name="portraits_preview_call_action">Preview call</string>
+    <string name="portraits_contact_action">Contact</string>
+    <string name="portraits_reset_action">Reset</string>
+    <string name="portraits_contact_picture">Contact picture</string>
+
+    <!-- Confirming a deletion -->
+    <string name="portraits_remove_title">Remove this file?</string>
+    <string name="portraits_remove_confirm">Remove</string>
+    <string name="portraits_reset_title">Reset this portrait?</string>
+    <string name="portraits_reset_confirm">Reset</string>
+    <string name="portraits_delete_note">The app’s copy of the file is deleted. Your original is not changed.</string>
+    <string name="portraits_cancel_action">Cancel</string>
+</resources>

@@ -34,6 +34,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -41,27 +42,23 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.smartdialer.designsystem.SeedColor
+import dev.smartdialer.model.Portrait
+import dev.smartdialer.model.PortraitType
+import dev.smartdialer.model.PresetArt
+import dev.smartdialer.model.TypeLayout
+import dev.smartdialer.ui.a11y.orSnap
+import dev.smartdialer.ui.a11y.rememberAnimationsRemoved
 import dev.smartdialer.ui.components.PortraitView
-import dev.smartdialer.ui.data.PortraitCard
-import dev.smartdialer.ui.data.PortraitType
-import dev.smartdialer.ui.data.PresetArt
-import dev.smartdialer.ui.data.TypeLayout
-
-/** The color a built-in background lends to the call screen. */
-internal val PresetArt.seed: Long
-    get() = when (this) {
-        PresetArt.Plum -> colors[0]
-        else -> colors[1]
-    }
 
 /** The typography layouts side by side, each drawn with this person's name. */
 @Composable
-internal fun LayoutChoices(card: PortraitCard, seed: Long, onSelect: (TypeLayout) -> Unit) {
+internal fun LayoutChoices(portrait: Portrait, name: String, seed: Long, onSelect: (TypeLayout) -> Unit) {
+    val removed = rememberAnimationsRemoved()
     Row(Modifier.fillMaxWidth().selectableGroup()) {
         TypeLayout.entries.forEach { layout ->
-            val selected = card.type == PortraitType.Typography && card.layout == layout
-            val corner = selectionCorner(selected, selectedCorner = 28.dp, otherCorner = 12.dp)
-            val label = if (layout == TypeLayout.Flow) "${layout.label} (moving)" else layout.label
+            val selected = portrait.type == PortraitType.Typography && portrait.layout == layout
+            val corner = selectionCorner(selected, selectedCorner = 28.dp, otherCorner = 12.dp, removed)
+            val label = movingLabel(stringResource(layout.label), layout == TypeLayout.Flow)
             Box(
                 Modifier
                     .weight(1f)
@@ -74,7 +71,7 @@ internal fun LayoutChoices(card: PortraitCard, seed: Long, onSelect: (TypeLayout
                     .semantics { contentDescription = label },
             ) {
                 PortraitView(
-                    card.copy(type = PortraitType.Typography, layout = layout, seed = seed),
+                    portrait.copy(type = PortraitType.Typography, layout = layout, seedColor = seed).card(name),
                     Modifier.fillMaxSize().clearAndSetSemantics {},
                     paused = true,
                 )
@@ -86,6 +83,7 @@ internal fun LayoutChoices(card: PortraitCard, seed: Long, onSelect: (TypeLayout
 /** Colors for the typography artwork. */
 @Composable
 internal fun SeedChoices(selectedSeed: Long, onSelect: (Long) -> Unit) {
+    val removed = rememberAnimationsRemoved()
     FlowRow(
         Modifier.fillMaxWidth().padding(top = 12.dp).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
@@ -93,25 +91,28 @@ internal fun SeedChoices(selectedSeed: Long, onSelect: (Long) -> Unit) {
     ) {
         SeedColor.entries.forEach { seed ->
             val selected = seed.argb == selectedSeed
-            val corner = selectionCorner(selected, selectedCorner = 16.dp, otherCorner = 28.dp)
+            val corner = selectionCorner(selected, selectedCorner = 16.dp, otherCorner = 28.dp, removed)
+            val label = stringResource(seed.nameRes)
             Box(
                 Modifier
                     .size(56.dp)
                     .clip(RoundedCornerShape(corner))
                     .background(Color(seed.argb))
                     .selectable(selected, role = Role.RadioButton) { onSelect(seed.argb) }
-                    .semantics { contentDescription = seed.label },
+                    .semantics { contentDescription = label },
                 contentAlignment = Alignment.Center,
             ) {
+                // White on the fixed seed colors, whatever the theme. The shape changes too.
                 if (selected) Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White)
             }
         }
     }
 }
 
-/** The built-in backgrounds; [selected] is null while typography is in use. */
+/** The built-in backgrounds; [selected] is null while something else is in use. */
 @Composable
 internal fun PresetChoices(selected: PresetArt?, onSelect: (PresetArt) -> Unit) {
+    val removed = rememberAnimationsRemoved()
     FlowRow(
         Modifier.fillMaxWidth().padding(vertical = 5.dp).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
@@ -119,14 +120,14 @@ internal fun PresetChoices(selected: PresetArt?, onSelect: (PresetArt) -> Unit) 
     ) {
         PresetArt.entries.forEach { preset ->
             val on = preset == selected
-            val corner = selectionCorner(on, selectedCorner = 16.dp, otherCorner = 28.dp)
-            val label = if (preset.moving) "${preset.label} (moving)" else preset.label
+            val corner = selectionCorner(on, selectedCorner = 16.dp, otherCorner = 28.dp, removed)
+            val label = movingLabel(stringResource(preset.label), preset.art.moving)
             Box(
                 Modifier
                     .size(56.dp)
                     .selectionRing(on, corner, MaterialTheme.colorScheme.primary)
                     .clip(RoundedCornerShape(corner))
-                    .background(Brush.verticalGradient(preset.colors.map { Color(it) }))
+                    .background(Brush.verticalGradient(preset.art.colors.map { Color(it) }))
                     .selectable(on, role = Role.RadioButton) { onSelect(preset) }
                     .semantics { contentDescription = label },
             )
@@ -134,12 +135,16 @@ internal fun PresetChoices(selected: PresetArt?, onSelect: (PresetArt) -> Unit) 
     }
 }
 
+@Composable
+private fun movingLabel(name: String, moving: Boolean): String =
+    if (moving) stringResource(R.string.portraits_moving_description, name) else name
+
 /** The corner of a choice, springing to its new shape when the selection changes. */
 @Composable
-private fun selectionCorner(selected: Boolean, selectedCorner: Dp, otherCorner: Dp): Dp {
+private fun selectionCorner(selected: Boolean, selectedCorner: Dp, otherCorner: Dp, animationsRemoved: Boolean): Dp {
     val corner by animateDpAsState(
         targetValue = if (selected) selectedCorner else otherCorner,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>().orSnap(animationsRemoved),
         label = "choice corner",
     )
     return corner.coerceAtLeast(0.dp)

@@ -34,38 +34,35 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.smartdialer.model.PersonId
+import dev.smartdialer.ui.a11y.orSnap
+import dev.smartdialer.ui.a11y.rememberAnimationsRemoved
 import dev.smartdialer.ui.components.DialerTopBar
-import dev.smartdialer.ui.components.PortraitView
-import dev.smartdialer.ui.data.LocalAppState
-import dev.smartdialer.ui.data.PortraitCard
-import dev.smartdialer.ui.data.PortraitType
-import dev.smartdialer.ui.data.SampleData
-import dev.smartdialer.ui.nav.LocalPaneInfo
-import dev.smartdialer.ui.nav.Navigator
-import dev.smartdialer.ui.nav.Page
-import dev.smartdialer.ui.nav.PaneRole
 
 /** Everyone's portraits in one place. */
 @Composable
-internal fun PortraitGallery(navigator: Navigator, modifier: Modifier = Modifier) {
-    val state = LocalAppState.current
-    val pane = LocalPaneInfo.current
-    val contacts = SampleData.contacts
-    val withPicture = contacts.count { state.portraits.cardFor(it.name).type.isPicture }
-    // No back arrow when this is the list beside its detail and the rail already leads away.
-    val hideBack = pane.role == PaneRole.List && pane.hasRail
-
+internal fun PortraitGallery(
+    state: GalleryState,
+    pictures: PortraitPictures?,
+    onBack: (() -> Unit)?,
+    onOpen: (PersonId) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val animationsRemoved = rememberAnimationsRemoved()
     BoxWithConstraints(modifier.fillMaxSize()) {
         val short = maxHeight < ShortPage
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             DialerTopBar(
-                title = "Portraits",
+                title = stringResource(R.string.portraits_gallery_title),
                 modifier = Modifier.widthIn(max = PageWidth).fillMaxWidth(),
-                onBack = if (hideBack) null else ({ navigator.back() }),
+                onBack = onBack,
                 large = !short,
             )
             LazyVerticalGrid(
@@ -75,44 +72,49 @@ internal fun PortraitGallery(navigator: Navigator, modifier: Modifier = Modifier
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        "$withPicture of ${contacts.size} people have a picture. Everyone else gets typography.",
-                        modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 4.dp),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                if (!state.loading) {
+                    item(span = { GridItemSpan(maxLineSpan) }) { Summary(state) }
                 }
-                items(contacts, key = { it.name }) { contact ->
-                    PortraitTile(state.portraits.cardFor(contact.name)) {
-                        state.person = contact.name
-                        navigator.open(Page.PortraitEditor)
-                    }
+                items(state.entries, key = { it.portrait.person.value }) { entry ->
+                    PortraitTile(entry, pictures, animationsRemoved) { onOpen(entry.portrait.person) }
                 }
             }
         }
     }
 }
 
-/** Whether the card shows a file of the person. None can be chosen until feature B5. */
-private val PortraitType.isPicture: Boolean
-    get() = when (this) {
-        PortraitType.Typography, PortraitType.Preset -> false
+@Composable
+private fun Summary(state: GalleryState) {
+    val total = state.entries.size
+    val text = if (total == 0) {
+        stringResource(R.string.portraits_gallery_empty)
+    } else {
+        stringResource(
+            R.string.portraits_gallery_summary,
+            pluralStringResource(R.plurals.portraits_gallery_pictured, state.pictured, state.pictured),
+            pluralStringResource(R.plurals.portraits_gallery_people, total, total),
+        )
     }
-
-private val PortraitType.kindLabel: String
-    get() = when (this) {
-        PortraitType.Typography -> "Typography"
-        PortraitType.Preset -> "Built-in"
-    }
+    Text(
+        text,
+        modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 4.dp),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
 
 @Composable
-private fun PortraitTile(card: PortraitCard, onClick: () -> Unit) {
+private fun PortraitTile(
+    entry: GalleryEntry,
+    pictures: PortraitPictures?,
+    animationsRemoved: Boolean,
+    onClick: () -> Unit,
+) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val corner by animateDpAsState(
         targetValue = if (pressed) 12.dp else 28.dp,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>().orSnap(animationsRemoved),
         label = "tile corner",
     )
     Box(
@@ -120,10 +122,19 @@ private fun PortraitTile(card: PortraitCard, onClick: () -> Unit) {
             .aspectRatio(3f / 4f)
             .clip(RoundedCornerShape(corner.coerceAtLeast(0.dp)))
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .clickable(interaction, LocalIndication.current, role = Role.Button, onClick = onClick),
+            .clickable(
+                interaction,
+                LocalIndication.current,
+                onClickLabel = stringResource(R.string.portraits_gallery_edit_action),
+                role = Role.Button,
+                onClick = onClick,
+            ),
     ) {
         // The label below already names the person.
-        PortraitView(card, Modifier.fillMaxSize().clearAndSetSemantics {}, paused = true)
+        Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
+            PortraitArtwork(entry.portrait, entry.name, pictures, Modifier.fillMaxSize())
+        }
+        // White on a dark fade, whatever the theme: the label lies on a picture.
         Column(
             Modifier
                 .align(Alignment.BottomStart)
@@ -132,13 +143,13 @@ private fun PortraitTile(card: PortraitCard, onClick: () -> Unit) {
                 .padding(start = 12.dp, top = 24.dp, end = 12.dp, bottom = 12.dp),
         ) {
             Text(
-                card.name,
+                entry.name,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White,
             )
             Text(
-                card.type.kindLabel,
+                stringResource(entry.portrait.type.label),
                 style = MaterialTheme.typography.labelMedium,
                 color = Color.White.copy(alpha = 0.85f),
             )

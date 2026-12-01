@@ -1,0 +1,232 @@
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
+package dev.smartdialer.feature.portraits
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.smartdialer.domain.data.ContactRepository
+import dev.smartdialer.domain.data.PortraitRepository
+import dev.smartdialer.model.FileRef
+import dev.smartdialer.model.Framing
+import dev.smartdialer.model.PersonId
+import dev.smartdialer.model.Portrait
+import dev.smartdialer.model.PortraitMedia
+import dev.smartdialer.model.PortraitType
+import dev.smartdialer.model.PresetArt
+import dev.smartdialer.model.TypeLayout
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.time.Duration
+
+/**
+ * One person's portrait. Changes are made one after another on the latest saved value, so none
+ * overwrites another. A file is deleted only after the portrait that drops it has been saved, and
+ * a new copy is deleted again when it cannot be saved.
+ */
+internal class PortraitEditorViewModel(
+    private val person: PersonId,
+    contacts: ContactRepository,
+    private val portraits: PortraitRepository,
+    private val files: PortraitFiles?,
+) : ViewModel(),
+    EditorActions {
+    /** A framing or start moment being dragged, for the picture in [file]. */
+    private class Draft(val file: FileRef, val framing: Framing? = null, val videoStart: Duration? = null)
+
+    private data class Local(
+        val importing: Boolean = false,
+        val problem: EditorProblem? = null,
+        val paused: Boolean = false,
+        val draft: Draft? = null,
+    )
+
+    private val local = MutableStateFlow(Local())
+    private val saving = Mutex()
+
+    private val picture: Flow<PictureStatus> = portraits.portrait(person)
+        .map { it.media?.file }
+        .distinctUntilChanged()
+        .transformLatest { file ->
+            when {
+                file == null -> emit(PictureStatus.None)
+
+                files == null -> emit(PictureStatus.Unavailable)
+
+                else -> {
+                    emit(PictureStatus.Loading)
+                    emit(files.details(file)?.let(PictureStatus::Ready) ?: PictureStatus.Missing)
+                }
+            }
+        }
+
+    val state: StateFlow<EditorState> = combine(
+        contacts.person(person),
+        portraits.portrait(person),
+        portraits.saved().map { person in it },
+        picture,
+        local,
+    ) { who, portrait, custom, status, now ->
+        EditorState(
+            loading = false,
+            person = who,
+            portrait = portrait.with(now.draft),
+            custom = custom,
+            picture = status,
+            importing = now.importing,
+            problem = now.problem,
+            paused = now.paused,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_READING_MILLIS), EditorState())
+
+    private fun Portrait.with(draft: Draft?): Portrait {
+        val kept = media
+        if (draft == null || kept == null || kept.file != draft.file) return this
+        val framed = draft.framing?.let(kept::framedForAll) ?: kept
+        return copy(media = framed.copy(videoStart = draft.videoStart ?: framed.videoStart))
+    }
+
+    override fun useTypography(layout: TypeLayout, seed: Long) =
+        change { it.copy(type = PortraitType.Typography, layout = layout, seedColor = seed) }
+
+    override fun usePreset(preset: PresetArt) =
+        change { it.copy(type = PortraitType.Preset, preset = preset, seedColor = preset.callColor) }
+
+    override fun usePicture() {
+        val ready = state.value.picture as? PictureStatus.Ready ?: return
+        change { if (it.media == null) it else it.copy(type = ready.details.type) }
+    }
+
+    override fun change(change: (Portrait) -> Portrait) = act {
+        portraits.save(change(current()))
+    }
+
+    override fun previewFraming(framing: Framing) = preview { Draft(it.file, framing, it.videoStart) }
+
+    override fun previewVideoStart(start: Duration) {
+        val length = (state.value.picture as? PictureStatus.Ready)?.details?.duration ?: return
+        preview { Draft(it.file, it.framing, startWithin(start, length)) }
+    }
+
+    private fun preview(next: (Draft) -> Draft) {
+        val file = state.value.portrait?.media?.file ?: return
+        local.update { now ->
+            now.copy(draft = next(now.draft?.takeIf { it.file == file } ?: Draft(file)))
+        }
+    }
+
+    override fun commitPicture() {
+        val draft = local.value.draft ?: return
+        act {
+            try {
+                val before = current()
+                val after = before.with(draft)
+                if (after != before) portraits.save(after)
+            } finally {
+                // A newer drag keeps its own draft.
+                local.update { if (it.draft === draft) it.copy(draft = null) else it }
+            }
+        }
+    }
+
+    override fun importPicture(source: String) {
+        val store = files ?: return
+        if (local.value.importing) return
+        local.update { it.copy(importing = true, problem = null, draft = null) }
+        viewModelScope.launch {
+            reporting {
+                when (val outcome = store.import(source)) {
+                    is ImportOutcome.Refused -> report(EditorProblem.of(outcome.problem))
+
+                    // Once copied, the file is saved or deleted even if the page is closed.
+                    is ImportOutcome.Imported -> withContext(NonCancellable) {
+                        saving.withLock { attach(store, outcome) }
+                    }
+                }
+            }
+            local.update { it.copy(importing = false) }
+        }
+    }
+
+    private suspend fun attach(store: PortraitFiles, copy: ImportOutcome.Imported) {
+        try {
+            val before = current()
+            val after = before.copy(type = copy.details.type, media = PortraitMedia(copy.file))
+            dropping(before.media?.file) { portraits.save(after) }
+        } catch (failed: Exception) {
+            store.delete(copy.file)
+            throw failed
+        }
+        store.settle(copy.file)
+    }
+
+    override fun removePicture() = act {
+        val before = current()
+        val file = before.media?.file ?: return@act
+        val type = if (before.type.usesFile) PortraitType.Typography else before.type
+        dropping(file) { portraits.save(before.copy(type = type, media = null)) }
+    }
+
+    override fun reset() = act {
+        dropping(current().media?.file) { portraits.reset(person) }
+    }
+
+    override fun togglePause() = local.update { it.copy(paused = !it.paused) }
+
+    /** Saves a change that lets go of the file [old], and deletes it afterwards. */
+    private suspend fun dropping(old: FileRef?, save: suspend () -> Unit) {
+        val store = files
+        if (old == null || store == null) {
+            save()
+            return
+        }
+        store.markPending(old)
+        try {
+            save()
+        } catch (failed: Exception) {
+            store.settle(old)
+            throw failed
+        }
+        store.delete(old)
+    }
+
+    private suspend fun current(): Portrait = portraits.portrait(person).first()
+
+    /** Runs one change after the others, to its end, and reports when it fails. */
+    private fun act(change: suspend () -> Unit) {
+        local.update { it.copy(problem = null) }
+        viewModelScope.launch {
+            withContext(NonCancellable) {
+                saving.withLock { reporting(change) }
+            }
+        }
+    }
+
+    private suspend fun reporting(work: suspend () -> Unit) {
+        try {
+            work()
+        } catch (stopped: CancellationException) {
+            throw stopped
+        } catch (_: Exception) {
+            // Whatever went wrong in saving, the user is told that nothing changed.
+            report(EditorProblem.NotSaved)
+        }
+    }
+
+    private fun report(problem: EditorProblem) = local.update { it.copy(problem = problem) }
+}
