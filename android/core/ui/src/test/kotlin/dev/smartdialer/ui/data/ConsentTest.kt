@@ -69,6 +69,15 @@ class ConsentTest {
     }
 
     @Test
+    fun australiaIsNeverRecordedFromEitherSide() {
+        val there = at("AU").evaluate("x", "(503) 555-0107")
+        assertEquals(ConsentAction.Off, there.action)
+        val them = at("US-TX").apply { contactRegion["x"] = "AU" }.evaluate("x", "(503) 555-0107")
+        assertEquals(ConsentAction.Off, them.action)
+        assertEquals("Recording is off for calls involving Australia", them.why)
+    }
+
+    @Test
     fun aNeverRecordPlaceWins() {
         val store = PlaceStore().apply { hereId = "gym" }
         assertEquals(ConsentAction.Off, store.evaluate("Mom").action)

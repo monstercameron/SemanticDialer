@@ -26,6 +26,12 @@ const val RECORDING_NOTICE = "This call is about to be recorded. If you don’t 
 /** Why recording pauses on a phone that cannot give the notice. */
 const val CANNOT_SPEAK_NOTICE = "This phone cannot speak the recording notice into a call"
 
+/**
+ * Regions where a call is not recorded even after a notice: the owner's choice, made because the
+ * region table's note for them says calls may not be recorded. Not legal advice.
+ */
+val RECORDING_OFF_REGIONS: Set<String> = setOf("AU")
+
 @Immutable
 data class Place(val id: String, val name: String, val kind: String, val regionCode: String, val radiusMeters: Int = 200, val noRecord: Boolean = false, val tag: String = "")
 
@@ -98,6 +104,10 @@ class PlaceStore {
         }
         val place = here
         if (place?.noRecord == true) return Consent(level, sides, place, ConsentAction.Off, "Recording is off at ${place.name}")
+        sides.firstOrNull { it.regionCode in RECORDING_OFF_REGIONS }?.let {
+            val why = "Recording is off for calls involving ${Regions.name(it.regionCode)}"
+            return Consent(level, sides, place, ConsentAction.Off, why)
+        }
         val (action, why) = when (level) {
             ConsentRule.One -> oneParty to "Every side looks one-party"
             ConsentRule.Unknown -> unknown to "One side’s rule is not known"

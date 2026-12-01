@@ -26,6 +26,7 @@ const ACTION_NAMES = {
 // What the app says before recording. Staying on the line afterwards is not a spoken yes.
 export const NOTICE = 'This call is about to be recorded. If you don’t agree, please hang up now.'
 const CANNOT_SPEAK = 'This phone cannot speak the recording notice into a call'
+const RECORDING_OFF_REGIONS = ['AU']
 
 
 // Recording without telling anyone is only ever offered when both ends are listed one-party.
@@ -100,6 +101,11 @@ export function evaluate(settings, themRegion) {
   const needsAll = sides.some((s) => s.rule === 'all' || s.rule === 'mixed')
   const level = needsAll ? 'all' : sides.some((s) => s.rule === 'unknown') ? 'unknown' : 'one'
   if (here?.noRecord) return { level, sides, here, action: 'off', why: `Recording is off at ${here.name}` }
+  // The owner's choice: never record where the region note says calls may not be recorded.
+  const barred = sides.find((s) => RECORDING_OFF_REGIONS.includes(s.region))
+  if (barred) {
+    return { level, sides, here, action: 'off', why: `Recording is off for calls involving ${regionName(barred.region)}` }
+  }
   const chosen = settings.rules[level]
   const action = actionsFor(level).some(([id]) => id === chosen) ? chosen : 'announce'
   // A notice that cannot be spoken cannot be given, so recording that needs it stays off.

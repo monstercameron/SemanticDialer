@@ -26,6 +26,10 @@ Rows marked **You** are your own choices. Everything else is **Claude's call**: 
   rule is "Do not record".
 - Unavailable features pause and explain. No loudspeaker workaround. So on a phone that cannot speak
   the notice into a call, recording that needs it stays off and the app says why.
+- No recording for calls involving Australia, even with a notice, because the region note says calls
+  may not be recorded. There is no setting to override this. The other places whose notes require
+  consent without saying a notice is enough (CA, FL, IL, MD, NV, NH, DE, MI, HI, Germany) use the
+  notice rule. (Information, not legal advice.)
 
 ## Claude's calls: everyday screens
 
