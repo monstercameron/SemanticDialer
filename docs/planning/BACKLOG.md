@@ -87,6 +87,13 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
 - [ ] Records: define how a `FileRef` is opened (records assumes a path under `filesDir`); provide
       real notes, message and recording repositories to the app; recording delete UI and playing a call's
       other recordings; records has its own copy of the audio player (move its semantics into core:ui).
+- [ ] Audio: the app supplies `LiveAudioCalls`, `MicrophoneMute`, `AudioLedger`, file deletion, a
+      foreground service and the Shizuku MIT notice; add a Shizuku-permission pause reason; quiet
+      screening is not built. **Owner to confirm:** the per-phone probe measures call loudness during a
+      real call without a recording grant (nothing is kept).
+- [ ] Shared components: pass `Avatar(spam = true)` where a caller is spam (everyday and call
+      screens lost the spam styling); `ToggleControl(toggles = false)` for Keypad, Add call and Type to
+      speak; use `Page.titleRes` on the places page.
 - [ ] The sample "cannot speak notice" switch still lives in `AppState`.
 
 ## Third-party obligations
