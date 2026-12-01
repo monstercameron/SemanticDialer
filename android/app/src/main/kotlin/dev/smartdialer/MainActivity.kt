@@ -1,5 +1,6 @@
 package dev.smartdialer
 
+import android.app.Application
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -17,14 +18,21 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.smartdialer.designsystem.SmartDialerTheme
 import dev.smartdialer.designsystem.ThemeMode
 import dev.smartdialer.feature.everyday.LocalKeypadDialer
+import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.permissions.FixLauncher
+import dev.smartdialer.permissions.PermissionsViewModel
 import dev.smartdialer.phone.AndroidDialer
 import dev.smartdialer.phone.DialerInCallService
 import dev.smartdialer.phone.LiveCalls
@@ -35,19 +43,34 @@ import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.ActionSize
 import dev.smartdialer.ui.components.ActionStyle
 import dev.smartdialer.ui.data.LocalAppState
+import dev.smartdialer.ui.nav.Destination
+import dev.smartdialer.ui.nav.LocalFeatures
+import dev.smartdialer.ui.nav.LocalFix
+import dev.smartdialer.ui.nav.LocalTimeSource
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
 
 /** Keeps the back stack while the window turns, folds or resizes. */
-class ShellViewModel : ViewModel() {
-    val navigator = Navigator()
+class ShellViewModel(application: Application) : AndroidViewModel(application) {
+    val navigator = Navigator(bridge = SampleRouteBridge(application.appGraph.storage.state))
 }
 
 class MainActivity : ComponentActivity() {
     private val model by viewModels<ShellViewModel>()
-    private val storage by lazy { AppStorage.get(this) }
+    private val graph by lazy { appGraph }
+    private val storage by lazy { graph.storage }
     private val dialer by lazy { AndroidDialer(this) }
     private val setup = PhoneSetup(this)
+    private val permissions by viewModels<PermissionsViewModel> {
+        val graph = appGraph
+        viewModelFactory { initializer { PermissionsViewModel(graph::isGranted, graph::deviceChanged) } }
+    }
+    private val fixes = FixLauncher(
+        this,
+        permissions = { permissions },
+        openPage = { model.navigator.open(it) },
+        onChanged = { graph.deviceChanged() },
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,7 +81,15 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) follow(intent)
         setContent {
             val state = storage.state
-            CompositionLocalProvider(LocalAppState provides state, LocalKeypadDialer provides dialer) {
+            val permissionStep by permissions.step.collectAsState()
+            LaunchedEffect(permissionStep) { permissionStep?.let(fixes::perform) }
+            CompositionLocalProvider(
+                LocalAppState provides state,
+                LocalKeypadDialer provides dialer,
+                LocalFeatures provides graph.features,
+                LocalTimeSource provides graph.time,
+                LocalFix provides fixes::fix,
+            ) {
                 SmartDialerTheme(state.shownTheme) {
                     // Reading the saved data takes a moment. Until it is in place the window
                     // shows only its background, so nothing can be changed and then replaced.
@@ -67,7 +98,7 @@ class MainActivity : ComponentActivity() {
                         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {}
                     } else {
                         Box {
-                            AppShell(model.navigator)
+                            AppShell(model.navigator, graph)
                             // A real call stays reachable from anywhere in the app.
                             if (LiveCalls.calls.isNotEmpty()) {
                                 ActionButton(
@@ -97,40 +128,43 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        val dialing = intent.action == Intent.ACTION_DIAL || model.navigator.current == Page.Keypad
+        // Permissions and the phone app role may have been changed while the app was away.
+        graph.deviceChanged()
+        val dialing = isDial(intent) || model.navigator.current == Page.Keypad
         setup.offer(busy = dialing || LiveCalls.calls.isNotEmpty())
     }
 
+    private fun isDial(intent: Intent) = isDialRequest(intent.action, intent.data?.scheme)
+
     /** A dial request is shown at once; anything else waits for the saved data. */
     private fun follow(intent: Intent) {
-        if (intent.action == Intent.ACTION_DIAL) {
+        if (isDial(intent)) {
             setup.stepAside()
             openKeypad(intent)
-        } else {
-            storage.whenReady { applyExtras(intent) }
+        } else if (BuildConfig.DEBUG) {
+            storage.whenReady { applyScreenshotExtras(intent) }
         }
     }
 
     /** A dial request from a link or another app. It fills in the keypad and never calls. */
     private fun openKeypad(intent: Intent) {
-        val number = intent.data?.takeIf { it.scheme == "tel" }?.schemeSpecificPart.orEmpty()
-            // Pauses and extensions are not dialable here, so only the number itself is kept.
-            .substringBefore(';').substringBefore(',')
-            .filter { it in "0123456789*#+" }
+        val number = dialRequestNumber(intent.data?.scheme, intent.data?.schemeSpecificPart)
+        // The keypad that reads the shared state takes the number from there, whatever the
+        // origin of its page; one that reads routes takes it from the destination.
         if (number.isNotEmpty()) storage.state.dialRequest = number
-        model.navigator.switchTab(Page.Keypad)
+        model.navigator.showTab(Destination.Keypad(number.takeIf { it.isNotEmpty() }?.let(::PhoneNumber)))
         dialer.blockedReason()?.let {
             Toast.makeText(this, getString(R.string.keypad_blocked, it), Toast.LENGTH_LONG).show()
         }
     }
 
     /**
-     * Optional extras for automated screenshots:
+     * Extras for automated screenshots, in debug builds only, since any app can send them:
      * `adb shell am start -n dev.smartdialer/.MainActivity --es page InCall --ez dark true`
      */
-    private fun applyExtras(intent: Intent) {
+    private fun applyScreenshotExtras(intent: Intent) {
         val name = intent.getStringExtra(EXTRA_PAGE)
-        Page.entries.firstOrNull { it.name == name }?.let { model.navigator.switchTab(it) }
+        Page.entries.firstOrNull { it.name == name }?.let { model.navigator.showTab(it) }
         if (intent.hasExtra(EXTRA_DARK)) {
             val mode = if (intent.getBooleanExtra(EXTRA_DARK, false)) ThemeMode.Dark else ThemeMode.Light
             storage.state.previewMode = mode

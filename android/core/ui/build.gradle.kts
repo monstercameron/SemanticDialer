@@ -22,6 +22,13 @@ dependencies {
     api(project(":core:domain"))
     api(libs.compose.icons)
     api(libs.compose.tooling.preview)
+    // Every page may keep its state in a ViewModel.
+    api(libs.androidx.lifecycle.viewmodel.compose)
+    constraints {
+        api(libs.androidx.core) {
+            because("Library modules then use the same version as the app, not the older one lifecycle asks for.")
+        }
+    }
     debugImplementation(libs.compose.tooling)
     testImplementation(libs.junit)
 }

@@ -21,6 +21,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
+        // Offers the pseudolocales en-XA (longer text) and ar-XB (right to left) on the device.
+        debug { isPseudoLocalesEnabled = true }
         // NOT FOR DISTRIBUTION. This is for testing the shrunk app and for benchmarks. It is
         // signed with this computer's debug key, which is not secret, and the version name says so.
         // A build that other people install needs its own signing key first.
@@ -36,7 +38,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        // BuildConfig.DEBUG keeps the screenshot extras out of other builds.
+        buildConfig = true
+    }
     testOptions { animationsDisabled = true }
     // One lint report covers the app and every Android module it uses.
     lint { checkDependencies = true }
@@ -63,8 +69,11 @@ configurations.configureEach {
 }
 
 dependencies {
+    implementation(project(":core:domain"))
     implementation(project(":core:storage"))
     implementation(project(":core:ui"))
+    implementation(project(":data:android"))
+    implementation(project(":data:sample"))
     implementation(project(":feature:everyday"))
     implementation(project(":feature:calls"))
     implementation(project(":feature:records"))

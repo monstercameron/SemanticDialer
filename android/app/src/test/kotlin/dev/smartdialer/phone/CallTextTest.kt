@@ -62,6 +62,12 @@ class CallTextTest {
     }
 
     @Test
+    fun aConferenceGetsTheNeutralPictureNotInitials() {
+        // An empty name draws the unnamed person.
+        assertEquals("", avatarName(CONFERENCE_CALL))
+    }
+
+    @Test
     fun swapNeedsACallToBringForward() {
         assertTrue(canSwap(Call.STATE_ACTIVE, otherHeld = true, swapsConference = false))
         assertTrue(canSwap(Call.STATE_ACTIVE, otherHeld = false, swapsConference = true))

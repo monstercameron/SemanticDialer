@@ -59,12 +59,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.core.view.WindowCompat
 import dev.smartdialer.designsystem.isDark
+import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.ui.data.LocalAppState
 import dev.smartdialer.ui.nav.LocalPaneInfo
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
 import dev.smartdialer.ui.nav.PaneInfo
 import dev.smartdialer.ui.nav.PaneRole
+import dev.smartdialer.ui.nav.Route
 import android.view.Surface as DisplaySurface
 
 /** The space between a list pane and its detail pane. */
@@ -75,7 +77,7 @@ private val PaneGap = 24.dp
  * system back and the review tools. Pages draw none of these.
  */
 @Composable
-fun AppShell(navigator: Navigator) {
+internal fun AppShell(navigator: Navigator, graph: AppGraph) {
     val pageStates = rememberSaveableStateHolder()
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     // The portrait fills the whole window, behind the system bars, and is always dark.
@@ -94,20 +96,24 @@ fun AppShell(navigator: Navigator) {
 
             val layout = layoutOf(navigator.current)
 
+            // What a route looks like: its panes, and whose data they show.
+            fun shownAs(route: Route) = panesFor(route.page) to route.origin
+
             // Back goes to the last page that looks different. With two panes, stepping from a
             // detail to its own list would change nothing, so such steps are taken together.
             // When nothing earlier looks different, the system handles back and leaves the app.
-            BackHandler(enabled = navigator.entries.dropLast(1).any { panesFor(it) != layout.panes }) {
-                val shown = panesFor(navigator.current)
+            BackHandler(enabled = navigator.routes.dropLast(1).any { shownAs(it) != shownAs(navigator.route) }) {
+                val shown = shownAs(navigator.route)
                 do {
                     navigator.back()
-                } while (navigator.canGoBack && panesFor(navigator.current) == shown)
+                } while (navigator.canGoBack && shownAs(navigator.route) == shown)
             }
 
             // Forget the saved state of pages that are neither shown nor in the back stack.
-            val kept = (navigator.entries + layout.panes).toSet()
+            val kept = navigator.routes.map { stateKey(it.page, it.origin) }.toSet() +
+                layout.panes.map { stateKey(it, navigator.route.origin) }
             LaunchedEffect(kept) {
-                Page.entries.filterNot { it in kept }.forEach { pageStates.removeState(it.name) }
+                allStateKeys.filterNot { it in kept }.forEach { pageStates.removeState(it) }
             }
 
             val density = LocalDensity.current
@@ -137,7 +143,7 @@ fun AppShell(navigator: Navigator) {
                     SideRail(
                         selected = layout.tab,
                         insets = bars.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
-                        onSelect = { navigator.switchTab(it.page) },
+                        onSelect = { navigator.showTab(it.page) },
                     ) {
                         SampleDataLabel()
                         AllPagesButton({
@@ -167,6 +173,7 @@ fun AppShell(navigator: Navigator) {
                             Column(Modifier.fillMaxSize().then(padded)) {
                                 Panes(
                                     navigator = navigator,
+                                    graph = graph,
                                     layout = layout,
                                     states = pageStates,
                                     listWidth = min(listWidth, windowWidth),
@@ -197,7 +204,7 @@ fun AppShell(navigator: Navigator) {
                             selected = layout.tab,
                             wide = windowWidth >= 600.dp,
                             insets = bars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
-                            onSelect = { navigator.switchTab(it.page) },
+                            onSelect = { navigator.showTab(it.page) },
                             modifier = Modifier.onSizeChanged { barHeight = it.height },
                         )
                     }
@@ -218,11 +225,17 @@ fun AppShell(navigator: Navigator) {
     }
 }
 
+/** Under which a page's saved state is kept. */
+private fun stateKey(page: Page, origin: DataOrigin) = "$origin/${page.name}"
+
+private val allStateKeys = DataOrigin.entries.flatMap { origin -> Page.entries.map { stateKey(it, origin) } }
+
 /** One page, or a list and its detail side by side. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Panes(
     navigator: Navigator,
+    graph: AppGraph,
     layout: ShellLayout,
     states: SaveableStateHolder,
     listWidth: Dp,
@@ -232,8 +245,11 @@ private fun Panes(
     val split = layout.panes.size > 1
     Row(modifier) {
         layout.panes.forEachIndexed { index, page ->
-            // Keyed by page, so a page keeps its state when it moves between one and two panes.
-            key(page) {
+            val route = navigator.paneRoute(page, isList = split && index == 0)
+            // Keyed by page and origin, so a page keeps its state when it moves between one and
+            // two panes, and a sample preview never takes over the state of a real page.
+            val state = stateKey(page, route.origin)
+            key(state) {
                 val role = when {
                     !split -> PaneRole.Single
                     index == 0 -> PaneRole.List
@@ -262,8 +278,10 @@ private fun Panes(
                         // is told to keep its controls off the middle.
                         val info = PaneInfo(role, hasRail = layout.rail, verticalFold = verticalFold && !split)
                         CompositionLocalProvider(LocalPaneInfo provides info) {
-                            states.SaveableStateProvider(page.name) {
-                                PageHost(page, navigator, Modifier.fillMaxSize())
+                            states.SaveableStateProvider(state) {
+                                PageEnvironment(graph, route) {
+                                    PageHost(page, navigator, Modifier.fillMaxSize())
+                                }
                             }
                         }
                     }

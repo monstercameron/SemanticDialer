@@ -13,6 +13,7 @@ import dev.smartdialer.ui.data.Regions
 // they can be tested without a phone.
 
 internal const val HIDDEN_NUMBER = "Hidden number"
+internal const val CONFERENCE_CALL = "Conference call"
 
 /** The [number] to show for a call, or null when its [presentation] does not allow showing one. */
 internal fun shownNumber(number: String?, presentation: Int): String? =
@@ -87,8 +88,12 @@ internal fun regionGuess(number: String?): String? {
     return Regions.guessFromNumber(digits)?.let { "Number suggests ${Regions.name(it)}" }
 }
 
-/** The name to draw a picture from. Without a number the picture shows an unnamed person. */
-internal fun avatarName(caller: String): String = if (caller == HIDDEN_NUMBER) "" else caller
+/**
+ * The name to draw a picture from. A hidden number and a conference name no one person, so their
+ * picture is the neutral one of an unnamed person, not initials of those words.
+ */
+internal fun avatarName(caller: String): String =
+    if (caller == HIDDEN_NUMBER || caller == CONFERENCE_CALL) "" else caller
 
 /**
  * Whether Swap can bring another call forward. [otherHeld] is a second call on hold; a conference

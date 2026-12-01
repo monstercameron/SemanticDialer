@@ -80,14 +80,21 @@ internal class AndroidCallSystem(private val context: Context) : CallSystem {
     }
 
     // Built from parts, so that # is not read as the start of a fragment.
-    override fun place(number: String): Boolean = request(Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null))
+    override fun place(number: String): Boolean = placeOn(number, null)
 
-    fun placeVoicemail(): Boolean = request(Uri.fromParts(PhoneAccount.SCHEME_VOICEMAIL, "", null))
+    /** [place] with the SIM or other [account] to use. */
+    fun placeOn(number: String, account: PhoneAccountHandle?): Boolean =
+        request(Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null), account)
 
-    /** No account is named, so Android uses the default one or asks the call screen to choose. */
+    fun placeVoicemail(account: PhoneAccountHandle? = null): Boolean =
+        request(Uri.fromParts(PhoneAccount.SCHEME_VOICEMAIL, "", null), account)
+
+    /** When no account is named, Android uses the default one or asks the call screen to choose. */
     @SuppressLint("MissingPermission")
-    private fun request(address: Uri): Boolean = try {
-        checkNotNull(telecom).placeCall(address, Bundle())
+    private fun request(address: Uri, account: PhoneAccountHandle?): Boolean = try {
+        val extras = Bundle()
+        if (account != null) extras.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, account)
+        checkNotNull(telecom).placeCall(address, extras)
         true
     } catch (refused: RuntimeException) {
         Log.w(TAG, "Android refused a call: ${refused.javaClass.simpleName}")

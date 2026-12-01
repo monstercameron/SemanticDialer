@@ -93,7 +93,7 @@ internal class LiveCall(val call: Call) {
     /** What to call the other end: the number, or why there is none. */
     val caller: String
         get() = if (children.isNotEmpty() || details.hasProperty(Call.Details.PROPERTY_CONFERENCE)) {
-            "Conference call"
+            CONFERENCE_CALL
         } else {
             number ?: HIDDEN_NUMBER
         }
