@@ -186,13 +186,33 @@ private val worker = Executors.newSingleThreadExecutor()
 
 private val pacer = PostPacer(POST_GAP_MILLIS, SystemClock::elapsedRealtime, Thread::sleep)
 
+/** The broadcast is given up well before Android's own limit; the work goes on without it. */
+internal const val BROADCAST_GIVE_UP_MILLIS = 7_000L
+
+/**
+ * Ends a broadcast once: when its work is done, or when time is up, whichever comes first. Work
+ * queued behind other broadcasts, paced at [POST_GAP_MILLIS] a post, must never keep the broadcast
+ * open until Android reports the app as not responding.
+ */
+internal class BroadcastHandoff(private val finish: () -> Unit) {
+    private val finished = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    fun end() {
+        if (finished.compareAndSet(false, true)) finish()
+    }
+}
+
+private val deadlines = java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
+
 private fun BroadcastReceiver.inBackground(work: () -> Unit) {
     val pending = goAsync()
+    val handoff = BroadcastHandoff { pending.finish() }
+    deadlines.schedule({ handoff.end() }, BROADCAST_GIVE_UP_MILLIS, java.util.concurrent.TimeUnit.MILLISECONDS)
     worker.execute {
         try {
             work()
         } finally {
-            pending.finish()
+            handoff.end()
         }
     }
 }

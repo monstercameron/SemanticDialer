@@ -123,6 +123,9 @@ internal class CallRinging(
 
     /** The calls that stay quiet. Kept while the service lives, also should a call leave [ringing] for a time. */
     private val silenced = mutableSetOf<CallId>()
+
+    /** Those of [silenced] that only a rule silenced, not the user. */
+    private val ruleSilenced = mutableSetOf<CallId>()
     private val waiting = HashMap<CallId, Job>()
 
     /** Call after anything about the calls changed. */
@@ -130,6 +133,12 @@ internal class CallRinging(
         val now = calls.filter { it.state == Call.STATE_RINGING }
         val gone = ringing.keys - now.map { it.id }.toSet()
         gone.toList().forEach(::forget)
+        // Android may mark a call after it began to ring. One taken for ordinary until then rings
+        // anew, as the possible callback it is, even if a rule had silenced it.
+        now.filter { ringing[it.id]?.emergencyCallback == false && callbackOf(it) != false }.forEach {
+            forget(it.id)
+            if (ruleSilenced.remove(it.id)) silenced.remove(it.id)
+        }
         val fresh = now.filter { it.id !in ringing }
         // After one stops, another that still rings takes its turn.
         val again = if (gone.isEmpty()) emptyList() else now.filter { it.id in ringing && it.id !in silenced }
@@ -139,6 +148,7 @@ internal class CallRinging(
     /** The user, with a key, a button or by turning the phone over, silenced all that rings. */
     fun silence() {
         silenced.addAll(ringing.keys)
+        ruleSilenced.clear()
         waiting.values.forEach { it.cancel() }
         waiting.clear()
         made { it.silence() }
@@ -150,6 +160,7 @@ internal class CallRinging(
      */
     fun silence(id: CallId) {
         if (!silenced.add(id)) return
+        ruleSilenced.add(id)
         waiting.remove(id)?.cancel()
         // Only ends noise if it is this call's.
         made { it.stop(id) }
@@ -165,6 +176,7 @@ internal class CallRinging(
         waiting.clear()
         ringing.clear()
         silenced.clear()
+        ruleSilenced.clear()
         made { it.stop() }
     }
 
@@ -182,12 +194,15 @@ internal class CallRinging(
         made { it.stop(call) }
     }
 
+    // Null, which counts as "it may be", whenever it cannot be told.
+    private fun callbackOf(facts: RingingFacts): Boolean? = try {
+        facts.emergencyCallback()
+    } catch (_: RuntimeException) {
+        null
+    }
+
     private fun ring(facts: RingingFacts, calls: List<RingingFacts>) {
-        val callback = try {
-            facts.emergencyCallback()
-        } catch (_: RuntimeException) {
-            null
-        }
+        val callback = callbackOf(facts)
         val request = RingingCall(
             id = facts.id,
             number = facts.number,

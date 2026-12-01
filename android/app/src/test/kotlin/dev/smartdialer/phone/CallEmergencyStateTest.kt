@@ -5,6 +5,7 @@ import android.telecom.TelecomManager
 import dev.smartdialer.platform.telecom.screening.CallEmergency
 import dev.smartdialer.platform.telecom.screening.EmergencyFinding
 import dev.smartdialer.platform.telecom.screening.EmergencyStanding
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -54,21 +55,102 @@ class CallEmergencyStateTest {
         }
     }
 
+    private fun ruledOut() = CallEmergency().apply { settle(EmergencyFinding.RuledOut) }
+
     @Test
     fun oncePossibleACallStaysPossible() {
-        var decision: CallEmergency? = CallEmergency()
-        val kept = StickyEmergency { decision }
+        val kept = StickyEmergency()
+        val first = CallEmergency()
+        kept.take("5550134", first)
         assertEquals(EmergencyStanding.Undecided, kept.standing)
-        decision?.settle(EmergencyFinding.Callback)
+        first.settle(EmergencyFinding.Callback)
         assertEquals(EmergencyStanding.Possible, kept.standing)
 
-        decision = CallEmergency().apply { settle(EmergencyFinding.RuledOut) }
+        // Asked anew for another number, and that one is ordinary.
+        kept.take("5550135", ruledOut())
+
+        assertEquals(EmergencyStanding.Possible, kept.standing)
+    }
+
+    @Test
+    fun aPossibleDecisionIsKeptEvenWhenItIsReplacedBeforeAnyoneLooked() {
+        val kept = StickyEmergency()
+        val first = CallEmergency().apply { settle(EmergencyFinding.Number) }
+        kept.take(null, first)
+
+        // Nothing read the standing in between; replacing the decision must still remember it.
+        kept.take("5550135", ruledOut())
 
         assertEquals(EmergencyStanding.Possible, kept.standing)
     }
 
     @Test
     fun withNoDecisionToBeHadACallCounts() {
-        assertEquals(EmergencyStanding.Possible, StickyEmergency { null }.standing)
+        val kept = StickyEmergency()
+        assertEquals(null, kept.take("5550134", null))
+        assertEquals(EmergencyStanding.Possible, kept.standing)
+        // And it stays so, though a decision comes later.
+        kept.take("5550134", ruledOut())
+        assertEquals(EmergencyStanding.Possible, kept.standing)
+    }
+
+    @Test
+    fun aCallNotAskedAboutYetCountsButIsNotMarkedForLife() {
+        // The bug: every call was read once before its first decision was stored, and that read made
+        // it a possible callback for as long as it lasted.
+        val kept = StickyEmergency()
+        assertEquals(EmergencyStanding.Possible, kept.standing)
+
+        kept.take("5550134", ruledOut())
+
+        assertEquals(EmergencyStanding.RuledOut, kept.standing)
+    }
+
+    @Test
+    fun theFirstDecisionOfACallWhoseChecksAreStillRunningIsUndecidedThenRuledOut() {
+        val kept = StickyEmergency()
+        val decision = CallEmergency()
+        assertEquals(decision, kept.take("5550134", decision))
+        // Read as everything that shows the call does, before the checks are done.
+        assertEquals(EmergencyStanding.Undecided, kept.standing)
+
+        decision.settle(EmergencyFinding.RuledOut)
+
+        assertEquals(EmergencyStanding.RuledOut, kept.standing)
+    }
+
+    @Test
+    fun theSameNumberKeepsItsDecisionAndANewOneIsWaitedFor() {
+        val kept = StickyEmergency()
+        val first = ruledOut()
+        assertEquals(first, kept.take("5550134", first))
+        assertEquals(null, kept.take("5550134", ruledOut()))
+        val second = CallEmergency()
+        assertEquals(second, kept.take("5550999", second))
+        assertEquals(EmergencyStanding.Undecided, kept.standing)
+    }
+
+    @Test
+    fun aMarkFromAndroidAfterTheCallWasRuledOutMakesItPossibleForGood() {
+        val kept = StickyEmergency()
+        val decision = CallEmergency().apply { settle(EmergencyFinding.RuledOut) }
+        kept.take("5550134", decision)
+        assertEquals(EmergencyStanding.RuledOut, kept.standing)
+
+        decision.mark()
+
+        assertEquals(EmergencyStanding.Possible, kept.standing)
+        kept.take("5550999", ruledOut())
+        assertEquals(EmergencyStanding.Possible, kept.standing)
+    }
+
+    @Test
+    fun mayBeWaitsForTheChecksAndAnswersNoOnlyForARuledOutCall() = runBlocking {
+        val kept = StickyEmergency()
+        assertTrue(kept.mayBe())
+        kept.take("5550134", ruledOut())
+        assertFalse(kept.mayBe())
+        kept.take("5550999", CallEmergency().apply { settle(EmergencyFinding.Unknown) })
+        assertTrue(kept.mayBe())
     }
 }

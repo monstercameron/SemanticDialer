@@ -149,6 +149,56 @@ class CallRingingTest {
         assertEquals(true, ringer.asked.single().emergencyCallback)
     }
 
+    private class Marking(var callback: Boolean? = false)
+
+    private fun marking(id: String, mark: Marking) =
+        RingingFacts(CallId(id), Call.STATE_RINGING, emergencyCallback = { mark.callback })
+
+    @Test
+    fun aCallMarkedAfterItBeganToRingRingsAgainAsAPossibleCallback() = runTest {
+        ready.complete(Unit)
+        val ringing = ringing()
+        val mark = Marking()
+        ringing.update(listOf(marking("a", mark)))
+
+        mark.callback = true
+        ringing.update(listOf(marking("a", mark)))
+        ringing.update(listOf(marking("a", mark)))
+
+        assertEquals(listOf("ring a", "stop a", "ring a"), ringer.done)
+        assertEquals(listOf(false, true), ringer.asked.map { it.emergencyCallback })
+    }
+
+    @Test
+    fun aRuleThatSilencedACallDoesNotKeepItQuietOnceItIsMarked() = runTest {
+        ready.complete(Unit)
+        val ringing = ringing()
+        val mark = Marking()
+        ringing.update(listOf(marking("a", mark)))
+        ringing.silence(CallId("a"))
+        ringer.done.clear()
+
+        mark.callback = true
+        ringing.update(listOf(marking("a", mark)))
+
+        assertEquals(listOf("stop a", "ring a"), ringer.done)
+    }
+
+    @Test
+    fun aCallTheUserSilencedStaysQuietWhenItIsMarked() = runTest {
+        ready.complete(Unit)
+        val ringing = ringing()
+        val mark = Marking()
+        ringing.update(listOf(marking("a", mark)))
+        ringing.silence()
+        ringer.done.clear()
+
+        mark.callback = true
+        ringing.update(listOf(marking("a", mark)))
+
+        assertTrue("ring a" !in ringer.done)
+    }
+
     @Test
     fun aCallRuledOutRingsAsAnyOther() = runTest {
         val decision = CompletableDeferred<Boolean?>()

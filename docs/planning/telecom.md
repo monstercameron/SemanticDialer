@@ -352,6 +352,16 @@ connects the system one **[AOSP]** [S5].
   `Call.EXTRA_LAST_EMERGENCY_CALLBACK_TIME_MILLIS`, and record our own emergency dials.
 - The lock-screen emergency dialer and emergency location belong to the system **[infer]**.
 - I found no official checklist beyond these **[open]**.
+- Each call has one decision (`EmergencyDecisions`): possible, ruled out, or undecided for a
+  moment. Not being able to read the history or the saved record makes **that call** possible and
+  writes nothing down; a later call is checked afresh. A record of an emergency call or of an
+  Android mark counts for `EMERGENCY_PAUSE` (two hours, either side of the clock) and then ends.
+- The calls layer (`StickyEmergency`) keeps a call possible once it has been so. A call that
+  has not been asked about yet reads as possible, but that is never kept: a read before the first
+  decision once made every call a possible callback for good (seen on the virtual phone: no
+  recording, no captions, `Silent` ignored). A call Android marks after it began to ring rings
+  again as a possible callback, also if a rule or its `Silent` setting had quieted it; only the
+  user's own silencing stays.
 
 **Test.** Never call a real emergency number. Emulator only:
 `adb shell cmd phone emergency-number-test-mode -a 5550199` adds a fake emergency number

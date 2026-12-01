@@ -35,9 +35,6 @@ internal class LiveCall(
     var state: Int = call.details.state
         private set
 
-    private var decision: CallEmergency? = null
-    private var decidedFor: String? = null
-
     /** The keypad keys sent during this call. */
     private var typed = ""
 
@@ -98,29 +95,17 @@ internal class LiveCall(
     }
 
     /** Whether the call is, or may be, an emergency call or callback. Waits for nothing. */
-    val emergency = StickyEmergency { decision }
+    val emergency = StickyEmergency()
 
     /** The same, once it has been decided. */
-    suspend fun emergencyPossible(): Boolean {
-        decision?.possible()
-        return emergency.standing != EmergencyStanding.RuledOut
-    }
+    suspend fun emergencyPossible(): Boolean = emergency.mayBe()
 
     /**
      * Asks again what Android now says about the call. A number that has only now arrived is a new
      * thing to check.
      */
     fun lookAtEmergency() {
-        val handle = details.handle?.schemeSpecificPart
-        val before = decision
-        val now = emergencyOf(call)
-        // Whatever was possible before stays so.
-        emergency.standing
-        if (now != null && (before == null || handle != decidedFor)) {
-            decision = now
-            decidedFor = handle
-            now.onChecked { LiveCalls.decided(this) }
-        }
+        emergency.take(details.handle?.schemeSpecificPart, emergencyOf(call))?.onChecked { LiveCalls.decided(this) }
     }
 
     fun watch() {
