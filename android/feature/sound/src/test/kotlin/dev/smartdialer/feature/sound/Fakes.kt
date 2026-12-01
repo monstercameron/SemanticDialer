@@ -1,6 +1,7 @@
 package dev.smartdialer.feature.sound
 
 import dev.smartdialer.feature.sound.device.BackupRingtone
+import dev.smartdialer.feature.sound.device.BuiltInAudio
 import dev.smartdialer.feature.sound.device.ContactRingtones
 import dev.smartdialer.feature.sound.device.DeviceTone
 import dev.smartdialer.feature.sound.device.DeviceTones
@@ -18,6 +19,7 @@ import dev.smartdialer.model.Contact
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonNumber
 import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.model.ToneId
 import dev.smartdialer.testing.data.FakeRepositories
 import dev.smartdialer.testing.data.FakeSoundRepository
 import kotlinx.coroutines.Dispatchers
@@ -170,6 +172,24 @@ internal class FakeDeviceTones : DeviceTones {
     override suspend fun pickedFiles() = files.toList()
 
     override suspend fun keep(uri: String): DeviceTone? = readable[uri]?.also { files += it }
+
+    /** Whether a file stays when asked to be removed. */
+    var stuck = false
+
+    override suspend fun remove(uri: String): Boolean {
+        if (!stuck) files.removeAll { it.uri == uri }
+        return !stuck
+    }
+}
+
+internal fun builtInUri(id: String) = "file:/tones/$id.wav"
+
+internal class FakeBuiltInAudio : BuiltInAudio {
+    /** Whether no sound can be made. */
+    var fails = false
+
+    override suspend fun uri(id: ToneId): String? =
+        builtInUri(id.value).takeIf { !fails && builtInSoundCatalog.tones.any { it.id == id } }
 }
 
 /** Fake devices that tests can look into. */
@@ -180,7 +200,8 @@ internal class Rig {
     val tones = FakeDeviceTones()
     val contactTones = FakeContactRingtones()
     val backup = FakeBackupRingtone()
-    val playback = PlaybackDevices(player, vibrator, phone, DEFAULT_TONE)
+    val builtIn = FakeBuiltInAudio()
+    val playback = PlaybackDevices(player, vibrator, phone, DEFAULT_TONE, builtIn)
     val devices = SoundDevices(tones, playback)
 }
 

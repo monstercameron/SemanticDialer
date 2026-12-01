@@ -11,6 +11,7 @@ import dev.smartdialer.feature.sound.device.SoundDevices
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.RingSettings
 import dev.smartdialer.model.ToneId
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -42,6 +43,8 @@ internal data class RingtonesState(
     val saveFailed: Boolean = false,
     /** The last picked file could not be added. */
     val addFailed: Boolean = false,
+    /** The last file to be removed is still there. */
+    val removeFailed: Boolean = false,
 ) {
     /** The chosen sound is no longer there, so calls ring with the default. */
     val chosenMissing: Boolean
@@ -62,6 +65,10 @@ internal class RingtonesViewModel(
     private val changes = Changes(viewModelScope)
     private val preview = PreviewController(devices.playback, viewModelScope)
     private val addFailed = MutableStateFlow(false)
+    private val removeFailed = MutableStateFlow(false)
+
+    /** A preview whose sound is still being made. */
+    private var starting: Job? = null
 
     private val chosen = if (person == null) {
         ring.value.map { it.tone.plain() }
@@ -82,9 +89,18 @@ internal class RingtonesViewModel(
         )
     }
 
+    private val fileFailures = combine(addFailed, removeFailed, ::Pair)
+
     val state: StateFlow<RingtonesState?> =
-        combine(lists, chosen, preview.state, changes.failed, addFailed) { page, tone, playing, failed, notAdded ->
-            page.copy(chosen = tone, preview = playing, saveFailed = failed, addFailed = notAdded)
+        combine(lists, chosen, preview.state, changes.failed, fileFailures) { page, tone, playing, failed, files ->
+            val (notAdded, notRemoved) = files
+            page.copy(
+                chosen = tone,
+                preview = playing,
+                saveFailed = failed,
+                addFailed = notAdded,
+                removeFailed = notRemoved,
+            )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MILLIS), null)
 
     private fun row(tone: DeviceTone) = ToneRow(tone.id, SoundName.Text(tone.name), tone.uri)
@@ -92,7 +108,28 @@ internal class RingtonesViewModel(
     /** Null is "same as everyone". */
     fun pick(tone: ToneId?) = changes.make { chooseTone(person, tone, prefs, ring) }
 
-    fun play(row: ToneRow) = preview.toggle(PreviewRequest(row.id.value, tone = ToneRequest(row.uri)))
+    /** Plays [row], or stops it when it is playing. */
+    fun play(row: ToneRow) {
+        starting?.cancel()
+        starting = viewModelScope.launch {
+            val uri = row.uri ?: devices.playback.builtIn.uri(row.id.plain())
+            preview.toggle(PreviewRequest(row.id.value, tone = ToneRequest(uri)))
+        }
+    }
+
+    /** Removes the app's copy of a picked file. Whoever chose it goes back to the usual tone. */
+    fun removeFile(row: ToneRow) {
+        val uri = row.uri ?: return
+        stopPreview()
+        viewModelScope.launch {
+            val removed = devices.tones.remove(uri)
+            removeFailed.value = !removed
+            if (removed) {
+                changes.make { forgetTone(row.id.plain(), prefs, ring) }
+                device.refresh()
+            }
+        }
+    }
 
     /** Keeps the file the system picker returned, and chooses it. */
     fun addFile(uri: String) {
@@ -108,7 +145,12 @@ internal class RingtonesViewModel(
 
     override fun resume() = device.refresh()
 
-    override fun pause() = preview.stop()
+    override fun pause() = stopPreview()
 
-    override fun onCleared() = preview.stop()
+    override fun onCleared() = stopPreview()
+
+    private fun stopPreview() {
+        starting?.cancel()
+        preview.stop()
+    }
 }

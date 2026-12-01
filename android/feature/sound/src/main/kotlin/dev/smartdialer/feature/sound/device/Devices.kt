@@ -5,6 +5,7 @@ package dev.smartdialer.feature.sound.device
 
 import dev.smartdialer.feature.sound.pattern.Waveform
 import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.model.ToneId
 
 /** Where a sound outside the app comes from. */
 internal enum class ToneOrigin { Phone, File }
@@ -20,8 +21,26 @@ internal interface DeviceTones {
     /** The audio files the user picked that can still be read. */
     suspend fun pickedFiles(): List<DeviceTone>
 
-    /** Keeps lasting access to a file the user just picked, or null when that is not possible. */
+    /**
+     * Copies a file the user just picked into the app, and returns the copy, or null when that is not
+     * possible.
+     */
     suspend fun keep(uri: String): DeviceTone?
+
+    /**
+     * Forgets the picked file at [uri]: the app's copy is deleted, never the original. False when it
+     * is still there.
+     */
+    suspend fun remove(uri: String): Boolean
+}
+
+/** The audio of the tones that come with the app. Main-safe. */
+internal fun interface BuiltInAudio {
+    /**
+     * The address of the sound of the app's own tone [id], made on first use. Null when [id] is none
+     * of them, or its sound cannot be made.
+     */
+    suspend fun uri(id: ToneId): String?
 }
 
 /** How starting a sound went. */
@@ -114,6 +133,7 @@ internal class PlaybackDevices(
     val vibrator: VibrationDevice,
     val phone: PhoneSoundState,
     val defaultTone: String,
+    val builtIn: BuiltInAudio,
 )
 
 /** Everything a sound page needs from the phone. */

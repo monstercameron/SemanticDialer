@@ -13,8 +13,10 @@ import android.os.VibratorManager
 import android.provider.Settings
 import dev.smartdialer.domain.platform.AppDispatchers
 import dev.smartdialer.feature.sound.pattern.Waveform
+import dev.smartdialer.feature.sound.tones.GeneratedTones
 import dev.smartdialer.model.PhoneNumber
 import kotlinx.coroutines.withContext
+import java.io.File
 
 internal val ringtoneAudio: AudioAttributes = AudioAttributes.Builder()
     .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
@@ -27,6 +29,7 @@ internal fun androidPlayback(context: Context, dispatchers: AppDispatchers) = Pl
     vibrator = AndroidVibration(context),
     phone = AndroidPhoneSound(context, dispatchers),
     defaultTone = Settings.System.DEFAULT_RINGTONE_URI.toString(),
+    builtIn = GeneratedTones(File(context.filesDir, "sounds/built-in"), dispatchers.io),
 )
 
 /** [TonePlayer] with the platform's media player. */

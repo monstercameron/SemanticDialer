@@ -1,5 +1,6 @@
 package dev.smartdialer.feature.sound.device
 
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.media.RingtoneManager
@@ -7,14 +8,20 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import dev.smartdialer.domain.platform.AppDispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
+
+/** Where the copies of picked sounds are, inside the app's private files. */
+private const val PICKED_FOLDER = "sounds/picked"
 
 /**
- * [DeviceTones] from the ringtone list and the system file picker. The list of picked files is the
- * lasting read access Android keeps for the app, limited to audio, so nothing is copied or saved.
+ * [DeviceTones] from the ringtone list and the system file picker. A picked file is copied into the
+ * app, so that it goes on ringing when the original is moved or removed. Files picked before copies
+ * were made are those Android still lets the app read; they stay listed until removed.
  */
 internal class AndroidDeviceTones(private val context: Context, private val dispatchers: AppDispatchers) :
     DeviceTones {
     private val resolver get() = context.contentResolver
+    private val copies by lazy { PickedSounds(File(context.filesDir, PICKED_FOLDER)) }
 
     @Suppress("TooGenericExceptionCaught")
     override suspend fun phoneTones(): List<DeviceTone> = withContext(dispatchers.io) {
@@ -36,19 +43,32 @@ internal class AndroidDeviceTones(private val context: Context, private val disp
     }
 
     override suspend fun pickedFiles(): List<DeviceTone> = withContext(dispatchers.io) {
-        resolver.persistedUriPermissions
+        val linked = resolver.persistedUriPermissions
             .filter { it.isReadPermission }
             .mapNotNull { describe(it.uri) }
-            .sortedBy { it.name.lowercase() }
+        (copies.list() + linked).sortedBy { it.name.lowercase() }
     }
 
     override suspend fun keep(uri: String): DeviceTone? = withContext(dispatchers.io) {
         val parsed = Uri.parse(uri)
-        try {
-            resolver.takePersistableUriPermission(parsed, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            describe(parsed)
-        } catch (_: SecurityException) {
-            null
+        // Only what another app hands over: a file address could point into this app's own data.
+        if (parsed.scheme != ContentResolver.SCHEME_CONTENT) return@withContext null
+        val picked = describe(parsed) ?: return@withContext null
+        copies.add(picked.name) { resolver.openInputStream(parsed) }
+    }
+
+    override suspend fun remove(uri: String): Boolean = withContext(dispatchers.io) {
+        val parsed = Uri.parse(uri)
+        if (parsed.scheme != ContentResolver.SCHEME_CONTENT) {
+            copies.remove(uri)
+        } else {
+            try {
+                resolver.releasePersistableUriPermission(parsed, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                true
+            } catch (_: SecurityException) {
+                // There was no lasting access to give up.
+                resolver.persistedUriPermissions.none { it.uri == parsed }
+            }
         }
     }
 

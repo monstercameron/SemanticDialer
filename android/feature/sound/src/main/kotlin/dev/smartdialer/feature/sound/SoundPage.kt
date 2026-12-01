@@ -165,6 +165,7 @@ private fun RingtonesPage(person: PersonId?, onBack: (() -> Unit)?, modifier: Mo
                     noPicker = true
                 }
             },
+            removeFile = model::removeFile,
         ),
         onBack,
         modifier,

@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** A page's view model, told when the page comes to the front and when it leaves. */
@@ -95,6 +96,16 @@ internal suspend fun chooseTone(
     } else if (tone != null) {
         ring.update { it.copy(tone = tone) }
     }
+}
+
+/**
+ * Takes a removed [tone] away from whoever chose it: a person goes back to "same as everyone", and
+ * everyone to the default tone.
+ */
+internal suspend fun forgetTone(tone: ToneId, prefs: PersonPrefsRepository, ring: SettingsStore<RingSettings>) {
+    ring.update { if (it.tone.plain() == tone) it.copy(tone = RingSettings().tone) else it }
+    val chose = prefs.changed().first().filterValues { it.sound.tone?.plain() == tone }
+    chose.keys.forEach { chooseTone(it, null, prefs, ring) }
 }
 
 /** Chooses a melody for [person], where null means "same as everyone", or for everyone. */

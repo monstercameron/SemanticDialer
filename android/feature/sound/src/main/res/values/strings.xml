@@ -56,8 +56,8 @@
     <string name="sound_preview_do_not_disturb">Do Not Disturb is on, so nothing sounds or vibrates.</string>
     <string name="sound_preview_volume_off">Your ring volume is off, so no sound plays.</string>
     <string name="sound_preview_vibrate_only">Your phone is on vibrate, so no sound plays.</string>
-    <string name="sound_preview_no_audio">This tone has no sound yet. Calls ring with the phone’s default.</string>
-    <string name="sound_preview_default_instead">This tone has no sound yet, so you hear the phone’s default.</string>
+    <string name="sound_preview_no_audio">This tone’s sound isn’t available. Calls ring with the phone’s default.</string>
+    <string name="sound_preview_default_instead">This tone’s sound isn’t available, so you hear the phone’s default.</string>
     <string name="sound_preview_failed">This sound can’t be played.</string>
     <string name="sound_preview_no_vibrator">This phone can’t vibrate.</string>
     <string name="sound_preview_empty">Nothing to play yet. Add some steps.</string>
@@ -95,6 +95,14 @@
     <string name="sound_ringtones_add_failed">That file couldn’t be added.</string>
     <string name="sound_ringtones_no_picker">This phone has no file picker.</string>
     <string name="sound_ringtones_missing">Calls ring with the phone’s default.</string>
+    <!-- %1$s is the name of a sound file the user added. -->
+    <string name="sound_ringtones_remove_description">Remove %1$s</string>
+    <!-- %1$s is the name of a sound file the user added. -->
+    <string name="sound_ringtones_remove_title">Remove %1$s?</string>
+    <string name="sound_ringtones_remove_text">The app’s copy is deleted. The original file stays. Anyone who rang with it goes back to the usual ringtone.</string>
+    <string name="sound_ringtones_remove_confirm">Remove</string>
+    <string name="sound_ringtones_remove_cancel">Cancel</string>
+    <string name="sound_ringtones_remove_failed">That file couldn’t be removed.</string>
 
     <!-- Vibration page -->
     <string name="sound_vibration_title">Vibration</string>

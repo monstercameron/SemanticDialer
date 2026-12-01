@@ -8,6 +8,7 @@ import dev.smartdialer.domain.data.SoundRepository
 import dev.smartdialer.feature.sound.device.PhoneAudio
 import dev.smartdialer.feature.sound.device.RingerSwitch
 import dev.smartdialer.feature.sound.model.id
+import dev.smartdialer.feature.sound.pattern.builtInSoundCatalog
 import dev.smartdialer.feature.sound.pattern.toWaveform
 import dev.smartdialer.feature.sound.ring.AppRinger
 import dev.smartdialer.feature.sound.ring.RingProblem
@@ -41,6 +42,7 @@ import java.time.Duration
 
 private val songFile = FileRef("audio-1")
 private val song = Tone(ToneId("song"), "Song", songFile, startAt = Duration.ofSeconds(30))
+private val chime = builtInUri("chime")
 
 class AppRingerTest {
     private val rig = Rig()
@@ -66,11 +68,13 @@ class AppRingerTest {
     )
 
     /** Repositories whose catalog also holds [tone]. */
-    private fun Repositories.withTone(tone: Tone): Repositories {
+    private fun Repositories.withTone(tone: Tone) = withTones(listOf(tone))
+
+    private fun Repositories.withTones(tones: List<Tone>): Repositories {
         val before = sounds
         return with(
             object : SoundRepository by before {
-                override fun catalog(): Flow<SoundCatalog> = before.catalog().map { it.copy(tones = it.tones + tone) }
+                override fun catalog(): Flow<SoundCatalog> = before.catalog().map { it.copy(tones = it.tones + tones) }
             },
         )
     }
@@ -78,14 +82,53 @@ class AppRingerTest {
     private suspend fun FakeRepositories.maya(sound: PersonSound) = personPrefs.update(maya) { it.copy(sound = sound) }
 
     @Test
-    fun aBuiltInToneRingsAsTheDefaultOverAndOver() = runTest {
+    fun aBuiltInToneRingsWithItsOwnSoundOverAndOver() = runTest {
         ringer(repositories().repositories).ring(call)
         runCurrent()
 
-        assertEquals(DEFAULT_TONE, rig.player.playing)
+        assertEquals(chime, rig.player.playing)
         assertEquals(true, rig.player.looping)
         assertNotNull(rig.vibrator.current)
         assertEquals(true, rig.vibrator.repeating)
+    }
+
+    @Test
+    fun everyBuiltInToneRingsWithItsOwnSound() = runTest {
+        val data = repositories()
+        val ringer = ringer(data.repositories.withTones(builtInSoundCatalog.tones))
+
+        builtInSoundCatalog.tones.forEach { tone ->
+            data.maya(PersonSound(tone = tone.id))
+            ringer.ring(call)
+            runCurrent()
+
+            assertEquals(builtInUri(tone.id.value), rig.player.playing)
+            ringer.stop()
+        }
+    }
+
+    @Test
+    fun aBuiltInToneThatCannotBeMadeBecomesTheDefault() = runTest {
+        rig.builtIn.fails = true
+        val ringer = ringer(repositories().repositories)
+
+        ringer.ring(call)
+        runCurrent()
+
+        assertEquals(DEFAULT_TONE, rig.player.playing)
+        ringer.stop()
+    }
+
+    @Test
+    fun aBuiltInToneThatCannotPlayBecomesTheDefault() = runTest {
+        rig.player.broken += chime
+        val ringer = ringer(repositories().repositories)
+
+        ringer.ring(call)
+        runCurrent()
+
+        assertEquals(DEFAULT_TONE, rig.player.playing)
+        ringer.stop()
     }
 
     @Test
@@ -200,7 +243,7 @@ class AppRingerTest {
     fun whenNothingPlaysThePhoneVibratesEvenForRingOnly() = runTest {
         val data = repositories()
         data.maya(PersonSound(mode = RingMode.Ring))
-        rig.player.broken += DEFAULT_TONE
+        rig.player.broken += listOf(chime, DEFAULT_TONE)
 
         ringer(data.repositories).ring(call)
         runCurrent()
@@ -220,7 +263,7 @@ class AppRingerTest {
         ringer(data.with(failing)).ring(call)
         runCurrent()
 
-        assertEquals(DEFAULT_TONE, rig.player.playing)
+        assertEquals(chime, rig.player.playing)
         assertNotNull(rig.vibrator.current)
     }
 
@@ -274,7 +317,7 @@ class AppRingerTest {
             ringer.ring(call.copy(emergencyCallback = emergency, silentRingingRequested = true))
             runCurrent()
 
-            assertEquals(DEFAULT_TONE, rig.player.playing)
+            assertEquals(chime, rig.player.playing)
             assertNotNull(rig.vibrator.current)
             ringer.stop()
         }
@@ -332,7 +375,7 @@ class AppRingerTest {
         ringer.ring(call)
         runCurrent()
 
-        assertEquals(DEFAULT_TONE, rig.player.playing)
+        assertEquals(chime, rig.player.playing)
         assertNotNull(rig.vibrator.current)
         assertEquals(1, rig.vibrator.starts)
         assertEquals(listOf(RingProblem.SoundRefused), problems)
@@ -354,7 +397,7 @@ class AppRingerTest {
 
     @Test
     fun withoutAVibratorAFailedSoundStillReachesTheSystem() = runTest {
-        rig.player.broken += DEFAULT_TONE
+        rig.player.broken += listOf(chime, DEFAULT_TONE)
         rig.vibrator.present = false
         val ringer = ringer(repositories().repositories)
 
@@ -368,7 +411,7 @@ class AppRingerTest {
 
     @Test
     fun whenNothingAtAllCanAlertItIsReported() = runTest {
-        rig.player.broken += DEFAULT_TONE
+        rig.player.broken += listOf(chime, DEFAULT_TONE)
         rig.vibrator.present = false
         rig.backup.available = false
 
@@ -386,7 +429,7 @@ class AppRingerTest {
         ringer.ring(call)
         runCurrent()
 
-        assertEquals(DEFAULT_TONE, rig.player.playing)
+        assertEquals(chime, rig.player.playing)
         ringer.stop()
     }
 
@@ -437,7 +480,7 @@ class AppRingerTest {
         ringer.ring(call)
         runCurrent()
 
-        assertEquals(DEFAULT_TONE, rig.player.playing)
+        assertEquals(chime, rig.player.playing)
         ringer.stop()
     }
 
@@ -449,7 +492,7 @@ class AppRingerTest {
         ringer.ring(call)
         advanceTimeBy(1_100)
 
-        assertEquals(DEFAULT_TONE, rig.player.playing)
+        assertEquals(chime, rig.player.playing)
         ringer.stop()
     }
 

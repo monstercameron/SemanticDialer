@@ -18,8 +18,8 @@ private fun melody(id: String, name: String, millis: Long, steps: String) = Vibr
 
 /**
  * The tones and melodies that come with the app, for the real sound repository to start from. The
- * names are fallbacks: screens translate them by id. The tones have no audio of their own yet, so a
- * call that chose one rings with the phone's default ringtone.
+ * names are fallbacks: screens translate them by id. The app makes the audio of each tone itself,
+ * from the tune of the same id.
  */
 val builtInSoundCatalog = SoundCatalog(
     tones = listOf(

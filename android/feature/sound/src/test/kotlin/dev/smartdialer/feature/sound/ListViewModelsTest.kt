@@ -132,21 +132,35 @@ class ListViewModelsTest {
     }
 
     @Test
-    fun tryItPlaysTheDefaultForAToneWithoutAudioAndStopsOnPause() = runTest(main.dispatcher) {
+    fun tryItPlaysTheBuiltInToneAndStopsOnPause() = runTest(main.dispatcher) {
+        val model = contact(repositories())
+        watch(model.state)
+
+        model.tryIt()
+
+        assertEquals(builtInUri("chime"), rig.player.playing)
+        assertEquals(true, rig.player.looping)
+        assertNotNull(rig.vibrator.current)
+        assertEquals(true, model.state.value?.playing)
+        assertNull(model.state.value?.preview?.notice)
+
+        model.pause()
+        assertNull(rig.player.playing)
+        assertNull(rig.vibrator.current)
+        assertEquals(false, model.state.value?.playing)
+    }
+
+    @Test
+    fun tryItPlaysTheDefaultForAToneThatCannotBeMade() = runTest(main.dispatcher) {
+        rig.builtIn.fails = true
         val model = contact(repositories())
         watch(model.state)
 
         model.tryIt()
 
         assertEquals(DEFAULT_TONE, rig.player.playing)
-        assertNotNull(rig.vibrator.current)
-        assertEquals(true, model.state.value?.playing)
         assertEquals(PreviewNotice.DefaultInstead, model.state.value?.preview?.notice)
-
         model.pause()
-        assertNull(rig.player.playing)
-        assertNull(rig.vibrator.current)
-        assertEquals(false, model.state.value?.playing)
     }
 
     @Test
@@ -245,6 +259,74 @@ class ListViewModelsTest {
         assertEquals(row.id.value, model.state.value?.preview?.key)
         model.pause()
         assertNull(rig.player.playing)
+    }
+
+    @Test
+    fun previewingABuiltInTonePlaysItsSoundAndStopsOnASecondTap() = runTest(main.dispatcher) {
+        val model = ringtones(repositories(), person = null)
+        watch(model.state)
+        val row = checkNotNull(model.state.value).builtIn.single()
+
+        model.play(row)
+        assertEquals(builtInUri("chime"), rig.player.playing)
+        assertEquals(row.id.value, model.state.value?.preview?.key)
+
+        model.play(row)
+        assertNull(rig.player.playing)
+        assertNull(model.state.value?.preview?.key)
+    }
+
+    @Test
+    fun previewingAToneThatCannotBeMadeSaysSo() = runTest(main.dispatcher) {
+        rig.builtIn.fails = true
+        val model = ringtones(repositories(), person = null)
+        watch(model.state)
+        val row = checkNotNull(model.state.value).builtIn.single()
+
+        model.play(row)
+
+        assertNull(rig.player.playing)
+        assertEquals(PreviewNotice.NoToneAudio, model.state.value?.preview?.noticeFor(row.id.value))
+    }
+
+    @Test
+    fun removingAFileTakesItFromEveryoneWhoChoseIt() = runTest(main.dispatcher) {
+        val data = repositories()
+        val sam = PersonId("sam")
+        rig.tones.files += pickedTone
+        data.repositories.settings.ring.update { it.copy(tone = pickedTone.id) }
+        data.personPrefs.update(maya) { it.copy(sound = PersonSound(RingMode.Ring, tone = pickedTone.id)) }
+        data.personPrefs.update(sam) { it.copy(sound = PersonSound(tone = phoneTone.id)) }
+        val model = ringtones(data, person = null)
+        watch(model.state)
+        val row = checkNotNull(model.state.value).files.single()
+        model.play(row)
+
+        model.removeFile(row)
+
+        assertNull(rig.player.playing)
+        assertEquals(emptyList<ToneId>(), model.state.value?.files?.map { it.id })
+        assertEquals(RingSettings().tone, data.repositories.settings.ring.value.value.tone)
+        assertEquals(PersonSound(mode = RingMode.Ring), data.maya())
+        assertEquals(phoneTone.id, data.personPrefs.prefs(sam).first().sound.tone)
+        assertEquals(false, model.state.value?.chosenMissing)
+        assertEquals(false, model.state.value?.removeFailed)
+    }
+
+    @Test
+    fun aFileThatCannotBeRemovedStaysChosen() = runTest(main.dispatcher) {
+        val data = repositories()
+        rig.tones.files += pickedTone
+        rig.tones.stuck = true
+        data.repositories.settings.ring.update { it.copy(tone = pickedTone.id) }
+        val model = ringtones(data, person = null)
+        watch(model.state)
+
+        model.removeFile(checkNotNull(model.state.value).files.single())
+
+        assertEquals(true, model.state.value?.removeFailed)
+        assertEquals(listOf(pickedTone.id), model.state.value?.files?.map { it.id })
+        assertEquals(pickedTone.id, data.repositories.settings.ring.value.value.tone)
     }
 
     @Test

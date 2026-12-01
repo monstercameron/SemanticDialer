@@ -71,7 +71,7 @@ internal class ContactSoundViewModel(
         val own = personPrefs.sound
         val settings = everyone.withChoicesOf(own)
         val pattern: VibrationPattern = catalog.patterns.chosen(settings.pattern)
-        val uri = ToneUris(deviceTones).of(settings.tone)
+        val uri = ToneUris(deviceTones).of(settings.tone) ?: devices.playback.builtIn.uri(settings.tone.plain())
         Loaded(
             ContactSoundState(
                 found = found != null,

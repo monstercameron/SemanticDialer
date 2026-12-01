@@ -183,7 +183,10 @@ internal class AppRinger(
         }
         val chosen = choices.settings.tone.plain()
         val tone = choices.tones.firstOrNull { it.id.plain() == chosen }
-        val uri = tone?.file?.let { file -> quickly { toneFile(file) } } ?: chosen.deviceUri()
+        val file = tone?.file
+        // Without a file of the user's it may be one of the app's own, even if the catalog is lost.
+        val own = quickly { if (file != null) toneFile(file) else devices.builtIn.uri(chosen) }
+        val uri = own ?: chosen.deviceUri()
         // A start time belongs to its tone, not to the default that stands in for it.
         return if (uri == null) {
             Source(devices.defaultTone)
