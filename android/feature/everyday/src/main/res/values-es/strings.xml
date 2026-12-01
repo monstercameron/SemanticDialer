@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texto de las páginas de uso diario. Todos los nombres empiezan por everyday_. Véase docs/i18n-and-a11y.md. -->
+<resources>
+    <!-- Usado en varias páginas -->
+    <string name="everyday_loading">Cargando…</string>
+    <string name="everyday_load_failed">No se pudo cargar esto</string>
+    <string name="everyday_try_again">Reintentar</string>
+    <string name="everyday_not_enabled">Aún no está activado</string>
+    <string name="everyday_cancel">Cancelar</string>
+    <string name="everyday_save">Guardar</string>
+    <string name="everyday_delete">Eliminar</string>
+    <string name="everyday_hidden_number">Número oculto</string>
+    <!-- Botón y etiqueta para lectores de pantalla. %1$s es un nombre o un número: "Llamar a Ada Okafor". -->
+    <string name="everyday_call_action">Llamar a %1$s</string>
+    <string name="everyday_call">Llamar</string>
+    <string name="everyday_message">Mensaje</string>
+    <string name="everyday_search_contacts">Buscar contactos</string>
+    <string name="everyday_favorite_description">Favorito</string>
+    <string name="everyday_place_description">Lugar</string>
+    <string name="everyday_no_calls">Sin llamadas</string>
+    <string name="everyday_no_app">Ninguna aplicación de este teléfono puede hacer eso.</string>
+    <string name="everyday_save_failed">No se pudo guardar.</string>
+
+    <!-- Llamadas que no se pudieron realizar -->
+    <string name="everyday_call_not_default">No se llamó. Smart Dialer no es la aplicación de teléfono predeterminada.</string>
+    <string name="everyday_call_no_permission">No se llamó. El permiso de teléfono está desactivado para Smart Dialer.</string>
+    <string name="everyday_call_failed">No se pudo realizar la llamada. En caso de emergencia, usa el botón de llamada de emergencia de tu teléfono en la pantalla de bloqueo.</string>
+    <string name="everyday_call_no_number">No hay ningún número al que llamar.</string>
+    <string name="everyday_voicemail_not_set">No hay ningún número de buzón de voz configurado.</string>
+    <string name="everyday_voicemail_failed">No se pudo llamar al buzón de voz.</string>
+
+    <!-- Días y horas -->
+    <string name="everyday_day_today">Hoy</string>
+    <string name="everyday_day_yesterday">Ayer</string>
+    <string name="everyday_day_older">Anteriores</string>
+    <!-- %1$s es un día de la semana abreviado ("vie"), %2$s una hora ("10:20 a. m."). -->
+    <string name="everyday_day_and_time">%1$s, %2$s</string>
+
+    <!-- Tipos de llamada, como títulos y descripciones de iconos -->
+    <string name="everyday_kind_incoming">Entrante</string>
+    <string name="everyday_kind_outgoing">Saliente</string>
+    <string name="everyday_kind_missed">Perdida</string>
+    <string name="everyday_kind_rejected">Rechazada</string>
+    <string name="everyday_kind_blocked">Bloqueada</string>
+    <string name="everyday_kind_screened">Filtrada</string>
+
+    <!-- Inicio -->
+    <string name="everyday_home_title">Inicio</string>
+    <string name="everyday_home_menu_description">Contactos y ajustes</string>
+    <string name="everyday_home_settings_description">Ajustes</string>
+    <string name="everyday_home_banner_shizuku">Asistente en pausa: Shizuku no se está ejecutando. Toca para solucionarlo.</string>
+    <string name="everyday_home_banner_short">Asistente en pausa. Toca para solucionarlo.</string>
+    <string name="everyday_home_banner_action">Abrir configuración</string>
+    <string name="everyday_home_banner_dismiss_description">Descartar hasta el próximo reinicio</string>
+    <string name="everyday_home_favorites">Favoritos</string>
+    <string name="everyday_home_filter_all">Todas</string>
+    <string name="everyday_home_filter_missed">Perdidas</string>
+    <string name="everyday_home_filter_contacts">Contactos</string>
+    <string name="everyday_home_filter_screened">Filtradas</string>
+    <string name="everyday_home_filter_spam">Spam</string>
+    <string name="everyday_home_filter_anywhere">En cualquier lugar</string>
+    <string name="everyday_home_history_action">Mostrar historial de llamadas</string>
+    <!-- %1$s es un nombre o número, %2$d cuántas llamadas seguidas: "Mamá (2)". -->
+    <string name="everyday_home_name_count">%1$s (%2$d)</string>
+    <!-- %1$s es lo que ocurrió ("saliente", "Grabada"), %2$s cuándo ("18:31"). -->
+    <string name="everyday_home_detail">%1$s · %2$s</string>
+    <string name="everyday_home_detail_incoming">entrante</string>
+    <string name="everyday_home_detail_outgoing">saliente</string>
+    <string name="everyday_home_detail_missed">perdida</string>
+    <string name="everyday_home_detail_rejected">rechazada</string>
+    <string name="everyday_home_detail_blocked">bloqueada</string>
+    <!-- %1$s es el número bloqueado. -->
+    <string name="everyday_home_detail_blocked_number">Bloqueado: %1$s</string>
+    <string name="everyday_home_detail_screened">filtrada</string>
+    <string name="everyday_home_detail_recorded">Grabada</string>
+    <string name="everyday_home_detail_message">Dejó un mensaje</string>
+
+    <!-- Teclado -->
+    <string name="everyday_keypad_title">Teclado</string>
+    <!-- %1$s indica el motivo y puede estar vacío. -->
+    <string name="everyday_keypad_preview">Solo vista previa. No se realiza ninguna llamada. %1$s</string>
+    <!-- %1$s indica el motivo y puede estar vacío. -->
+    <string name="everyday_keypad_no_voicemail">No se llamó al buzón de voz. %1$s</string>
+    <string name="everyday_keypad_type_plus">Escribir el +</string>
+    <string name="everyday_keypad_call_voicemail">Llamar al buzón de voz</string>
+    <string name="everyday_keypad_voicemail">Buzón de voz</string>
+    <string name="everyday_keypad_delete_description">Borrar dígito</string>
+    <string name="everyday_keypad_add_contact">Añadir a contactos</string>
+
+    <!-- Búsqueda -->
+    <string name="everyday_search_title">Buscar</string>
+    <string name="everyday_search_back_description">Atrás</string>
+    <string name="everyday_search_none">No se encontraron contactos</string>
+    <string name="everyday_search_in_text">En notas y transcripciones</string>
+    <string name="everyday_search_contact_note">Nota del contacto</string>
+    <string name="everyday_search_note">Nota</string>
+    <!-- %1$s es un momento dentro de la llamada, "1:12". -->
+    <string name="everyday_search_note_at">Nota en %1$s</string>
+    <string name="everyday_search_summary">Resumen</string>
+    <string name="everyday_search_transcript">Transcripción</string>
+    <!-- %1$s es un momento dentro de la llamada, "1:12". -->
+    <string name="everyday_search_transcript_at">Transcripción en %1$s</string>
+    <!-- %1$s es dónde se encontró el texto ("Resumen"), %2$s cuándo fue la llamada. -->
+    <string name="everyday_search_where_when">%1$s · %2$s</string>
+    <!-- %1$s es dónde se encontró el texto, %2$s el texto que lo rodea. -->
+    <string name="everyday_search_match">%1$s\n%2$s</string>
+
+    <!-- Contactos -->
+    <string name="everyday_contacts_title">Contactos</string>
+    <string name="everyday_contacts_portraits_description">Retratos</string>
+    <string name="everyday_contacts_search_description">Buscar</string>
+    <string name="everyday_contacts_new_description">Nuevo contacto</string>
+    <string name="everyday_contacts_none">No hay contactos</string>
+
+    <!-- Un contacto -->
+    <string name="everyday_contact_edit_description">Editar</string>
+    <string name="everyday_contact_video">Vídeo</string>
+    <string name="everyday_contact_not_found">Contacto no encontrado</string>
+    <string name="everyday_contact_choose">Elige un contacto</string>
+    <string name="everyday_contact_kind_mobile">Móvil</string>
+    <string name="everyday_contact_kind_home">Particular</string>
+    <string name="everyday_contact_kind_work">Trabajo</string>
+    <string name="everyday_contact_kind_other">Teléfono</string>
+    <!-- %1$s es un tipo de número ("Móvil"), %2$s una SIM ("SIM 1"). -->
+    <string name="everyday_contact_kind_sim">%1$s · usa %2$s</string>
+    <!-- %1$d es la posición de la SIM, desde 1. -->
+    <string name="everyday_contact_sim">SIM %1$d</string>
+    <!-- %1$d es la posición de la SIM, %2$s el nombre que le da el teléfono. -->
+    <string name="everyday_contact_sim_named">SIM %1$d · %2$s</string>
+    <string name="everyday_contact_sim_other">Otra cuenta</string>
+    <string name="everyday_contact_sim_default">Predeterminada del teléfono</string>
+    <string name="everyday_contact_sim_title">SIM para llamadas</string>
+    <string name="everyday_contact_sim_none">No hay ninguna SIM entre las que elegir</string>
+    <string name="everyday_contact_email">Correo electrónico</string>
+    <string name="everyday_contact_settings">Para este contacto</string>
+    <string name="everyday_contact_settings_number">Para este número</string>
+    <string name="everyday_contact_portrait">Retrato</string>
+    <string name="everyday_contact_portrait_shown">Se muestra cuando llama</string>
+    <string name="everyday_contact_portrait_add">Añade una foto, GIF o vídeo</string>
+    <string name="everyday_contact_sound">Sonido y vibración</string>
+    <string name="everyday_contact_sound_silent">Silencio</string>
+    <!-- %1$s es el nombre de una melodía de vibración. -->
+    <string name="everyday_contact_sound_vibration">Vibración %1$s</string>
+    <!-- %1$s es el nombre de un tono de llamada, %2$s el de una melodía de vibración. -->
+    <string name="everyday_contact_sound_both">%1$s · vibración %2$s</string>
+    <string name="everyday_contact_sound_same">Igual que para todos</string>
+    <string name="everyday_contact_region">Dónde está</string>
+    <!-- %1$s es un estado o un país. -->
+    <string name="everyday_contact_region_guess">Estimación: %1$s</string>
+    <string name="everyday_contact_region_guess_unknown">Estimación: desconocida</string>
+    <!-- %1$s es un estado o un país, o una estimación de uno. -->
+    <string name="everyday_contact_region_detail">%1$s\nSe usa para las reglas de grabación. Los números pueden cambiar de ubicación.</string>
+    <!-- %1$s es un nombre o un número. -->
+    <string name="everyday_contact_region_title">Dónde está %1$s</string>
+    <string name="everyday_contact_region_us">Estados Unidos</string>
+    <string name="everyday_contact_region_countries">Otros países</string>
+    <string name="everyday_contact_record">Grabar siempre</string>
+    <string name="everyday_contact_record_on">Activado</string>
+    <string name="everyday_contact_record_off">Desactivado</string>
+    <string name="everyday_contact_screening">Filtrado</string>
+    <string name="everyday_contact_screening_never">No filtrar nunca a los contactos</string>
+    <string name="everyday_contact_screening_screen">Filtrar</string>
+    <string name="everyday_contact_screening_ask">Preguntarme</string>
+    <string name="everyday_contact_screening_ring">Sonar</string>
+    <string name="everyday_contact_notes">Notas</string>
+    <string name="everyday_contact_note">Nota</string>
+    <string name="everyday_contact_note_add">Añadir una nota</string>
+    <string name="everyday_contact_note_edited">Editada por ti</string>
+    <string name="everyday_contact_note_edit_description">Editar nota</string>
+    <string name="everyday_contact_block">Bloquear número</string>
+    <string name="everyday_contact_block_title">¿Bloquear este número?</string>
+    <!-- %1$s es un número. -->
+    <string name="everyday_contact_block_text">%1$s se añade a tus números bloqueados.</string>
+    <string name="everyday_contact_block_confirm">Bloquear</string>
+    <string name="everyday_contact_favorite_failed">No se pudo cambiar el favorito.</string>
+
+    <!-- Historial de llamadas de una persona -->
+    <string name="everyday_history_title">Historial de llamadas</string>
+    <string name="everyday_history_more_description">Más</string>
+    <string name="everyday_history_contact">Contacto</string>
+    <string name="everyday_history_recording_description">Grabación</string>
+    <string name="everyday_history_message_description">Mensaje</string>
+    <!-- %1$s es un tipo de llamada ("Saliente"), %2$s cuándo fue. -->
+    <string name="everyday_history_call">%1$s · %2$s</string>
+    <!-- %1$s es un tipo de llamada, %2$s cuándo fue, %3$s cuántas seguidas ("2 llamadas"). -->
+    <string name="everyday_history_calls">%1$s · %2$s · %3$s</string>
+    <!-- %1$s es cuándo fue. -->
+    <string name="everyday_history_recording">Grabación · %1$s</string>
+    <!-- %1$s es una duración ("0:38") o cuándo fue ("mar"). -->
+    <string name="everyday_history_message">Mensaje · %1$s</string>
+    <!-- %1$s es una duración, "4 min, 12 s". -->
+    <string name="everyday_history_with_summary">%1$s · grabación y resumen</string>
+    <!-- %1$s es una duración, "4 min, 12 s". -->
+    <string name="everyday_history_with_recording">%1$s · grabación</string>
+    <string name="everyday_history_no_recording">Sin grabación</string>
+    <string name="everyday_history_left_message">Dejó un mensaje</string>
+    <!-- %1$s es el inicio de lo que dijo quien llamó. -->
+    <string name="everyday_history_quote">“%1$s”</string>
+    <string name="everyday_history_delete">Eliminar historial</string>
+    <string name="everyday_history_delete_title">¿Eliminar el historial?</string>
+    <!-- %1$s es un nombre o un número. -->
+    <string name="everyday_history_delete_text">Esto quita de esta lista las llamadas con %1$s. Las grabaciones y los mensajes se conservan.</string>
+    <string name="everyday_history_delete_failed">No se pudo eliminar el historial.</string>
+</resources>

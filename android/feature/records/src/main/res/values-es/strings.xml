@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texto del módulo feature:records. Todos los nombres empiezan por records_. Véase docs/i18n-and-a11y.md. -->
+<resources>
+    <!-- Compartido por las páginas de este módulo -->
+    <string name="records_tab_messages">Mensajes</string>
+    <string name="records_tab_recordings">Grabaciones</string>
+    <!-- Dos datos breves uno al lado del otro. %1$s y %2$s, por ejemplo "Hoy" y "0:14". -->
+    <string name="records_meta_pair">%1$s · %2$s</string>
+    <!-- Entre los elementos de una lista corta, como las etiquetas de un texto copiado. -->
+    <string name="records_list_separator">", "</string>
+    <string name="records_hidden_number">Número oculto</string>
+    <string name="records_sample_label">Datos de ejemplo</string>
+    <string name="records_loading_description">Cargando</string>
+    <string name="records_load_failed">No se pudo cargar esto</string>
+    <string name="records_retry_action">Reintentar</string>
+    <string name="records_show_more">Mostrar más</string>
+    <string name="records_undo">Deshacer</string>
+
+    <!-- Resultado de una acción. %1$s es un siguiente paso, por ejemplo "Llevar las impresiones". -->
+    <string name="records_preview_calendar">En el teléfono, “%1$s” se abriría en tu calendario.</string>
+    <string name="records_preview_text">En el teléfono, esto abriría tu aplicación de mensajes.</string>
+    <string name="records_preview_voicemail">En el teléfono, esto llamaría a tu buzón de voz.</string>
+    <string name="records_no_messaging_app">No se encontró ninguna aplicación de mensajes.</string>
+    <string name="records_no_calendar_app">No se encontró ninguna aplicación de calendario.</string>
+    <string name="records_share_failed">No se pudo compartir. Puede que sea demasiado largo.</string>
+    <string name="records_call_not_default">Smart Dialer no es la aplicación de teléfono predeterminada, así que no puede llamar.</string>
+    <string name="records_call_no_permission">El permiso para realizar llamadas está desactivado.</string>
+    <string name="records_call_failed">No se pudo realizar la llamada.</string>
+    <string name="records_voicemail_not_set">No hay ningún número de buzón de voz configurado.</string>
+    <string name="records_voicemail_setting_open">No hay ningún número de buzón de voz configurado. Se ha abierto su ajuste.</string>
+    <string name="records_save_failed">No se pudo guardar.</string>
+
+    <!-- Mensajes -->
+    <string name="records_messages_title">Mensajes</string>
+    <string name="records_messages_greetings_description">Saludos</string>
+    <string name="records_messages_filter_all">Todos</string>
+    <string name="records_messages_filter_taken">Tomados aquí</string>
+    <string name="records_messages_filter_screened">Filtrados</string>
+    <string name="records_messages_filter_voicemail">Buzón de voz</string>
+    <string name="records_messages_empty">No hay mensajes</string>
+    <string name="records_messages_unread_state">No leído</string>
+    <string name="records_messages_open_action">Abrir mensaje</string>
+    <string name="records_messages_deleted">Mensaje eliminado</string>
+    <string name="records_messages_delete_failed">No se pudo eliminar el mensaje.</string>
+    <string name="records_voicemail_section">Buzón de voz del operador</string>
+    <string name="records_voicemail_call">Llamar al buzón de voz</string>
+    <string name="records_voicemail_unconfirmed">Buzón de voz visual aún no confirmado</string>
+
+    <!-- Un mensaje -->
+    <string name="records_message_title">Mensaje</string>
+    <string name="records_message_delete_description">Eliminar</string>
+    <string name="records_message_gone">Este mensaje ya no está aquí</string>
+    <!-- %1$s es cuándo llegó el mensaje, por ejemplo "Hoy, 15:05". -->
+    <string name="records_message_origin_taken">%1$s · tomado en este teléfono</string>
+    <string name="records_message_origin_screened">%1$s · filtrado en este teléfono</string>
+    <string name="records_message_origin_voicemail">%1$s · buzón de voz</string>
+    <string name="records_message_transcript">Transcripción</string>
+    <string name="records_message_no_transcript">No hay transcripción para este mensaje.</string>
+    <string name="records_message_no_audio">No se guarda audio de este mensaje.</string>
+    <string name="records_message_call_back">Devolver la llamada</string>
+    <string name="records_message_text">Enviar SMS</string>
+    <string name="records_message_block">Bloquear</string>
+
+    <!-- Reproductor -->
+    <string name="records_player_play_description">Reproducir</string>
+    <string name="records_player_pause_description">Pausar</string>
+    <string name="records_player_position_description">Posición en la grabación</string>
+    <!-- %1$s es la posición y %2$s la duración, ambas leídas en voz alta, por ejemplo "5 segundos". -->
+    <string name="records_player_position_state">%1$s de %2$s</string>
+    <plurals name="records_player_back_description">
+        <item quantity="one">Retroceder %1$d segundo</item>
+        <item quantity="many">Retroceder %1$d segundos</item>
+        <item quantity="other">Retroceder %1$d segundos</item>
+    </plurals>
+    <plurals name="records_player_forward_description">
+        <item quantity="one">Avanzar %1$d segundo</item>
+        <item quantity="many">Avanzar %1$d segundos</item>
+        <item quantity="other">Avanzar %1$d segundos</item>
+    </plurals>
+    <!-- %1$s es un número, por ejemplo "1.5". -->
+    <string name="records_player_speed">%1$s×</string>
+    <!-- %1$s es la velocidad tal como se muestra, por ejemplo "1.5×". -->
+    <string name="records_player_speed_description">Velocidad de reproducción %1$s</string>
+    <string name="records_player_speed_action">Cambiar velocidad</string>
+    <string name="records_player_failed">No se puede reproducir esta grabación.</string>
+    <string name="records_player_busy">El sonido lo está usando otra aplicación. Inténtalo de nuevo.</string>
+
+    <!-- Grabaciones -->
+    <string name="records_recordings_title">Grabaciones</string>
+    <string name="records_recordings_settings_description">Ajustes de grabación</string>
+    <string name="records_recordings_search">Buscar en notas y transcripciones</string>
+    <string name="records_recordings_no_match">Ninguna llamada coincide</string>
+    <string name="records_recordings_empty">No hay grabaciones</string>
+    <string name="records_recordings_footnote">Almacenadas solo en este teléfono</string>
+    <string name="records_recordings_open_action">Abrir notas de la llamada</string>
+    <!-- El final de un texto más largo. %1$s es ese final. -->
+    <string name="records_recordings_snippet_cut">…%1$s</string>
+
+    <!-- Notas de la llamada -->
+    <string name="records_notes_title">Notas de la llamada</string>
+    <string name="records_notes_edit_description">Editar</string>
+    <string name="records_notes_finish_description">Terminar de editar</string>
+    <string name="records_notes_share_menu_description">Copiar o compartir notas y transcripción</string>
+    <string name="records_notes_copy">Copiar notas y transcripción</string>
+    <string name="records_notes_share">Compartir notas y transcripción</string>
+    <string name="records_notes_copied">Se copiaron las notas y la transcripción.</string>
+    <string name="records_notes_copy_blocked">No se pudo copiar. Selecciona el texto de abajo.</string>
+    <string name="records_notes_copy_too_long">No se pudo copiar. Puede que el texto sea demasiado largo.</string>
+    <string name="records_notes_export_field">Notas y transcripción</string>
+    <string name="records_notes_search">Buscar en esta llamada</string>
+    <plurals name="records_notes_found_transcript">
+        <item quantity="one">%1$d en la transcripción</item>
+        <item quantity="many">%1$d en la transcripción</item>
+        <item quantity="other">%1$d en la transcripción</item>
+    </plurals>
+    <plurals name="records_notes_found_notes">
+        <item quantity="one">%1$d en las notas</item>
+        <item quantity="many">%1$d en las notas</item>
+        <item quantity="other">%1$d en las notas</item>
+    </plurals>
+    <string name="records_notes_tab_notes">Notas</string>
+    <string name="records_notes_tab_transcript">Transcripción</string>
+    <string name="records_notes_tab_transcript_edited">Transcripción · editada</string>
+    <!-- %1$s es un momento de la llamada, por ejemplo "1:05". -->
+    <string name="records_notes_note_at">Nota en %1$s</string>
+    <!-- %1$s es un momento de la llamada, leído en voz alta, por ejemplo "1 minuto, 5 segundos". -->
+    <string name="records_notes_note_at_description">Añadir una nota en %1$s</string>
+    <string name="records_notes_save_note_description">Guardar nota</string>
+    <string name="records_notes_missing">No hay notas para esta llamada</string>
+    <string name="records_notes_none">Todavía no hay llamadas con notas</string>
+    <string name="records_notes_start">Empezar notas</string>
+    <!-- %1$s es cuándo fue la llamada y %2$s su duración. -->
+    <string name="records_notes_call_meta_both_sides">%1$s · %2$s · ambas partes</string>
+    <string name="records_notes_contact_action">Abrir contacto</string>
+
+    <string name="records_summary_title">Resumen</string>
+    <!-- %1$d es el número del punto, contado desde 1. -->
+    <string name="records_summary_point">Punto del resumen %1$d</string>
+    <string name="records_summary_remove_description">Quitar el punto %1$d</string>
+    <string name="records_summary_add">Añadir punto</string>
+    <string name="records_summary_sample">Resumen de ejemplo. Compruébalo con la transcripción.</string>
+    <string name="records_summary_generated">Creado en este teléfono. Compruébalo con la transcripción.</string>
+    <string name="records_summary_removed">Punto eliminado</string>
+
+    <plurals name="records_steps_title_left">
+        <item quantity="one">Próximos pasos · %1$d por hacer</item>
+        <item quantity="many">Próximos pasos · %1$d por hacer</item>
+        <item quantity="other">Próximos pasos · %1$d por hacer</item>
+    </plurals>
+    <string name="records_steps_title_done">Próximos pasos · todo hecho</string>
+    <!-- %1$d es el número del paso, contado desde 1. -->
+    <string name="records_steps_placeholder">Próximo paso %1$d</string>
+    <!-- %1$s es el texto de un próximo paso. -->
+    <string name="records_steps_remove_description">Quitar paso: %1$s</string>
+    <string name="records_steps_calendar_description">Añadir al calendario: %1$s</string>
+    <string name="records_steps_add_placeholder">Añade un próximo paso</string>
+    <string name="records_steps_add_description">Añadir paso</string>
+    <string name="records_steps_removed">Paso eliminado</string>
+    <!-- Descripción de un evento del calendario. %1$s es un nombre o un número. -->
+    <string name="records_steps_calendar_note">De una llamada con %1$s</string>
+
+    <string name="records_yours_title">Tus notas</string>
+    <string name="records_yours_placeholder">Tus notas. Se guardan mientras escribes.</string>
+    <!-- %1$s es el texto de una nota. -->
+    <string name="records_yours_delete_description">Eliminar nota: %1$s</string>
+    <string name="records_yours_removed">Nota eliminada</string>
+    <!-- %1$s es un momento de la llamada. -->
+    <string name="records_yours_play_action">Reproducir desde %1$s</string>
+    <!-- Una línea resaltada. %1$s es su texto. -->
+    <string name="records_yours_quote">“%1$s”</string>
+
+    <string name="records_where_title">Dónde y consentimiento</string>
+    <string name="records_where_no_place">Sin lugar guardado</string>
+    <string name="records_where_you_were">Dónde estabas</string>
+    <string name="records_where_tagging_off">El etiquetado de lugares está desactivado</string>
+    <string name="records_tag_add">Añadir una etiqueta</string>
+    <string name="records_tag_save_description">Guardar etiqueta</string>
+    <!-- %1$s es una etiqueta escrita por el usuario. -->
+    <string name="records_tag_remove_description">Quitar la etiqueta %1$s</string>
+    <string name="records_tag_removed">Etiqueta eliminada</string>
+    <!-- %1$s es un estado o un país. -->
+    <string name="records_region_you">Tú: %1$s</string>
+    <string name="records_region_them">Otra persona: %1$s</string>
+    <string name="records_region_them_guess">Otra persona: %1$s (estimado por el número)</string>
+    <string name="records_region_them_set">Otra persona: %1$s (indicado por ti)</string>
+    <string name="records_region_unknown">Región desconocida</string>
+    <!-- Lo que hizo la aplicación antes de grabar. Nunca presentar estas frases como si alguien hubiera aceptado nada. -->
+    <string name="records_consent_notice">Aviso dado; la otra persona siguió en la línea</string>
+    <string name="records_consent_notice_message">Aviso dado antes de tomar un mensaje; la persona siguió en la línea</string>
+    <string name="records_consent_notice_screening">Aviso dado durante el filtrado; la persona siguió en la línea</string>
+    <string name="records_consent_no_notice">Grabado sin aviso (todas las partes constan como de consentimiento de una sola parte)</string>
+    <!-- %1$s es un momento de la llamada. -->
+    <string name="records_consent_at">En %1$s de la llamada</string>
+    <string name="records_consent_none">Sin registro de consentimiento</string>
+    <string name="records_consent_footnote">Un registro de lo que hizo la aplicación, no una prueba de consentimiento ni asesoramiento legal.</string>
+
+    <string name="records_transcript_title">Transcripción</string>
+    <string name="records_transcript_title_edited">Transcripción · editada</string>
+    <string name="records_transcript_you">Tú</string>
+    <string name="records_transcript_caller">Quien llama</string>
+    <string name="records_transcript_assistant">Asistente</string>
+    <!-- %1$s es quién habló. -->
+    <string name="records_transcript_corrected">%1$s · corregido</string>
+    <!-- %1$s es un momento de la llamada. -->
+    <string name="records_transcript_line_field">Línea en %1$s</string>
+    <string name="records_transcript_highlight_description">Resaltar línea</string>
+    <string name="records_transcript_unhighlight_description">Quitar resaltado</string>
+    <string name="records_transcript_none">No hay transcripción para esta llamada.</string>
+    <string name="records_transcript_no_match">Nada de la transcripción coincide.</string>
+    <string name="records_transcript_restore">Restaurar el resumen y la transcripción originales</string>
+
+    <!-- Texto copiado y compartido, escrito en Markdown. %1$s es un nombre o un número. -->
+    <string name="records_export_title"># Llamada con %1$s</string>
+    <string name="records_export_summary">## Resumen</string>
+    <string name="records_export_steps">## Próximos pasos</string>
+    <string name="records_export_notes">## Notas</string>
+    <string name="records_export_timed">## Notas con hora</string>
+    <string name="records_export_where">## Dónde y consentimiento</string>
+    <string name="records_export_transcript">## Transcripción</string>
+    <string name="records_export_place">Lugar: %1$s</string>
+    <string name="records_export_tags">Etiquetas: %1$s</string>
+    <!-- %1$s es lo que hizo la aplicación y %2$s el momento de la llamada. -->
+    <string name="records_export_consent">Consentimiento: %1$s, en %2$s</string>
+    <!-- %1$s es un momento de la llamada y %2$s la nota. -->
+    <string name="records_export_timed_note">%1$s %2$s</string>
+    <!-- %1$s es un momento de la llamada, %2$s quién habló y %3$s las palabras. -->
+    <string name="records_export_line">%1$s %2$s: %3$s</string>
+</resources>
