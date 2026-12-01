@@ -78,6 +78,12 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
       Missing: video, history menu, screening reason, note provenance, email, results for favorite and
       delete writes, a `CallId` from placing a call, a lazy segmented list; `core:ui` hardcodes
       "Back", "Clear" and "Likely spam".
+- [ ] Screening: the app depends on `:platform:telecom`; implements `CallModuleOwner` (lazy
+      `CallModule`, throwing when blocking choices are unreadable); calls `inCallSession` and
+      forwards call events; shows signals; honours `touchBlocked`; calls `noteDialing`; requests the
+      screening role; passes `silentRingingRequested` to the ringer.
+- [ ] Ringer gaps: ignores audio focus refusal; no contact ringtone; ignores the tone start time;
+      **ring mode Silent also silences emergency callbacks** (must always ring).
 - [ ] The sample "cannot speak notice" switch still lives in `AppState`.
 
 ## Third-party obligations
