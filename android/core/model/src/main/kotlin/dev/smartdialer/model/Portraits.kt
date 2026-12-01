@@ -82,6 +82,10 @@ data class Portrait(
     }
 }
 
+/** The video whose sound is this person's ringtone, or null where their calls ring as chosen. */
+val Portrait.soundVideo: PortraitMedia?
+    get() = media?.takeIf { type == PortraitType.Video && it.useVideoSound }
+
 /** Whether anything in this portrait can move, and so needs a way to stop it. */
 val Portrait.mayMove: Boolean
     get() = when (type) {

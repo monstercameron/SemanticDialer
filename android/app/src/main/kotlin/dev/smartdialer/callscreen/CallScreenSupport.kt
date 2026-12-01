@@ -107,10 +107,13 @@ internal fun callerPicture(renderer: CallPortraitRenderer, portrait: Portrait, n
         renderer.CallPortrait(portrait, name, playing, modifier) { onNameInPicture(it == CallArtwork.Name) }
     }
 
+/** What looking for a caller's picture came to; a null [picture] means that there is none. */
+private data class Looked(val picture: CallerPicture?)
+
 /**
  * What is known about each of [calls]. A conference has neither signals nor a portrait. Nothing
- * waits for [picture]: a call is listed without one until it arrives, and keeps the one it has
- * while the calls change around it.
+ * waits for [picture]: a call is listed at once, as still loading until [picture] first says what
+ * there is, and keeps that while the calls change around it.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun liveCallers(
@@ -118,7 +121,7 @@ internal fun liveCallers(
     signals: Flow<Map<CallId, CallSignals>>,
     picture: (PhoneNumber) -> Flow<CallerPicture?>,
 ): Flow<Map<CallId, LiveCaller>> {
-    val shown = HashMap<CallId, CallerPicture?>()
+    val shown = HashMap<CallId, Looked>()
     val pictures = calls
         .map { all ->
             all.filterNot { it.isConference }
@@ -130,13 +133,24 @@ internal fun liveCallers(
                 flowOf(emptyMap())
             } else {
                 val each = numbered.map { (id, number) ->
-                    picture(number).onStart { emit(shown[id]) }.map { id to it }
+                    picture(number)
+                        .map<CallerPicture?, Looked?> { Looked(it) }
+                        .onStart { emit(shown[id]) }
+                        .map { id to it }
                 }
-                combine(each) { it.toMap() }.onEach { shown.putAll(it) }
+                combine(each) { it.toMap() }.onEach { all ->
+                    all.forEach { (id, looked) -> if (looked != null) shown[id] = looked }
+                }
             }
         }
     return combine(pictures, signals) { drawn, found ->
-        (drawn.keys + found.keys).associateWith { LiveCaller(found[it]?.let(::callerSignals), drawn[it]) }
+        (drawn.keys + found.keys).associateWith {
+            LiveCaller(
+                signals = found[it]?.let(::callerSignals),
+                picture = drawn[it]?.picture,
+                pictureLoading = it in drawn && drawn[it] == null,
+            )
+        }
     }
 }
 

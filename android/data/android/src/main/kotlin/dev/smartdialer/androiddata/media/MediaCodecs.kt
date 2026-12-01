@@ -13,8 +13,8 @@ internal data class PixelSize(val width: Int, val height: Int) {
     val pixels: Long get() = width.toLong() * height
 }
 
-/** A video's size as shown, and its length. */
-internal data class VideoInfo(val size: PixelSize, val duration: Duration)
+/** A video's size as shown, its length, and whether it has a sound track. */
+internal data class VideoInfo(val size: PixelSize, val duration: Duration, val hasSound: Boolean = false)
 
 /** The platform's decoders, as far as importing needs them. All calls block. */
 internal interface MediaCodecs {
@@ -80,7 +80,8 @@ internal class AndroidMediaCodecs : MediaCodecs {
                 null
             } else {
                 val size = if (turned) PixelSize(height, width) else PixelSize(width, height)
-                VideoInfo(size, Duration.ofMillis(length))
+                val sound = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) != null
+                VideoInfo(size, Duration.ofMillis(length), sound)
             }
         } catch (_: RuntimeException) {
             // The retriever reports every unreadable file this way.

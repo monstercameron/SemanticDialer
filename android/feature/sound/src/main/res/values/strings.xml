@@ -85,6 +85,7 @@
     <string name="sound_contact_stop">Stop</string>
     <string name="sound_contact_silent">Silent</string>
     <string name="sound_contact_reset">Reset</string>
+    <string name="sound_contact_video_sound">Their video’s sound plays instead of the ringtone.</string>
     <string name="sound_contact_through_silent">Ring through silent</string>
     <string name="sound_contact_through_silent_supporting">Also on silent or vibrate, at the alarm volume. Never past Do Not Disturb.</string>
     <string name="sound_contact_through_silent_mode_silent">Their calls are set to Silent, so they stay silent.</string>

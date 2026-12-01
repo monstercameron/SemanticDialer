@@ -3,6 +3,7 @@
 package dev.smartdialer.feature.sound
 
 import dev.smartdialer.domain.data.DataOrigin
+import dev.smartdialer.domain.data.PortraitRepository
 import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.data.SoundRepository
 import dev.smartdialer.feature.sound.device.PhoneAudio
@@ -20,7 +21,11 @@ import dev.smartdialer.feature.sound.ring.UNKNOWN_ALARM_SHARE
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.PatternId
+import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonSound
+import dev.smartdialer.model.Portrait
+import dev.smartdialer.model.PortraitMedia
+import dev.smartdialer.model.PortraitType
 import dev.smartdialer.model.RingMode
 import dev.smartdialer.model.SoundCatalog
 import dev.smartdialer.model.Tone
@@ -47,6 +52,8 @@ import java.time.Duration
 private val songFile = FileRef("audio-1")
 private val song = Tone(ToneId("song"), "Song", songFile, startAt = Duration.ofSeconds(30))
 private val chime = builtInUri("chime")
+private val videoFile = FileRef("portrait/video")
+private const val VIDEO = "file:///portraits/video.mp4"
 
 class AppRingerTest {
     private val rig = Rig()
@@ -54,6 +61,9 @@ class AppRingerTest {
     private val second = RingingCall(CallId("2"), emergencyCallback = false)
     private val problems = mutableListOf<RingProblem>()
     private val files = mutableMapOf<FileRef, String>()
+
+    /** The portrait videos that can be heard, by file. */
+    private val videos = mutableMapOf<FileRef, String>()
 
     private fun TestScope.ringer(data: Repositories) = AppRinger(
         data,
@@ -64,7 +74,152 @@ class AppRingerTest {
         testAppDispatchers(testScheduler),
         toneFile = { files[it] },
         onProblem = { _, problem -> problems += problem },
+        videoSound = { videos[it] },
     )
+
+    private suspend fun FakeRepositories.videoPortrait(
+        person: PersonId = maya,
+        sound: Boolean = true,
+        type: PortraitType = PortraitType.Video,
+    ) = portraits.save(
+        Portrait(
+            person,
+            type = type,
+            media = PortraitMedia(videoFile, videoStart = Duration.ofSeconds(4), useVideoSound = sound),
+        ),
+    )
+
+    @Test
+    fun aVideosSoundRingsInsteadOfEveryOtherRingtone() = runTest {
+        videos[videoFile] = VIDEO
+        rig.contactTones.tones[mayaNumber] = "content://contact/tone"
+        val data = repositories()
+        data.maya(PersonSound(tone = pickedTone.id, pattern = PatternId("sos")))
+        data.videoPortrait()
+
+        ringer(data.repositories).ring(call)
+        runCurrent()
+
+        assertEquals(VIDEO, rig.player.playing)
+        assertEquals(4_000L, rig.player.startMillis)
+        assertEquals(false, rig.player.asAlarm)
+        // The vibration is still the person's own.
+        val chosen = data.sounds.catalog().first().patterns.first { it.id == PatternId("sos") }
+        assertEquals(chosen.toWaveform(true), rig.vibrator.current)
+    }
+
+    @Test
+    fun aPortraitSavedForTheNumberRingsWithItsVideo() = runTest {
+        videos[videoFile] = VIDEO
+        val data = repositories()
+        data.videoPortrait(PersonId.ofNumber(mayaNumber))
+
+        ringer(data.repositories).ring(call)
+        runCurrent()
+
+        assertEquals(VIDEO, rig.player.playing)
+    }
+
+    @Test
+    fun theRingtoneStaysWhereTheVideosSoundIsNotWanted() = runTest {
+        videos[videoFile] = VIDEO
+        val data = repositories()
+        val ringer = ringer(data.repositories)
+
+        for ((sound, type) in listOf(false to PortraitType.Video, true to PortraitType.Typography)) {
+            data.videoPortrait(sound = sound, type = type)
+            ringer.ring(call)
+            runCurrent()
+
+            assertEquals(chime, rig.player.playing)
+            ringer.stop()
+        }
+    }
+
+    @Test
+    fun aVideoThatCannotBeHeardLeavesTheChosenRingtone() = runTest {
+        val data = repositories()
+        data.maya(PersonSound(tone = pickedTone.id))
+        data.videoPortrait()
+
+        ringer(data.repositories).ring(call)
+        runCurrent()
+
+        assertEquals(pickedTone.uri, rig.player.playing)
+    }
+
+    @Test
+    fun aVideoThatCannotPlayBecomesTheSystemRingtone() = runTest {
+        videos[videoFile] = VIDEO
+        rig.player.broken += VIDEO
+        val data = repositories()
+        data.videoPortrait()
+
+        ringer(data.repositories).ring(call)
+        runCurrent()
+
+        assertEquals(true, rig.backup.ringing)
+        assertNull(rig.player.playing)
+    }
+
+    @Test
+    fun portraitsThatCannotBeReadLeaveTheChosenRingtone() = runTest {
+        videos[videoFile] = VIDEO
+        val data = repositories().repositories
+        val broken = object : PortraitRepository by data.portraits {
+            override fun saved(): Flow<Map<PersonId, Portrait>> = flow { error("unreadable") }
+        }
+        val unreadable = Repositories(
+            DataOrigin.Real, data.contacts, data.callLog, data.notes, data.transcripts, data.recordings,
+            data.messages, data.personPrefs, data.rules, data.places, broken, data.sounds, data.settings,
+        )
+
+        ringer(unreadable).ring(call)
+        runCurrent()
+
+        assertEquals(chime, rig.player.playing)
+    }
+
+    @Test
+    fun aVideosSoundFollowsTheSameQuietRules() = runTest {
+        videos[videoFile] = VIDEO
+        val data = repositories()
+        data.videoPortrait()
+        val ringer = ringer(data.repositories)
+        val quiet = listOf(
+            PhoneAudio(ringer = RingerSwitch.Silent),
+            PhoneAudio(ringer = RingerSwitch.Vibrate),
+            PhoneAudio(doNotDisturb = true, via = RingVia.Nothing),
+        )
+
+        quiet.forEach { phone ->
+            rig.phone.audio = phone
+            ringer.ring(call.copy(suppressedByDoNotDisturb = false))
+            runCurrent()
+
+            assertEquals(emptyList<String>(), rig.player.started)
+            ringer.stop()
+        }
+        // Do Not Disturb keeps the caller out.
+        rig.phone.audio = priority(RingVia.Ringtone)
+        ringer.ring(call.copy(suppressedByDoNotDisturb = true))
+        runCurrent()
+        assertEquals(emptyList<String>(), rig.player.started)
+        ringer.stop()
+
+        data.maya(PersonSound(mode = RingMode.Silent))
+        rig.phone.audio = PhoneAudio()
+        ringer.ring(call)
+        runCurrent()
+        assertEquals(emptyList<String>(), rig.player.started)
+        ringer.stop()
+
+        // A callback after an emergency rings in place of Silent, as with any ringtone.
+        ringer.ring(call.copy(emergencyCallback = true))
+        runCurrent()
+        assertEquals(VIDEO, rig.player.playing)
+        ringer.stop()
+    }
 
     private fun priority(via: RingVia) = PhoneAudio(doNotDisturb = true, via = via)
 

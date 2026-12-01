@@ -193,6 +193,7 @@ internal class AndroidProviderGateway(private val context: Context) : ProviderGa
             when (value) {
                 null -> putNull(column)
                 is Int -> put(column, value)
+                is ByteArray -> put(column, value)
                 else -> put(column, value.toString())
             }
         }

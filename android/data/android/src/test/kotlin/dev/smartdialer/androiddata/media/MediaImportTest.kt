@@ -155,6 +155,21 @@ class MediaImportTest {
     }
 
     @Test
+    fun `only a video with a sound track can be heard`() {
+        val silent = imported(MediaBytes.iso("isom")).file
+        assertNull(importer.soundFile(silent))
+        assertNull(importer.soundFile(imported(MediaBytes.gif).file))
+
+        codecs.videoInfo = VideoInfo(PixelSize(640, 480), Duration.ofSeconds(8), hasSound = true)
+        val heard = imported(MediaBytes.iso("isom"))
+
+        assertEquals(true, heard.details.hasSound)
+        assertEquals(folder.find(heard.file), importer.soundFile(heard.file))
+        folder.delete(heard.file)
+        assertNull(importer.soundFile(heard.file))
+    }
+
+    @Test
     fun `references outside the folder are never resolved or deleted`() {
         imported(MediaBytes.gif)
         val secret = temporary.newFile("secret.txt")

@@ -3,9 +3,12 @@
 
 package dev.smartdialer.feature.portraits
 
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -37,6 +41,7 @@ import dev.smartdialer.ui.nav.LocalRoute
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
 import dev.smartdialer.ui.nav.PaneRole
+import kotlinx.coroutines.Dispatchers
 import dev.smartdialer.ui.R as UiR
 
 /** Widest a single column page grows before it is centred: 600dp of content plus 16dp gutters. */
@@ -95,9 +100,16 @@ private fun EditorRoute(navigator: Navigator, modifier: Modifier) {
     val repositories = LocalRepositories.current
     val media = LocalPortraitMedia.current
     val viewModel = viewModel(key = route.key) {
-        PortraitEditorViewModel(person, repositories.contacts, repositories.portraits, media)
+        PortraitEditorViewModel(person, repositories.contacts, repositories.portraits, media) { portrait, name ->
+            contactPictureFile(portrait, name, media, Dispatchers.Default)
+        }
     }
     val state by viewModel.state.collectAsState()
+    // Contacts are asked for only here, once the user has confirmed the change to one.
+    val context = LocalContext.current
+    val askToWrite = rememberLauncherForActivityResult(RequestPermission()) { granted ->
+        if (granted) viewModel.setContactPicture() else viewModel.contactAccessRefused()
+    }
     // The system's picker: it needs no storage permission and gives only what the user picks.
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { picked ->
         if (picked != null) viewModel.importPicture(picked.toString())
@@ -115,6 +127,14 @@ private fun EditorRoute(navigator: Navigator, modifier: Modifier) {
         onPreviewCall = { navigator.open(Destination.DuringCall(Page.IncomingPortrait, person)) },
         onContact = { navigator.open(Destination.Contact(person)) },
         modifier = modifier,
+        onContactPicture = {
+            val permission = Manifest.permission.WRITE_CONTACTS
+            if (context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+                viewModel.setContactPicture()
+            } else {
+                askToWrite.launch(permission)
+            }
+        },
     )
 }
 

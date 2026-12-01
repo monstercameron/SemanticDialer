@@ -134,6 +134,7 @@ private fun ContactSoundPage(person: PersonId, navigator: Navigator, onBack: (()
             data.sounds,
             data.settings.ring,
             devices,
+            data.portraits,
         )
     }
     FollowPage(model)

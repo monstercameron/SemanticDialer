@@ -1,6 +1,7 @@
 package dev.smartdialer.androiddata
 
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.provider.ContactsContract.CommonDataKinds.Photo
 import android.provider.ContactsContract.CommonDataKinds.StructuredName
 import android.provider.ContactsContract.Contacts
 import android.provider.ContactsContract.Data
@@ -21,6 +22,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -167,6 +169,52 @@ class ContactManagerTest {
 
         phone.unwritable = "content://full"
         assertEquals(VcardExport.Failed(ContactProblem.Failed), manager.exportVcard("content://full"))
+    }
+
+    @Test
+    fun aPictureIsAddedWhereTheContactMayBeChangedAndReplacesItsOwn() = runTest {
+        val row = add("ada", "Ada", "4155550112")
+        val theirs = phone.addRaw(row, readOnly = true)
+        val mine = phone.addRaw(row)
+        phone.addField(theirs, Photo.CONTENT_ITEM_TYPE, null)
+        phone.addField(mine, StructuredName.CONTENT_ITEM_TYPE, "Ada")
+        val manager = manager()
+        val picture = byteArrayOf(1, 2, 3)
+
+        assertEquals(ContactChangeResult.Done(PersonId("ada")), manager.setPicture(PersonId("ada"), picture))
+
+        val added = phone.applied.single() as ContactChange.AddData
+        assertEquals(mine, added.rawContact)
+        assertEquals(Photo.CONTENT_ITEM_TYPE, added.mimeType)
+        assertSame(picture, added.values[Photo.PHOTO])
+        assertEquals(1, added.values[Data.IS_SUPER_PRIMARY])
+
+        val next = byteArrayOf(4)
+        manager.setPicture(PersonId("ada"), next)
+
+        val changed = phone.applied.last() as ContactChange.ChangeData
+        assertSame(next, changed.values[Photo.PHOTO])
+        assertEquals(2, phone.applied.size)
+    }
+
+    @Test
+    fun aPictureThatCannotBeWrittenIsRefused() = runTest {
+        phone.addRaw(add("ada", "Ada", "1"), readOnly = true)
+        val ben = add("ben", "Ben", "2")
+        phone.addRaw(ben)
+        val manager = manager()
+        val picture = byteArrayOf(1)
+        fun refused(problem: ContactProblem) = ContactChangeResult.Refused(problem)
+
+        assertEquals(refused(ContactProblem.ReadOnly), manager.setPicture(PersonId("ada"), picture))
+        assertEquals(refused(ContactProblem.NotFound), manager.setPicture(PersonId("nobody"), picture))
+        assertEquals(refused(ContactProblem.Empty), manager.setPicture(PersonId("ben"), ByteArray(0)))
+        phone.failing = true
+        assertEquals(refused(ContactProblem.Failed), manager.setPicture(PersonId("ben"), picture))
+        phone.failing = false
+        phone.denied += "android.permission.WRITE_CONTACTS"
+        assertEquals(refused(ContactProblem.NoPermission), manager.setPicture(PersonId("ben"), picture))
+        assertTrue(phone.applied.isEmpty())
     }
 
     @Test

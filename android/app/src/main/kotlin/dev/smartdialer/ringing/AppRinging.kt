@@ -420,6 +420,7 @@ internal class CallAlertRinger(private val ringing: CallRinging, private val fac
  * @param repositories the real ones
  * @param processScope lives as long as the process
  * @param toneFile an address the player can open for a file of the app's own tones
+ * @param videoSound an address the player can open for a portrait video that has sound
  * @param showCallScreen called when nothing sounds or vibrates for a call that should
  */
 internal fun androidCallRinging(
@@ -429,13 +430,14 @@ internal fun androidCallRinging(
     dispatchers: AppDispatchers,
     ready: suspend () -> Unit,
     toneFile: suspend (FileRef) -> String?,
+    videoSound: suspend (FileRef) -> String?,
     showCallScreen: () -> Unit,
 ): CallRinging {
     lateinit var ringing: CallRinging
     ringing = CallRinging(
         ringer = {
             deleteOldRingChannel(context)
-            androidRinger(context, repositories(), processScope, dispatchers, toneFile) { call, problem ->
+            androidRinger(context, repositories(), processScope, dispatchers, toneFile, videoSound) { call, problem ->
                 Log.w(TAG, "Ringing: $problem")
                 if (problem == RingProblem.NoAlert) {
                     ringing.alertFailed(call)

@@ -4,10 +4,15 @@ package dev.smartdialer.feature.portraits
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.smartdialer.domain.data.ContactChangeResult
+import dev.smartdialer.domain.data.ContactManager
+import dev.smartdialer.domain.data.ContactProblem
 import dev.smartdialer.domain.data.ContactRepository
 import dev.smartdialer.domain.data.PortraitRepository
+import dev.smartdialer.model.Contact
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.Framing
+import dev.smartdialer.model.Person
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.Portrait
 import dev.smartdialer.model.PortraitMedia
@@ -38,12 +43,16 @@ import java.time.Duration
  * One person's portrait. Changes are made one after another on the latest saved value, so none
  * overwrites another. A file is deleted only after the portrait that drops it has been saved, and
  * a new copy is deleted again when it cannot be saved.
+ *
+ * [contactStill] makes the image file for the contact's picture, drawing the name it is given, or
+ * null when it cannot; it must be safe to call on the main thread (see [contactPictureFile]).
  */
 internal class PortraitEditorViewModel(
     private val person: PersonId,
-    contacts: ContactRepository,
+    private val contacts: ContactRepository,
     private val portraits: PortraitRepository,
     private val files: PortraitFiles?,
+    private val contactStill: suspend (Portrait, String) -> ByteArray? = { _, _ -> null },
 ) : ViewModel(),
     EditorActions {
     /** A framing or start moment being dragged, for the picture in [file]. */
@@ -54,6 +63,7 @@ internal class PortraitEditorViewModel(
         val problem: EditorProblem? = null,
         val paused: Boolean = false,
         val draft: Draft? = null,
+        val contactPicture: ContactPictureStatus = ContactPictureStatus.Idle,
     )
 
     private val local = MutableStateFlow(Local())
@@ -91,8 +101,62 @@ internal class PortraitEditorViewModel(
             importing = now.importing,
             problem = now.problem,
             paused = now.paused,
+            offersContactPicture = offersContactPicture(who, portrait, status),
+            contactPicture = now.contactPicture,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_READING_MILLIS), EditorState())
+
+    // Typography leaves the contact their initials; a missing file gives no picture.
+    private fun offersContactPicture(who: Person?, portrait: Portrait, status: PictureStatus): Boolean =
+        contacts.manager != null && who is Contact && portrait.type != PortraitType.Typography &&
+            (!portrait.type.usesFile || status is PictureStatus.Ready)
+
+    override fun setContactPicture() {
+        val manager = contacts.manager ?: return
+        if (local.value.contactPicture == ContactPictureStatus.Saving) return
+        local.update { it.copy(contactPicture = ContactPictureStatus.Saving) }
+        viewModelScope.launch {
+            // Once asked, it is finished also when the page is closed.
+            withContext(NonCancellable) {
+                val result = saving.withLock { writeContactPicture(manager) }
+                local.update { it.copy(contactPicture = result) }
+            }
+        }
+    }
+
+    private suspend fun writeContactPicture(manager: ContactManager): ContactPictureStatus = try {
+        val portrait = current()
+        val who = contacts.person(person).first() as? Contact
+        val picture = who?.let { contactStill(portrait, it.name) }
+        when {
+            who == null -> failed(ContactPictureProblem.NotFound)
+
+            portrait.type == PortraitType.Typography || picture == null -> failed(ContactPictureProblem.NoPicture)
+
+            else -> when (val result = manager.setPicture(person, picture)) {
+                is ContactChangeResult.Done -> ContactPictureStatus.Saved
+                is ContactChangeResult.Refused -> failed(contactPictureProblem(result.problem))
+            }
+        }
+    } catch (stopped: CancellationException) {
+        throw stopped
+    } catch (_: Exception) {
+        // Whatever went wrong, the user is told that the picture did not change.
+        failed(ContactPictureProblem.Failed)
+    }
+
+    private fun failed(problem: ContactPictureProblem) = ContactPictureStatus.Failed(problem)
+
+    private fun contactPictureProblem(problem: ContactProblem) = when (problem) {
+        ContactProblem.NoPermission -> ContactPictureProblem.NoPermission
+        ContactProblem.NotFound -> ContactPictureProblem.NotFound
+        ContactProblem.ReadOnly -> ContactPictureProblem.ReadOnly
+        ContactProblem.Empty, ContactProblem.NotMerged, ContactProblem.Failed -> ContactPictureProblem.Failed
+    }
+
+    override fun contactAccessRefused() = local.update {
+        it.copy(contactPicture = failed(ContactPictureProblem.NoPermission))
+    }
 
     private fun Portrait.with(draft: Draft?): Portrait {
         val kept = media
@@ -147,7 +211,7 @@ internal class PortraitEditorViewModel(
     override fun importPicture(source: String) {
         val store = files ?: return
         if (local.value.importing) return
-        local.update { it.copy(importing = true, problem = null, draft = null) }
+        local.update { it.copy(importing = true, problem = null, draft = null).withoutContactResult() }
         viewModelScope.launch {
             reporting {
                 when (val outcome = store.import(source)) {
@@ -209,7 +273,7 @@ internal class PortraitEditorViewModel(
 
     /** Runs one change after the others, to its end, and reports when it fails. */
     private fun act(change: suspend () -> Unit) {
-        local.update { it.copy(problem = null) }
+        local.update { it.copy(problem = null).withoutContactResult() }
         viewModelScope.launch {
             withContext(NonCancellable) {
                 saving.withLock { reporting(change) }
@@ -229,4 +293,11 @@ internal class PortraitEditorViewModel(
     }
 
     private fun report(problem: EditorProblem) = local.update { it.copy(problem = problem) }
+
+    // What was said about the contact picture was said of the portrait as it was.
+    private fun Local.withoutContactResult(): Local = if (contactPicture == ContactPictureStatus.Saving) {
+        this
+    } else {
+        copy(contactPicture = ContactPictureStatus.Idle)
+    }
 }

@@ -10,7 +10,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
@@ -36,6 +40,8 @@ import dev.smartdialer.model.PortraitType
 import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.ActionSize
 import dev.smartdialer.ui.components.Avatar
+import dev.smartdialer.ui.components.Banner
+import dev.smartdialer.ui.components.BannerKind
 import dev.smartdialer.ui.components.ConnectedChoice
 import dev.smartdialer.ui.components.SegmentedGroup
 import dev.smartdialer.ui.components.SwitchRow
@@ -78,13 +84,29 @@ internal fun StyleSection(portrait: Portrait, name: String, actions: EditorActio
     }
 }
 
-/** How the portrait behaves when the person calls. */
+/**
+ * How the portrait behaves when the person calls. A video with sound can be heard in place of the
+ * ringtone; the choice also stays in sight while it is on, so that it can always be turned off.
+ */
 @Composable
-internal fun CallSwitches(portrait: Portrait, actions: EditorActions) {
+internal fun CallSwitches(portrait: Portrait, picture: PictureStatus, actions: EditorActions) {
+    val video = portrait.media?.takeIf { portrait.type == PortraitType.Video }
+    val hasSound = (picture as? PictureStatus.Ready)?.details?.hasSound
     SegmentedGroup(
         Modifier.fillMaxWidth().padding(top = 20.dp),
         title = stringResource(R.string.portraits_when_they_call),
     ) {
+        if (video != null && (video.useVideoSound || hasSound == true)) {
+            SwitchRow(
+                title = stringResource(R.string.portraits_video_sound),
+                checked = video.useVideoSound,
+                onCheckedChange = { on ->
+                    actions.change { it.copy(media = it.media?.copy(useVideoSound = on)) }
+                },
+                supporting = stringResource(R.string.portraits_video_sound_note),
+                icon = Icons.AutoMirrored.Rounded.VolumeUp,
+            )
+        }
         SwitchRow(
             title = stringResource(R.string.portraits_full_screen),
             checked = portrait.fullScreen,
@@ -105,6 +127,7 @@ internal fun CallSwitches(portrait: Portrait, actions: EditorActions) {
             icon = Icons.Rounded.Call,
         )
     }
+    if (video != null && hasSound == false) Footnote(stringResource(R.string.portraits_video_silent))
 }
 
 @Composable
@@ -140,8 +163,12 @@ internal fun EditorButtons(canReset: Boolean, onPreviewCall: () -> Unit, onConta
     }
 }
 
+/**
+ * The contact picture. Where [state] offers it, [onUse] asks to write the portrait to the phone's
+ * contact; what came of that is said below.
+ */
 @Composable
-internal fun ContactPicture(name: String) {
+internal fun ContactPicture(name: String, state: EditorState, onUse: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(top = 16.dp).semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
@@ -154,20 +181,49 @@ internal fun ContactPicture(name: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    if (state.offersContactPicture) {
+        ActionButton(
+            text = stringResource(R.string.portraits_contact_use_action),
+            onClick = onUse,
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            icon = Icons.Rounded.AccountCircle,
+            size = ActionSize.Medium,
+            enabled = state.contactPicture != ContactPictureStatus.Saving,
+        )
+    }
+    when (val status = state.contactPicture) {
+        ContactPictureStatus.Idle -> Unit
+
+        ContactPictureStatus.Saving -> Footnote(stringResource(R.string.portraits_contact_saving))
+
+        ContactPictureStatus.Saved -> Banner(
+            stringResource(R.string.portraits_contact_saved),
+            Icons.Rounded.CheckCircle,
+            Modifier.padding(top = 12.dp),
+        )
+
+        is ContactPictureStatus.Failed -> Banner(
+            stringResource(status.problem.message),
+            Icons.Rounded.ErrorOutline,
+            Modifier.padding(top = 12.dp),
+            kind = BannerKind.Warning,
+        )
+    }
 }
 
-/** Asks before the app's copy of a picture is deleted. */
+/** Asks before something that cannot be undone here: [note] says what it does. */
 @Composable
 internal fun ConfirmDialog(
     @StringRes title: Int,
     @StringRes confirm: Int,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    @StringRes note: Int = R.string.portraits_delete_note,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(title)) },
-        text = { Text(stringResource(R.string.portraits_delete_note)) },
+        text = { Text(stringResource(note)) },
         confirmButton = {
             TextButton(onClick = {
                 onDismiss()

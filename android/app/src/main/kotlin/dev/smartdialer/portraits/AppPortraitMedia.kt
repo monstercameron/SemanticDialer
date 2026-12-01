@@ -24,7 +24,7 @@ internal fun notificationPictureSide(context: Context): Int = context.resources
     .coerceAtMost(NOTIFICATION_PICTURE_MAX)
 
 internal fun pictureDetails(details: MediaDetails) =
-    PictureDetails(details.type, details.width, details.height, details.duration)
+    PictureDetails(details.type, details.width, details.height, details.duration, details.hasSound)
 
 internal fun importOutcome(result: ImportResult): ImportOutcome = when (result) {
     is ImportResult.Imported -> ImportOutcome.Imported(result.file, pictureDetails(result.details))
@@ -61,6 +61,9 @@ internal class AppPortraitMedia(private val media: AndroidPortraitMedia) : Portr
         media.animation(file, widthPx, heightPx)
 
     override suspend fun videoFile(file: FileRef): File? = media.videoFile(file)
+
+    /** The copy of a video that can be heard, for the ringer, or null. Safe on the main thread. */
+    suspend fun soundFile(file: FileRef): File? = media.soundFile(file)
 
     /** Gives back the memory of decoded pictures. */
     fun trim() = media.trim()

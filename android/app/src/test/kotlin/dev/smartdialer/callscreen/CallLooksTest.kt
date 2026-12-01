@@ -27,14 +27,14 @@ class CallLooksTest {
         type = PortraitType.Photo,
         media = PortraitMedia(FileRef("portrait/one")),
     )
-    private val saved = MutableStateFlow<Portrait?>(photo)
+    private val saved = MutableStateFlow<ChosenPortrait?>(ChosenPortrait(photo, "Ada"))
     private val decoded = CompletableDeferred<String?>()
     private var changes = 0
     private val asked = mutableListOf<String>()
 
     private fun TestScope.looks(
-        chosen: (PhoneNumber) -> Flow<Portrait?> = { saved },
-        still: suspend (Portrait) -> String? = { decoded.await() },
+        chosen: (PhoneNumber) -> Flow<ChosenPortrait?> = { saved },
+        still: suspend (ChosenPortrait) -> String? = { decoded.await() },
     ) = CallLooks(
         chosen = { number ->
             asked += number.raw
@@ -64,7 +64,7 @@ class CallLooksTest {
 
     @Test
     fun aBannerStaysWhereThePortraitDoesNotAskForTheScreen() = runTest {
-        saved.value = photo.copy(fullScreen = false)
+        saved.value = ChosenPortrait(photo.copy(fullScreen = false), "Ada")
         decoded.complete("picture")
         val looks = looks()
 
@@ -95,6 +95,19 @@ class CallLooksTest {
         runCurrent()
 
         assertEquals(CallLook<String>(fillsScreen = true), looks.of(NUMBER))
+    }
+
+    @Test
+    fun typographyAndBackgroundsGiveTheNotificationAPictureOfTheirOwn() = runTest {
+        for (type in listOf(PortraitType.Typography, PortraitType.Preset)) {
+            saved.value = ChosenPortrait(Portrait(PersonId("ada"), type = type), "Ada Okafor")
+            val looks = looks(still = { "${it.portrait.type} of ${it.name}" })
+
+            looks.of(NUMBER)
+            runCurrent()
+
+            assertEquals("$type of Ada Okafor", looks.of(NUMBER).still)
+        }
     }
 
     @Test

@@ -11,12 +11,16 @@ import dev.smartdialer.model.PortraitType
 import java.io.File
 import java.time.Duration
 
-/** What a copied file holds: Photo, Gif or Video, its size as shown, and a video's length. */
+/**
+ * What a copied file holds: Photo, Gif or Video, its size as shown, a video's length, and whether
+ * a video has a sound track.
+ */
 data class PictureDetails(
     val type: PortraitType,
     val width: Int,
     val height: Int,
     val duration: Duration = Duration.ZERO,
+    val hasSound: Boolean = false,
 )
 
 /** Why a picked file was not taken. The names are those of data:android's `ImportFailure`. */

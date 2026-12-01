@@ -66,7 +66,7 @@
     <string name="portraits_frame_up_action">Mostrar más arriba</string>
     <string name="portraits_frame_down_action">Mostrar más abajo</string>
 
-    <string name="portraits_video_title">Vídeo, sin sonido</string>
+    <string name="portraits_video_title">Bucle del vídeo</string>
     <string name="portraits_video_start">El bucle empieza en</string>
     <string name="portraits_video_earlier_action">1 segundo antes</string>
     <string name="portraits_video_later_action">1 segundo después</string>
@@ -107,6 +107,22 @@
     <string name="portraits_contact_action">Contacto</string>
     <string name="portraits_reset_action">Restablecer</string>
     <string name="portraits_contact_picture">Foto de contacto</string>
+    <string name="portraits_video_sound">Reproducir el sonido del vídeo</string>
+    <string name="portraits_video_sound_note">En lugar del tono de llamada. El modo silencio y No molestar se siguen respetando.</string>
+    <string name="portraits_video_silent">Este vídeo no tiene sonido, así que suena el tono de llamada.</string>
+
+    <!-- Writing the portrait to the phone's contact -->
+    <string name="portraits_contact_use_action">Usar como foto del contacto</string>
+    <string name="portraits_contact_title">¿Cambiar la foto del contacto?</string>
+    <string name="portraits_contact_note">Una imagen fija de este retrato sustituye a la foto de este contacto en tu teléfono. Otras aplicaciones, y las cuentas con las que se sincronice el contacto, pueden verla. Cambiar o restablecer el retrato más tarde no la cambia.</string>
+    <string name="portraits_contact_confirm">Cambiar foto</string>
+    <string name="portraits_contact_saving">Guardando la foto del contacto…</string>
+    <string name="portraits_contact_saved">Se cambió la foto del contacto.</string>
+    <string name="portraits_contact_no_permission">No se cambió la foto del contacto, porque esta aplicación no puede modificar contactos. Puedes permitir Contactos en los ajustes de Android de esta aplicación.</string>
+    <string name="portraits_contact_not_found">No se cambió la foto del contacto, porque no se encontró el contacto.</string>
+    <string name="portraits_contact_read_only">No se cambió la foto del contacto, porque este contacto no admite cambios.</string>
+    <string name="portraits_contact_no_picture">No se cambió la foto del contacto, porque no se pudo crear una imagen fija de este retrato.</string>
+    <string name="portraits_contact_failed">No se pudo cambiar la foto del contacto.</string>
 
     <string name="portraits_remove_title">¿Quitar este archivo?</string>
     <string name="portraits_remove_confirm">Quitar</string>

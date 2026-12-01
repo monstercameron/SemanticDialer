@@ -1,6 +1,7 @@
 package dev.smartdialer.feature.portraits
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.layout.size
@@ -15,6 +16,8 @@ import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.Portrait
 import dev.smartdialer.model.PortraitMedia
 import dev.smartdialer.model.PortraitType
+import dev.smartdialer.model.PresetArt
+import dev.smartdialer.model.TypeLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -46,7 +49,7 @@ class CallMediaTest {
     }
 
     private fun still(shown: Portrait, picture: Bitmap?) =
-        runBlocking { portraitStill(shown, Pictures(picture), 64, Dispatchers.Default) }
+        runBlocking { portraitStill(shown, "Ada Example", Pictures(picture), 64, Dispatchers.Default) }
 
     @Test
     fun theNotificationPictureIsASquareOfThePictureEvenFromGraphicsMemory() {
@@ -62,9 +65,36 @@ class CallMediaTest {
     }
 
     @Test
-    fun aMissingFileAndAPortraitWithoutOneGiveNoPicture() {
+    fun aMissingFileGivesNoPicture() {
         assertNull(still(portrait, null))
-        assertNull(still(Portrait(portrait.person), Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)))
+    }
+
+    @Test
+    fun everyTypographyLayoutAndBackgroundIsDrawnAsAnOpaqueSquare() {
+        val typography = TypeLayout.entries.map { Portrait(portrait.person, layout = it) }
+        val backgrounds = PresetArt.entries.map {
+            Portrait(portrait.person, type = PortraitType.Preset, preset = it)
+        }
+
+        for (shown in typography + backgrounds) {
+            val square = checkNotNull(still(shown, null))
+
+            assertEquals(64, square.width)
+            assertEquals(64, square.height)
+            assertEquals(255, Color.alpha(square.getPixel(1, 1)))
+        }
+    }
+
+    @Test
+    fun theContactPictureIsAFullSizeImageFile() {
+        val bytes = checkNotNull(
+            runBlocking { contactPictureFile(Portrait(portrait.person), "Ada Example", null, Dispatchers.Default) },
+        )
+
+        val read = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+
+        assertEquals(720, read.width)
+        assertEquals(720, read.height)
     }
 
     @Test

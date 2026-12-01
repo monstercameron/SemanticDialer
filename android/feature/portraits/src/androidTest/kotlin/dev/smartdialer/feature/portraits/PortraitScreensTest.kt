@@ -101,6 +101,14 @@ private class RecordingActions : EditorActions {
     override fun togglePause() {
         calls += "pause"
     }
+
+    override fun setContactPicture() {
+        calls += "contact picture"
+    }
+
+    override fun contactAccessRefused() {
+        calls += "contact refused"
+    }
 }
 
 /** A plain picture, or none at all when [missing]. */
@@ -138,8 +146,46 @@ class PortraitScreensTest {
                 onPreviewCall = {},
                 onContact = {},
                 modifier = Modifier,
+                onContactPicture = actions::setContactPicture,
             )
         }
+    }
+
+    @Test
+    fun theContactPictureChangesOnlyAfterAYes() {
+        showEditor(editorOf(pictured(photo), PictureStatus.Ready(photo)).copy(offersContactPicture = true))
+
+        compose.onNodeWithText(text(R.string.portraits_contact_use_action)).performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(emptyList<String>(), actions.calls) }
+        compose.onNodeWithText(text(R.string.portraits_contact_confirm)).performClick()
+
+        compose.runOnIdle { assertEquals(listOf("contact picture"), actions.calls) }
+    }
+
+    @Test
+    fun aContactPictureThatWasNotChangedSaysWhy() {
+        val refused = ContactPictureStatus.Failed(ContactPictureProblem.NoPermission)
+        showEditor(editorOf(still).copy(contactPicture = refused))
+
+        compose.onNodeWithText(text(R.string.portraits_contact_no_permission)).performScrollTo()
+        checkAccessibility()
+    }
+
+    @Test
+    fun aVideoWithSoundCanBeHeardInPlaceOfTheRingtone() {
+        val heard = video.copy(hasSound = true)
+        showEditor(editorOf(pictured(heard), PictureStatus.Ready(heard)))
+
+        compose.onNodeWithText(text(R.string.portraits_video_sound)).performScrollTo().performClick()
+
+        compose.runOnIdle { assertEquals(listOf("change"), actions.calls) }
+    }
+
+    @Test
+    fun aSilentVideoSaysThatTheRingtonePlays() {
+        showEditor(editorOf(pictured(video), PictureStatus.Ready(video)))
+
+        compose.onNodeWithText(text(R.string.portraits_video_silent)).performScrollTo()
     }
 
     private fun checkAccessibility() {

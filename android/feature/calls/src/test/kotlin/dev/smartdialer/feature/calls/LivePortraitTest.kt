@@ -9,10 +9,14 @@ import dev.smartdialer.designsystem.ColorSource
 import dev.smartdialer.designsystem.SeedColor
 import dev.smartdialer.designsystem.ThemeMode
 import dev.smartdialer.designsystem.ThemeSettings
+import dev.smartdialer.feature.calls.state.CallTitle
 import dev.smartdialer.feature.calls.ui.PortraitScrim
 import dev.smartdialer.feature.calls.ui.portraitTheme
 import dev.smartdialer.model.PersonId
+import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.Portrait
+import dev.smartdialer.model.PortraitType
+import dev.smartdialer.model.TypeLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -54,6 +58,44 @@ class LivePortraitTest {
             assertNull(extras.picture)
             assertNull(extras.incoming.artwork)
         }
+    }
+
+    @Test
+    fun whileAPortraitLoadsTypographyStandsForTheAvatarRingingAndAfter() {
+        val loading = LiveCaller(pictureLoading = true)
+        for (ringing in listOf(true, false)) {
+            val extras = liveExtras(loading, ringing, covered = false, loadingName = "Ada Okafor")
+
+            assertEquals("Ada Okafor", extras.picture?.name)
+            assertEquals(PortraitType.Typography, extras.picture?.portrait?.type)
+            assertEquals(TypeLayout.Initials, extras.picture?.portrait?.layout)
+            assertNull(extras.picture?.draw)
+            // Only the avatar's place is taken: the page does not become a portrait's.
+            assertNull(extras.incoming.artwork)
+            assertNull(fillingPicture(loading, ringing))
+        }
+    }
+
+    @Test
+    fun noPlaceholderOutlastsTheLoadingOrStandsWhereNoPortraitCanBe() {
+        // Looked for, and there is none: the avatar.
+        assertNull(liveExtras(LiveCaller(), ringing = true, covered = false, loadingName = "Ada").picture)
+        val loading = LiveCaller(pictureLoading = true)
+        assertNull(liveExtras(loading, ringing = true, covered = false, loadingName = null).picture)
+        // Once there is a portrait it takes the screen.
+        val found = liveExtras(caller(), ringing = true, covered = false, loadingName = "Ada")
+        assertNull(found.picture)
+        assertEquals("Ada", found.incoming.artwork?.name)
+    }
+
+    @Test
+    fun aPlaceholderIsDrawnFromTheNameOrTheWholeNumber() {
+        val number = PhoneNumber("+15550100")
+        assertEquals("Ada", CallTitle.Named("Ada", number).placeholderName)
+        assertEquals(number.raw, CallTitle.Number(number).placeholderName)
+        assertNull(CallTitle.Hidden.placeholderName)
+        assertNull(CallTitle.Conference.placeholderName)
+        assertEquals(TypeLayout.Poster, placeholderPicture(number.raw).portrait.layout)
     }
 
     @Test

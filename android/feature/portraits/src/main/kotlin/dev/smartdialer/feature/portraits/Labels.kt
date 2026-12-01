@@ -117,6 +117,16 @@ internal val PortraitType.useAction: Int
     }
 
 @get:StringRes
+internal val ContactPictureProblem.message: Int
+    get() = when (this) {
+        ContactPictureProblem.NoPermission -> R.string.portraits_contact_no_permission
+        ContactPictureProblem.NotFound -> R.string.portraits_contact_not_found
+        ContactPictureProblem.ReadOnly -> R.string.portraits_contact_read_only
+        ContactPictureProblem.NoPicture -> R.string.portraits_contact_no_picture
+        ContactPictureProblem.Failed -> R.string.portraits_contact_failed
+    }
+
+@get:StringRes
 internal val EditorProblem.message: Int
     get() = when (this) {
         EditorProblem.Unsupported -> R.string.portraits_problem_unsupported

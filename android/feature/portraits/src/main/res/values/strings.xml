@@ -77,7 +77,7 @@
     <string name="portraits_frame_down_action">Show more below</string>
 
     <!-- Video -->
-    <string name="portraits_video_title">Video, without sound</string>
+    <string name="portraits_video_title">Video loop</string>
     <string name="portraits_video_start">Loop starts at</string>
     <string name="portraits_video_earlier_action">1 second earlier</string>
     <string name="portraits_video_later_action">1 second later</string>
@@ -121,6 +121,22 @@
     <string name="portraits_contact_action">Contact</string>
     <string name="portraits_reset_action">Reset</string>
     <string name="portraits_contact_picture">Contact picture</string>
+    <string name="portraits_video_sound">Play the video’s sound</string>
+    <string name="portraits_video_sound_note">Instead of the ringtone. Silent mode and Do Not Disturb still apply.</string>
+    <string name="portraits_video_silent">This video has no sound, so the ringtone plays.</string>
+
+    <!-- Writing the portrait to the phone's contact -->
+    <string name="portraits_contact_use_action">Use as their contact picture</string>
+    <string name="portraits_contact_title">Change the contact picture?</string>
+    <string name="portraits_contact_note">A still of this portrait replaces the picture of this contact on your phone. Other apps, and any account the contact syncs with, can see it. Changing or resetting the portrait later does not change it.</string>
+    <string name="portraits_contact_confirm">Change picture</string>
+    <string name="portraits_contact_saving">Saving the contact picture…</string>
+    <string name="portraits_contact_saved">The contact picture was changed.</string>
+    <string name="portraits_contact_no_permission">The contact picture was not changed, because this app may not change contacts. You can allow Contacts in Android’s settings for this app.</string>
+    <string name="portraits_contact_not_found">The contact picture was not changed, because the contact was not found.</string>
+    <string name="portraits_contact_read_only">The contact picture was not changed, because this contact does not allow changes.</string>
+    <string name="portraits_contact_no_picture">The contact picture was not changed, because no still picture could be made of this portrait.</string>
+    <string name="portraits_contact_failed">The contact picture could not be changed.</string>
 
     <!-- Confirming a deletion -->
     <string name="portraits_remove_title">Remove this file?</string>

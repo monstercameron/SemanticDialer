@@ -31,6 +31,7 @@ import dev.smartdialer.domain.assistant.TypeRefusal
 import dev.smartdialer.domain.assistant.TypeResult
 import dev.smartdialer.domain.assistant.TypedLine
 import dev.smartdialer.domain.assistant.TypedStatus
+import dev.smartdialer.domain.data.defaultPortrait
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.domain.telecom.TelecomGateway
 import dev.smartdialer.feature.calls.assistant.AssistantScreen
@@ -47,6 +48,7 @@ import dev.smartdialer.feature.calls.preview.NoteField
 import dev.smartdialer.feature.calls.recording.RecordingUi
 import dev.smartdialer.feature.calls.state.CallActions
 import dev.smartdialer.feature.calls.state.CallSupport
+import dev.smartdialer.feature.calls.state.CallTitle
 import dev.smartdialer.feature.calls.state.CallViewModel
 import dev.smartdialer.feature.calls.state.CallerView
 import dev.smartdialer.feature.calls.ui.CallAnnouncements
@@ -71,8 +73,10 @@ import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
 import dev.smartdialer.model.InCallLayout
 import dev.smartdialer.model.LineId
+import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.Speaker
 import dev.smartdialer.model.TranscriptLine
+import dev.smartdialer.model.TypeLayout
 import dev.smartdialer.ui.a11y.announceChanges
 import dev.smartdialer.ui.components.Banner
 import dev.smartdialer.ui.components.BannerKind
@@ -140,7 +144,9 @@ fun LiveCallScreen(
     // A call that is or may be a callback after an emergency is answered by any touch.
     val callback = gateway.calls.collectAsState().value
         .any { it.id == view.front?.id && it.emergencyCallback }
-    val caller = liveExtras(view.front?.let { callers[it.id] }, ringing, covered && !callback)
+    // A warning about likely spam is never covered by a placeholder.
+    val waiting = view.front?.takeUnless { it.spam }?.title?.placeholderName
+    val caller = liveExtras(view.front?.let { callers[it.id] }, ringing, covered && !callback, waiting)
     // While the assistant has the call in front, its page stands for the call screens. Not while
     // something covers a ringing phone: the ringing screen then ignores touches.
     val taken = assisted?.takeIf { front != null && it.call == front.id && !it.isOver }
@@ -475,12 +481,44 @@ private fun RealTranscript(
 internal fun fillingPicture(caller: LiveCaller, ringing: Boolean): CallerPicture? =
     caller.picture?.takeIf { ringing || it.portrait.keepDuringCall }
 
-/** What the call screens show for [caller] beyond the phone's own facts. */
-internal fun liveExtras(caller: LiveCaller?, ringing: Boolean, covered: Boolean): CallExtras {
+/**
+ * The name a placeholder draws for this caller while their portrait loads: their name, else their
+ * number. Null where there can be no portrait.
+ */
+internal val CallTitle.placeholderName: String?
+    get() = when (this) {
+        is CallTitle.Named -> name
+        is CallTitle.Number -> number.raw
+        CallTitle.Hidden, CallTitle.Conference -> null
+    }
+
+/**
+ * Typography made from [name] alone, which needs nothing saved: it stands where the avatar would
+ * until it is known whether the caller has a portrait. A number is spread out whole, as it has no
+ * initials.
+ */
+internal fun placeholderPicture(name: String): CallerPicture {
+    val layout = if (name.any(Char::isLetter)) TypeLayout.Initials else TypeLayout.Poster
+    return CallerPicture(defaultPortrait(PLACEHOLDER).copy(layout = layout), name)
+}
+
+private val PLACEHOLDER = PersonId("calls/placeholder")
+
+/**
+ * What the call screens show for [caller] beyond the phone's own facts. While their portrait
+ * loads, a placeholder made from [loadingName] takes the avatar's place; null leaves the avatar.
+ */
+internal fun liveExtras(
+    caller: LiveCaller?,
+    ringing: Boolean,
+    covered: Boolean,
+    loadingName: String? = null,
+): CallExtras {
     val picture = caller?.let { fillingPicture(it, ringing) }
+    val placeholder = loadingName?.takeIf { caller?.pictureLoading == true }?.let(::placeholderPicture)
     return CallExtras(
         // Behind a call under way the portrait also stands, small and still, for the avatar.
-        picture = picture.takeUnless { ringing },
+        picture = picture.takeUnless { ringing } ?: placeholder,
         incoming = IncomingExtras(
             signals = caller?.signals,
             artwork = picture?.takeIf { ringing }?.let { CallerArtwork(it.portrait, it.name, null, it.draw) },

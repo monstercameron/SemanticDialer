@@ -69,6 +69,7 @@
     <string name="sound_contact_stop">Detener</string>
     <string name="sound_contact_silent">Silencio</string>
     <string name="sound_contact_reset">Restablecer</string>
+    <string name="sound_contact_video_sound">El sonido de su vídeo suena en lugar del tono de llamada.</string>
     <string name="sound_contact_through_silent">Sonar aunque esté en silencio</string>
     <string name="sound_contact_through_silent_supporting">También en silencio o vibración, con el volumen de alarma. Nunca con No molestar en contra.</string>
     <string name="sound_contact_through_silent_mode_silent">Sus llamadas están en Silencio, así que no suenan.</string>

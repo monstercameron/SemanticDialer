@@ -25,6 +25,7 @@ import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.RingSettings
 import dev.smartdialer.model.Tone
 import dev.smartdialer.model.VibrationPattern
+import dev.smartdialer.model.soundVideo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -65,6 +66,8 @@ private data class Choices(
     val ringThroughSilent: Boolean = false,
     /** Whether the user chose a ringtone for this person in the app. */
     val ownTone: Boolean = false,
+    /** Who is calling, or null while that is not known. */
+    val person: PersonId? = null,
     /** The app's catalog of tones. */
     val tones: List<Tone> = emptyList(),
 )
@@ -78,8 +81,10 @@ private data class Output(val asAlarm: Boolean, val volume: Float)
 /**
  * The ringer for the call service. [repositories] must be the real ones; [scope] lives as long as
  * the process. [toneFile] gives an address the player can open for the file of one of the app's own
- * tones, or null; without it such a tone rings as the phone's default. [onProblem] is told, on the
- * main thread, when a call cannot be announced as chosen.
+ * tones, or null; without it such a tone rings as the phone's default. [videoSound] does the same
+ * for a portrait's video, giving null for one that is gone or has no sound; the call then rings as
+ * if the sound had not been chosen. [onProblem] is told, on the main thread, when a call cannot be
+ * announced as chosen.
  */
 fun androidRinger(
     context: Context,
@@ -87,6 +92,7 @@ fun androidRinger(
     scope: CoroutineScope,
     dispatchers: AppDispatchers,
     toneFile: suspend (FileRef) -> String? = { null },
+    videoSound: suspend (FileRef) -> String? = { null },
     onProblem: (CallId, RingProblem) -> Unit = { _, problem -> Log.w(TAG, "Ringing: $problem") },
 ): Ringer {
     val app = context.applicationContext
@@ -99,6 +105,7 @@ fun androidRinger(
         dispatchers,
         toneFile,
         onProblem,
+        videoSound,
     )
 }
 
@@ -116,6 +123,7 @@ internal class AppRinger(
     private val dispatchers: AppDispatchers,
     private val toneFile: suspend (FileRef) -> String? = { null },
     private val onProblem: (CallId, RingProblem) -> Unit = { _, _ -> },
+    private val videoSound: suspend (FileRef) -> String? = { null },
 ) : Ringer {
     private var current: CallId? = null
     private var silenced = false
@@ -214,8 +222,12 @@ internal class AppRinger(
         }
     }
 
-    /** The app's choice for this person, else the contact's own ringtone, else everyone's choice. */
+    /**
+     * The sound of this person's portrait video where chosen, which plays instead of any ringtone;
+     * else the app's choice for them, else the contact's own ringtone, else everyone's choice.
+     */
     private suspend fun toneFor(call: RingingCall, choices: Choices): Source {
+        quickly { videoRingtone(call, choices.person) }?.let { return it }
         val number = call.number
         if (!choices.ownTone && number != null) {
             val contacts = quickly { contactTones.of(number) }
@@ -233,6 +245,22 @@ internal class AppRinger(
         } else {
             Source(uri, tone?.startAt?.toMillis()?.coerceAtLeast(0) ?: 0)
         }
+    }
+
+    /**
+     * The video that rings for this caller, from its chosen moment: that of the contact's portrait,
+     * else of one saved for the number, as the call screen chooses it. Null where neither asks for
+     * its sound, or the video cannot be heard.
+     */
+    private suspend fun videoRingtone(call: RingingCall, known: PersonId?): Source? {
+        val saved = repositories.portraits.saved().first()
+        val ofNumber = call.number?.let(PersonId::ofNumber)
+        val person = known ?: call.person ?: call.number?.let { number ->
+            attempt { repositories.contacts.lookup(number)?.id }
+        }
+        val media = listOfNotNull(person, ofNumber).firstNotNullOfOrNull { saved[it] }?.soundVideo ?: return null
+        val uri = videoSound(media.file) ?: return null
+        return Source(uri, media.videoStart.toMillis().coerceAtLeast(0))
     }
 
     /** What [read] gives, or null when it fails or is slow, even if it cannot be interrupted. */
@@ -351,6 +379,7 @@ internal class AppRinger(
             pattern = if (pattern.vibrates) pattern else fallbackPattern,
             ringThroughSilent = own?.sound?.ringThroughSilent == true,
             ownTone = own?.sound?.tone != null,
+            person = person,
             tones = catalog?.tones.orEmpty(),
         )
     }

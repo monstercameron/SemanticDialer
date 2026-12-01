@@ -275,12 +275,13 @@ internal class AppGraph(private val app: Application) {
         CallLooks(
             chosen = { number ->
                 val data = realData.repositories
-                chosenPortrait(data.contacts, data.portraits, number).map { it?.portrait }
+                chosenPortrait(data.contacts, data.portraits, number)
             },
-            still = { portrait ->
+            still = { chosen ->
                 // Off the main thread from the first step: even making the media store looks at folders.
                 withContext(dispatchers.io) {
-                    portraitStill(portrait, realPortraits, notificationPictureSide(app), dispatchers.compute)
+                    val side = notificationPictureSide(app)
+                    portraitStill(chosen.portrait, chosen.name, realPortraits, side, dispatchers.compute)
                 }
             },
             scope = mainScope,
@@ -326,6 +327,7 @@ internal class AppGraph(private val app: Application) {
         dispatchers = dispatchers,
         ready = { realData.await() },
         toneFile = { file -> files.find(file)?.let { Uri.fromFile(it).toString() } },
+        videoSound = { file -> realPortraits.soundFile(file)?.let { Uri.fromFile(it).toString() } },
         showCallScreen = { DialerInCallService.showCall(app) },
     )
 

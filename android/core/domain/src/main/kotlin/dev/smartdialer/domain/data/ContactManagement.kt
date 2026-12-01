@@ -72,6 +72,14 @@ interface ContactManager {
 
     /** Writes every contact as vCards to the document at [destination], an address the user picked. */
     suspend fun exportVcard(destination: String): VcardExport
+
+    /**
+     * Makes [picture], the bytes of an image file, the contact's picture, in place of the one shown
+     * before. It changes the contact for every app, so call it only when the user asked for exactly
+     * that. Refused where contacts cannot hold pictures.
+     */
+    suspend fun setPicture(id: PersonId, picture: ByteArray): ContactChangeResult =
+        ContactChangeResult.Refused(ContactProblem.Failed)
 }
 
 /**

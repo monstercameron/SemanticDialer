@@ -102,11 +102,18 @@ internal class MediaImporter(
         val info = codecs.video(part) ?: throw Refused(ImportFailure.Unsupported)
         if (info.size.pixels > limits.videoPixels) throw Refused(ImportFailure.TooLarge)
         if (info.duration > limits.videoDuration) throw Refused(ImportFailure.TooLong)
-        return imported(folder.keep(part, format.extension), format.type, info.size, info.duration)
+        val file = folder.keep(part, format.extension)
+        return ImportResult.Imported(file, videoDetails(format.type, info))
     }
 
-    private fun imported(file: FileRef, type: PortraitType, size: PixelSize, length: Duration = Duration.ZERO) =
-        ImportResult.Imported(file, MediaDetails(type, size.width, size.height, length))
+    private fun imported(file: FileRef, type: PortraitType, size: PixelSize) =
+        ImportResult.Imported(file, MediaDetails(type, size.width, size.height))
+
+    private fun videoDetails(type: PortraitType, info: VideoInfo) =
+        MediaDetails(type, info.size.width, info.size.height, info.duration, info.hasSound)
+
+    /** The copy of a video that can be heard, or null for anything else, a silent video included. */
+    fun soundFile(ref: FileRef): File? = if (details(ref)?.hasSound == true) folder.find(ref) else null
 
     /** What a copied file holds, or null when it is gone or can no longer be read. */
     fun details(ref: FileRef): MediaDetails? {
@@ -116,7 +123,7 @@ internal class MediaImporter(
             val length = file.inputStream().use { it.read(header) }
             val format = sniffMedia(header.copyOf(maxOf(0, length))) ?: return null
             if (format.type == PortraitType.Video) {
-                codecs.video(file)?.let { MediaDetails(format.type, it.size.width, it.size.height, it.duration) }
+                codecs.video(file)?.let { videoDetails(format.type, it) }
             } else {
                 codecs.imageSize(file)?.let { MediaDetails(format.type, it.width, it.height) }
             }

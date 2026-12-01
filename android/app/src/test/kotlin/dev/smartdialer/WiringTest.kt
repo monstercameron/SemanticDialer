@@ -132,6 +132,7 @@ class CallScreenSupportTest {
         }
         runCurrent()
         assertNull(seen.last().getValue(call.id).picture)
+        assertEquals(true, seen.last().getValue(call.id).pictureLoading)
         slow.complete(first)
         runCurrent()
         assertSame(first, seen.last().getValue(call.id).picture)
@@ -140,6 +141,30 @@ class CallScreenSupportTest {
         runCurrent()
         assertTrue(seen.isNotEmpty())
         assertTrue(seen.all { it.getValue(call.id).picture === first })
+        job.cancel()
+    }
+
+    @Test
+    fun aCallIsLoadingOnlyUntilItIsKnownWhetherTheyHaveAPortrait() = runTest {
+        val calls = MutableStateFlow(listOf(call))
+        val answer = CompletableDeferred<CallerPicture?>()
+        val seen = mutableListOf<Map<CallId, LiveCaller>>()
+        val job = launch {
+            liveCallers(calls, flowOf(emptyMap())) { flow { emit(answer.await()) } }.collect { seen += it }
+        }
+        runCurrent()
+        assertEquals(LiveCaller(pictureLoading = true), seen.last().getValue(call.id))
+
+        answer.complete(null)
+        runCurrent()
+        assertEquals(LiveCaller(), seen.last().getValue(call.id))
+
+        // Another call arriving does not make a caller without one load again.
+        seen.clear()
+        calls.value = listOf(call, call.copy(id = CallId("b"), party = Party.Known(PhoneNumber("+15550101"))))
+        runCurrent()
+        assertTrue(seen.isNotEmpty())
+        assertTrue(seen.none { it.getValue(call.id).pictureLoading })
         job.cancel()
     }
 

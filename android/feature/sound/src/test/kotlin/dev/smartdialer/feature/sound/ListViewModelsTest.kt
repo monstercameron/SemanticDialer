@@ -15,9 +15,13 @@ import dev.smartdialer.feature.sound.model.deviceUri
 import dev.smartdialer.feature.sound.model.id
 import dev.smartdialer.feature.sound.model.plain
 import dev.smartdialer.model.Contact
+import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.PatternId
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonSound
+import dev.smartdialer.model.Portrait
+import dev.smartdialer.model.PortraitMedia
+import dev.smartdialer.model.PortraitType
 import dev.smartdialer.model.RingMode
 import dev.smartdialer.model.RingSettings
 import dev.smartdialer.model.SAMPLE_ID_PREFIX
@@ -44,7 +48,30 @@ class ListViewModelsTest {
         data.repositories.let { SoundsViewModel(it.contacts, it.personPrefs, it.sounds, ring, rig.tones) }
 
     private fun contact(data: FakeRepositories) = data.repositories.let {
-        ContactSoundViewModel(maya, it.contacts, it.personPrefs, it.sounds, it.settings.ring, rig.devices)
+        ContactSoundViewModel(
+            maya,
+            it.contacts,
+            it.personPrefs,
+            it.sounds,
+            it.settings.ring,
+            rig.devices,
+            it.portraits,
+        )
+    }
+
+    @Test
+    fun aPersonWhoseVideoRingsIsSaidSo() = runTest(main.dispatcher) {
+        val data = repositories()
+        val model = contact(data)
+        watch(model.state)
+        assertEquals(false, model.state.value?.videoSound)
+
+        val media = PortraitMedia(FileRef("portrait/video"), useVideoSound = true)
+        data.portraits.save(Portrait(maya, type = PortraitType.Video, media = media))
+        assertEquals(true, model.state.value?.videoSound)
+
+        data.portraits.save(Portrait(maya, media = media))
+        assertEquals(false, model.state.value?.videoSound)
     }
 
     private fun ringtones(data: FakeRepositories, person: PersonId?) = data.repositories.let {

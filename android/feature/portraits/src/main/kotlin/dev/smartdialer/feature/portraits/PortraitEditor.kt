@@ -49,6 +49,8 @@ internal fun PortraitEditor(
     onPreviewCall: () -> Unit,
     onContact: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The user confirmed that the portrait is to become the contact's picture. */
+    onContactPicture: () -> Unit = {},
 ) {
     val person = state.person
     val portrait = state.portrait
@@ -61,9 +63,12 @@ internal fun PortraitEditor(
         return
     }
     val name = person.portraitName
+    val contact = state.contactPicture
     val announced = when {
         state.importing -> stringResource(R.string.portraits_copying)
         state.problem != null -> stringResource(state.problem.message)
+        contact is ContactPictureStatus.Failed -> stringResource(contact.problem.message)
+        contact == ContactPictureStatus.Saved -> stringResource(R.string.portraits_contact_saved)
         state.picture == PictureStatus.Missing -> stringResource(R.string.portraits_file_missing)
         else -> ""
     }
@@ -100,6 +105,7 @@ internal fun PortraitEditor(
                         onChoose,
                         onPreviewCall,
                         onContact,
+                        onContactPicture,
                     )
                 }
             }
@@ -108,8 +114,11 @@ internal fun PortraitEditor(
     }
 }
 
-/** Which change that deletes the app's copy of a picture waits for a yes. */
-private enum class Confirm { Remove, Reset }
+/**
+ * Which change waits for a yes: one that deletes the app's copy of a picture, or one that changes
+ * the phone's contact.
+ */
+private enum class Confirm { Remove, Reset, ContactPicture }
 
 @Composable
 private fun EditorContent(
@@ -122,6 +131,7 @@ private fun EditorContent(
     onChoose: (() -> Unit)?,
     onPreviewCall: () -> Unit,
     onContact: () -> Unit,
+    onContactPicture: () -> Unit,
 ) {
     var confirming by rememberSaveable { mutableStateOf<Confirm?>(null) }
     Column(
@@ -143,7 +153,7 @@ private fun EditorContent(
         CropShapes(portrait, name, pictures)
         PictureSection(state, portrait, actions, onChoose, onRemove = { confirming = Confirm.Remove })
         StyleSection(portrait, name, actions)
-        CallSwitches(portrait, actions)
+        CallSwitches(portrait, state.picture, actions)
         EditorButtons(
             canReset = state.custom,
             onPreviewCall = onPreviewCall,
@@ -151,7 +161,7 @@ private fun EditorContent(
             // Only a reset that deletes a picture needs a yes.
             onReset = { if (portrait.media == null) actions.reset() else confirming = Confirm.Reset },
         )
-        ContactPicture(name)
+        ContactPicture(name, state, onUse = { confirming = Confirm.ContactPicture })
     }
     when (confirming) {
         Confirm.Remove -> ConfirmDialog(
@@ -166,6 +176,14 @@ private fun EditorContent(
             confirm = R.string.portraits_reset_confirm,
             onConfirm = actions::reset,
             onDismiss = { confirming = null },
+        )
+
+        Confirm.ContactPicture -> ConfirmDialog(
+            title = R.string.portraits_contact_title,
+            confirm = R.string.portraits_contact_confirm,
+            onConfirm = onContactPicture,
+            onDismiss = { confirming = null },
+            note = R.string.portraits_contact_note,
         )
 
         null -> Unit

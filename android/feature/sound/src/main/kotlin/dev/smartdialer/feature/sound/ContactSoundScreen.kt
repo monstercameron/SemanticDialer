@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsOff
@@ -33,6 +34,7 @@ import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.ActionSize
 import dev.smartdialer.ui.components.ActionStyle
 import dev.smartdialer.ui.components.Avatar
+import dev.smartdialer.ui.components.Banner
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SegmentedGroup
 import dev.smartdialer.ui.components.SwitchRow
@@ -105,6 +107,9 @@ internal fun ContactSoundScreen(
         ModeChoices(state, actions.mode)
         RingThroughSilent(state, actions.ringThroughSilent)
         SoundRows(state, actions)
+        if (state.videoSound) {
+            Banner(stringResource(R.string.sound_contact_video_sound), Icons.Rounded.Movie, groupSpacing)
+        }
         Buttons(state, actions)
         val removed = rememberAnimationsRemoved()
         if (state.playing && state.effective.mode.vibrates) {

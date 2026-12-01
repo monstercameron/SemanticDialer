@@ -29,6 +29,17 @@ class PortraitKindsTest {
     }
 
     @Test
+    fun onlyAShownVideoThatWasAskedToBeHeardIsARingtone() {
+        val heard = media.copy(useVideoSound = true)
+        assertEquals(heard, Portrait(person, type = PortraitType.Video, media = heard).soundVideo)
+        assertEquals(null, Portrait(person, type = PortraitType.Video, media = media).soundVideo)
+        // A video that is kept but no longer shown is not heard either.
+        for (type in PortraitType.entries.filter { it != PortraitType.Video }) {
+            assertEquals(null, Portrait(person, type = type, media = heard).soundVideo)
+        }
+    }
+
+    @Test
     fun theBackgroundsThatMoveAreThoseTheScreensAnimate() {
         assertEquals(listOf(PresetArt.Aurora), PresetArt.entries.filter { it.moves })
     }

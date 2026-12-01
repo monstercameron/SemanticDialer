@@ -1,11 +1,15 @@
 package dev.smartdialer.ui.components
 
+import android.graphics.Bitmap
 import android.graphics.BlendMode
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.Shader
 import android.graphics.Typeface
 import androidx.compose.runtime.FloatState
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.DrawResult
 import androidx.compose.ui.geometry.Offset
@@ -16,8 +20,10 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import dev.smartdialer.ui.data.PortraitCard
+import dev.smartdialer.ui.data.PortraitType
 import dev.smartdialer.ui.data.PresetArt
 import dev.smartdialer.ui.data.TypeLayout
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -37,25 +43,74 @@ private const val AURORA_SECONDS = 8f
 
 /** A top-to-bottom gradient; moving presets drift a slanted, oversized gradient back and forth. */
 internal fun CacheDrawScope.presetPortrait(preset: PresetArt, clock: FloatState): DrawResult {
-    val colors = preset.colors.map { Color(it) }
+    val colors = preset.gradient().map { Color(it) }
     if (!preset.moving) {
         val brush = Brush.verticalGradient(colors)
         return onDrawBehind { drawRect(brush) }
     }
-    // Ending on the first color again keeps both edges of the drifting gradient alike.
-    val loop = colors + colors.first()
     return onDrawBehind {
-        val swing = swing(clock.floatValue / AURORA_SECONDS + 0.5f)
-        // The gradient covers three times the bounds, slanted down to the right.
-        val big = Size(size.width * 3f, size.height * 3f)
-        val shift = Offset((size.width - big.width) * swing, (size.height - big.height) * (0.3f + 0.4f * swing))
-        val dx = 0.866f
-        val dy = 0.5f
-        val reach = (big.width * dx + big.height * dy) / 2f
-        val center = Offset(big.width / 2f, big.height / 2f) + shift
-        val along = Offset(dx * reach, dy * reach)
-        drawRect(Brush.linearGradient(loop, start = center - along, end = center + along))
+        val (start, end) = drift(size, clock.floatValue)
+        drawRect(Brush.linearGradient(colors, start = start, end = end))
     }
+}
+
+/** The colors along the gradient. A moving one ends on its first color, so both edges look alike. */
+private fun PresetArt.gradient(): List<Long> = if (moving) colors + colors.first() else colors
+
+/** Where a moving gradient starts and ends over [bounds], [seconds] into its movement. */
+private fun drift(bounds: Size, seconds: Float): Pair<Offset, Offset> {
+    val swing = swing(seconds / AURORA_SECONDS + 0.5f)
+    // The gradient covers three times the bounds, slanted down to the right.
+    val big = Size(bounds.width * 3f, bounds.height * 3f)
+    val shift = Offset((bounds.width - big.width) * swing, (bounds.height - big.height) * (0.3f + 0.4f * swing))
+    val dx = 0.866f
+    val dy = 0.5f
+    val reach = (big.width * dx + big.height * dy) / 2f
+    val center = Offset(big.width / 2f, big.height / 2f) + shift
+    val along = Offset(dx * reach, dy * reach)
+    return (center - along) to (center + along)
+}
+
+// ---- Still pictures ----
+
+/**
+ * [card] as a picture of [sidePx] pixels each way, as it looks before it moves: what stands for a
+ * typography or preset portrait outside the screens, such as in a notification. It needs no window
+ * and is safe to call off the main thread, where it belongs.
+ */
+fun portraitArtStill(card: PortraitCard, sidePx: Int): Bitmap {
+    val picture = Bitmap.createBitmap(sidePx, sidePx, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(picture)
+    val side = sidePx.toFloat()
+    when (card.type) {
+        PortraitType.Typography -> {
+            val art = typeArt(card, side, side, mutableFloatStateOf(0f))
+            canvas.drawColor(art.ground)
+            art.letters(canvas)
+        }
+
+        PortraitType.Preset -> {
+            val bounds = Size(side, side)
+            val (start, end) = if (card.preset.moving) {
+                drift(bounds, 0f)
+            } else {
+                Offset.Zero to Offset(0f, side)
+            }
+            val paint = Paint().apply {
+                shader = LinearGradient(
+                    start.x,
+                    start.y,
+                    end.x,
+                    end.y,
+                    card.preset.gradient().map { Color(it).toArgb() }.toIntArray(),
+                    null,
+                    Shader.TileMode.CLAMP,
+                )
+            }
+            canvas.drawRect(0f, 0f, side, side, paint)
+        }
+    }
+    return picture
 }
 
 /** Maps a running phase to 0..1..0 with easing at both ends. */
@@ -115,9 +170,9 @@ private fun tone(lightness: Double, chroma: Double, hue: Double): Int {
     }
 }
 
-/** The system font at any weight, made once per weight. */
+/** The system font at any weight, made once per weight. Still pictures ask from other threads. */
 private object PortraitFonts {
-    private val faces = HashMap<Int, Typeface>()
+    private val faces = ConcurrentHashMap<Int, Typeface>()
 
     fun weight(weight: Int): Typeface = faces.getOrPut(weight) {
         val probe = Paint().apply { typeface = Typeface.DEFAULT }
@@ -157,9 +212,18 @@ private fun columnsFor(width: Float, height: Float): Int = (width / (height * 0.
 
 /** The person's name as artwork, laid out from the width and height of the bounds. */
 internal fun CacheDrawScope.typePortrait(card: PortraitCard, clock: FloatState): DrawResult {
+    val art = typeArt(card, size.width, size.height, clock)
+    return onDrawBehind {
+        drawRect(Color(art.ground))
+        drawIntoCanvas { art.letters(it.nativeCanvas) }
+    }
+}
+
+/** Typography laid out for some bounds: the color behind it and what draws the letters over that. */
+private class TypeArt(val ground: Int, val letters: (Canvas) -> Unit)
+
+private fun typeArt(card: PortraitCard, width: Float, height: Float, clock: FloatState): TypeArt {
     val inks = inksFor(card.seed)
-    val width = size.width
-    val height = size.height
     val words = card.name.uppercase().split(' ').filter { it.isNotBlank() }.ifEmpty { listOf("?") }
     // Letter style: wide, bold or light.
     val weight = when (card.letterStyle) {
@@ -186,10 +250,7 @@ internal fun CacheDrawScope.typePortrait(card: PortraitCard, clock: FloatState):
             TypeLayout.Flow -> flowArt(words.first(), width, height, cap, paint, inks, clock)
         }
     }
-    return onDrawBehind {
-        drawRect(Color(inks.ground))
-        drawIntoCanvas { art(it.nativeCanvas) }
-    }
+    return TypeArt(inks.ground, art)
 }
 
 /** Two giant, overlapping initials. */

@@ -3,6 +3,7 @@
 package dev.smartdialer.androiddata.contacts
 
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.provider.ContactsContract.CommonDataKinds.Photo
 import android.provider.ContactsContract.CommonDataKinds.StructuredName
 import android.provider.ContactsContract.Data
 import android.provider.ContactsContract.RawContacts
@@ -267,6 +268,31 @@ internal class AndroidContactManager(
         } catch (stop: Stop) {
             VcardExport.Failed(stop.problem)
         }
+    }
+
+    override suspend fun setPicture(id: PersonId, picture: ByteArray): ContactChangeResult = change {
+        if (picture.isEmpty()) throw Stop(ContactProblem.Empty)
+        gateway.blocker(Table.Contacts, write = true)?.let { throw Stop(problemOf(it)) }
+        val stored = stored(id)
+        val target = stored.target ?: throw Stop(ContactProblem.ReadOnly)
+        // Marked as the first choice, so that it is shown over another account's picture.
+        val values = mapOf<String, Any?>(
+            Photo.PHOTO to picture,
+            Data.IS_PRIMARY to 1,
+            Data.IS_SUPER_PRIMARY to 1,
+        )
+        // A raw contact holds one picture: the one it has is replaced.
+        val old = stored.editable(Photo.CONTENT_ITEM_TYPE).firstOrNull { it.rawContact == target }
+        apply(
+            listOf(
+                if (old == null) {
+                    ContactChange.AddData(target, Photo.CONTENT_ITEM_TYPE, values)
+                } else {
+                    ContactChange.ChangeData(old.id, values)
+                },
+            ),
+        )
+        personOf(target)
     }
 
     private suspend fun change(work: () -> PersonId?): ContactChangeResult = withContext(dispatchers.io) {

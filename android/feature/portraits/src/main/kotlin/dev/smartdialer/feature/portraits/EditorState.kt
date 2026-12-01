@@ -45,6 +45,34 @@ internal enum class EditorProblem {
     }
 }
 
+/** Why the contact's picture was not changed. */
+internal enum class ContactPictureProblem {
+    /** Contacts may not be changed until the user allows it. */
+    NoPermission,
+
+    /** The contact is not there any more. */
+    NotFound,
+
+    /** The contact belongs to an app or account that allows no changes. */
+    ReadOnly,
+
+    /** No still picture could be made of the portrait. */
+    NoPicture,
+    Failed,
+}
+
+/** How far the last request to use the portrait as the contact's picture has got. */
+internal sealed interface ContactPictureStatus {
+    /** Nothing was asked since the portrait last changed. */
+    data object Idle : ContactPictureStatus
+
+    data object Saving : ContactPictureStatus
+
+    data object Saved : ContactPictureStatus
+
+    data class Failed(val problem: ContactPictureProblem) : ContactPictureStatus
+}
+
 @Immutable
 internal data class EditorState(
     val loading: Boolean = true,
@@ -59,6 +87,9 @@ internal data class EditorState(
     val problem: EditorProblem? = null,
     /** The user stopped the movement. */
     val paused: Boolean = false,
+    /** This portrait can be made the contact's picture. */
+    val offersContactPicture: Boolean = false,
+    val contactPicture: ContactPictureStatus = ContactPictureStatus.Idle,
 )
 
 /** What can be done on the editor. Every change is saved at once, except while dragging. */
@@ -92,4 +123,13 @@ internal interface EditorActions {
     fun reset()
 
     fun togglePause()
+
+    /**
+     * Writes a still of the portrait to the phone's contact. Call it only after the user confirmed
+     * it, and once contacts may be changed.
+     */
+    fun setContactPicture()
+
+    /** The user did not allow contacts to be changed. */
+    fun contactAccessRefused()
 }

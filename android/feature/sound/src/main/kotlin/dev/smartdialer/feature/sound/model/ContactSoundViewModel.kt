@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.smartdialer.domain.data.ContactRepository
 import dev.smartdialer.domain.data.PersonPrefsRepository
+import dev.smartdialer.domain.data.PortraitRepository
 import dev.smartdialer.domain.data.SettingsStore
 import dev.smartdialer.domain.data.SoundRepository
 import dev.smartdialer.feature.sound.device.SoundDevices
@@ -17,9 +18,13 @@ import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.RingMode
 import dev.smartdialer.model.RingSettings
 import dev.smartdialer.model.VibrationPattern
+import dev.smartdialer.model.soundVideo
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 
 private const val TRY_KEY = "try"
@@ -38,6 +43,8 @@ internal data class ContactSoundState(
     val steps: List<Int>,
     val preview: PreviewState = PreviewState(),
     val saveFailed: Boolean = false,
+    /** The sound of their portrait's video rings instead of any ringtone. */
+    val videoSound: Boolean = false,
 ) {
     val playing: Boolean get() = preview.key == TRY_KEY
 }
@@ -50,6 +57,7 @@ internal class ContactSoundViewModel(
     sounds: SoundRepository,
     ring: SettingsStore<RingSettings>,
     private val devices: SoundDevices,
+    portraits: PortraitRepository,
 ) : ViewModel(),
     SoundPageModel {
     private val device = DeviceToneLoader(devices.tones, viewModelScope)
@@ -93,10 +101,17 @@ internal class ContactSoundViewModel(
         )
     }
 
-    val state: StateFlow<ContactSoundState?> = combine(loaded, preview.state, changes.failed) { now, playing, failed ->
-        trial = now.trial
-        now.state.copy(preview = playing, saveFailed = failed)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MILLIS), null)
+    // Portraits that cannot be read leave the page as it is without one.
+    private val videoSound = portraits.saved()
+        .map { it[person]?.soundVideo != null }
+        .onStart { emit(false) }
+        .catch { emit(false) }
+
+    val state: StateFlow<ContactSoundState?> =
+        combine(loaded, preview.state, changes.failed, videoSound) { now, playing, failed, video ->
+            trial = now.trial
+            now.state.copy(preview = playing, saveFailed = failed, videoSound = video)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MILLIS), null)
 
     fun tryIt() {
         trial?.let(preview::toggle)

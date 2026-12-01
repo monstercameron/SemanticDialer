@@ -52,7 +52,12 @@ class CallerPicture(
 
 /** What the app knows about one live call. */
 @Immutable
-data class LiveCaller(val signals: CallerSignals? = null, val picture: CallerPicture? = null)
+data class LiveCaller(
+    val signals: CallerSignals? = null,
+    val picture: CallerPicture? = null,
+    /** It is not yet known whether the caller has a saved portrait. */
+    val pictureLoading: Boolean = false,
+)
 
 /** Why no more words of a call are being written down. */
 enum class LiveWordsProblem { ModelMissing, Failed }

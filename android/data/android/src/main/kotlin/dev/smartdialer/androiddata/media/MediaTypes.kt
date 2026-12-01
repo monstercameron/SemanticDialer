@@ -9,9 +9,16 @@ import java.time.Duration
 
 /**
  * A copied file: [type] is Photo, Gif (any moving image) or Video. [width] and [height] are as
- * shown, after rotation. [duration] is zero for anything but a video.
+ * shown, after rotation. [duration] is zero for anything but a video, and [hasSound] is true only
+ * for a video with a sound track.
  */
-data class MediaDetails(val type: PortraitType, val width: Int, val height: Int, val duration: Duration = Duration.ZERO)
+data class MediaDetails(
+    val type: PortraitType,
+    val width: Int,
+    val height: Int,
+    val duration: Duration = Duration.ZERO,
+    val hasSound: Boolean = false,
+)
 
 /** Why a picked file was not taken. */
 enum class ImportFailure {

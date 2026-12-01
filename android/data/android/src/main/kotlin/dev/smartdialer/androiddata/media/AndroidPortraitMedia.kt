@@ -101,4 +101,7 @@ class AndroidPortraitMedia(
 
     /** The copy of a video, for a player, or null when it is missing. */
     suspend fun videoFile(file: FileRef): File? = withContext(dispatchers.io) { folder.find(file) }
+
+    /** The copy of a video with a sound track, to be heard, or null when there is none. */
+    suspend fun soundFile(file: FileRef): File? = withContext(dispatchers.io) { importer.soundFile(file) }
 }
