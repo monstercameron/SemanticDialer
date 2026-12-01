@@ -373,7 +373,8 @@ internal class AfterCallWork(
         val lines = from.transcripts.lines(call).first()
         val (live, written) = lines.partition { it.id.value.startsWith(LIVE_LINE) }
         val covered = written.any { recording.audio.value in it.id.value }
-        val old = live.filter { covered || it.isGap }
+        // A line the user corrected is theirs: it stays, beside the new lines, rather than be lost.
+        val old = live.filter { (covered || it.isGap) && it.correction == null }
         if (old.isEmpty()) return
         val recordings = from.recordings.forCall(call).first()
         val replaced = old.filter { recordings.holding(it.at, callStart)?.id == recording.id }.toSet()

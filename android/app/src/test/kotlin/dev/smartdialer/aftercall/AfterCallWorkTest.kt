@@ -406,6 +406,20 @@ class AfterCallWorkTest {
         assertEquals(listOf("transcribe", "transcribe", "summarize 3"), log)
     }
 
+    @Test
+    fun aLiveLineTheUserCorrectedIsNotReplacedByTheWrittenOnes() = runTest {
+        recorded()
+        val heard = TranscriptLine(LineId("live-first"), Duration.ofSeconds(6), Speaker.Them, "heard", "meant")
+        data.transcripts.append(CALL, heard, TranscriptProof.StoredRecording(RECORDING))
+        val (work, _) = process()
+        work.add(RECORDING, CALL)
+        runCurrent()
+
+        // The written lines come, and the user's correction stays beside them.
+        assertTrue(lines().any { it.id == LineId("live-first") && it.correction == "meant" })
+        assertTrue(lines().any { it.text == "piece 0" })
+    }
+
     private suspend fun heardLive(id: String, at: Long) {
         val line = TranscriptLine(LineId(id), Duration.ofSeconds(at), Speaker.Them, id)
         data.transcripts.append(CALL, line, TranscriptProof.StoredRecording(RECORDING))
