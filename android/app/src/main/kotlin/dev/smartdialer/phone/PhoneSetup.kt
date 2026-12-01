@@ -22,6 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.lifecycleScope
 import dev.smartdialer.R
+import dev.smartdialer.ui.components.ListRow
+import dev.smartdialer.ui.components.SegmentedGroup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -66,6 +68,7 @@ private const val EXPLAINED_FULL_SCREEN = "explained_full_screen"
 /** Runs the questions for [activity]. Create it while the activity is being constructed. */
 internal class PhoneSetup(private val activity: ComponentActivity) {
     private var explaining by mutableStateOf(false)
+    private var fullScreenMissing by mutableStateOf(false)
     private val request =
         activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
     private val asked by lazy { activity.getSharedPreferences("phone_setup", Context.MODE_PRIVATE) }
@@ -79,6 +82,7 @@ internal class PhoneSetup(private val activity: ComponentActivity) {
         looking?.cancel()
         looking = activity.lifecycleScope.launch {
             val (now, missing) = withContext(Dispatchers.IO) { look() }
+            fullScreenMissing = now.defaultDialer && !now.fullScreenAllowed
             when (setupStep(now.copy(busy = busy()))) {
                 SetupStep.AskPermissions -> {
                     asked.edit().putBoolean(ASKED_PERMISSIONS, true).apply()
@@ -113,6 +117,18 @@ internal class PhoneSetup(private val activity: ComponentActivity) {
     fun stepAside() {
         looking?.cancel()
         explaining = false
+    }
+
+    @Composable
+    fun FullScreenWarning() {
+        if (!fullScreenMissing) return
+        SegmentedGroup {
+            ListRow(
+                stringResource(R.string.full_screen_title),
+                supporting = stringResource(R.string.full_screen_text),
+                onClick = ::openFullScreenSettings,
+            )
+        }
     }
 
     @Composable

@@ -209,6 +209,8 @@ class FakeTranscriber : SpeechToText {
         data class Words(val text: String, val final: Boolean) : Order
 
         data class Fail(val problem: EngineProblem) : Order
+
+        data class Skip(val event: TranscriptEvent.Skipped) : Order
     }
 
     private var orders: Channel<Order>? = null
@@ -216,6 +218,9 @@ class FakeTranscriber : SpeechToText {
 
     /** Fails as soon as it is started. */
     var broken: EngineProblem? = null
+
+    /** While incomplete, the live engine cannot take its next chunk. */
+    var inputPaused: CompletableDeferred<Unit>? = null
 
     /** Whether someone is listening. */
     val listening: Boolean get() = orders != null
@@ -234,6 +239,10 @@ class FakeTranscriber : SpeechToText {
         orders?.trySend(Order.Fail(problem))
     }
 
+    fun skip(at: Duration, length: Duration) {
+        orders?.trySend(Order.Skip(TranscriptEvent.Skipped(at, length)))
+    }
+
     override fun live(audio: Flow<AudioChunk>, speaker: Speaker): Flow<TranscriptEvent> = channelFlow {
         broken?.let { throw EngineException(it) }
         val mine = Channel<Order>(Channel.UNLIMITED)
@@ -241,13 +250,18 @@ class FakeTranscriber : SpeechToText {
         var heard = Duration.ZERO
         var unfinished: TranscriptLine? = null
         val reading = launch {
-            audio.collect { heard = heard.plus(it.duration) }
+            audio.collect {
+                inputPaused?.await()
+                heard += it.duration
+            }
             mine.close()
         }
         try {
             for (order in mine) {
                 when (order) {
                     is Order.Fail -> throw EngineException(order.problem)
+
+                    is Order.Skip -> send(order.event)
 
                     is Order.Words -> {
                         val id = unfinished?.id ?: LineId("heard-${++number}")

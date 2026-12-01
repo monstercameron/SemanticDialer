@@ -37,7 +37,10 @@ internal object LiveCalls {
     private var accounts: AccountReader? = null
 
     /** The Answer buttons that notifications have up now. */
-    val answers = AnswerTickets()
+    val answers = CallButtonTickets()
+
+    /** The Screen buttons have their own tickets. */
+    val screens = CallButtonTickets()
 
     /** Set by the call service: each call's one decision about emergency callbacks. */
     var emergencyOf: ((Call) -> CallEmergency?)? = null
@@ -132,6 +135,7 @@ internal object LiveCalls {
             board.ended(id, end)
             calls.remove(it)
             answers.revoke(it.key)
+            screens.revoke(it.key)
         }
         publish()
     }
@@ -147,6 +151,7 @@ internal object LiveCalls {
         calls.forEach { it.forget() }
         calls.clear()
         answers.clear()
+        screens.clear()
         audio = null
         service = null
         publish()

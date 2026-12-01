@@ -26,6 +26,8 @@ internal data class CallSnapshot(
     val picture: Bitmap? = null,
     /** The caller's saved portrait asks for the whole screen while the phone is in use. */
     val fillsScreen: Boolean = false,
+    /** Manual screening meets the current consent, capability and call gates. */
+    val canScreen: Boolean = false,
 )
 
 /**

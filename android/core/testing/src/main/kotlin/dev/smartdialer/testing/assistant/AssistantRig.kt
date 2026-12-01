@@ -136,6 +136,7 @@ class AssistantRig(
         ids = SequentialIds("line"),
         time = time,
         limits = limits,
+        missedWords = { "Skipped ${it.toMillis()} ms" },
     )
 
     val assistant = CallAssistant(ports, scope)

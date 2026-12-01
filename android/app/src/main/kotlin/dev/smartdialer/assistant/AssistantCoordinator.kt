@@ -83,6 +83,7 @@ internal class AssistantWorld(
     val ringingChanged: () -> Unit,
     /** Which call the assistant has may have changed. */
     val ownershipChanged: () -> Unit,
+    val screeningAllowed: (CallId) -> Boolean,
 )
 
 /** Make it and call it on the main thread, with a [scope] on that thread. [start] once. */
@@ -100,7 +101,7 @@ internal class AssistantCoordinator(
 
     /** The calls that have been seen ringing. */
     private val arrived = HashSet<CallId>()
-    private val facts = HashMap<CallId, CallerFacts>()
+    private val facts = HashMap<CallId, Judgement>()
     private val judging = HashMap<CallId, Job>()
     private val asking = HashSet<CallId>()
 
@@ -146,7 +147,7 @@ internal class AssistantCoordinator(
     /** Whether the app's own ringing leaves [call] out for now. */
     fun holdsRinging(call: CallId): Boolean {
         val target = ringing(call) ?: return false
-        if (isEmergency(target)) return false
+        if (target.emergencyUndecided || isEmergency(target)) return false
         return call in deciding || (assistant.owns(call) && call != overdue)
     }
 
@@ -204,8 +205,9 @@ internal class AssistantCoordinator(
                 val judged = judge(call, JUDGE_LIMIT) ?: return@launch
                 val now = ringing(id) ?: return@launch
                 if (isEmergency(now)) return@launch
-                facts[id] = judged.caller
+                facts[id] = judged
                 if (!assistant.owns(id)) assistant.incoming(id, allowed(judged.caller), allowed(judged.decision))
+                if (id !in deciding) world.ringingChanged()
             } finally {
                 release(id)
             }
@@ -293,7 +295,7 @@ internal class AssistantCoordinator(
         } else if (!takesDeclined(target)) {
             return false
         }
-        val caller = facts[call] ?: return false
+        val caller = facts[call]?.caller ?: return false
         val refused = assistant.takeMessage(call, caller, MessageTrigger.Declined)
         if (refused == NotStartedReason.Busy && assistant.owns(call)) return assistant.hangUp(call)
         // The assistant declines a call it cannot take. Should it still ring unowned, the phone is asked.
@@ -301,7 +303,7 @@ internal class AssistantCoordinator(
     }
 
     private fun takesDeclined(call: PhoneCall): Boolean {
-        val caller = facts[call.id] ?: return false
+        val caller = facts[call.id]?.caller ?: return false
         return world.takeMessage().onDeclined &&
             world.feature(FeatureId.TakeMessage) == CapabilityState.Available &&
             !caller.possibleEmergencyCallback &&
@@ -320,6 +322,37 @@ internal class AssistantCoordinator(
 
     // ---- What the call screens ask --------------------------------------------------------------
 
+    fun offersScreening(call: CallId): Boolean = facts[call]?.let { offersScreening(call, it) } == true
+
+    private fun offersScreening(call: CallId, judged: Judgement): Boolean = ringing(call) != null &&
+        world.calls.value.none { it.emergencyUndecided || isEmergency(it) } &&
+        judged.decision.action != RuleAction.Block &&
+        world.feature(FeatureId.ManualScreening) == CapabilityState.Available &&
+        world.screeningAllowed(call) &&
+        assistant.canScreen(call, judged.caller)
+
+    /** A notification can outlive its eligibility, so check again before taking the call. */
+    fun screenFromNotification(call: CallId) {
+        if (!asking.add(call)) return
+        scope.launch {
+            try {
+                if (!offersScreening(call)) return@launch
+                val target = ringing(call) ?: return@launch
+                val judged = judge(target, ASK_LIMIT)
+                if (ringing(call) == null) return@launch
+                if (judged == null) {
+                    facts.remove(call)
+                } else {
+                    facts[call] = judged
+                    if (offersScreening(call, judged)) assistant.screen(call, judged.caller)
+                }
+            } finally {
+                asking.remove(call)
+                world.ringingChanged()
+            }
+        }
+    }
+
     override fun screen(call: CallId) = ask(call) { assistant.screen(call, it) }
 
     override fun takeMessage(call: CallId) = ask(call) { assistant.takeMessage(call, it, MessageTrigger.Rule) }
@@ -329,10 +362,10 @@ internal class AssistantCoordinator(
         if (!asking.add(call)) return
         scope.launch {
             try {
-                var caller = facts[call]
+                var caller = facts[call]?.caller
                 val target = ringing(call)
                 if (caller == null && target != null) {
-                    caller = judge(target, ASK_LIMIT)?.caller?.also { facts[call] = it }
+                    caller = judge(target, ASK_LIMIT)?.also { facts[call] = it }?.caller
                 }
                 val now = ringing(call)
                 val unsure = caller == null || (now != null && isEmergency(now))

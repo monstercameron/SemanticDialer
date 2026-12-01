@@ -276,7 +276,7 @@ internal class RecordingHub(private val parts: RecordingParts) {
         LiveWords({ speech }, parts.data.repositories.transcripts, main, dispatchers.compute, time, ::missedWords)
     }
 
-    private fun missedWords(length: Duration): String {
+    fun missedWords(length: Duration): String {
         // Rounded up: a gap is never said to be nothing.
         val seconds = ((length.toMillis() + 999) / 1_000).coerceAtLeast(1).toInt()
         return app.resources.getQuantityString(R.plurals.calls_live_words_missed, seconds, seconds)

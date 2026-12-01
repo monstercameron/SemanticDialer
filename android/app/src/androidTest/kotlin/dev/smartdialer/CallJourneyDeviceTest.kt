@@ -1,8 +1,15 @@
 package dev.smartdialer
 
 import android.app.KeyguardManager
+import android.app.NotificationManager
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.net.Uri
+import android.os.Build
 import android.os.PowerManager
+import android.provider.Settings
 import android.telecom.DisconnectCause
+import android.telecom.PhoneAccount
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
@@ -14,6 +21,9 @@ import dev.smartdialer.PhoneDevice.send
 import dev.smartdialer.PhoneDevice.waitForState
 import dev.smartdialer.PhoneDevice.waitUntil
 import dev.smartdialer.domain.telecom.CallAction
+import dev.smartdialer.feature.sound.device.DoNotDisturbRinging
+import dev.smartdialer.feature.sound.device.RingVia
+import dev.smartdialer.feature.sound.device.ringerModeBySwitch
 import dev.smartdialer.model.CallState
 import dev.smartdialer.phone.LiveCalls
 import dev.smartdialer.testing.TestCall
@@ -176,6 +186,54 @@ class CallJourneyDeviceTest {
             send(callOf(LOCKED).id, CallAction.Answer)
             waitForState(LOCKED, CallState.Active)
             assertTrue("answer" in call.events)
+            assertTrue(keyguard.isKeyguardLocked)
+        } finally {
+            device.wakeUp()
+            PhoneDevice.shell("wm dismiss-keyguard")
+        }
+    }
+
+    /**
+     * Opt in with `-e dndRing true` on a phone where priority DND allows [LOCKED], alarms are
+     * disabled, ringing and vibration are enabled, and the app's full-screen access is denied.
+     */
+    @Test
+    fun anAllowedCallPostsTheSoundAndVibrationAlertWithFullScreenDeniedAndThePhoneLocked() {
+        assumeTrue(PhoneDevice.asked("dndRing"))
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
+        val context = PhoneDevice.context
+        val notifications = checkNotNull(context.getSystemService(NotificationManager::class.java))
+        val audio = checkNotNull(context.getSystemService(AudioManager::class.java))
+        val keyguard = checkNotNull(context.getSystemService(KeyguardManager::class.java))
+        val caller = Uri.fromParts(PhoneAccount.SCHEME_TEL, LOCKED, null)
+        assumeTrue("Disable full-screen notification access first.", !notifications.canUseFullScreenIntent())
+        assumeTrue(
+            "Configure priority DND for the system-ring route.",
+            DoNotDisturbRinging(context).via() == RingVia.System,
+        )
+        val categories = notifications.consolidatedNotificationPolicy.priorityCategories
+        assumeTrue(categories and NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS == 0)
+        assumeTrue("Allow the test caller through DND.", notifications.matchesCallFilter(caller))
+        val ringVolumeZero = audio.getStreamVolume(AudioManager.STREAM_RING) == 0
+        val savedMode = Settings.Global.getInt(context.contentResolver, Settings.Global.MODE_RINGER, -1)
+        val mode = ringerModeBySwitch(audio.ringerMode, savedMode, doNotDisturb = true, ringVolumeZero = ringVolumeZero)
+        assumeTrue(mode == AudioManager.RINGER_MODE_NORMAL && !ringVolumeZero)
+        val device = UiDevice.getInstance(PhoneDevice.instrumentation)
+        try {
+            device.sleep()
+            waitUntil("the phone to lock") { keyguard.isKeyguardLocked }
+            checkNotNull(network).ring(LOCKED)
+            waitForState(LOCKED, CallState.Ringing)
+            val tag = "sound_system_ring:${callOf(LOCKED).id.value}"
+            waitUntil("the system ringtone and vibration notification") {
+                notifications.activeNotifications.any { posted ->
+                    posted.tag == tag &&
+                        notifications.getNotificationChannel(posted.notification.channelId)?.let { channel ->
+                            channel.sound != null && channel.shouldVibrate() &&
+                                channel.audioAttributes?.usage == AudioAttributes.USAGE_NOTIFICATION_RINGTONE
+                        } == true
+                }
+            }
             assertTrue(keyguard.isKeyguardLocked)
         } finally {
             device.wakeUp()

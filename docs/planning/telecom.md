@@ -538,13 +538,12 @@ volume only where an alarm gets through, and then plays at the full alarm volume
     (`ST=2`), gain equal to the ring volume's (-22 dB at ring 2 with notification 7; -8.7 dB at ring 5
     with notification 0, where it used to be silent), vibration by `android` with usage RINGTONE.
     Android sends a call style notification only with a full-screen intent or as a foreground
-    service's notification, else it drops it with a log line; the intent is given with the low flag on
-    a default-importance channel (the channel is unchanged; the earlier run checked it shows no banner over
-    the call screen, and the new notification was not looked at again), so nothing should open, and a
-    phone where the user took the full-screen permission away does not get the ring. `SystemRing`
-    then says so (`canUseFullScreenIntent`), and the ringer reports `NoAlert`, which opens the call
-    screen. `AppRinger` looks again 1.5 s later (`SystemRing.isUp`) and reports a notification Android
-    did not keep.
+    service's notification, else it drops it with a log line. AOSP also accepts CallStyle when
+    it strips a denied full-screen intent [S45]. `SystemRing` submits the alert with its intent
+    even when full-screen access is off, and Android decides whether the intent may launch.
+    The sound and vibration still use the ringtone channel. Setup warns when Android cannot
+    launch the full-screen notification. `AppRinger` looks again 1.5 s later (`SystemRing.isUp`)
+    and reports a notification Android did not keep.
   - **One notification for each call** (tag with the call id), so one call never updates another's
     and a leftover cannot mute the next: Android lets only one insistent (looping) alert run at a
     time and mutes a new one while another loops.
@@ -746,3 +745,4 @@ AOSP mirror base: `https://raw.githubusercontent.com/LineageOS/` written as `LOS
 - S44 https://github.com/aosp-mirror/platform_frameworks_base (`master`):
   `services/core/java/com/android/server/notification/ZenModeHelper.java`,
   `NotificationManagerService.java` and `NotificationAttentionHelper.java`
+- S45 https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android14-release/services/core/java/com/android/server/notification/NotificationManagerService.java

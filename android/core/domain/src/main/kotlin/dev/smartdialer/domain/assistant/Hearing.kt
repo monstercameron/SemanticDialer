@@ -10,7 +10,11 @@ import dev.smartdialer.domain.recording.CallAudioChunk
 import dev.smartdialer.domain.recording.RecordingGrant
 import dev.smartdialer.domain.recording.captureWhileGranted
 import dev.smartdialer.domain.speech.AudioChunk
+import dev.smartdialer.domain.speech.Missed
+import dev.smartdialer.domain.speech.SoundBacklog
+import dev.smartdialer.domain.speech.SoundTimeline
 import dev.smartdialer.domain.speech.TranscriptEvent
+import dev.smartdialer.model.GAP_LINE_PREFIX
 import dev.smartdialer.model.LineId
 import dev.smartdialer.model.Speaker
 import dev.smartdialer.model.TranscriptLine
@@ -19,18 +23,21 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Duration
 
-/** How much sound may wait for a slow transcript before the oldest is skipped. */
-private const val WAITING_CHUNKS = 512
+/** A stalled file writer must not hold up capture or grow without limit. */
+private const val WAITING_TO_KEEP = 512
 
 /** What the conversation hears about while listening. */
 internal sealed interface Signal {
@@ -55,11 +62,16 @@ internal class Hearing(
     private val signal: (Signal) -> Unit,
 ) {
     private var entry: Deferred<HeardEntry?>? = null
-    private val toKeep = Channel<CallAudioChunk>(Channel.UNLIMITED)
-    private val toWrite = Channel<AudioChunk>(WAITING_CHUNKS, BufferOverflow.DROP_OLDEST)
+    private val toKeep = Channel<CallAudioChunk>(WAITING_TO_KEEP)
+    private val toWrite = SoundBacklog().apply { listen() }
+    private val timeline = SoundTimeline()
+    private val gapReady = Channel<Unit>(Channel.CONFLATED)
+    private val gaps = LinkedHashMap<LineId, TranscriptLine>()
+    private val saving = Mutex()
     private var pump: Job? = null
     private var keeper: Job? = null
     private var writer: Job? = null
+    private var gapWriter: Job? = null
 
     /** Rises each time the caller is heard. */
     var activity = 0
@@ -73,13 +85,16 @@ internal class Hearing(
     private var heardFor: Duration = Duration.ZERO
     private var keptFor: Duration = Duration.ZERO
 
-    /** The caller's lines that were saved, in the order first heard. */
-    private val saved = LinkedHashMap<LineId, String>()
+    /** The caller's finished lines and gap markers that were saved. */
+    private val saved = LinkedHashMap<LineId, TranscriptLine>()
     private val unfinished = mutableSetOf<LineId>()
     private var closing = false
     private var soundOver = false
     private var transcriptBroke = false
+    private var writingStopped = false
     private var storageBroke = false
+    private var writtenTo = Duration.ZERO
+    private val gapKey by lazy { ports.ids.newId() }
 
     val permission: RecordingGrant get() = grant
 
@@ -100,6 +115,7 @@ internal class Hearing(
         if (closing) return false
         lastSound = ports.time.elapsed()
         if (keeping) keeper = scope.launch { keep(made) }
+        gapWriter = scope.launch { saveGaps() }
         writer = scope.launch { write() }
         pump = scope.launch { listen() }
         return true
@@ -116,11 +132,19 @@ internal class Hearing(
     private suspend fun listen() {
         try {
             ports.capture.captureWhileGranted(grant).collect { chunk ->
-                if (chunk.side == AudioSide.Me || !grant.isActive) return@collect
+                if (chunk.side == AudioSide.Me || !grant.isActive || chunk.duration.isZero) return@collect
                 lastSound = ports.time.elapsed()
                 heardFor += chunk.duration
-                if (keeping && toKeep.trySend(chunk).isSuccess) keptFor += chunk.duration
-                toWrite.trySend(chunk.toSpeechAudio())
+                if (keeping && !storageBroke) {
+                    if (toKeep.trySend(chunk).isSuccess) {
+                        keptFor += chunk.duration
+                    } else {
+                        // Keep a contiguous prefix of the audio, and report the interrupted recording.
+                        toKeep.close()
+                        broken()
+                    }
+                }
+                toWrite.offer(chunk)?.let(::missed)
                 if (chunk.isAudible()) heard()
             }
             if (!closing) signal(Signal.Broke(AssistantFailure.CaptureFailed))
@@ -155,37 +179,78 @@ internal class Hearing(
 
     private suspend fun write() {
         try {
-            ports.speechToText.live(toWrite.receiveAsFlow(), Speaker.Them).collect { event ->
+            ports.speechToText.live(speechAudio(), Speaker.Them).collect { event ->
                 when (event) {
                     is TranscriptEvent.Partial -> take(event.line, final = false)
+
                     is TranscriptEvent.Final -> take(event.line, final = true)
-                    is TranscriptEvent.Skipped -> Unit
+
+                    is TranscriptEvent.Skipped ->
+                        timeline.place(Missed(event.at, event.at + event.length)).forEach(::missed)
                 }
             }
+            if (!toWrite.drained) markUnwritten()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            transcriptBroke = true
+            markUnwritten()
             if (!closing) signal(Signal.Broke(AssistantFailure.TranscriptFailed))
+        }
+    }
+
+    private fun speechAudio(): Flow<AudioChunk> = flow {
+        while (true) {
+            val piece = toWrite.take() ?: break
+            timeline.give(piece)
+            emit(piece.chunk.toSpeechAudio())
+        }
+    }
+
+    private fun markUnwritten() {
+        writingStopped = true
+        transcriptBroke = true
+        toWrite.abandon(writtenTo)?.let { missed(it) }
+    }
+
+    private fun missed(range: Missed) {
+        transcriptBroke = true
+        if (!grant.isActive || range.length.isZero) return
+        val id = LineId("$GAP_LINE_PREFIX$gapKey-${range.from.toNanos()}")
+        val line = TranscriptLine(id, range.from + offset, Speaker.Them, ports.missedWords(range.length))
+        show(AssistantLine(line.id, line.speaker, line.text, line.at))
+        // Adjacent drops extend the same marker. Capture and recognition never wait for the disk.
+        gaps[id] = line
+        gapReady.trySend(Unit)
+    }
+
+    private suspend fun saveGaps() {
+        while (gapReady.receiveCatching().isSuccess) {
+            while (gaps.isNotEmpty()) {
+                val line = gaps.values.first()
+                gaps.remove(line.id)
+                if (save(line)) saved[line.id] = line
+            }
         }
     }
 
     private suspend fun take(heard: TranscriptLine, final: Boolean) {
         if (!grant.isActive || heard.text.isBlank()) return
-        val line = heard.copy(at = heard.at + offset)
+        val at = timeline.place(heard.at)
+        val line = heard.copy(at = at + offset)
         show(AssistantLine(line.id, line.speaker, line.text, line.at, final))
         unfinished += line.id
         heard()
         if (final && save(line)) {
             unfinished -= line.id
-            saved[line.id] = line.text
+            writtenTo = maxOf(writtenTo, at)
+            saved[line.id] = line
         }
     }
 
     /** Adds a line to the call's transcript, if recording is still allowed. */
     suspend fun save(line: TranscriptLine): Boolean = try {
         val done = withTimeoutOrNull(ports.limits.flush.toMillis()) {
-            ports.transcripts.append(grant.call, line, TranscriptProof.LiveCall(grant))
+            saving.withLock { ports.transcripts.append(grant.call, line, TranscriptProof.LiveCall(grant)) }
         }
         if (done == null) broken()
         done != null
@@ -215,7 +280,14 @@ internal class Hearing(
     /** Stops taking sound and, while recording is still allowed, lets unfinished words be saved. */
     suspend fun drain() {
         cut()
-        withTimeoutOrNull(ports.limits.flush.toMillis()) { writer?.join() }
+        val drained = withTimeoutOrNull(ports.limits.flush.toMillis()) {
+            writer?.join()
+            true
+        } == true
+        if (!drained) writer?.cancel()
+        if (!drained || !toWrite.drained || writingStopped || unfinished.isNotEmpty()) markUnwritten()
+        gapReady.close()
+        withTimeoutOrNull(ports.limits.flush.toMillis()) { gapWriter?.join() }
     }
 
     /**
@@ -224,15 +296,23 @@ internal class Hearing(
      */
     suspend fun settle(complete: Boolean, answeredByUser: Boolean): Boolean {
         val limit = ports.limits.flush.toMillis()
-        withTimeoutOrNull(limit) { listOfNotNull(writer, keeper).joinAll() }
+        withTimeoutOrNull(limit) {
+            writer?.join()
+            gapReady.close()
+            listOfNotNull(gapWriter, keeper).joinAll()
+        }
         val audioSettled = keeper?.isCompleted != false
+        val wordsSettled = writer?.let { it.isCompleted && !it.isCancelled } == true
         writer?.cancel()
         keeper?.cancel()
+        gapReady.close()
+        gapWriter?.cancel()
         val made = withTimeoutOrNull(limit) { entry?.await() } ?: run {
             entry?.cancel()
             return false
         }
-        val words = saved.values.joinToString("\n").ifEmpty { null }
+        val words = saved.values.sortedBy { it.at }.joinToString("\n") { it.text }.ifEmpty { null }
+        val transcriptComplete = wordsSettled && !transcriptBroke && toWrite.drained && unfinished.isEmpty()
         val audio = !keptFor.isZero && !storageBroke
         val keep = activity > 0 && (audio || words != null)
         return try {
@@ -242,7 +322,7 @@ internal class Hearing(
                         duration = if (keptFor.isZero) heardFor else keptFor,
                         transcript = words,
                         complete = complete && audioSettled && !storageBroke,
-                        transcriptComplete = !transcriptBroke && unfinished.isEmpty(),
+                        transcriptComplete = transcriptComplete,
                         answeredByUser = answeredByUser,
                     ),
                 )

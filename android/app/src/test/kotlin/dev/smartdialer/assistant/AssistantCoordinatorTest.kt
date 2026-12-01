@@ -20,6 +20,7 @@ import dev.smartdialer.model.CallDirection
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
 import dev.smartdialer.model.Party
+import dev.smartdialer.model.PersonScreening
 import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.model.RuleAction
 import dev.smartdialer.models.KeepAlive
@@ -62,6 +63,7 @@ private class Wired(val rig: AssistantRig, scope: CoroutineScope) {
     val lookup = FakeLookup()
     val features = HashMap<FeatureId, CapabilityState>()
     val emergencies = mutableSetOf<CallId>()
+    val consentOff = mutableSetOf<CallId>()
     var held = 0
     var ringingChanges = 0
     var ownershipChanges = 0
@@ -87,6 +89,7 @@ private class Wired(val rig: AssistantRig, scope: CoroutineScope) {
             },
             ringingChanged = { ringingChanges++ },
             ownershipChanged = { ownershipChanges++ },
+            screeningAllowed = { it !in consentOff },
         ),
         scope,
         log = {},
@@ -125,6 +128,45 @@ private fun everyDispatcher(body: Wired.() -> Unit) {
 }
 
 class AssistantCoordinatorTest {
+    @Test
+    fun `the notification starts manual screening of only the selected ringing call`() = everyDispatcher {
+        ring()
+        ring(OTHER)
+
+        assertTrue(coordinator.offersScreening(OTHER))
+        coordinator.screenFromNotification(OTHER)
+        rig.run()
+
+        assertEquals(AssistantTask.Screen(automatic = false), coordinator.state.value?.task)
+        assertEquals(OTHER, coordinator.state.value?.call)
+        assertEquals(emptyList<CallAction>(), actions())
+        assertEquals(listOf(CallAction.Answer), actions(OTHER))
+    }
+
+    @Test
+    fun `notification screening checks consent capability emergency and current caller choice`() = everyDispatcher {
+        ring()
+        assertTrue(coordinator.offersScreening(CALL))
+        consentOff += CALL
+        assertFalse(coordinator.offersScreening(CALL))
+        coordinator.screenFromNotification(CALL)
+        consentOff.clear()
+        pause(FeatureId.ManualScreening)
+        assertFalse(coordinator.offersScreening(CALL))
+        coordinator.screenFromNotification(CALL)
+        features.clear()
+        emergencies += CALL
+        assertFalse(coordinator.offersScreening(CALL))
+        coordinator.screenFromNotification(CALL)
+        emergencies.clear()
+
+        // The button was offered before the contact was set to Never.
+        lookup.judgement = Judgement(STRANGER.copy(screening = PersonScreening.Never), ALLOW)
+        coordinator.screenFromNotification(CALL)
+        rig.run()
+        assertTrue(actions().isEmpty())
+    }
+
     @Test
     fun `a screening rule screens the call, and everything ends with it`() = everyDispatcher {
         lookup.judgement = Judgement(STRANGER, SCREEN)

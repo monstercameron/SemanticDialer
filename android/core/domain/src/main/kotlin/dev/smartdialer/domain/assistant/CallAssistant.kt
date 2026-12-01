@@ -89,6 +89,10 @@ class CallAssistant(private val ports: AssistantPorts, private val scope: Corout
     fun screen(call: CallId, caller: CallerFacts, automatic: Boolean = false): NotStartedReason? =
         start(call, caller, AssistantTask.Screen(automatic))
 
+    /** Whether manual screening can be offered. Starting it checks these gates again. */
+    fun canScreen(call: CallId, caller: CallerFacts): Boolean =
+        current?.isOver != false && refusalFor(find(call), caller, AssistantTask.Screen(automatic = false)) == null
+
     /** Takes a message on a ringing call. Null when the assistant has taken it on. */
     fun takeMessage(call: CallId, caller: CallerFacts, trigger: MessageTrigger): NotStartedReason? =
         start(call, caller, AssistantTask.TakeMessage(trigger))

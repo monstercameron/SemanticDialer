@@ -140,4 +140,5 @@ class AssistantPorts(
     val time: TimeSource,
     val script: AssistantScript = AssistantScript(),
     val limits: AssistantLimits = AssistantLimits(),
+    val missedWords: (Duration) -> String,
 )

@@ -103,12 +103,13 @@ internal class AppAssistantArchive(
         /** The permission the entry was made under, which its sound is saved under too. */
         private val permission: RecordingGrant,
     ) : HeardEntry {
-        private val words = LinkedHashMap<LineId, String>()
+        private val words = LinkedHashMap<LineId, TranscriptLine>()
         private var saved: FileRef? = null
 
         suspend fun heard(line: TranscriptLine, grant: RecordingGrant) {
-            words[line.id] = line.text
-            attempt { into.writer.setMessageTranscript(id, words.values.joinToString("\n"), grant) }
+            words[line.id] = line
+            val text = words.values.sortedBy { it.at }.joinToString("\n") { it.text }
+            attempt { into.writer.setMessageTranscript(id, text, grant) }
         }
 
         override suspend fun keepAudio(audio: Flow<CallAudioChunk>) {

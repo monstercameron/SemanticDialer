@@ -15,6 +15,7 @@ import dev.smartdialer.domain.recording.CallConditions
 import dev.smartdialer.domain.recording.CallPhase
 import dev.smartdialer.domain.recording.ConsentInput
 import dev.smartdialer.domain.recording.ConsentReason
+import dev.smartdialer.domain.recording.LocationConsentPolicy
 import dev.smartdialer.domain.recording.Reading
 import dev.smartdialer.domain.recording.RecordingController
 import dev.smartdialer.domain.recording.RecordingGrant
@@ -31,6 +32,7 @@ import dev.smartdialer.feature.calls.recording.RecordingPause
 import dev.smartdialer.feature.calls.recording.RecordingUi
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
+import dev.smartdialer.model.ConsentAction
 import dev.smartdialer.model.ConsentRecord
 import dev.smartdialer.model.NoticeOccasion
 import dev.smartdialer.model.Party
@@ -162,6 +164,7 @@ internal class LiveRecording(
     private class Tracked(val id: CallId) {
         var call: PhoneCall? = null
         var conditions: CallConditions? = null
+        var screeningAllowed = false
 
         /** Recording was asked for on this connection, by a choice of the user's. */
         var started = false
@@ -200,6 +203,8 @@ internal class LiveRecording(
     private val busy = HashSet<CallId>()
     private val shown = MutableStateFlow<Map<CallId, RecordingUi>>(emptyMap())
     private val captionsShown = MutableStateFlow<Map<CallId, CaptionsUi>>(emptyMap())
+    private val screenable = MutableStateFlow<Set<CallId>>(emptySet())
+    private val consentPolicy = LocationConsentPolicy()
 
     private val parties = HashMap<PhoneNumber, PartyFacts>()
     private val looking = HashSet<PhoneNumber>()
@@ -215,6 +220,9 @@ internal class LiveRecording(
     override val absent: RecordingUi = RecordingUi.Off
     override val states: StateFlow<Map<CallId, RecordingUi>> = shown.asStateFlow()
     override val captions: StateFlow<Map<CallId, CaptionsUi>> = captionsShown.asStateFlow()
+
+    /** Calls whose current consent facts allow the screening notice. This does not grant recording. */
+    val screeningAllowed: StateFlow<Set<CallId>> = screenable.asStateFlow()
 
     init {
         scope.launch {
@@ -279,6 +287,7 @@ internal class LiveRecording(
         tracked.keys.filterNot { it in present }.forEach(::end)
         if (all.isEmpty()) {
             forgetFacts()
+            screenable.value = emptySet()
             return
         }
         val saved = world.saved.value
@@ -302,6 +311,7 @@ internal class LiveRecording(
                 member.conditions?.let { send(member, it.copy(phase = CallPhase.Held)) }
             }
         }
+        screenable.value = standing.filterTo(HashSet()) { tracked[it]?.screeningAllowed == true }
     }
 
     private fun drive(
@@ -314,6 +324,7 @@ internal class LiveRecording(
     ) {
         state.call = call
         state.emergency = emergency
+        state.screeningAllowed = false
         val sound = heard.firstOrNull { it.id == call.id }
         val output = sound?.output
         val pause = if (emergency || saved == null || output == null) {
@@ -364,6 +375,10 @@ internal class LiveRecording(
         }
         val before = state.conditions
         send(state, conditions)
+        if (call.state == CallState.Ringing && !world.testing.value) {
+            val screening = conditions.consent.copy(occasion = NoticeOccasion.Screening)
+            state.screeningAllowed = consentPolicy.evaluate(screening).action == ConsentAction.Announce
+        }
         val connected = conditions.phase == CallPhase.Connected && conditions.connectedAt != null
         val over = call.state == CallState.Disconnecting || call.state == CallState.Disconnected
         if (emergency) {

@@ -12,10 +12,10 @@ import dev.smartdialer.domain.recording.RecordingState
 import dev.smartdialer.feature.calls.captions.CaptionsUi
 import dev.smartdialer.feature.calls.recording.RecordingPause
 import dev.smartdialer.feature.calls.recording.RecordingUi
-import dev.smartdialer.model.CallAudio
 import dev.smartdialer.model.CallDirection
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
+import dev.smartdialer.model.ConsentAction
 import dev.smartdialer.model.NoticeOccasion
 import dev.smartdialer.model.Party
 import dev.smartdialer.model.PersonId
@@ -268,6 +268,27 @@ class LiveRecordingTest {
     }
 
     private fun TestScope.phone() = Phone(this).also { it.recording }
+
+    @Test
+    fun notificationScreeningConsentFollowsTheCurrentRecordingRules() = runTest {
+        val phone = phone()
+        val incoming = call(state = CallState.Ringing)
+        phone.show(incoming)
+        runCurrent()
+        assertEquals(setOf(ID), phone.recording.screeningAllowed.value)
+        assertTrue(phone.recorder.grants.isEmpty())
+
+        val rulesOff = RecordingRuleSettings(everyone = ConsentAction.Off)
+        phone.world.saved.value = facts.copy(rules = Reading.Value(rulesOff))
+        runCurrent()
+        assertTrue(phone.recording.screeningAllowed.value.isEmpty())
+
+        phone.world.saved.value = facts
+        phone.show(incoming.copy(emergencyCallback = true))
+        runCurrent()
+        assertTrue(phone.recording.screeningAllowed.value.isEmpty())
+        assertTrue(phone.recorder.grants.isEmpty())
+    }
 
     @Test
     fun nothingIsRecordedUntilTheNoticeHasFinished() = runTest {

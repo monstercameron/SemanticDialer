@@ -139,10 +139,15 @@ class CallActivity : ComponentActivity() {
         val request = ScreenRequest(
             action = intent.action,
             key = intent.getIntExtra(EXTRA_CALL_KEY, 0),
-            ticket = intent.getStringExtra(EXTRA_ANSWER_TICKET),
+            ticket = intent.getStringExtra(EXTRA_CALL_TICKET),
             fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0,
             recreated = recreated,
         )
+        val screen = callToScreen(request, LiveCalls.screens)
+        if (screen != null) {
+            appGraph.screenFromNotification(callId(screen))
+            return
+        }
         val key = callToAnswer(request, LiveCalls.answers) ?: return
         Log.i(TAG, "Answer pressed on a notification")
         // The gateway answers only a call that is still ringing, or hands over the assistant's.
@@ -154,5 +159,8 @@ class CallActivity : ComponentActivity() {
 
         /** Opens the screen and answers the ringing call named by [EXTRA_CALL_KEY]. */
         const val ACTION_ANSWER = "dev.smartdialer.action.ANSWER"
+
+        /** Opens the screen and asks the assistant to screen the named ringing call. */
+        const val ACTION_SCREEN = "dev.smartdialer.action.SCREEN"
     }
 }

@@ -16,6 +16,7 @@
     <string name="notification_calling">Calling…</string>
     <string name="notification_on_call">On call</string>
     <string name="notification_on_hold">On hold</string>
+    <string name="notification_screen_call">Screen</string>
     <!-- Stands for the caller on a lock screen that hides sensitive content. -->
     <string name="notification_private_caller">Phone call</string>
     <string name="notification_hidden_number">Hidden number</string>
@@ -272,7 +273,7 @@
 
     <!-- Setup -->
     <string name="full_screen_title">Full-screen incoming calls</string>
-    <string name="full_screen_text">Android is not letting Smart Dialer open a ringing call over the locked screen. Allow full-screen notifications in the next screen.</string>
+    <string name="full_screen_text">Full-screen notification access is off. Android may show incoming calls as a notification on the lock screen. Allow full-screen notifications to let Android open the call screen.</string>
     <string name="full_screen_open">Open settings</string>
     <string name="full_screen_later">Not now</string>
 

@@ -19,7 +19,6 @@ import dev.smartdialer.model.CallState
 import dev.smartdialer.model.ConsentAction
 import dev.smartdialer.model.Party
 import dev.smartdialer.model.PhoneCall
-import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.RecordingRuleSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -390,6 +389,8 @@ class AssistantFailureTest {
         untilListening()
         caller.talk()
         assertEquals(AssistantOutcome.MessageTaken, untilOver())
-        assertNull(archive.kept.single().contents!!.transcript)
+        val gap = saved().single { it.isGap }
+        assertEquals(gap.text, archive.kept.single().contents!!.transcript)
+        assertFalse(archive.kept.single().contents!!.transcriptComplete)
     }
 }

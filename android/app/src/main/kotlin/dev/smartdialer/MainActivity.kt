@@ -125,7 +125,7 @@ class MainActivity : ComponentActivity() {
             }
             // The sample state reads from disk when made, so nothing asks for it outside a preview.
             val sampleState = remember { LocalAppState providesComputed { storage.state } }
-            val callAudio = remember { setupExtras(graph) }
+            val moreSetup = remember { setupExtras(graph, setup) }
             val hearing = remember { AndroidHearingPhone(applicationContext) }
             val lookups = remember { NumberLookups(graph::lookUpNumber) }
             val permissionStep by permissions.step.collectAsState()
@@ -144,7 +144,7 @@ class MainActivity : ComponentActivity() {
                 LocalFix provides fixes::fix,
                 LocalSettingsPorts provides ports,
                 LocalPlacesDevice provides graph.placesDevice,
-                LocalSetupExtras provides callAudio,
+                LocalSetupExtras provides moreSetup,
                 LocalHearingPhone provides hearing,
             ) {
                 SmartDialerTheme(theme) {
@@ -290,7 +290,10 @@ private fun AfterFirstFrame(work: () -> Unit) {
 }
 
 /** What the app adds to the setup page. */
-private fun setupExtras(graph: AppGraph): @Composable () -> Unit = { SetupCallAudio(graph.recording) }
+private fun setupExtras(graph: AppGraph, setup: PhoneSetup): @Composable () -> Unit = {
+    setup.FullScreenWarning()
+    SetupCallAudio(graph.recording)
+}
 
 @StringRes
 private fun storageProblemText(problem: StorageProblem): Int = when (problem) {

@@ -53,6 +53,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -185,6 +186,7 @@ internal class AssistantHub(private val parts: AssistantParts) {
             openings = parts.openings,
             ids = RandomIds,
             time = parts.time,
+            missedWords = parts.recording::missedWords,
         ),
         main,
     )
@@ -232,6 +234,7 @@ internal class AssistantHub(private val parts: AssistantParts) {
             keepAlive = CallAudioKeepAlive(app),
             ringingChanged = parts.ringingChanged,
             ownershipChanged = { parts.recording.recording.refresh() },
+            screeningAllowed = { it in parts.recording.recording.screeningAllowed.value },
         ),
         main,
     )
@@ -249,6 +252,15 @@ internal class AssistantHub(private val parts: AssistantParts) {
         // Asked early, so that the checks have answered before a call needs them.
         ASSISTANT_FEATURES.forEach { parts.features().state(it) }
         coordinator.start()
+        main.launch {
+            combine(
+                parts.recording.recording.screeningAllowed,
+                parts.features().state(FeatureId.ManualScreening),
+                models,
+                system.shizuku.state,
+                parts.data.state,
+            ) { _, _, _, _, _ -> Unit }.collect { parts.ringingChanged() }
+        }
         main.launch { assistant.state.collect { if (it?.isOver == true) parts.stranded.released() } }
         main.launch { quietly("repair messages") { archive.recover(parts.recording::storedSound) } }
     }

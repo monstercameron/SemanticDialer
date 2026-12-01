@@ -9,7 +9,8 @@
 //   louder than the ring volume, and silent while that volume is nothing.
 // - A call style notification is posted only with a full-screen intent or as a foreground
 //   service's notification; otherwise Android drops it with a log line. The intent is given with
-//   the low flag on a channel too quiet for it to be sent, so it opens nothing by itself.
+//   the low flag on a channel too quiet for it to be sent, so it opens nothing by itself. Android
+//   also accepts a CallStyle notification when it has stripped a denied full-screen intent.
 //
 // What it cannot do: Android limits how often one app may alert (its notification cooldown, which
 // no setting of the app turns off, and which exempts only alarms and emergency alerts). See
@@ -24,7 +25,6 @@ import android.app.PendingIntent
 import android.app.Person
 import android.content.Context
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import android.telecom.PhoneAccount
 import dev.smartdialer.feature.sound.R
@@ -35,7 +35,7 @@ import dev.smartdialer.model.PhoneNumber
 interface SystemRing {
     /**
      * Asks Android to sound, vibrate or both for the call [call] from [number], until [cancel]. False
-     * when it cannot be asked: notifications or the channel are off, or the call has no buttons
+     * when it cannot be asked: the channel is off, or the call has no buttons
      * ([SystemRingButtonsFor]). True does not say that it is heard, or even that it has been taken:
      * see [isUp].
      */
@@ -121,11 +121,9 @@ private class NotificationSystemRing(private val context: Context, private val b
     override fun start(call: CallId, number: PhoneNumber?, sound: Boolean, vibrate: Boolean): Boolean {
         val kind = SystemRingChannel.of(sound, vibrate)
         val actions = buttons.of(call)
-        if (manager == null || kind == null || actions == null || !manager.areNotificationsEnabled()) return false
-        // Without it Android drops a call style notification.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && !manager.canUseFullScreenIntent()) {
-            return false
-        }
+        if (manager == null || kind == null || actions == null) return false
+        // Android accepts CallStyle when a full-screen intent was requested but denied.
+        // It can also exempt a managed call from the app's notification permission.
         return try {
             manager.createNotificationChannel(channel(kind))
             val importance = manager.getNotificationChannel(kind.id)?.importance

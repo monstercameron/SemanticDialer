@@ -131,7 +131,9 @@ class DialerInCallService : InCallService() {
         val looks = appGraph.callLooks
         notifications?.update(
             LiveCalls.separate.map { live ->
-                live.snapshot(live.number?.let(names::nameOf), live.number?.let(looks::of))
+                live.snapshot(live.number?.let(names::nameOf), live.number?.let(looks::of)).copy(
+                    canScreen = live.state == Call.STATE_RINGING && appGraph.offersScreening(callId(live.key)),
+                )
             },
             LiveCalls.callScreenShown,
         )

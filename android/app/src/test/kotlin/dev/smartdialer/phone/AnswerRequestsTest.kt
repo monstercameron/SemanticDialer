@@ -8,7 +8,7 @@ import org.junit.Test
 /** Only a fresh press of Answer on a notification of this process answers a call. */
 class AnswerRequestsTest {
     private var made = 0
-    private val tickets = AnswerTickets { "ticket-${++made}" }
+    private val tickets = CallButtonTickets { "ticket-${++made}" }
 
     private fun pressed(key: Int, ticket: String?) = ScreenRequest(
         action = CallActivity.ACTION_ANSWER,
@@ -64,6 +64,21 @@ class AnswerRequestsTest {
         assertNotEquals(first, second)
         assertNull(callToAnswer(pressed(2, first), tickets))
         assertEquals(1, callToAnswer(pressed(1, first), tickets))
+    }
+
+    @Test
+    fun screenRequiresItsOwnFreshTicketForTheSameCall() {
+        val answer = tickets.ticketFor(1)
+        val screens = CallButtonTickets { "screen-${++made}" }
+        val press = pressed(1, screens.ticketFor(1)).copy(action = CallActivity.ACTION_SCREEN)
+
+        assertNull(callToScreen(press.copy(ticket = answer), screens))
+        assertNull(callToScreen(press.copy(key = 2), screens))
+        assertNull(callToScreen(press.copy(fromHistory = true), screens))
+        assertNull(callToScreen(press.copy(recreated = true), screens))
+        assertNull(callToAnswer(press.copy(action = CallActivity.ACTION_ANSWER), tickets))
+        assertEquals(1, callToScreen(press, screens))
+        assertNull(callToScreen(press, screens))
     }
 
     @Test

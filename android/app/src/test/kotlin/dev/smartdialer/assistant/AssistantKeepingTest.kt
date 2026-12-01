@@ -174,6 +174,7 @@ private class Kept(val rig: AssistantRig, private val test: TestScope) {
         openings = rigged.openings,
         ids = rigged.ids,
         time = rigged.time,
+        missedWords = rigged.missedWords,
     )
 
     val assistant = CallAssistant(ports, test.backgroundScope)
@@ -263,6 +264,24 @@ class AssistantKeepingTest {
         assertEquals("The user was there", false, message.unread)
         assertTrue(notices.messages.isEmpty())
         assertTrue(notices.answered.isEmpty())
+    }
+
+    @Test
+    fun `a saved message with a transcript gap is queued to be written down again`() = kept {
+        takeMessage()
+        says("Before")
+        rig.transcriber.skip(Duration.ofMillis(600), Duration.ofMillis(400))
+        rig.run()
+        says("After")
+        end()
+
+        val message = messages().single()
+        assertNotNull(message.audio)
+        assertTrue(rig.saved().any { it.isGap })
+        // Where the mark falls among the lines follows the moments the fake recognizer gave them.
+        assertTrue(message.transcript.orEmpty().lines().containsAll(listOf("Before", "Skipped 400 ms", "After")))
+        assertTrue(message.transcript.orEmpty().endsWith("After"))
+        assertEquals(listOf(message.id), missing)
     }
 
     @Test

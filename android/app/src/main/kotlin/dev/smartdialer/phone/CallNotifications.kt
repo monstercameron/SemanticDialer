@@ -193,12 +193,23 @@ internal class CallNotifications(private val service: Service) {
         val named = style(caller)
         verificationText(call.verification)?.let { named.setVerificationText(service.getString(it)) }
         val open = screenIntent(call.key)
-        return builder(channel)
+        val screen = if (call.canScreen) {
+            Notification.Action.Builder(
+                null,
+                service.getString(R.string.notification_screen_call),
+                screeningIntent(service, call.key),
+            ).build()
+        } else {
+            LiveCalls.screens.revoke(call.key)
+            null
+        }
+        fun incomingBuilder() = builder(channel).apply { screen?.let { addAction(it) } }
+        return incomingBuilder()
             .setStyle(named)
             // Do Not Disturb looks for the caller here when deciding whom to let through.
             .addPerson(caller)
             // The same buttons, without saying who is calling.
-            .setPublicVersion(builder(channel).setStyle(style(unnamed())).build())
+            .setPublicVersion(incomingBuilder().setStyle(style(unnamed())).build())
             .setContentIntent(open)
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
             .setFullScreenIntent(open, true)

@@ -154,7 +154,6 @@ import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -627,6 +626,17 @@ internal class AppGraph(private val app: Application) {
     /** What the call controls ask first, or null while there is nothing to ask. */
     val assistantControls: AssistantControls?
         get() = listOfNotNull(madeStranded, madeAssistant).takeIf { it.isNotEmpty() }?.let(::ControlsInTurn)
+
+    @Suppress("TooGenericExceptionCaught")
+    fun offersScreening(call: CallId): Boolean = try {
+        madeAssistant?.offersScreening(call) == true
+    } catch (_: RuntimeException) {
+        false
+    }
+
+    fun screenFromNotification(call: CallId) {
+        madeAssistant?.screenFromNotification(call)
+    }
 
     /** Whether the app's ringing leaves [call] out for now. In doubt, it rings. */
     @Suppress("TooGenericExceptionCaught")

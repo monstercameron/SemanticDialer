@@ -17,6 +17,7 @@
     <string name="notification_calling">Llamando…</string>
     <string name="notification_on_call">En llamada</string>
     <string name="notification_on_hold">En espera</string>
+    <string name="notification_screen_call">Filtrar</string>
     <!-- Sustituye a quien llama en una pantalla de bloqueo que oculta el contenido sensible. -->
     <string name="notification_private_caller">Llamada telefónica</string>
     <string name="notification_hidden_number">Número oculto</string>
@@ -274,7 +275,7 @@
 
     <!-- Configuración -->
     <string name="full_screen_title">Llamadas entrantes a pantalla completa</string>
-    <string name="full_screen_text">Android no permite que Smart Dialer abra una llamada entrante sobre la pantalla bloqueada. Permite las notificaciones a pantalla completa en la siguiente pantalla.</string>
+    <string name="full_screen_text">El acceso a las notificaciones a pantalla completa está desactivado. Android puede mostrar las llamadas entrantes como una notificación en la pantalla de bloqueo. Permite las notificaciones a pantalla completa para que Android pueda abrir la pantalla de llamada.</string>
     <string name="full_screen_open">Abrir ajustes</string>
     <string name="full_screen_later">Ahora no</string>
 

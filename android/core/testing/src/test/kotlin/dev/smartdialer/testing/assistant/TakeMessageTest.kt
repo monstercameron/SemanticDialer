@@ -437,26 +437,95 @@ class TakeMessageTest {
     }
 
     @Test
-    fun `a microphone that cannot be turned off rings the user`() = rig {
+    fun `a refused mute leaves the call ringing`() = everyWiring {
         phone.refusesMute = true
-        takeMessage()
-        until { alert.ringing != null }
-        assertEquals(RingReason.Failed(AssistantFailure.CannotMute), alert.ringing)
+        screen()
+        assertEquals(AssistantOutcome.NotStarted(NotStartedReason.AnswerFailed), untilOver())
+        assertEquals(CallState.Ringing, phone.call(CALL)?.state)
+        assertTrue(phone.sent.isEmpty())
         assertNothingKept()
-        untilOver()
         assertQuiet()
     }
 
     @Test
-    fun `a request to mute that the phone does not carry out rings the user`() = rig {
-        // The request is accepted, but the phone never reports the microphone off: nothing is said.
+    fun `an accepted mute without an observation leaves the call ringing`() = everyWiring {
         phone.ignoresMute = true
-        takeMessage()
-        until { alert.ringing != null }
-        assertEquals(RingReason.Failed(AssistantFailure.CannotMute), alert.ringing)
+        screen()
+        assertEquals(AssistantOutcome.NotStarted(NotStartedReason.AnswerFailed), untilOver())
+        assertEquals(CallState.Ringing, phone.call(CALL)?.state)
+        assertTrue(phone.sent.isEmpty())
         assertNothingKept()
-        untilOver()
         assertQuiet()
+    }
+
+    @Test
+    fun `uncertain emergency status while waiting for mute leaves the call ringing`() = everyWiring {
+        phone.ignoresMute = true
+        screen()
+        phone.change(CALL) { it.copy(emergencyUndecided = true) }
+        phone.userMutes(true)
+        assertEquals(AssistantOutcome.NotStarted(NotStartedReason.Emergency), untilOver())
+        assertEquals(CallState.Ringing, phone.call(CALL)?.state)
+        assertTrue(phone.sent.isEmpty())
+        assertNothingKept()
+    }
+
+    @Test
+    fun `immediate connection waits for mute and the opening waits for mute again`() = everyWiring {
+        phone.ignoresMute = true
+        screen()
+        assertTrue(phone.sent.isEmpty())
+        phone.onUse = {
+            if (phone.call(CALL)?.state == CallState.Active) phone.userMutes(false)
+        }
+        phone.userMutes(true)
+        run()
+        assertEquals(listOf(true), phone.mutedAtAnswer)
+        assertEquals(CallState.Active, phone.call(CALL)?.state)
+        assertTrue(noticeInjector.playbacks.isEmpty())
+        phone.onUse = {}
+        phone.userMutes(true)
+        untilListening()
+    }
+
+    @Test
+    fun `slow input marks the omitted audio between heard lines and keeps the recorded sound`() = rig {
+        takeMessage(MessageTrigger.Rule)
+        untilListening()
+        callerSays("Before")
+        val stalled = CompletableDeferred<Unit>()
+        transcriber.inputPaused = stalled
+        caller.talk(Duration.ofSeconds(30))
+        seconds(25)
+        stalled.complete(Unit)
+        run()
+        callerSays("After")
+
+        val saved = saved()
+        val gap = saved.single { it.isGap }
+        val before = saved.single { it.text == "Before" }
+        val after = saved.single { it.text == "After" }
+        assertTrue(before.at <= gap.at)
+        assertTrue(gap.at + Duration.ofSeconds(1) < after.at)
+        assertEquals(gap.id, state!!.lines.single { it.text == gap.text }.id)
+        assertEquals(AssistantOutcome.MessageTaken, untilOver())
+        val contents = archive.kept.single().contents!!
+        assertTrue(contents.complete)
+        assertFalse(contents.transcriptComplete)
+        assertEquals("Before\n${gap.text}\nAfter", contents.transcript)
+    }
+
+    @Test
+    fun `an engine skipped event is live and saved at its offset from capture start`() = rig {
+        screen()
+        untilListening()
+        transcriber.skip(Duration.ofMillis(100), Duration.ofMillis(300))
+        run()
+
+        val gap = saved().single { it.isGap }
+        assertTrue(gap.at > Duration.ofMillis(100))
+        assertEquals("Skipped 300 ms", gap.text)
+        assertEquals(gap.at, state!!.lines.single { it.id == gap.id }.at)
     }
 
     @Test

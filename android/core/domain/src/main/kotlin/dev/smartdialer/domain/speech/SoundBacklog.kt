@@ -1,20 +1,20 @@
 // The sound of a call on its way to the speech engine. Nothing is let go of without it being known
 // which part of the call it was.
 
-package dev.smartdialer.recording
+package dev.smartdialer.domain.speech
 
 import dev.smartdialer.domain.recording.CallAudioChunk
 import kotlinx.coroutines.channels.Channel
 import java.time.Duration
 
 /** How much sound of one side may wait for the engine: well under a megabyte of call audio. */
-internal val LIVE_WAITING: Duration = Duration.ofSeconds(20)
+private val LIVE_WAITING: Duration = Duration.ofSeconds(20)
 
 /** The least that is let go of at once, so that falling behind is not reported fifty times a second. */
-internal val LIVE_STEP: Duration = Duration.ofSeconds(1)
+private val LIVE_STEP: Duration = Duration.ofSeconds(1)
 
 /** A stretch of one side's sound that is not written down, in time since the sound began. */
-internal data class Missed(val from: Duration, val to: Duration) {
+data class Missed(val from: Duration, val to: Duration) {
     val length: Duration get() = to - from
 }
 
@@ -27,7 +27,7 @@ internal data class Missed(val from: Duration, val to: Duration) {
  * Nothing is kept until [listen]; the sound before then only counts towards the places. Any thread
  * may add, and one coroutine takes.
  */
-internal class SoundBacklog(private val capacity: Duration = LIVE_WAITING, private val step: Duration = LIVE_STEP) {
+class SoundBacklog(private val capacity: Duration = LIVE_WAITING, private val step: Duration = LIVE_STEP) {
     /** The next sound, which begins [at] this time. */
     class Piece(val chunk: CallAudioChunk, val at: Duration)
 
@@ -157,7 +157,7 @@ private val ROUNDING: Duration = Duration.ofMillis(1)
  * Where the sound given to the engine lies in the sound of the call. The engine counts its times
  * from the start of what it was given, which is shorter than the call once sound was missed.
  */
-internal class SoundTimeline {
+class SoundTimeline {
     /** From this much sound given on, this much is added. In order. */
     private class Shift(val from: Duration, val by: Duration)
 
@@ -178,5 +178,19 @@ internal class SoundTimeline {
     fun place(heard: Duration): Duration {
         val shift = shifts.lastOrNull { it.from <= heard } ?: shifts.firstOrNull()
         return heard + (shift?.by ?: Duration.ZERO)
+    }
+
+    /** Places each part of an engine-reported gap on its own side of any input gap. */
+    @Synchronized
+    fun place(missed: Missed): List<Missed> = buildList {
+        var start = missed.from
+        for (shift in shifts) {
+            if (shift.from <= start || shift.from >= missed.to) continue
+            val at = place(start)
+            add(Missed(at, at + (shift.from - start)))
+            start = shift.from
+        }
+        val at = place(start)
+        add(Missed(at, at + (missed.to - start)))
     }
 }

@@ -11,6 +11,9 @@ import dev.smartdialer.domain.recording.CallAudioChunk
 import dev.smartdialer.domain.recording.RecordingGrant
 import dev.smartdialer.domain.speech.EngineException
 import dev.smartdialer.domain.speech.EngineProblem
+import dev.smartdialer.domain.speech.Missed
+import dev.smartdialer.domain.speech.SoundBacklog
+import dev.smartdialer.domain.speech.SoundTimeline
 import dev.smartdialer.domain.speech.SpeechToText
 import dev.smartdialer.domain.speech.TranscriptEvent
 import dev.smartdialer.domain.translation.Language

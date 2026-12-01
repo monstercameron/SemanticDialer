@@ -90,7 +90,7 @@ private fun usualChoice(
 
 /** Whether [call] is, or may be, an emergency call or callback. A phone that cannot say counts as yes. */
 internal fun EmergencyNumbers.involves(call: PhoneCall): Boolean {
-    if (call.emergencyCallback) return true
+    if (call.emergencyUndecided || call.emergencyCallback) return true
     val number = (call.party as? Party.Known)?.number ?: return false
     return try {
         isEmergency(number)

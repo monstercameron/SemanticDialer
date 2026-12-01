@@ -340,9 +340,10 @@ internal class AssistantSession(
         stillOn()
         if (!kept) return false
         mutedBefore = ports.telecom.audio.value.muted
-        // Asked ahead where Telecom allows it, so that a call that connects at once is never open to the
-        // room. Where it does not, the check after answering still holds.
-        mute()
+        // Answer may connect immediately. An accepted request alone says nothing about the microphone.
+        if (!mute() || !awaitMuted()) return false
+        stillOn()
+        if (!ports.telecom.audio.value.muted) return false
         answerSent = true
         if (ports.telecom.send(call, CallAction.Answer) != ActionResult.Requested) {
             answerSent = false
@@ -362,12 +363,14 @@ internal class AssistantSession(
         if (!quiet) throw Broken(AssistantFailure.CannotMute)
         // The opening starts only once the phone itself says that the microphone is off, not once the
         // request was accepted.
-        val observed = ports.telecom.audio.value.muted ||
-            withTimeoutOrNull(limits.marking.toMillis()) { ports.telecom.audio.first { it.muted } } != null
+        val observed = awaitMuted()
         stillOn()
-        if (!observed) throw Broken(AssistantFailure.CannotMute)
+        if (!observed || !ports.telecom.audio.value.muted) throw Broken(AssistantFailure.CannotMute)
         return true
     }
+
+    private suspend fun awaitMuted(): Boolean =
+        withTimeoutOrNull(limits.marking.toMillis()) { ports.telecom.audio.first { it.muted } } != null
 
     private suspend fun keepOwnership(): Boolean = try {
         withTimeoutOrNull(limits.marking.toMillis()) { ports.ownership.keep(call) } == true
@@ -381,12 +384,13 @@ internal class AssistantSession(
     private fun mute(): Boolean {
         if (isOver || parked) return false
         // Marked first: asking can run code that ends the conversation at once.
+        val alreadyAsked = mutedByUs
         mutedByUs = true
         val done = ports.telecom.setMuted(true) == ActionResult.Requested
         if (isOver || parked) {
             ports.telecom.setMuted(mutedBefore)
         } else if (!done) {
-            mutedByUs = false
+            mutedByUs = alreadyAsked
         }
         return done
     }
@@ -907,7 +911,7 @@ internal class AssistantSession(
     private fun line(line: AssistantLine) = show { shown ->
         val old = shown.lines.indexOfFirst { it.id == line.id }
         val lines = if (old < 0) shown.lines + line else shown.lines.toMutableList().also { it[old] = line }
-        shown.copy(lines = lines)
+        shown.copy(lines = lines.sortedBy { it.at })
     }
 
     /** How far into the call it is now. */
