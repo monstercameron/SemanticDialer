@@ -93,8 +93,14 @@ class AndroidVoicemailRepository internal constructor(
     private suspend fun load(filter: MessageFilter, limit: Int): VoicemailInbox {
         gateway.blocker()?.let { return blocked(it) }
         val current = gateway.visualVoicemailPackages()
+        var whole = true
         val rows = when (val read = gateway.voicemails(null, MAX_VOICEMAILS, ::voicemailRow)) {
-            is DataResult.Ready -> read.value.filter { it.isShown(current) }
+            is DataResult.Ready -> {
+                // As many as may be read: there may be more, and one not seen is not known to be gone.
+                whole = read.value.size < MAX_VOICEMAILS
+                read.value.filter { it.isShown(current) }
+            }
+
             is DataResult.Unavailable -> return blocked(read.reason.block())
         }
         val sources = when (val read = gateway.statuses(::statusRow)) {
@@ -114,7 +120,7 @@ class AndroidVoicemailRepository internal constructor(
                 .take(limit.coerceAtLeast(0))
                 .toList()
         }
-        return VoicemailInbox(voicemailState(sources, rows.isNotEmpty()), messages, sources)
+        return VoicemailInbox(voicemailState(sources, rows.isNotEmpty()), messages, sources, whole)
     }
 
     private fun blocked(block: VoicemailBlock) = VoicemailInbox(VoicemailState.Blocked(block))

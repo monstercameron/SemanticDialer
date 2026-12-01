@@ -23,6 +23,11 @@ data class VoicemailInbox(
     val messages: List<VoiceMessage> = emptyList(),
     /** Each source's own report, to tell one SIM from another. */
     val sources: List<VoicemailSource> = emptyList(),
+    /**
+     * False when the phone holds more voicemail than was read, so that one missing from [messages]
+     * is not known to be gone.
+     */
+    val whole: Boolean = true,
 ) {
     /**
      * Whether to put "Call voicemail" forward: the list may be incomplete, or one of the sources

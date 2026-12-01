@@ -281,11 +281,12 @@ internal class VoicemailTranscriber(
 
     /** Whether this list shows that voicemail [id] is not on the phone. One it cannot read shows nothing. */
     private fun VoicemailInbox.lacks(id: MessageId): Boolean =
-        state !is VoicemailState.Blocked && messages.none { it.id == id }
+        state !is VoicemailState.Blocked && whole && messages.none { it.id == id }
 
     /** Removes the words of voicemail that was deleted, here or by the app that provides it. */
     private suspend fun forgetGone(saved: VoicemailTextStore, inbox: VoicemailInbox) {
-        if (inbox.state is VoicemailState.Blocked) return
+        // A list that is not the whole of what the phone holds shows nothing to be gone.
+        if (inbox.state is VoicemailState.Blocked || !inbox.whole) return
         quietly {
             val there = inbox.messages.associate { it.id to it.receivedAt }
             saved.texts().first().values

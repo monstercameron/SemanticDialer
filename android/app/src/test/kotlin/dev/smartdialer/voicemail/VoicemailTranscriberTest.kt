@@ -70,12 +70,15 @@ private class Phone : VoicemailRepository {
     /** Requests that could make another app go to the carrier. */
     var fetches = 0
 
+    /** False when the phone holds more than the list shows. */
+    var whole = true
+
     fun put(vararg messages: VoiceMessage) {
         held.value = messages.sortedByDescending { it.receivedAt }
     }
 
     override fun inbox(filter: MessageFilter, limit: Int): Flow<VoicemailInbox> = combine(state, held) { now, all ->
-        VoicemailInbox(now, if (now is VoicemailState.Blocked) emptyList() else all)
+        VoicemailInbox(now, if (now is VoicemailState.Blocked) emptyList() else all, whole = whole)
     }
 
     override fun messages(filter: MessageFilter, limit: Int): Flow<List<VoiceMessage>> = held
@@ -424,6 +427,20 @@ class VoicemailTranscriberTest {
         runCurrent()
 
         assertEquals(setOf(SECOND), texts.held.value.keys)
+    }
+
+    @Test
+    fun wordsStayWhenTheListIsNotTheWholeOfWhatThePhoneHolds() = runTest {
+        phone.put(voicemail(FIRST, 100), voicemail(SECOND, 200))
+        started()
+        assertEquals(setOf(FIRST, SECOND), texts.held.value.keys)
+
+        // An old voicemail past the newest page is missing from the list, not gone from the phone.
+        phone.whole = false
+        phone.put(voicemail(SECOND, 200))
+        runCurrent()
+
+        assertEquals(setOf(FIRST, SECOND), texts.held.value.keys)
     }
 
     @Test
