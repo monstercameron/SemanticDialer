@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Never add INTERNET. All of these are runtime permissions, and every one may be missing.
          The location ones are not part of the default phone app role and are asked for apart. -->
     <!-- Contacts: names, numbers, photos and favorites. Writing is only for the favorite star. -->
@@ -15,4 +16,14 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- For a call that arrives with no screen of the app showing. Asked for last, on its own. -->
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <!-- Voicemail that carrier and system apps put on the phone. Android gives all three with the
+         default phone app role. Reading and writing other apps' voicemail is for system apps and
+         that role only. -->
+    <uses-permission android:name="com.android.voicemail.permission.ADD_VOICEMAIL" />
+    <uses-permission
+        android:name="com.android.voicemail.permission.READ_VOICEMAIL"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="com.android.voicemail.permission.WRITE_VOICEMAIL"
+        tools:ignore="ProtectedPermissions" />
 </manifest>
