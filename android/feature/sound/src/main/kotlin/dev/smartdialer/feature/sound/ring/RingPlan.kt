@@ -16,10 +16,14 @@ internal val RingMode.sounds: Boolean get() = this == RingMode.Both || this == R
 internal val RingMode.vibrates: Boolean get() = this == RingMode.Both || this == RingMode.Vibrate
 
 /**
- * What a ringing call does. The phone comes first: a request for silence, another call, Do Not
- * Disturb ([allowedByDoNotDisturb] is false) and the silent switch each end all noise. On vibrate,
- * every call that is not silent vibrates and none sounds. Otherwise [mode], the person's choice or
+ * What a ringing call does. The phone comes first: another call, Do Not Disturb
+ * ([allowedByDoNotDisturb] is false) and the silent switch each end all noise. On vibrate, every
+ * call that is not silent vibrates and none sounds. Otherwise [mode], the person's choice or
  * everyone's, decides.
+ *
+ * A request to ring silently and a [mode] of Silent also end all noise, but only when
+ * [emergencyCallback] is false. A call that is or may be a call back after an emergency ignores the
+ * request, and rings and vibrates in place of Silent.
  *
  * "Ring through silent" is not honoured: Android mutes ringtones in silent mode.
  */
@@ -29,11 +33,17 @@ internal fun planRing(
     allowedByDoNotDisturb: Boolean,
     silentRequested: Boolean = false,
     otherCall: Boolean = false,
-): RingPlan = when {
-    silentRequested || otherCall || !allowedByDoNotDisturb -> RingPlan()
-    mode == RingMode.Silent || phone.ringer == RingerSwitch.Silent -> RingPlan()
-    phone.ringer == RingerSwitch.Vibrate -> RingPlan(vibrate = true)
-    else -> RingPlan(sound = mode.sounds && !phone.ringVolumeZero, vibrate = mode.vibrates)
+    emergencyCallback: Boolean? = null,
+): RingPlan {
+    val maySilence = emergencyCallback == false
+    val chosen = if (mode == RingMode.Silent && !maySilence) RingMode.Both else mode
+    return when {
+        otherCall || !allowedByDoNotDisturb -> RingPlan()
+        silentRequested && maySilence -> RingPlan()
+        chosen == RingMode.Silent || phone.ringer == RingerSwitch.Silent -> RingPlan()
+        phone.ringer == RingerSwitch.Vibrate -> RingPlan(vibrate = true)
+        else -> RingPlan(sound = chosen.sounds && !phone.ringVolumeZero, vibrate = chosen.vibrates)
+    }
 }
 
 /** How long a ringtone that starts quiet takes to reach full volume. */

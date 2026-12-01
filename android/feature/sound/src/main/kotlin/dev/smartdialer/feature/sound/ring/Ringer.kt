@@ -11,7 +11,10 @@ data class RingingCall(
     val number: PhoneNumber? = null,
     /** The person, when already known; otherwise the ringer looks the number up. */
     val person: PersonId? = null,
-    /** Android's `Call.Details.EXTRA_SILENT_RINGING_REQUESTED`: screening asked for silence. */
+    /**
+     * Android's `Call.EXTRA_SILENT_RINGING_REQUESTED`: screening asked to ring silently. Ignored
+     * unless [emergencyCallback] is false.
+     */
     val silentRingingRequested: Boolean = false,
     /**
      * Android 14 and later: `Call.EXTRA_IS_SUPPRESSED_BY_DO_NOT_DISTURB`. Null when the phone does
@@ -20,24 +23,48 @@ data class RingingCall(
     val suppressedByDoNotDisturb: Boolean? = null,
     /** Another call is already connected, held or being placed. Android plays its waiting tone. */
     val otherCallInProgress: Boolean = false,
+    /**
+     * Whether this may be a call back after an emergency call. Pass false only when every check says
+     * it is not: `PROPERTY_EMERGENCY_CALLBACK_MODE`, `PROPERTY_NETWORK_IDENTIFIED_EMERGENCY_CALL`,
+     * `EXTRA_LAST_EMERGENCY_CALLBACK_TIME_MILLIS` and the app's own record of emergency calls. Null
+     * means not known, and is treated like true: neither a ring mode of Silent nor a request to ring
+     * silently then silences the call. The phone's silent switch and Do Not Disturb still apply.
+     */
+    val emergencyCallback: Boolean? = null,
 )
+
+/** What kept a call from being announced as chosen. */
+enum class RingProblem {
+    /** Android refused audio focus, so the app's ringtone may not be heard. */
+    SoundRefused,
+
+    /** Neither the chosen ringtone nor the phone's default could be played. */
+    SoundFailed,
+
+    /** Nothing sounds or vibrates for a call that should. The screen is all the user has. */
+    NoAlert,
+}
 
 /**
  * Plays the ringtone and vibration of incoming calls with each person's choices, respecting the
  * silent switch and Do Not Disturb. Make one with [androidRinger]; call it on the main thread.
  *
- * What the call service must do, all of it:
+ * What the call service must do, all of it. The service builds each [RingingCall]:
  * 1. Declare `android.telecom.IN_CALL_SERVICE_RINGING` = true on the service. Until then Android
  *    rings, and this must not be called, or the phone rings twice. Give the incoming call
  *    notification channel no sound and no vibration.
- * 2. Call [ring] once for each call that enters `STATE_RINGING`.
- * 3. Call [silence] from `InCallService.onSilenceRinger()`, and for flip to silence. The call goes
- *    on ringing without noise.
+ * 2. Call [ring] once for each call that enters `STATE_RINGING`, with everything known about it.
+ *    A request that arrives later does not change a call that already rings.
+ * 3. Call [silence] from `InCallService.onSilenceRinger()`, for flip to silence, and when the
+ *    app's own screening silences a ringing call. The call goes on ringing without noise. It
+ *    always silences, so never call it for a rule on a possible emergency callback.
  * 4. Call [stop] with the call's id as soon as it leaves `STATE_RINGING` (answered, declined, hung
  *    up) or is removed. If another call still rings then, call [ring] for it again.
  * 5. Call [stop] with no id in `onUnbind` and `onDestroy`.
  * 6. From Android 17, playing in the background needs the service to be in the foreground (phone
- *    call type) before [ring]; without it the sound is silently dropped.
+ *    call type) before [ring]; without it the sound is dropped. When Android refuses audio focus,
+ *    the ringer vibrates, asks the system to play the ringtone with a notification, and reports
+ *    [RingProblem.SoundRefused].
  */
 interface Ringer {
     /** Starts ringing for [call]. Does nothing while another call is already ringing here. */

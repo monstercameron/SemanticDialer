@@ -16,7 +16,7 @@ import dev.smartdialer.feature.sound.pattern.Waveform
 import dev.smartdialer.model.PhoneNumber
 import kotlinx.coroutines.withContext
 
-private val ringtoneAudio: AudioAttributes = AudioAttributes.Builder()
+internal val ringtoneAudio: AudioAttributes = AudioAttributes.Builder()
     .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
     .build()
@@ -39,7 +39,13 @@ internal class AndroidTonePlayer(private val context: Context) : TonePlayer {
 
     // A file or provider can fail in many ways, and each of them only means "cannot be played".
     @Suppress("TooGenericExceptionCaught")
-    override fun play(uri: String, looping: Boolean, volume: Float, onEnd: (failed: Boolean) -> Unit): Boolean {
+    override fun play(
+        uri: String,
+        looping: Boolean,
+        volume: Float,
+        startMillis: Long,
+        onEnd: (failed: Boolean) -> Unit,
+    ): PlayStart {
         stop()
         val next = MediaPlayer()
 
@@ -48,27 +54,42 @@ internal class AndroidTonePlayer(private val context: Context) : TonePlayer {
             stop()
             onEnd(failed)
         }
+
+        // The player's own looping goes back to the very beginning, so a later start repeats here.
+        fun begin() {
+            if (player !== next) return
+            try {
+                val length = next.duration
+                if (startMillis > 0 && (length <= 0 || startMillis < length)) {
+                    next.seekTo(startMillis, MediaPlayer.SEEK_CLOSEST)
+                }
+                next.start()
+            } catch (_: Exception) {
+                end(true)
+            }
+        }
         return try {
             next.setAudioAttributes(ringtoneAudio)
             next.setDataSource(context, Uri.parse(uri))
-            next.isLooping = looping
+            next.isLooping = looping && startMillis <= 0
             next.setVolume(volume, volume)
-            next.setOnPreparedListener { if (player === next) next.start() }
-            next.setOnCompletionListener { end(false) }
+            next.setOnPreparedListener { begin() }
+            next.setOnCompletionListener { if (looping) begin() else end(false) }
             next.setOnErrorListener { _, _, _ ->
                 end(true)
                 true
             }
             player = next
-            // Ringing goes on even when another app will not give way.
-            audio?.requestAudioFocus(focus)
+            // Android 17 refuses focus, and drops the sound, for an app it counts as in the
+            // background. The sound still starts, as another refusal may leave it audible.
+            val answer = audio?.requestAudioFocus(focus)
             next.prepareAsync()
-            true
+            if (answer == AudioManager.AUDIOFOCUS_REQUEST_FAILED) PlayStart.Refused else PlayStart.Started
         } catch (_: Exception) {
             if (player === next) player = null
             next.release()
             audio?.abandonAudioFocusRequest(focus)
-            false
+            PlayStart.Failed
         }
     }
 

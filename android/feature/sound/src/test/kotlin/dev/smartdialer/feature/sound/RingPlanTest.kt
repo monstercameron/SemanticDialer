@@ -16,8 +16,8 @@ class RingPlanTest {
     private val vibrate = RingPlan(vibrate = true)
     private val nothing = RingPlan()
 
-    private fun plans(phone: PhoneAudio, allowed: Boolean = true) =
-        RingMode.entries.map { planRing(it, phone, allowed) }
+    private fun plans(phone: PhoneAudio, allowed: Boolean = true, emergency: Boolean? = false) =
+        RingMode.entries.map { planRing(it, phone, allowed, emergencyCallback = emergency) }
 
     @Test
     fun theModeDecidesOnANormalPhone() {
@@ -55,8 +55,31 @@ class RingPlanTest {
 
     @Test
     fun aRequestForSilenceAndASecondCallMakeNoNoise() {
-        assertEquals(nothing, planRing(RingMode.Both, PhoneAudio(), true, silentRequested = true))
+        val asked = planRing(RingMode.Both, PhoneAudio(), true, silentRequested = true, emergencyCallback = false)
+
+        assertEquals(nothing, asked)
         assertEquals(nothing, planRing(RingMode.Both, PhoneAudio(), true, otherCall = true))
+    }
+
+    @Test
+    fun neitherSilentModeNorARequestSilencesAPossibleEmergencyCallback() {
+        listOf(true, null).forEach { emergency ->
+            assertEquals(listOf(both, sound, vibrate, both), plans(PhoneAudio(), emergency = emergency))
+            RingMode.entries.forEach { mode ->
+                val plan = planRing(mode, PhoneAudio(), true, silentRequested = true, emergencyCallback = emergency)
+                assertEquals(false, plan.quiet)
+            }
+        }
+    }
+
+    @Test
+    fun thePhonesOwnSettingsStillApplyToAnEmergencyCallback() {
+        val silent = PhoneAudio(ringer = RingerSwitch.Silent)
+        val onVibrate = PhoneAudio(ringer = RingerSwitch.Vibrate)
+
+        assertEquals(List(4) { nothing }, plans(silent, emergency = true))
+        assertEquals(List(4) { nothing }, plans(PhoneAudio(doNotDisturb = true), allowed = false, emergency = true))
+        assertEquals(List(4) { vibrate }, plans(onVibrate, emergency = true))
     }
 
     @Test

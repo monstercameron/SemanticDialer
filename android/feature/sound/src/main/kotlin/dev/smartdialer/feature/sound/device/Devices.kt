@@ -24,13 +24,32 @@ internal interface DeviceTones {
     suspend fun keep(uri: String): DeviceTone?
 }
 
+/** How starting a sound went. */
+internal enum class PlayStart {
+    /** It is starting. */
+    Started,
+
+    /** It is starting, but Android refused audio focus, so it may not be heard. */
+    Refused,
+
+    /** It cannot be played at all. */
+    Failed,
+}
+
 /** Plays one sound at a time as a ringtone, so that the phone's ring volume and silent mode apply. */
 internal interface TonePlayer {
     /**
-     * Starts [uri], replacing what played before. Returns false when it cannot start at all.
-     * [onEnd] runs later, once, if the sound finishes or fails, but not after [stop].
+     * Starts [uri] at [startMillis], replacing what played before; each repeat starts there too. A
+     * sound that is shorter starts at its beginning. [onEnd] runs later, once, if the sound
+     * finishes or fails, but not after [stop].
      */
-    fun play(uri: String, looping: Boolean, volume: Float, onEnd: (failed: Boolean) -> Unit): Boolean
+    fun play(
+        uri: String,
+        looping: Boolean,
+        volume: Float,
+        startMillis: Long = 0,
+        onEnd: (failed: Boolean) -> Unit,
+    ): PlayStart
 
     /** Changes the volume of what is playing, from 0 to 1 of the ring volume. */
     fun setVolume(volume: Float)
@@ -72,6 +91,21 @@ internal interface PhoneSoundState {
      * be found out. It can take seconds. Main-safe.
      */
     suspend fun doNotDisturbAllows(number: PhoneNumber?): Boolean
+}
+
+/** The ringtones set for single contacts in the phone's contacts. */
+internal fun interface ContactRingtones {
+    /** The address of the ringtone of the contact with [number], or null. May block and throw. */
+    suspend fun of(number: PhoneNumber): String?
+}
+
+/** The phone's default ringtone played by the system itself, for when the app cannot be heard. */
+internal interface BackupRingtone {
+    /** Asks the system to start it. False when the system cannot be asked. */
+    fun start(): Boolean
+
+    /** Ends it. Safe to repeat. */
+    fun cancel()
 }
 
 /** What playing something needs. [defaultTone] is the address of the phone's default ringtone. */

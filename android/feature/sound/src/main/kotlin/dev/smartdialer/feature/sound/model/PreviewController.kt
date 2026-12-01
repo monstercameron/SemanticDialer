@@ -2,6 +2,7 @@ package dev.smartdialer.feature.sound.model
 
 import androidx.annotation.StringRes
 import dev.smartdialer.feature.sound.R
+import dev.smartdialer.feature.sound.device.PlayStart
 import dev.smartdialer.feature.sound.device.PlaybackDevices
 import dev.smartdialer.feature.sound.device.RingerSwitch
 import dev.smartdialer.feature.sound.pattern.toWaveform
@@ -114,11 +115,12 @@ internal class PreviewController(private val devices: PlaybackDevices, private v
                 tone.uri == null -> notice = PreviewNotice.NoToneAudio
 
                 else -> {
-                    sounds = devices.player.play(
+                    val start = devices.player.play(
                         tone.uri,
                         looping = request.loopTone,
                         volume = ringVolume(0, request.startQuiet),
                     ) { failed -> toneEnded(request, failed) }
+                    sounds = start != PlayStart.Failed
                     notice = when {
                         !sounds -> PreviewNotice.ToneFailed
                         tone.standIn -> PreviewNotice.DefaultInstead

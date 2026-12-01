@@ -143,4 +143,7 @@
     <string name="sound_editor_stop">Stop</string>
     <string name="sound_editor_save">Save and use</string>
     <string name="sound_editor_delete">Delete melody</string>
+    <!-- Notification shown only when the app cannot play its ringtone itself -->
+    <string name="sound_backup_channel">Backup ringtone</string>
+    <string name="sound_backup_title">Incoming call</string>
 </resources>

@@ -1,9 +1,12 @@
 package dev.smartdialer.feature.sound
 
+import dev.smartdialer.feature.sound.device.BackupRingtone
+import dev.smartdialer.feature.sound.device.ContactRingtones
 import dev.smartdialer.feature.sound.device.DeviceTone
 import dev.smartdialer.feature.sound.device.DeviceTones
 import dev.smartdialer.feature.sound.device.PhoneAudio
 import dev.smartdialer.feature.sound.device.PhoneSoundState
+import dev.smartdialer.feature.sound.device.PlayStart
 import dev.smartdialer.feature.sound.device.PlaybackDevices
 import dev.smartdialer.feature.sound.device.SoundDevices
 import dev.smartdialer.feature.sound.device.ToneOrigin
@@ -38,6 +41,11 @@ internal val pickedTone = DeviceTone("content://files/song", "My song", ToneOrig
 internal class FakeTonePlayer : TonePlayer {
     /** Addresses that cannot start. */
     val broken = mutableSetOf<String>()
+
+    /** Whether Android refuses audio focus. */
+    var refused = false
+    var startMillis = 0L
+        private set
     val started = mutableListOf<String>()
     var playing: String? = null
         private set
@@ -47,15 +55,22 @@ internal class FakeTonePlayer : TonePlayer {
         private set
     private var onEnd: ((Boolean) -> Unit)? = null
 
-    override fun play(uri: String, looping: Boolean, volume: Float, onEnd: (failed: Boolean) -> Unit): Boolean {
+    override fun play(
+        uri: String,
+        looping: Boolean,
+        volume: Float,
+        startMillis: Long,
+        onEnd: (failed: Boolean) -> Unit,
+    ): PlayStart {
         stop()
-        if (uri in broken) return false
+        if (uri in broken) return PlayStart.Failed
+        this.startMillis = startMillis
         started += uri
         playing = uri
         this.looping = looping
         this.volume = volume
         this.onEnd = onEnd
-        return true
+        return if (refused) PlayStart.Refused else PlayStart.Started
     }
 
     override fun setVolume(volume: Float) {
@@ -100,11 +115,46 @@ internal class FakePhoneSound(var audio: PhoneAudio = PhoneAudio()) : PhoneSound
     var allows: Boolean? = false
     var asked: PhoneNumber? = null
 
-    override fun now() = audio
+    /** Whether the settings cannot be read. */
+    var fails = false
+
+    override fun now(): PhoneAudio {
+        check(!fails) { "No audio service" }
+        return audio
+    }
 
     override suspend fun doNotDisturbAllows(number: PhoneNumber?): Boolean {
         asked = number
         return allows ?: awaitCancellation()
+    }
+}
+
+internal class FakeContactRingtones : ContactRingtones {
+    val tones = mutableMapOf<PhoneNumber, String>()
+
+    /** Whether a lookup fails, or never answers. */
+    var fails = false
+    var hangs = false
+
+    override suspend fun of(number: PhoneNumber): String? {
+        if (fails) error("No contacts")
+        if (hangs) awaitCancellation()
+        return tones[number]
+    }
+}
+
+internal class FakeBackupRingtone : BackupRingtone {
+    var available = true
+    var ringing = false
+        private set
+
+    override fun start(): Boolean {
+        ringing = available
+        return available
+    }
+
+    override fun cancel() {
+        ringing = false
     }
 }
 
@@ -128,6 +178,8 @@ internal class Rig {
     val vibrator = FakeVibration()
     val phone = FakePhoneSound()
     val tones = FakeDeviceTones()
+    val contactTones = FakeContactRingtones()
+    val backup = FakeBackupRingtone()
     val playback = PlaybackDevices(player, vibrator, phone, DEFAULT_TONE)
     val devices = SoundDevices(tones, playback)
 }
