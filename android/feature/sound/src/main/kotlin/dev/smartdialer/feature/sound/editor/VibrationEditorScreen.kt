@@ -63,14 +63,13 @@ private fun suggestedName(suggested: SuggestedName): String = when (suggested) {
 @Composable
 private fun choices(values: List<Pair<Int, Int>>) = values.map { (value, label) -> value to stringResource(label) }
 
-/** The editor. [largeTargets] makes every step at least 48 dp wide, for a screen reader. */
+/** The editor. Every step is at least 48 dp wide, so the grid has fewer columns on a narrow screen. */
 @Composable
 internal fun VibrationEditorScreen(
     state: EditorState?,
     actions: EditorActions,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    largeTargets: Boolean = rememberTouchExploration(),
 ) {
     SoundScaffold(stringResource(R.string.sound_editor_title), onBack, modifier) { short ->
         if (state == null) return@SoundScaffold
@@ -94,7 +93,6 @@ internal fun VibrationEditorScreen(
             brush = state.brush,
             current = if (playing && !removed) state.preview.step else -1,
             cellHeight = if (short) 48.dp else 72.dp,
-            largeTargets = largeTargets,
             actions = actions,
             modifier = Modifier.padding(top = 8.dp),
         )

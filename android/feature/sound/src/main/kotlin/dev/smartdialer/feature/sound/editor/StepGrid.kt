@@ -87,10 +87,10 @@ internal fun rememberTouchExploration(): Boolean {
     return on
 }
 
-/** Eight steps to a row, or four when [largeTargets] are wanted and eight would be too narrow. */
-internal fun gridColumns(width: Dp, largeTargets: Boolean): Int {
+/** Eight steps to a row, or four when eight would leave each less than 48 dp wide. */
+internal fun gridColumns(width: Dp): Int {
     val eachOfEight = (width - gridGap * (WIDE_COLUMNS - 1)) / WIDE_COLUMNS
-    return if (largeTargets && eachOfEight < minimumTarget) NARROW_COLUMNS else WIDE_COLUMNS
+    return if (eachOfEight < minimumTarget) NARROW_COLUMNS else WIDE_COLUMNS
 }
 
 /**
@@ -104,7 +104,6 @@ internal fun StepGrid(
     brush: Int,
     current: Int,
     cellHeight: Dp,
-    largeTargets: Boolean,
     actions: EditorActions,
     modifier: Modifier = Modifier,
 ) {
@@ -114,7 +113,7 @@ internal fun StepGrid(
     val latestBrush by rememberUpdatedState(brush)
     val latestActions by rememberUpdatedState(actions)
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val columns = gridColumns(maxWidth, largeTargets)
+        val columns = gridColumns(maxWidth)
         Column(
             Modifier
                 .fillMaxWidth()

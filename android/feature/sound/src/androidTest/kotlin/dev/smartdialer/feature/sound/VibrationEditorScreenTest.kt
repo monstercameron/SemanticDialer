@@ -61,7 +61,7 @@ class VibrationEditorScreenTest {
     fun show() {
         val state = EditorState(SuggestedName.New(1), steps = listOf(1) + List(15) { 0 })
         compose.setContent {
-            SmartDialerTheme { VibrationEditorScreen(state, actions, onBack = {}, largeTargets = true) }
+            SmartDialerTheme { VibrationEditorScreen(state, actions, onBack = {}) }
         }
         compose.enableAccessibilityChecks()
     }

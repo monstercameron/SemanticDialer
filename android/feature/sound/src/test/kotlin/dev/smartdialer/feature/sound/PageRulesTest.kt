@@ -36,11 +36,11 @@ class PageRulesTest {
     }
 
     @Test
-    fun aScreenReaderGetsFourColumnsOnlyWhenEightWouldBeTooNarrow() {
-        assertEquals(8, gridColumns(328.dp, largeTargets = false))
-        assertEquals(4, gridColumns(328.dp, largeTargets = true))
-        assertEquals(8, gridColumns(600.dp, largeTargets = true))
-        assertEquals(8, gridColumns(426.dp, largeTargets = true))
+    fun eachStepIsAtLeast48dpSoNarrowScreensGetFourColumns() {
+        assertEquals(4, gridColumns(328.dp))
+        assertEquals(8, gridColumns(426.dp))
+        assertEquals(8, gridColumns(600.dp))
+        assertEquals(4, gridColumns(425.dp))
     }
 
     // Unit tests run in the module's directory.
