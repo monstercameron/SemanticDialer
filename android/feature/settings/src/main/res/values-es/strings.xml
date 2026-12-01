@@ -418,7 +418,7 @@
     <string name="settings_data_files_unreadable">Archivos que no se pueden leer: %1$d</string>
     <!-- %1$d es un número de elementos. -->
     <string name="settings_data_items_unreadable">Elementos guardados omitidos porque no se pueden leer, ellos o su registro de consentimiento: %1$d</string>
-    <string name="settings_data_history_not_exported">El historial de llamadas no está en el archivo: no se pudo leer. Haz que esta sea la aplicación de teléfono, permite el acceso al registro de llamadas y exporta de nuevo.</string>
+    <string name="settings_data_history_not_exported">Falta en el archivo parte o todo el historial de llamadas: no se pudo leer hasta el final. Haz que esta sea la aplicación de teléfono, permite el acceso al registro de llamadas y exporta de nuevo.</string>
     <string name="settings_data_contacts_not_exported">No se pudieron leer los contactos, así que quizá las opciones sobre personas no se asocien en otro teléfono. Permite el acceso a los contactos y exporta de nuevo.</string>
     <!-- %1$d es un número de elementos. -->
     <string name="settings_data_people_gone">Personas con opciones guardadas que no están en tus contactos, por lo que otro teléfono no podrá asociarlas: %1$d</string>
@@ -426,6 +426,8 @@
     <string name="settings_data_import_check_title">Importado, con cosas que revisar</string>
     <!-- %1$d es un número de elementos. -->
     <string name="settings_data_history_not_restored">Llamadas no añadidas al historial: %1$d. Haz que esta sea la aplicación de teléfono, permite el acceso al registro de llamadas e importa el archivo de nuevo.</string>
+    <!-- %1$d es un número de llamadas. Una línea es una SIM u otra cuenta para llamar. -->
+    <string name="settings_data_history_lines_unmatched">Llamadas añadidas al historial sin SIM, porque su SIM o cuenta de llamadas no se reconoció en este teléfono: %1$d</string>
     <string name="settings_data_contacts_not_matched">No se pudieron leer los contactos, así que no se asoció a las personas. Permite el acceso a los contactos e importa el archivo de nuevo.</string>
     <!-- %1$d es un número de elementos. -->
     <string name="settings_data_people_unmatched">Personas no encontradas en los contactos de este teléfono: %1$d</string>

@@ -177,6 +177,16 @@ class BackupViewModelTest {
     }
 
     @Test
+    fun callsRestoredWithoutTheirSimAreSaid() {
+        val report = ImportReport(history = HistoryRestore(added = 9, unmatchedLines = 3))
+
+        val lines = importNotice(BackupResult.Imported(report, intoNewDatabase = false))
+
+        assertFalse(report.complete)
+        assertEquals(listOf(NoticeLine(R.string.settings_data_history_lines_unmatched, 3)), lines)
+    }
+
+    @Test
     fun anAbandonedPassphraseIsCleared() = runTest {
         val model = BackupViewModel(null, FakeSettingsStore(BackupSettings()))
         val passphrase = "secret".toCharArray()

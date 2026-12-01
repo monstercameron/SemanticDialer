@@ -90,26 +90,16 @@ internal class Core(
     }
 
     /**
-     * [write] for what a permission allows. [check], which throws once the permission is gone, is
-     * asked after the write is saved: a withdrawal that came between the last look inside [block]
-     * and the commit is caught there. Then what [block] returned beside its result takes the write
-     * back, before any other write and before anyone is told, and the failure is thrown on.
+     * [write] for what a permission allows. [decide] is handed the commit once all of [block] is
+     * done: it runs it while the permission stands, or throws. The permission is thereby part of the
+     * durable write: when it throws, or the app stops before the commit, nothing was saved and no
+     * reader saw any of it. Nothing is ever saved first and taken back later.
      */
-    suspend fun <T> writeThenCheck(check: () -> Unit, block: () -> Pair<T, () -> Unit>): T = writing.withLock {
+    suspend fun <T> writePermitted(decide: (commit: () -> Unit) -> Unit, block: () -> T): T = writing.withLock {
         withContext(NonCancellable + dispatchers.io) {
             tracked.written.clear()
-            val (result, undo) = db.transaction(block)
-            var kept = false
-            try {
-                check()
-                kept = true
-            } finally {
-                try {
-                    if (!kept) db.transaction(undo)
-                } finally {
-                    tellOfWrite()
-                }
-            }
+            val result = db.transaction(decide, block)
+            tellOfWrite()
             result
         }
     }

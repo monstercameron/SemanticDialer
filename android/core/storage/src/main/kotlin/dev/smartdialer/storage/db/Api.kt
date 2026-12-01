@@ -64,7 +64,7 @@ interface RecordingWriter {
     /**
      * Saves a new, unfinished recording of the grant's call together with its consent record. Call
      * it before any audio is kept. Throws [NoConsentException], saving nothing, when the grant is
-     * withdrawn, also while this is being written or saved.
+     * withdrawn, also while this is being written, up to its commit.
      *
      * @param call the recording's own copy of the call
      */
@@ -90,8 +90,8 @@ interface CallPlaceStore {
     fun tags(): Flow<Map<CallId, PlaceTag>>
 
     /**
-     * Tags a call that began at [startedAt] under each of the ids the call log may give it. Only the
-     * newest tags are kept.
+     * Tags a call that began at [startedAt] under each of the ids the call log may give it. It is
+     * saved as one call however many ids it has, and only the newest calls keep their tag.
      */
     suspend fun tag(calls: Set<CallId>, startedAt: Instant, place: PlaceTag)
 }

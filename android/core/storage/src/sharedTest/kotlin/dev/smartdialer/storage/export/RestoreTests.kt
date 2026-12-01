@@ -1,10 +1,13 @@
 package dev.smartdialer.storage.export
 
 import dev.smartdialer.domain.data.NotesEdit
+import dev.smartdialer.domain.export.ApplyResult
 import dev.smartdialer.domain.export.ExportCategory
 import dev.smartdialer.domain.export.ExportResult
+import dev.smartdialer.domain.export.HISTORY_BATCH
 import dev.smartdialer.domain.export.HistoryCall
 import dev.smartdialer.domain.export.HistoryKind
+import dev.smartdialer.domain.export.HistoryLine
 import dev.smartdialer.domain.export.HistoryPresentation
 import dev.smartdialer.domain.export.HistoryRestore
 import dev.smartdialer.domain.export.ImportMode
@@ -44,6 +47,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.OutputStream
 import java.nio.file.Files
 import java.time.Duration
 
@@ -427,6 +431,102 @@ abstract class RestoreTests : DatabaseTest() {
         pending.discard()
 
         assertTrue(new.history.calls.isEmpty())
+    }
+
+    @Test
+    fun aLongHistoryIsCarriedABatchAtATime() = runTest {
+        val old = phone("old")
+        val total = 40 * HISTORY_BATCH + 7
+        old.history.calls += (1L..total).map { call(it) }
+        var arrived = 0L
+        val atEachBatch = mutableListOf<Long>()
+        old.history.beforeBatch = { atEachBatch.add(arrived) }
+        val file = ByteArrayOutputStream()
+        val counting = object : OutputStream() {
+            override fun write(b: Int) = write(byteArrayOf(b.toByte()))
+
+            override fun write(b: ByteArray, off: Int, len: Int) {
+                arrived += len
+                file.write(b, off, len)
+            }
+        }
+
+        val result = old.transfer.export(counting, secret) as ExportResult.Done
+
+        assertEquals(total, result.contents.counts[ExportCategory.CallHistory])
+        assertEquals(total, old.history.handedOut.sum())
+        assertTrue(old.history.handedOut.all { it <= HISTORY_BATCH })
+        // Each batch had reached the file before the next was read.
+        assertTrue("$atEachBatch", atEachBatch.zipWithNext().all { (before, after) -> after > before })
+        val new = phone("new")
+        val pending = new.pending(file.toByteArray())
+        assertEquals(total, pending.contents.counts[ExportCategory.CallHistory])
+        assertTrue(new.history.takenIn.isEmpty())
+
+        val report = (pending.apply() as ApplyResult.Applied).report
+
+        assertEquals(HistoryRestore(added = total), report.history)
+        assertEquals(41, new.history.takenIn.size)
+        assertTrue(new.history.takenIn.all { it <= HISTORY_BATCH })
+        assertEquals(old.history.calls.toSet(), new.history.calls.toSet())
+        // What was put aside to wait for the choice is gone.
+        assertEquals(1, new.media.made.size)
+        assertEquals(new.media.made, new.rig.deleted)
+        assertTrue(new.marks().isEmpty())
+    }
+
+    @Test
+    fun theCallsPutAsideAreRemovedWithAnImportThatIsGivenUpOrDamaged() = runTest {
+        val old = phone("old")
+        old.history.calls += (1L..3L).map { call(it) }
+        val file = old.done().first
+        val new = phone("new")
+
+        new.pending(file).discard()
+        assertTrue(new.read(file.copyOf(file.size - 1)) is ReadResult.Damaged)
+
+        assertTrue(new.history.calls.isEmpty())
+        assertTrue(new.media.made.all { it in new.rig.deleted })
+        assertTrue(new.marks().isEmpty())
+    }
+
+    @Test
+    fun theSameCallListedTwiceIsCarriedOnceAcrossBatches() = runTest {
+        val old = phone("old")
+        // The two entries of the oldest call fall on either side of a batch's edge.
+        old.history.calls += (2L..HISTORY_BATCH.toLong()).map { call(it) } + call(1) + call(1)
+
+        val (file, result) = old.done()
+
+        assertEquals(HISTORY_BATCH, result.contents.counts[ExportCategory.CallHistory])
+        assertEquals(HistoryRestore(added = HISTORY_BATCH), phone("new").import(file).history)
+    }
+
+    @Test
+    fun aHistoryThatCannotBeReadToItsEndIsSaidToBeIncomplete() = runTest {
+        val old = phone("old")
+        old.history.calls += (1L..HISTORY_BATCH + 5L).map { call(it) }
+        old.history.breaksAfter = 1
+
+        val (file, result) = old.done()
+
+        assertEquals(LeftOut(callHistoryUnread = true), result.leftOut)
+        assertEquals(HISTORY_BATCH, result.contents.counts[ExportCategory.CallHistory])
+        assertEquals(HistoryRestore(added = HISTORY_BATCH), phone("new").import(file).history)
+    }
+
+    @Test
+    fun theLineOfEachCallGoesWithItAndAllLinesAreNamedWhenAdding() = runTest {
+        val first = HistoryLine("phone/Service", "1", "4155550100", "Carrier A", 0)
+        val second = HistoryLine("phone/Service", "2", "", "Carrier B", 1)
+        val old = phone("old")
+        old.history.calls += listOf(call(1).copy(line = first), call(2).copy(line = second), call(3))
+        val new = phone("new")
+
+        new.import(old.done().first)
+
+        assertEquals(old.history.calls.toSet(), new.history.calls.toSet())
+        assertEquals(setOf(first, second), new.history.lines)
     }
 
     // ---- A database that cannot be opened -----------------------------------------------------

@@ -8,9 +8,15 @@ import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.model.PlaceTag
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Instant
+
+internal const val FIRST_RETRY_MILLIS = 2_000L
+internal const val LONGEST_RETRY_MILLIS = 300_000L
 
 /**
  * What names a live call in Android's call log. [createdAt] and [connectedAt] are Android's, in
@@ -36,7 +42,10 @@ internal class CallTagger(
 ) {
     private class Tagged(var stamp: CallStamp) {
         var tag: PlaceTag? = null
+
+        /** The ids a write has succeeded for. */
         var saved: Set<CallId> = emptySet()
+        val saving = Mutex()
     }
 
     private val tracked = HashMap<CallId, Tagged>()
@@ -68,29 +77,42 @@ internal class CallTagger(
         }
     }
 
-    private suspend fun save(call: Tagged) {
-        val tag = call.tag ?: return
-        val stamp = call.stamp
-        // Android dates a log entry from the call's creation. The time it connected is kept too, in
-        // case a phone does it that way; an id that matches no entry shows nothing.
-        val ids = listOf(stamp.createdAt, stamp.connectedAt)
-            .filter { it > 0 }
-            .map { world.logId(it, stamp.number) }
-            .toSet()
-        if (ids.isEmpty() || ids == call.saved) return
-        call.saved = ids
-        world.save(ids, Instant.ofEpochMilli(stamp.createdAt.takeIf { it > 0 } ?: stamp.connectedAt), tag)
+    /**
+     * Saves what is known of [call], one write at a time. A write that fails is tried again, waiting
+     * longer each time, for as long as the app runs, also after the call has ended.
+     */
+    private suspend fun save(call: Tagged) = call.saving.withLock {
+        var wait = FIRST_RETRY_MILLIS
+        while (true) {
+            val tag = call.tag ?: break
+            // Read afresh each time: the call may have connected since the last try.
+            val stamp = call.stamp
+            // Android dates a log entry from the call's creation. The time it connected is kept too,
+            // in case a phone does it that way; an id that matches no entry shows nothing.
+            val ids = listOf(stamp.createdAt, stamp.connectedAt)
+                .filter { it > 0 }
+                .map { world.logId(it, stamp.number) }
+                .toSet()
+            if (ids.isEmpty() || ids == call.saved) break
+            val at = Instant.ofEpochMilli(stamp.createdAt.takeIf { it > 0 } ?: stamp.connectedAt)
+            if (quietly { world.save(ids, at, tag) }) {
+                call.saved = ids
+            } else {
+                delay(wait)
+                wait = (wait * 2).coerceAtMost(LONGEST_RETRY_MILLIS)
+            }
+        }
     }
 
-    // A call without a tag is all that follows from a failure.
+    /** False when [action] failed. A call without a tag is all that follows from a failure. */
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun quietly(action: suspend () -> Unit) {
-        try {
-            action()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            // Nothing to do, and nothing about the call may be logged.
-        }
+    private suspend fun quietly(action: suspend () -> Unit): Boolean = try {
+        action()
+        true
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        // Nothing about the call may be logged.
+        false
     }
 }

@@ -27,7 +27,7 @@ object ExportFormat {
      * The version this app writes and the newest it reads. Raise it for any change an older app
      * could misread or would silently drop, new fields included.
      */
-    const val VERSION = 2
+    const val VERSION = 3
 
     /** PBKDF2 with HMAC-SHA-512. */
     const val KDF_PBKDF2_SHA512 = 1

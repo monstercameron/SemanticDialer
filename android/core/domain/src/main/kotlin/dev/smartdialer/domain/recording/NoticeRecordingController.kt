@@ -35,7 +35,22 @@ private class IssuedGrant(
     private val state = MutableStateFlow(true)
     override val active: StateFlow<Boolean> = state.asStateFlow()
 
+    /** Held while something is being committed, so that a withdrawal waits for it. */
+    private val gate = Any()
+    private var withdrawn = false
+
+    override fun commitWhileActive(commit: () -> Unit): Boolean = synchronized(gate) {
+        if (withdrawn) {
+            false
+        } else {
+            commit()
+            true
+        }
+    }
+
     fun withdraw() {
+        synchronized(gate) { withdrawn = true }
+        // Outside the gate: what watches this may run at once.
         state.value = false
     }
 }

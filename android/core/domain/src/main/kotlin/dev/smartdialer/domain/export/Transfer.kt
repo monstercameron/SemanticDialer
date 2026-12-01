@@ -85,7 +85,7 @@ data class LeftOut(
     val contactsUnread: Boolean = false,
     /** People with choices who are not in the contacts, so another phone cannot match them. */
     val peopleNotInContacts: Int = 0,
-    /** The call history could not be read, so none of it is in the file. */
+    /** The call history could not be read to its end, so some or all of it is not in the file. */
     val callHistoryUnread: Boolean = false,
 ) {
     val complete: Boolean get() = this == LeftOut()
@@ -154,7 +154,8 @@ data class ImportReport(
     val history: HistoryRestore = HistoryRestore(),
 ) {
     /** Whether everything went where it belongs. */
-    val complete: Boolean get() = unplaced.isEmpty() && !contactsUnread && history.failed == 0
+    val complete: Boolean
+        get() = unplaced.isEmpty() && !contactsUnread && history.failed == 0 && history.unmatchedLines == 0
 }
 
 sealed interface ApplyResult {
@@ -182,7 +183,11 @@ interface ExportMedia {
     /** The file's plain content, or null when it is gone. A file kept encrypted is opened here. */
     fun read(file: FileRef): InputStream?
 
-    /** A name never used before for a new file. Nothing is created yet. */
+    /**
+     * A name never used before for a new file. Nothing is created yet. A file of kind
+     * [MediaKind.Recording] or [MediaKind.Message] is kept encrypted, which an import relies on for
+     * the call history it puts aside.
+     */
     fun newFile(kind: MediaKind): FileRef
 
     /** Where the content of a file named by [newFile] is written. */

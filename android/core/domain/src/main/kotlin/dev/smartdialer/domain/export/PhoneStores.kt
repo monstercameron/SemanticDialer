@@ -35,6 +35,8 @@ data class HistoryCall(
     /** To the millisecond, as Android holds it. */
     val startedAt: Instant,
     val duration: Duration,
+    /** The SIM or calling account the call used; null when Android holds none. */
+    val line: HistoryLine? = null,
 )
 
 /** What adding calls to the history came to. */
@@ -43,15 +45,35 @@ data class HistoryRestore(
     val alreadyThere: Int = 0,
     /** Calls of the file that are not in this phone's history because it could not be read or written. */
     val failed: Int = 0,
-)
+    /** Of those added, the calls whose line is no account here, so the history ties them to none. */
+    val unmatchedLines: Int = 0,
+) {
+    operator fun plus(other: HistoryRestore) = HistoryRestore(
+        added + other.added,
+        alreadyThere + other.alreadyThere,
+        failed + other.failed,
+        unmatchedLines + other.unmatchedLines,
+    )
+}
+
+/** The most calls read from, or given to, the history at once, so that no copy of all of it is held. */
+const val HISTORY_BATCH = 500
 
 /** Android's call history. Calls are only ever added: nothing here removes or changes one. */
 interface CallHistoryStore {
-    /** Every call, or null when the history cannot be read. */
-    suspend fun read(): List<HistoryCall>?
+    /**
+     * Gives [take] every call, newest first, at most [HISTORY_BATCH] at a time, and reads on only
+     * once it returns. False when the history cannot be read, at all or to its end; what was given
+     * by then stands. A failure of [take] is thrown on.
+     */
+    suspend fun read(take: suspend (List<HistoryCall>) -> Unit): Boolean
 
-    /** Adds those of [calls] that are not [already there][missingCalls]. Never throws for a refusal. */
-    suspend fun add(calls: List<HistoryCall>): HistoryRestore
+    /**
+     * Adds those of [calls], at most [HISTORY_BATCH], that are not [already there][missingCalls].
+     * [lines] are all the lines of the file the calls come from, which [matchLine] needs. Never
+     * throws for a refusal.
+     */
+    suspend fun add(calls: List<HistoryCall>, lines: Set<HistoryLine>): HistoryRestore
 }
 
 private fun identity(call: HistoryCall) = call.startedAt.toEpochMilli() to PhoneNumber(call.number).normalized()

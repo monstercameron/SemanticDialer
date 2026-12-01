@@ -113,7 +113,7 @@ Rows marked **You** are your own choices. Everything else is **Claude's call**: 
 |---|---|
 | Visual voicemail | Shown only when another app has put voicemail on the phone. "Call voicemail" stays in every case. Deleting one asks first, as it cannot be undone |
 | Deleting a recording | Asks first. With the call's last recording its transcript goes too; notes and summary stay |
-| Place tags | Every call made at a saved place is tagged while tagging is on. Kept encrypted, the newest 2,000, not exported |
+| Place tags | Every call made at a saved place is tagged while tagging is on. Kept encrypted, one entry for each call, the newest 2,000 calls, not exported. A save that fails is tried again while the app runs |
 | Location "all the time" | Asked for on the places and recording rules pages, with the reason, only when a saved place has a position |
 
 ## Storage
@@ -142,6 +142,7 @@ All **Claude's call**.
 | Question | Decision |
 |---|---|
 | Imported number lists | Not exported; import the list files again |
+| Which SIM a restored call used | Matched to this phone by the line's own number, a SIM's serial number, or a name only one line on each side has; otherwise tied to no SIM here, kept for the next backup, and said after the import. Never guessed from Android's small account id or the slot |
 | Greeting recordings | Always included |
 | Unreadable rules, places or choices not yet acknowledged | Export and import wait until they are |
 | Merge | This phone's version wins, except stricter recording restrictions are taken from the file |
@@ -165,7 +166,7 @@ legal advice.
 
 | Situation | Decision |
 |---|---|
-| Recording permission is withdrawn while something is being saved | Nothing of that write is kept, also when the withdrawal comes after the last check and before the save is complete |
+| Recording permission is withdrawn while something is being saved | Nothing of that write is kept, also if the app stops at that moment: the permission is asked as the last step of the one save, so nothing is saved first and taken back later. A withdrawal that arrives while that save is already being put on disk waits the few milliseconds it takes and counts as coming after it |
 | A recording is finished after the permission is withdrawn | That is how every recording ends, so it is allowed, but it can only close an unfinished entry, once, with its length. It cannot lengthen or reopen one, make a cut-short one complete, or change the call |
 | Correcting a transcript | Needs no permission: it is your own wording of a line that was saved with one, and adds no line |
 | `02`, `03`, `04`, `07` or `08` and eight more digits, while any part of where you are is unknown | Taken as an Australian number, so not recorded. Saving a place with its region tells the app you are elsewhere |

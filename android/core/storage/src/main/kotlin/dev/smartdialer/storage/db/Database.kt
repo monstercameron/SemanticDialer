@@ -86,7 +86,14 @@ internal interface Database : AutoCloseable {
     fun delete(table: String, where: Map<String, Any?>): Int
 
     /** Runs [block] so that all of it is saved or, if it throws, none of it. */
-    fun <T> transaction(block: () -> T): T
+    fun <T> transaction(block: () -> T): T = transaction({ commit -> commit() }, block)
+
+    /**
+     * Like [transaction], with [decide] standing round the commit. After all of [block] it is given
+     * the commit, and either runs it once or throws, and then none of [block] was ever saved. The
+     * decision is thereby part of the one durable write. Only for an outermost transaction.
+     */
+    fun <T> transaction(decide: (commit: () -> Unit) -> Unit, block: () -> T): T
 }
 
 /** Opens the database, applying whichever of [migrations] it has not had. */

@@ -416,7 +416,7 @@
     <string name="settings_data_files_unreadable">Files that cannot be read: %1$d</string>
     <!-- %1$d is a number of items. -->
     <string name="settings_data_items_unreadable">Saved items left out because they, or their consent record, cannot be read: %1$d</string>
-    <string name="settings_data_history_not_exported">Call history is not in the file: it could not be read. Make this the phone app, allow call log access and export again.</string>
+    <string name="settings_data_history_not_exported">Some or all of the call history is not in the file: it could not be read to the end. Make this the phone app, allow call log access and export again.</string>
     <string name="settings_data_contacts_not_exported">Contacts could not be read, so choices about people may not be matched on another phone. Allow contacts access and export again.</string>
     <!-- %1$d is a number of items. -->
     <string name="settings_data_people_gone">People with saved choices who are not in your contacts, so another phone cannot match them: %1$d</string>
@@ -424,6 +424,8 @@
     <string name="settings_data_import_check_title">Imported, with things to check</string>
     <!-- %1$d is a number of items. -->
     <string name="settings_data_history_not_restored">Calls not added to call history: %1$d. Make this the phone app, allow call log access and import the file again.</string>
+    <!-- %1$d is a number of calls. A line is a SIM or another calling account. -->
+    <string name="settings_data_history_lines_unmatched">Calls added to call history without a SIM, because their SIM or calling account was not recognized on this phone: %1$d</string>
     <string name="settings_data_contacts_not_matched">Contacts could not be read, so people were not matched. Allow contacts access and import the file again.</string>
     <!-- %1$d is a number of items. -->
     <string name="settings_data_people_unmatched">People not found in this phone’s contacts: %1$d</string>

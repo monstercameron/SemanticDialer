@@ -7,6 +7,7 @@ import dev.smartdialer.domain.export.ContactIdentity
 import dev.smartdialer.domain.export.ContactIndex
 import dev.smartdialer.domain.export.HistoryCall
 import dev.smartdialer.domain.export.HistoryKind
+import dev.smartdialer.domain.export.HistoryLine
 import dev.smartdialer.domain.export.HistoryPresentation
 import dev.smartdialer.domain.export.Placement
 import dev.smartdialer.domain.export.UnplacedPerson
@@ -21,6 +22,7 @@ import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.RecordingSettings
 import dev.smartdialer.model.RegionCode
 import dev.smartdialer.storage.db.Layout
+import dev.smartdialer.storage.db.childOrNull
 import dev.smartdialer.storage.db.choice
 import dev.smartdialer.storage.db.long
 import dev.smartdialer.storage.db.text
@@ -33,6 +35,27 @@ internal val identityLayout = Layout<ContactIdentity>(
     { ContactIdentity(PersonId(it.text("person")), it.text("name"), it.texts("numbers").map(::PhoneNumber)) },
 )
 
+private val lineWords = Layout<HistoryLine>(
+    {
+        mapOf(
+            "component" to it.component,
+            "account" to it.accountId,
+            "number" to it.number,
+            "label" to it.label,
+            "slot" to it.slot?.toLong(),
+        )
+    },
+    {
+        HistoryLine(
+            it.text("component"),
+            it.text("account"),
+            it.text("number"),
+            it.text("label"),
+            (it.getValue("slot") as Long?)?.let(Math::toIntExact),
+        )
+    },
+)
+
 internal val historyLayout = Layout<HistoryCall>(
     {
         mapOf(
@@ -41,6 +64,7 @@ internal val historyLayout = Layout<HistoryCall>(
             "kind" to it.kind.name,
             "startedAt" to it.startedAt.toEpochMilli(),
             "seconds" to it.duration.seconds,
+            "line" to it.line?.let(lineWords.write),
         )
     },
     {
@@ -50,6 +74,8 @@ internal val historyLayout = Layout<HistoryCall>(
             it.choice<HistoryKind>("kind"),
             Instant.ofEpochMilli(it.long("startedAt")),
             Duration.ofSeconds(it.long("seconds")),
+            // Files before version 3 say nothing about lines.
+            if ("line" in it) it.childOrNull("line", lineWords.read) else null,
         )
     },
 )

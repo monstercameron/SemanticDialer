@@ -104,14 +104,21 @@ internal class AndroidDatabase private constructor(private val helper: Helper, p
         it.executeUpdateDelete()
     }
 
-    override fun <T> transaction(block: () -> T): T {
+    override fun <T> transaction(decide: (commit: () -> Unit) -> Unit, block: () -> T): T {
         db.beginTransaction()
+        var open = true
         try {
             val result = block()
-            db.setTransactionSuccessful()
+            decide {
+                db.setTransactionSuccessful()
+                open = false
+                // This is where it reaches the disk.
+                db.endTransaction()
+            }
+            check(!open) { "Nothing was committed." }
             return result
         } finally {
-            db.endTransaction()
+            if (open) db.endTransaction()
         }
     }
 

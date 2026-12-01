@@ -5,7 +5,6 @@ import dev.smartdialer.domain.export.ContactIdentity
 import dev.smartdialer.domain.export.DamagedExportException
 import dev.smartdialer.domain.export.ExportCategory
 import dev.smartdialer.domain.export.ExportOptions
-import dev.smartdialer.domain.export.HistoryCall
 import dev.smartdialer.domain.export.MediaKind
 import dev.smartdialer.model.BlockingConfig
 import dev.smartdialer.model.CallNotes
@@ -98,16 +97,17 @@ internal data class Bundle(
     val patterns: List<VibrationPattern> = emptyList(),
     /** The names and numbers of the contacts this names. Nothing of a contact is saved from it. */
     val identities: List<ContactIdentity> = emptyList(),
-    /** Android's call history. */
-    val calls: List<HistoryCall> = emptyList(),
 ) {
     private val itemCount: Int
         get() = listOf(
             settings, consents, notes, lines, recordings, messages,
-            prefs, portraits, places, blocking, tones, patterns, identities, calls,
+            prefs, portraits, places, blocking, tones, patterns, identities,
         ).sumOf { it.size }
 
-    /** Each item as its record type and fields, in the order they are written. */
+    /**
+     * Each item as its record type and fields, in the order they are written. Android's call history
+     * follows them and is not held here, so that a long one is never all in memory.
+     */
     fun records(): Sequence<Pair<String, Fields>> = sequence {
         settings.forEach { yield(RecordType.SETTING to mapOf("name" to it.name, "value" to it.fields())) }
         consents.forEach { yield(RecordType.CONSENT to consentLayout.write(it)) }
@@ -122,7 +122,6 @@ internal data class Bundle(
         tones.forEach { yield(RecordType.TONE to toneLayout.write(it)) }
         patterns.forEach { yield(RecordType.PATTERN to patternLayout.write(it)) }
         identities.forEach { yield(RecordType.CONTACT to identityLayout.write(it)) }
-        calls.forEach { yield(RecordType.CALL to historyLayout.write(it)) }
     }
 
     fun counts(): Map<ExportCategory, Int> = mapOf(
@@ -137,7 +136,6 @@ internal data class Bundle(
         ExportCategory.TranscriptLines to lines.size,
         ExportCategory.Recordings to recordings.size,
         ExportCategory.Messages to messages.size,
-        ExportCategory.CallHistory to calls.size,
     ).filterValues { it > 0 }
 
     /**
@@ -216,8 +214,6 @@ internal data class Bundle(
         tones = tones.filter { real(listOf(it.id.value, it.file?.value)) },
         patterns = patterns.filter { real(listOf(it.id.value)) },
         identities = identities.filter { real(listOf(it.person.value)) },
-        // Android's own history holds nothing of the sample data.
-        calls = calls,
     )
 
     /**
@@ -355,9 +351,11 @@ internal class BundleBuilder(private val stores: List<SettingStore<*>>) {
     private val tones = mutableListOf<Tone>()
     private val patterns = mutableListOf<VibrationPattern>()
     private val identities = mutableListOf<ContactIdentity>()
-    private val calls = mutableListOf<HistoryCall>()
 
-    /** Throws for a type this version does not have or fields that do not fit it. */
+    /**
+     * Throws for a type this version does not have or fields that do not fit it. Records of the call
+     * history are not given to this.
+     */
     fun add(type: String, fields: Fields) {
         when (type) {
             RecordType.SETTING -> {
@@ -389,14 +387,12 @@ internal class BundleBuilder(private val stores: List<SettingStore<*>>) {
 
             RecordType.CONTACT -> identities.add(identityLayout.read(fields))
 
-            RecordType.CALL -> calls.add(historyLayout.read(fields))
-
             else -> throw DamagedExportException("An unknown kind of record.")
         }
     }
 
     fun build() = Bundle(
         settings, consents, notes, lines, recordings, messages,
-        prefs, portraits, places, blocking, tones, patterns, identities, calls,
+        prefs, portraits, places, blocking, tones, patterns, identities,
     )
 }

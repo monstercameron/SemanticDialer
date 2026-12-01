@@ -179,16 +179,22 @@ internal class MemoryDisk {
             going.size
         }
 
-        override fun <T> transaction(block: () -> T): T = lock.withLock {
+        override fun <T> transaction(decide: (commit: () -> Unit) -> Unit, block: () -> T): T = lock.withLock {
             check(!closed) { "The database is closed." }
             // Rows and column lists are never changed in place, so a shallow copy restores them.
             val before = LinkedHashMap(tables.mapValues { it.value.copy() })
             val versionBefore = version
+            var committed = false
             try {
-                block()
+                val result = block()
+                decide { committed = true }
+                check(committed) { "Nothing was committed." }
+                result
             } catch (e: Throwable) {
-                tables = before
-                version = versionBefore
+                if (!committed) {
+                    tables = before
+                    version = versionBefore
+                }
                 throw e
             }
         }

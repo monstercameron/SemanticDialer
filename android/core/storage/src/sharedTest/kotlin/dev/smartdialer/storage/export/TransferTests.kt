@@ -9,6 +9,7 @@ import dev.smartdialer.domain.export.ExportOptions
 import dev.smartdialer.domain.export.ExportResult
 import dev.smartdialer.domain.export.HistoryCall
 import dev.smartdialer.domain.export.HistoryKind
+import dev.smartdialer.domain.export.HistoryLine
 import dev.smartdialer.domain.export.HistoryPresentation
 import dev.smartdialer.domain.export.ImportMode
 import dev.smartdialer.domain.export.LeftOut
@@ -388,10 +389,11 @@ abstract class TransferTests : DatabaseTest() {
         val file = filled("one", name = "old").export()
         val new = filled("two", name = "new")
         val before = new.rows()
-        val newer = file.copyOf().also { it[9] = 3 }
+        val next = ExportFormat.VERSION + 1
+        val newer = file.copyOf().also { it[9] = next.toByte() }
 
         assertEquals(ReadResult.WrongPassphrase, new.read(file, "pass phrase".toCharArray()))
-        assertEquals(ReadResult.NewerVersion(3), new.read(newer))
+        assertEquals(ReadResult.NewerVersion(next), new.read(newer))
         assertEquals(ReadResult.NotAnExport, new.read("a shopping list".toByteArray()))
         assertEquals(ReadResult.NotAnExport, new.read(ByteArray(0)))
 
@@ -835,15 +837,23 @@ abstract class TransferTests : DatabaseTest() {
         val source = old.rig.storage.transferSource()
         val bundle = old.rig.database.transaction { source.snapshot().bundle }.copy(
             identities = listOf(synced.all.single().identity()),
-            calls = listOf(
-                HistoryCall("911", HistoryPresentation.Allowed, HistoryKind.Outgoing, START, Duration.ZERO),
-            ),
         )
-        val fields = bundle.records().groupBy({ it.first }, { it.second.keys.joinToString(" ") })
+        val line = HistoryLine("phone/Service", "1", "4155550100", "Carrier", 0)
+        val call =
+            HistoryCall("911", HistoryPresentation.Allowed, HistoryKind.Outgoing, START, Duration.ZERO, line)
+        val written = bundle.records() + (RecordType.CALL to historyLayout.write(call))
+        val fields = written.groupBy({ it.first }, { it.second.keys.joinToString(" ") })
             .mapValues { (_, keys) -> keys.distinct() }
         val settings = bundle.settings.associate { it.name to it.fields().keys.joinToString(" ") }
 
-        assertEquals(2, ExportFormat.VERSION)
+        assertEquals(3, ExportFormat.VERSION)
+        assertEquals(
+            "component account number label slot",
+            (historyLayout.write(call)["line"] as Map<*, *>).keys.joinToString(" "),
+        )
+        assertEquals(call, historyLayout.read(historyLayout.write(call)))
+        // A call as version 2 wrote it, which said nothing about lines.
+        assertEquals(call.copy(line = null), historyLayout.read(historyLayout.write(call) - "line"))
         assertEquals(
             mapOf(
                 "setting" to "name value",
@@ -860,7 +870,7 @@ abstract class TransferTests : DatabaseTest() {
                 "tone" to "id name file startAt",
                 "pattern" to "id name step steps",
                 "contact" to "person name numbers",
-                "call" to "number presentation kind startedAt seconds",
+                "call" to "number presentation kind startedAt seconds line",
             ).mapValues { listOf(it.value) },
             fields,
         )

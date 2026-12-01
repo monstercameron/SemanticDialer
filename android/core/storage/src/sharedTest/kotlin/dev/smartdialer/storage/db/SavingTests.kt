@@ -505,7 +505,7 @@ abstract class SavingTests : DatabaseTest() {
         // Tagging a call again changes it and adds nothing.
         tags.tag(setOf(CallId("log:1:a")), Instant.ofEpochMilli(1), home.copy(name = "Home"))
         assertEquals(
-            mapOf(CallId("log:1:a") to home.copy(name = "Home"), CallId("log:2:a") to home),
+            mapOf(CallId("log:1:a") to home.copy(name = "Home"), CallId("log:2:a") to home.copy(name = "Home")),
             tags.tags().first(),
         )
         val stored = rig.environment.storedBytes()
@@ -517,6 +517,74 @@ abstract class SavingTests : DatabaseTest() {
             rig.storage.callPlaces.tag(setOf(CallId(SAMPLE_ID_PREFIX + "call")), Instant.EPOCH, home)
         }
         assertTrue(sample.exceptionOrNull() is SampleIdException)
+    }
+
+    @Test
+    fun theLimitOnPlaceTagsCountsCallsNotTheirIds() = runTest {
+        val rig = openRig()
+        val home = PlaceTag(PlaceId("home"), "Home")
+        val calls = KEPT_CALL_PLACES + 5
+        repeat(calls) { index ->
+            val tags = rig.storage.callPlaces
+            // As the app does it: first under the creation time, then under the connection time too.
+            tags.tag(setOf(CallId("log:$index:made")), Instant.ofEpochMilli(index.toLong()), home)
+            tags.tag(
+                setOf(CallId("log:$index:made"), CallId("log:$index:connected")),
+                Instant.ofEpochMilli(index.toLong()),
+                home,
+            )
+        }
+
+        assertEquals(KEPT_CALL_PLACES, rig.rows(Tables.CALL_PLACE).size)
+        val tagged = rig.storage.callPlaces.tags().first()
+        assertEquals(KEPT_CALL_PLACES * 2, tagged.size)
+        (calls - KEPT_CALL_PLACES until calls).forEach {
+            assertTrue("call $it", CallId("log:$it:made") in tagged && CallId("log:$it:connected") in tagged)
+        }
+        assertFalse(CallId("log:0:made") in tagged)
+    }
+
+    /** A row as older versions wrote it: one for each id of a call. */
+    private fun Rig.olderTag(core: ColumnCipher, id: String, time: Long, name: String) {
+        val item = core.hash("callPlace", id)
+        val plain = Codec.write(mapOf("call" to id, "place" to "home", "name" to name))
+        database.insert(
+            Tables.CALL_PLACE,
+            mapOf(
+                "item" to item,
+                "live" to 1L,
+                "time" to time,
+                "body" to core.seal(plain, Tables.CALL_PLACE.toByteArray() + 0 + item),
+            ),
+        )
+    }
+
+    @Test
+    fun olderPlaceTagsBecomeOneRowForEachCallWithoutLosingAnId() = runTest {
+        val rig = openRig()
+        val wrapped = rig.rows(Tables.DATA_KEY).single().blob("wrapped")
+        val cipher = ColumnCipher(rig.environment.wrapper.unwrap(wrapped))
+        // 1,500 calls saved as 3,000 rows: more than the limit, but not more calls than it.
+        repeat(1_500) { index ->
+            rig.olderTag(cipher, "log:$index:made", index.toLong(), "Home")
+            rig.olderTag(cipher, "log:$index:connected", index.toLong(), "Home")
+        }
+        rig.olderTag(cipher, "log:alone", 90_000, "Work")
+        rig.reopen()
+        val before = rig.storage.callPlaces.tags().first()
+        assertEquals(3_001, before.size)
+
+        val office = PlaceTag(PlaceId("office"), "Office")
+        rig.storage.callPlaces.tag(setOf(CallId("log:new")), Instant.ofEpochMilli(100_000), office)
+
+        assertEquals(1_502, rig.rows(Tables.CALL_PLACE).size)
+        rig.reopen()
+        assertEquals(before + (CallId("log:new") to office), rig.storage.callPlaces.tags().first())
+        // One of the joined calls is tagged again, by either id, and stays one row.
+        val home = PlaceTag(PlaceId("home"), "Home")
+        rig.storage.callPlaces.tag(setOf(CallId("log:7:connected")), Instant.ofEpochMilli(7), home)
+        assertEquals(1_502, rig.rows(Tables.CALL_PLACE).size)
+        assertEquals(3_002, rig.storage.callPlaces.tags().first().size)
     }
 
     @Test

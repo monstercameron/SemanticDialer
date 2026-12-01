@@ -67,8 +67,14 @@ internal class Rig(
     /** Runs in the middle of a write, after storage has added or changed a row of the given table. */
     var onWrite: (String) -> Unit = {}
 
-    /** Runs after all of a transaction's work, last checks included, and before it is saved. */
+    /** Runs after all of a transaction's work and before it is decided whether it is saved. */
     var beforeCommit: () -> Unit = {}
+
+    /** Runs once a transaction is allowed to be saved, just before it is. */
+    var duringCommit: () -> Unit = {}
+
+    /** Runs right after a transaction was saved. */
+    var afterCommit: () -> Unit = {}
 
     /** Told the table and the number of rows of each read storage makes. */
     var onSelect: (table: String, rows: Int) -> Unit = { _, _ -> }
@@ -76,7 +82,18 @@ internal class Rig(
     private val opener = DatabaseOpener { migrations ->
         val inner = environment.opener.open(migrations)
         object : Database by inner {
-            override fun <T> transaction(block: () -> T): T = inner.transaction { block().also { beforeCommit() } }
+            override fun <T> transaction(block: () -> T): T = transaction({ commit -> commit() }, block)
+
+            override fun <T> transaction(decide: (commit: () -> Unit) -> Unit, block: () -> T): T {
+                val hooked: (() -> Unit) -> Unit = { commit ->
+                    decide {
+                        duringCommit()
+                        commit()
+                        afterCommit()
+                    }
+                }
+                return inner.transaction(hooked) { block().also { beforeCommit() } }
+            }
 
             override fun select(
                 table: String,

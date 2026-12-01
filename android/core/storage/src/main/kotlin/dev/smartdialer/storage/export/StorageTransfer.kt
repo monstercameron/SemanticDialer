@@ -11,7 +11,7 @@ import dev.smartdialer.domain.export.ExportMedia
 import dev.smartdialer.domain.export.ExportOptions
 import dev.smartdialer.domain.export.ExportOutputStream
 import dev.smartdialer.domain.export.ExportResult
-import dev.smartdialer.domain.export.HistoryRestore
+import dev.smartdialer.domain.export.HistoryCall
 import dev.smartdialer.domain.export.ImportMode
 import dev.smartdialer.domain.export.LeftOut
 import dev.smartdialer.domain.export.MediaKind
@@ -27,7 +27,6 @@ import dev.smartdialer.domain.export.UnreadableArea
 import dev.smartdialer.domain.export.WrongPassphraseException
 import dev.smartdialer.domain.export.identity
 import dev.smartdialer.domain.export.isContactKey
-import dev.smartdialer.domain.export.missingCalls
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.model.Contact
 import dev.smartdialer.model.FileRef
@@ -66,6 +65,9 @@ private suspend fun <T> phones(block: suspend () -> T?): T? = try {
 }
 
 private enum class FileState { Readable, Missing, Unreadable }
+
+private fun Map<ExportCategory, Int>.withCalls(count: Int) =
+    if (count > 0) this + (ExportCategory.CallHistory to count) else this
 
 private fun <T> callers(block: () -> T): T = try {
     block()
@@ -131,8 +133,7 @@ internal class StorageTransfer(
             if (blocked.isEmpty()) source.snapshot() else null
         } ?: return ExportResult.Blocked(blocked)
         val (wanted, refused) = snapshot.bundle.sendable(options)
-        // Android's own stores, read before anything is written.
-        val history = phones { phone.calls.read() }
+        // Android's contacts, read before anything is written. The call history is streamed later.
         val people = wanted.namedPeople().filter { it.isContactKey }.toSet()
         val contacts = if (people.isEmpty()) emptyMap() else phones { phone.contacts.named(people) }
         val identities = contacts.orEmpty().map { (person, contact) -> contact.identity(person) }
@@ -175,12 +176,12 @@ internal class StorageTransfer(
             written[named] = FileRef(id)
         }
 
-        val bundle = wanted.mapFiles { file, kind -> written[file to kind] }
-            .copy(identities = identities, calls = missingCalls(emptyList(), history.orEmpty()))
+        val bundle = wanted.mapFiles { file, kind -> written[file to kind] }.copy(identities = identities)
         bundle.records().forEach { (type, data) ->
             currentCoroutineContext().ensureActive()
             payload.record(type, data)
         }
+        val history = writeCalls(payload)
         payload.end()
         currentCoroutineContext().ensureActive()
         encrypted.finish()
@@ -195,9 +196,39 @@ internal class StorageTransfer(
             lostFiles = (missing + unreadable).groupingBy { it.second }.eachCount(),
             contactsUnread = contacts == null,
             peopleNotInContacts = if (contacts == null) 0 else chosen.count { it !in contacts },
-            callHistoryUnread = history == null,
+            callHistoryUnread = !history.whole,
         )
-        return ExportResult.Done(ExportContents(createdAt, options, bundle.counts()), leftOut)
+        val counts = bundle.counts().withCalls(history.written)
+        return ExportResult.Done(ExportContents(createdAt, options, counts), leftOut)
+    }
+
+    /** How many calls went into the file, and whether that was all of the history. */
+    private class WrittenCalls(val written: Int, val whole: Boolean)
+
+    /** Writes Android's call history into the file, a batch at a time. */
+    private suspend fun writeCalls(payload: PayloadWriter): WrittenCalls {
+        val repeats = RepeatedCalls()
+        var written = 0
+        // A failure to write the file is not one to read the history.
+        var broken: Throwable? = null
+        val whole = phones {
+            phone.calls.read { batch ->
+                try {
+                    batch.forEach {
+                        currentCoroutineContext().ensureActive()
+                        if (repeats.isNew(it)) {
+                            payload.record(RecordType.CALL, historyLayout.write(it))
+                            written++
+                        }
+                    }
+                } catch (e: Throwable) {
+                    broken = e
+                    throw e
+                }
+            }
+        }
+        broken?.let { throw it }
+        return WrittenCalls(written, whole == true)
     }
 
     /** Whether all of a file can be read now. */
@@ -258,6 +289,38 @@ internal class StorageTransfer(
         onProgress(TransferProgress(TransferStage.Preparing))
         val payload = PayloadReader(ExportInputStream(CallerInput(input), passphrase))
         val manifest = payload.manifest()
+        // The calls are not held with the other records: they go to a file of their own.
+        var calls: CallsPutAside? = null
+        val read = try {
+            readContent(payload, manifest, staged, onProgress) { call ->
+                val aside = calls ?: stage(MediaKind.Message, staged)
+                    .let { CallsPutAside(it, media.write(it)) }
+                    .also { calls = it }
+                aside.add(call)
+            }.also { calls?.close() }
+        } finally {
+            // After a failure the file is removed, so nothing more of it matters.
+            runCatching { calls?.close() }
+        }
+        val contents = ExportContents(
+            manifest.createdAt,
+            manifest.options,
+            read.counts().withCalls(calls?.count ?: 0),
+        )
+        return Pending(read, calls, contents, staged.toList())
+    }
+
+    /**
+     * Everything after the manifest, to the end of the stream, checked. Files are copied into new
+     * ones, calls are handed to [putAside], and the rest comes back naming the new files.
+     */
+    private suspend fun readContent(
+        payload: PayloadReader,
+        manifest: Manifest,
+        staged: MutableList<FileRef>,
+        onProgress: (TransferProgress) -> Unit,
+        putAside: suspend (HistoryCall) -> Unit,
+    ): Bundle {
         val builder = BundleBuilder(source.settings.all)
         val kinds = mutableMapOf<String, MediaKind>()
         val files = mutableMapOf<String, FileRef>()
@@ -300,7 +363,11 @@ internal class StorageTransfer(
 
                 FrameType.RECORD -> {
                     val (type, data) = payload.record(frame)
-                    readingFile { builder.add(type, data) }
+                    if (type == RecordType.CALL) {
+                        putAside(readingFile { historyLayout.read(data) })
+                    } else {
+                        readingFile { builder.add(type, data) }
+                    }
                     counts[type] = (counts[type] ?: 0L) + 1
                 }
 
@@ -315,9 +382,7 @@ internal class StorageTransfer(
         val read = builder.build()
         readingFile { read.validate(manifest.options, kinds) }
         // From the names in the file to the names of the new files here.
-        val bundle = read.mapFiles { file, _ -> files.getValue(file.value) }
-        val contents = ExportContents(manifest.createdAt, manifest.options, bundle.counts())
-        return Pending(bundle, contents, staged.toList())
+        return read.mapFiles { file, _ -> files.getValue(file.value) }
     }
 
     /**
@@ -346,6 +411,7 @@ internal class StorageTransfer(
 
     private inner class Pending(
         private val bundle: Bundle,
+        private val calls: CallsPutAside?,
         override val contents: ExportContents,
         private val staged: List<FileRef>,
     ) : PendingImport {
@@ -382,15 +448,13 @@ internal class StorageTransfer(
                     ApplyResult.Applied(Applier(source, bundle, contents.options, mode, staged, contacts).apply())
                 }
             }
-            if (result !is ApplyResult.Applied || bundle.calls.isEmpty()) return result
-            val history = phones { phone.calls.add(bundle.calls) } ?: HistoryRestore(failed = bundle.calls.size)
-            fun Map<ExportCategory, Int>.with(count: Int) =
-                if (count > 0) this + (ExportCategory.CallHistory to count) else this
+            if (result !is ApplyResult.Applied || calls == null) return result
+            val history = withContext(core.dispatchers.io) { calls.restore(media, phone.calls) }
             val report = result.report
             return ApplyResult.Applied(
                 report.copy(
-                    saved = report.saved.with(history.added),
-                    kept = report.kept.with(history.alreadyThere),
+                    saved = report.saved.withCalls(history.added),
+                    kept = report.kept.withCalls(history.alreadyThere),
                     history = history,
                 ),
             )

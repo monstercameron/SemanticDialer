@@ -47,6 +47,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
 import java.time.Instant
+import kotlin.concurrent.thread
 
 private val call = CallId("call-1")
 private val started: Instant = Instant.parse("2026-12-01T18:00:00Z")
@@ -306,6 +307,164 @@ abstract class ConsentTests : DatabaseTest() {
         assertTrue(messages.attachMessageAudio(message.id, FileRef("late"), rig.grant(call)))
         rig.reopen()
         assertEquals(listOf(line), rig.repositories.transcripts.lines(call).first())
+    }
+
+    /** The app's process ending at a chosen moment: nothing after it runs. */
+    private class ProcessDied : Error()
+
+    private val heard = TranscriptLine(LineId("a"), Duration.ZERO, Speaker.Them, "hi")
+
+    /** Every kind of write a permission allows, with what must exist before it. */
+    private fun permittedWrites(rig: Rig): List<Pair<suspend () -> Unit, suspend (RecordingGrant) -> Unit>> {
+        val messages = rig.storage.messageWriter
+        val transcripts = rig.repositories.transcripts
+        val bare = taken(audio = null)
+        val nothing: suspend () -> Unit = {}
+        val message: suspend () -> Unit = { messages.addMessage(bare, rig.grant(call)) }
+        return listOf(
+            nothing to { it -> rig.storage.recordingWriter.startRecording(it, saved, FileRef("a"), started) },
+            nothing to { it -> messages.addMessage(taken(), it) },
+            nothing to { it -> transcripts.append(call, heard, TranscriptProof.LiveCall(it)) },
+            nothing to { it -> transcripts.replace(call, listOf(heard), TranscriptProof.LiveCall(it)) },
+            message to { it -> messages.attachMessageAudio(bare.id, FileRef("late"), it) },
+            message to { it -> messages.setMessageTranscript(bare.id, "late", it) },
+        )
+    }
+
+    private val guarded = listOf(Tables.RECORDING, Tables.MESSAGE, Tables.LINE, Tables.CONSENT)
+
+    /** Everything stored about calls, as it is on disk now. */
+    private fun stored(rig: Rig): List<String> = guarded.flatMap { table ->
+        rig.database.select(table).map { row ->
+            "$table ${row.id} ${row.long("live")} ${row.blob("body").contentToString()}"
+        }
+    }
+
+    @Test
+    fun noSavedStateEverHoldsAnythingOfAWithdrawnWrite() = runTest {
+        repeat(6) { index ->
+            val rig = openRig()
+            val (prepare, write) = permittedWrites(rig)[index]
+            prepare()
+            val before = stored(rig)
+            val allowed = rig.allowed(call)
+            // What is on disk after each save, which is what a restart would find.
+            val states = mutableListOf<List<String>>()
+            rig.beforeCommit = { allowed.controller.stop(call) }
+            rig.afterCommit = { states.add(stored(rig)) }
+
+            throws<NoConsentException> { write(allowed.grant) }
+
+            rig.beforeCommit = {}
+            rig.afterCommit = {}
+            states.forEach { assertEquals("write $index", before, it) }
+            assertEquals("write $index", before, stored(rig))
+        }
+    }
+
+    @Test
+    fun aProcessThatDiesAroundAWithdrawalLeavesNothingOfTheWrite() = runTest {
+        repeat(6) { index ->
+            // Death before the decision, and death right after anything at all is saved.
+            listOf(true, false).forEach { early ->
+                val rig = openRig()
+                val (prepare, write) = permittedWrites(rig)[index]
+                prepare()
+                val before = stored(rig)
+                val allowed = rig.allowed(call)
+                rig.beforeCommit = {
+                    allowed.controller.stop(call)
+                    if (early) throw ProcessDied()
+                }
+                rig.afterCommit = { throw ProcessDied() }
+
+                val failure = runCatching { write(allowed.grant) }.exceptionOrNull()
+
+                assertTrue("$failure", failure is ProcessDied || failure is NoConsentException)
+                rig.beforeCommit = {}
+                rig.afterCommit = {}
+                rig.reopen()
+                assertEquals("write $index", before, stored(rig))
+            }
+        }
+    }
+
+    @Test
+    fun aProcessThatDiesAtTheCommitLeavesTheWriteWholeOrNotAtAll() = runTest {
+        repeat(6) { index ->
+            listOf(true, false).forEach { saves ->
+                val rig = openRig()
+                val (prepare, write) = permittedWrites(rig)[index]
+                prepare()
+                val before = stored(rig)
+                val grant = rig.grant(call)
+                var committed: List<String>? = null
+                if (saves) {
+                    rig.afterCommit = {
+                        committed = stored(rig)
+                        throw ProcessDied()
+                    }
+                } else {
+                    rig.duringCommit = { throw ProcessDied() }
+                }
+
+                throws<ProcessDied> { write(grant) }
+
+                rig.duringCommit = {}
+                rig.afterCommit = {}
+                rig.reopen()
+                if (saves) assertTrue("write $index", stored(rig) != before)
+                assertEquals("write $index", committed ?: before, stored(rig))
+            }
+        }
+    }
+
+    @Test
+    fun anotherThreadReadingDuringAWithdrawnWriteSeesNoneOfIt() = runTest {
+        val rig = openRig()
+        val allowed = rig.allowed(call)
+        var seen: List<String>? = null
+        var reader: Thread? = null
+        rig.beforeCommit = {
+            if (reader == null) {
+                // A read that does not wait for the write has finished by the time the join gives up.
+                reader = thread { seen = stored(rig) }.apply { join(200) }
+                allowed.controller.stop(call)
+            }
+        }
+
+        throws<NoConsentException> {
+            rig.repositories.transcripts.append(call, heard, TranscriptProof.LiveCall(allowed.grant))
+        }
+
+        rig.beforeCommit = {}
+        checkNotNull(reader).join()
+        assertEquals(emptyList<String>(), seen)
+    }
+
+    @Test
+    fun aWithdrawalFromAnotherThreadWaitsForACommitAlreadyUnderWay() = runTest {
+        val rig = openRig()
+        val allowed = rig.allowed(call)
+        var stopping: Thread? = null
+        var heldBack = false
+        rig.duringCommit = {
+            if (stopping == null) {
+                val stop = thread { allowed.controller.stop(call) }.apply { join(200) }
+                heldBack = stop.isAlive && allowed.grant.isActive
+                stopping = stop
+            }
+        }
+
+        rig.repositories.transcripts.append(call, heard, TranscriptProof.LiveCall(allowed.grant))
+
+        rig.duringCommit = {}
+        checkNotNull(stopping).join()
+        assertTrue("The withdrawal must wait for the commit", heldBack)
+        assertFalse(allowed.grant.isActive)
+        assertEquals(listOf(heard), rig.repositories.transcripts.lines(call).first())
+        // From then on nothing more is saved.
+        assertFalse(allowed.grant.commitWhileActive { throw AssertionError("Committed after a withdrawal") })
     }
 
     @Test

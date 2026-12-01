@@ -1,4 +1,4 @@
-# The export file, version 2
+# The export file, version 3
 
 One file, encrypted under a passphrase, used to back the app up or to move it to another phone
 (PLAN.md, DECISIONS.md). It is written and read by hand.
@@ -24,14 +24,14 @@ One file, encrypted under a passphrase, used to back the app up or to move it to
 | Transcripts | Included unless the box is unticked |
 | Voice messages | Their audio follows the recordings box, their words the transcripts box. The message itself is always carried |
 | Greeting recordings | Always: they are the user's own greeting, not a recording of a call |
-| Call history | Android's call log without voicemail rows: number, how it was presented, kind, start and length. Since version 2 |
+| Call history | Android's call log without voicemail rows: number, how it was presented, kind, start and length. Since version 2. The SIM or calling account of each call since version 3 |
 | Who people are | For each contact the file names, the name and numbers, to find the same person on another phone. No contact is created or changed from them. Since version 2 |
 
 Not carried:
 
 - Contacts. They stay in Android's own store.
-- Of the call history: the SIM used, the carrier's verification result, and the names and places
-  Android caches. A kind of call this app does not know is carried as an incoming call.
+- Of the call history: the carrier's verification result, and the names and places Android caches.
+  A kind of call this app does not know is carried as an incoming call.
 - Imported spam and caller-name lists. Import them again from their own files.
 - Anything of the sample data. Only the real storage can make an export, and anything carrying a
   `sample:` id is left out when writing and refused when reading.
@@ -47,8 +47,14 @@ choices or recording choices are unreadable and not acknowledged, there is no ex
 
 An export with anything missing is not reported as a plain success. The app keeps the file, says
 "Backup finished with items missing" in a dialog, and lists: files by what they were for, how many
-were gone or unreadable, unreadable saved items, a call history or contacts that could not be read,
-and people with choices who are no longer contacts. The file itself does not record what it lacks.
+were gone or unreadable, unreadable saved items, a call history that could not be read to its end
+or contacts that could not be read, and people with choices who are no longer contacts. The file
+itself does not record what it lacks.
+
+The call history is read and written at most 500 calls at a time, newest first, after everything
+else, so a long one is never all in memory. If reading stops part way, the calls already written
+stay in the file and the history is reported as incomplete. Of entries with the same start and
+number, one is written.
 
 ## Layout
 
@@ -59,7 +65,7 @@ All numbers are big-endian.
 | Offset | Bytes | Content |
 |---|---|---|
 | 0 | 8 | ASCII `SDEXPORT` |
-| 8 | 2 | Format version: 2. Version 1 is still read |
+| 8 | 2 | Format version: 3. Versions 1 and 2 are still read |
 | 10 | 1 | Key derivation: 1 = PBKDF2 with HMAC-SHA-512 |
 | 11 | 4 | PBKDF2 rounds. Written: 600,000. Accepted: 1,000 to 10,000,000 |
 | 15 | 32 | Salt, random for each file |
@@ -162,7 +168,11 @@ The `data` of each record, as laid out in `Documents.kt` and `Settings.kt`. Time
 | `tone` | `id`, `name`, `file` (file id), `startAt` |
 | `pattern` | `id`, `name`, `step`, `steps` |
 | `contact` | `person`, `name`, `numbers` (without formatting). Since version 2 |
-| `call` | `number`, `presentation`, `kind`, `startedAt` (milliseconds), `seconds`. Since version 2 |
+| `call` | `number`, `presentation`, `kind`, `startedAt` (milliseconds), `seconds`. Since version 2. `line` {`component`, `account`, `number`, `label`, `slot`} or null, since version 3; a file without it says nothing about lines |
+
+A line is the SIM or calling account of a call. `component` and `account` are Android's names for it
+on the phone that made the call, `number` and `label` its own number and name (empty when Android did
+not tell them) and `slot` the SIM slot or null.
 
 A saved call is {`party`, `startedAt`, `duration`, `name`, `place` {`id`, `name`}}. A party is
 {`number`, `person`}, or null for a hidden number.
@@ -188,7 +198,8 @@ The whole file is read and checked before anything saved changes.
    app, and nothing else is assumed about it. A bad checksum or parameter: damaged. A key check
    that does not match: wrong passphrase.
 2. Chunks are opened one at a time. Files are copied into new files that nothing refers to. Records
-   are held in memory.
+   are held in memory, except those of the call history, which are written to one more new,
+   encrypted file that waits for the choice and is removed with the import.
 3. After the end frame there must be nothing, and the counts must match.
 4. The records must hold together: no id twice, no sample id, every recording and every message
    with audio or words from this app has its consent record of the same call (a notice, for a
@@ -295,6 +306,28 @@ rows, the rest of the import stands and the user is told how many calls were not
 trim old entries from its log, restored ones included; how many it keeps has not been checked on the
 target phones. Restoring the log has not been tried on a device.
 
+Calls are added at most 500 at a time, and only the rows that began at the same moments are read to
+find which are already there.
+
+### Lines
+
+Android's name for an account holds only on the phone that gave it: the same small number can mean a
+different SIM elsewhere. Each line of the file is looked up among this phone's calling accounts, and
+the first of these that gives exactly one account wins:
+
+1. The account with the line's own number. Of several, the one run by the same part of Android.
+2. The account with the same id, where the id is a SIM's serial number (starting `89`).
+3. The account with the same name, run by the same part of Android, where the file has no second
+   line of that name.
+
+Two numbers that are both known and differ never match, and a SIM slot decides nothing. A matched
+call is written with this phone's account. An unmatched one is added with the old component and an
+account id starting `dev.smartdialer.line:`, which no real account has: the app shows it as another
+SIM or account, a later export carries the line on unchanged, and the user is told how many calls
+this was. A call already in the history keeps what it has, so importing again after putting a SIM in
+does not tie earlier restored calls to it. Whether each target phone tells an account's number and
+name, and keeps these rows, has not been checked on a device.
+
 ## When the saved data cannot be opened
 
 A lost Keystore key or a damaged database leaves nothing to export, but a backup can still be
@@ -310,7 +343,7 @@ A reader takes only versions it knows. Raise `ExportFormat.VERSION` for any chan
 could misread or silently drop, including a new field, record type or choice, and keep reading the
 older versions: new fields need a default. Two tests guard this: one lists the fields of every
 record, and one opens a stored version 1 file. Version 2 added the `contact` and `call` records, and
-`screening` and `speedDial` to `person`.
+`screening` and `speedDial` to `person`. Version 3 added `line` to `call`.
 
 ## For the screens and the app
 

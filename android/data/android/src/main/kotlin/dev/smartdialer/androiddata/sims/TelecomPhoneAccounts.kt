@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.telecom.PhoneAccount
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import android.telephony.SubscriptionManager
@@ -29,12 +30,20 @@ internal class TelecomPhoneAccounts(private val context: Context) : PhoneAccount
         }
     }
 
-    private fun describe(telecom: TelecomManager, handle: PhoneAccountHandle) = PhoneAccountInfo(
-        component = handle.componentName.flattenToString(),
-        accountId = handle.id,
-        label = orNull { telecom.getPhoneAccount(handle)?.label?.toString() },
-        slot = orNull { slot(handle) },
-    )
+    private fun describe(telecom: TelecomManager, handle: PhoneAccountHandle): PhoneAccountInfo {
+        val account = orNull { telecom.getPhoneAccount(handle) }
+        return PhoneAccountInfo(
+            component = handle.componentName.flattenToString(),
+            accountId = handle.id,
+            label = orNull { account?.label?.toString() },
+            slot = orNull { slot(handle) },
+            number = orNull {
+                (account?.subscriptionAddress ?: account?.address)
+                    ?.takeIf { it.scheme == PhoneAccount.SCHEME_TEL }
+                    ?.schemeSpecificPart
+            },
+        )
+    }
 
     @SuppressLint("MissingPermission")
     private fun slot(handle: PhoneAccountHandle): Int? {

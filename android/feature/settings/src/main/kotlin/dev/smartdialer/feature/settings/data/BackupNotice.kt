@@ -55,6 +55,9 @@ internal fun importNotice(result: BackupResult.Imported): List<NoticeLine> = bui
     if (report.history.failed > 0) {
         add(NoticeLine(R.string.settings_data_history_not_restored, report.history.failed))
     }
+    if (report.history.unmatchedLines > 0) {
+        add(NoticeLine(R.string.settings_data_history_lines_unmatched, report.history.unmatchedLines))
+    }
     if (report.contactsUnread) add(NoticeLine(R.string.settings_data_contacts_not_matched))
     fun people(@StringRes text: Int, ambiguous: Boolean) {
         val these = report.unplaced.filter { it.ambiguous == ambiguous }

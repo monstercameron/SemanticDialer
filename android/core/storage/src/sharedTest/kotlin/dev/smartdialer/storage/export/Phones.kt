@@ -8,7 +8,9 @@ import dev.smartdialer.domain.export.ExportMedia
 import dev.smartdialer.domain.export.ExportOptions
 import dev.smartdialer.domain.export.ExportOutputStream
 import dev.smartdialer.domain.export.ExportResult
+import dev.smartdialer.domain.export.HISTORY_BATCH
 import dev.smartdialer.domain.export.HistoryCall
+import dev.smartdialer.domain.export.HistoryLine
 import dev.smartdialer.domain.export.HistoryRestore
 import dev.smartdialer.domain.export.ImportMode
 import dev.smartdialer.domain.export.ImportReport
@@ -170,9 +172,33 @@ internal class TestHistory : CallHistoryStore {
     var readable = true
     var writable = true
 
-    override suspend fun read(): List<HistoryCall>? = calls.toList().takeIf { readable }
+    /** The batches read before reading fails, when it is to fail part way. */
+    var breaksAfter: Int? = null
 
-    override suspend fun add(calls: List<HistoryCall>): HistoryRestore {
+    /** The size of each batch handed out and taken in. */
+    val handedOut = mutableListOf<Int>()
+    val takenIn = mutableListOf<Int>()
+
+    /** The lines named with the last batch taken in. */
+    var lines = emptySet<HistoryLine>()
+
+    /** Runs before each batch is handed out. */
+    var beforeBatch: () -> Unit = {}
+
+    override suspend fun read(take: suspend (List<HistoryCall>) -> Unit): Boolean {
+        if (!readable) return false
+        calls.sortedByDescending { it.startedAt }.chunked(HISTORY_BATCH).forEachIndexed { index, batch ->
+            if (index == breaksAfter) return false
+            beforeBatch()
+            handedOut.add(batch.size)
+            take(batch)
+        }
+        return true
+    }
+
+    override suspend fun add(calls: List<HistoryCall>, lines: Set<HistoryLine>): HistoryRestore {
+        takenIn.add(calls.size)
+        this.lines = lines
         if (!readable) return HistoryRestore(failed = calls.size)
         val wanted = missingCalls(this.calls, calls)
         if (writable) this.calls.addAll(wanted)

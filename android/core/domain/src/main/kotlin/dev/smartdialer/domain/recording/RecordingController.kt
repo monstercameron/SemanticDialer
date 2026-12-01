@@ -30,6 +30,14 @@ sealed interface RecordingGrant {
     val active: StateFlow<Boolean>
 
     val isActive: Boolean get() = active.value
+
+    /**
+     * Runs [commit], the step that makes something saved under this permission durable, only while
+     * the permission stands. A withdrawal asked for meanwhile, from another thread, takes effect
+     * once [commit] has returned, so nothing becomes durable after a withdrawal. False, without
+     * running it, once withdrawn. [commit] must be short and must not call the controller.
+     */
+    fun commitWhileActive(commit: () -> Unit): Boolean
 }
 
 /** Where a call stands, as far as recording cares. An ended call is reported with [RecordingController.end]. */
