@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Moonshine Voice asks for these. The app must never reach the network, and the microphone is
+         asked for only by the feature that needs it, which must then declare RECORD_AUDIO in the
+         app's own manifest: these removals also drop a request from a library merged after this
+         one. Do not add tools:selector here; from a library it leaves the permission in. The
+         checkOffline tasks (root build file) prove the result. -->
+    <uses-permission
+        android:name="android.permission.INTERNET"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.ACCESS_NETWORK_STATE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.RECORD_AUDIO"
+        tools:node="remove" />
+</manifest>

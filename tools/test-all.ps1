@@ -50,7 +50,10 @@ if (Test-Path -LiteralPath $coverage) {
 
 # ---- Module rules, internet permission, Play libraries --------------------------------------
 Invoke-Gradle 'dependency checks' @('checkModuleDependencies', ':app:forbidInternetDebug',
-    ':app:forbidInternetRelease', ':app:forbidInternetBenchmarkRelease', ':app:forbidInternetNonMinifiedRelease')
+    ':app:forbidInternetRelease', ':app:forbidInternetBenchmarkRelease', ':app:forbidInternetNonMinifiedRelease',
+    # Every app module, which includes :checks:engines, the stand-in that takes in the engines.
+    'checkOfflineDebug', 'checkOfflineRelease', ':app:checkOfflineBenchmarkRelease',
+    ':app:checkOfflineNonMinifiedRelease')
 
 # ---- Lint ------------------------------------------------------------------------------------
 Invoke-Gradle 'lint' @(':app:lintDebug')

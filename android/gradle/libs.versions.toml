@@ -4,7 +4,8 @@ kotlin = "2.4.21"
 composeBom = "2026.11.01"
 activity = "1.13.0"
 core = "1.19.1"
-coroutines = "1.9.0"
+# LiteRT-LM needs this version, so every module builds and tests with it.
+coroutines = "1.11.0"
 lifecycle = "2.10.0"
 navigationevent = "1.1.1"
 testRunner = "1.7.0"
@@ -15,6 +16,11 @@ benchmark = "1.5.0"
 profileinstaller = "1.4.1"
 ktlint = "1.8.0"
 jacoco = "0.8.14"
+# On-device runtimes: pinned, and checked by gradle/verification-metadata.xml
+# (docs/planning/inference.md section 11).
+sherpaOnnx = "2.0.3"
+moonshine = "0.1.6"
+litertlm = "0.20.0"
 
 [libraries]
 androidx-core = { module = "androidx.core:core-ktx", version.ref = "core" }
@@ -42,6 +48,10 @@ androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "t
 androidx-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
 androidx-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "benchmark" }
 ktlint-cli = { module = "com.pinterest.ktlint:ktlint-cli", version.ref = "ktlint" }
+# Not from a package repository: see the repository in settings.gradle.kts. Ask for it as @aar.
+sherpa-onnx = { module = "local.k2fsa:sherpa-onnx-static-link-onnxruntime", version.ref = "sherpaOnnx" }
+moonshine-voice = { module = "ai.moonshine:moonshine-voice", version.ref = "moonshine" }
+litertlm-android = { module = "com.google.ai.edge.litertlm:litertlm-android", version.ref = "litertlm" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

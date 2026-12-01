@@ -25,7 +25,7 @@ It works offline; add `-Online` when Gradle has to download something.
 | Step | What runs | Report, under `android\` |
 |---|---|---|
 | Unit tests and coverage | `testDebugUnitTest coverageReport` | `build\reports\coverage\html\index.html` |
-| Module rules, no internet permission, no Google Play libraries | `checkModuleDependencies`, `:app:forbidInternet<Variant>` | in the window |
+| Module rules, no internet permission, no Google Play libraries | `checkModuleDependencies`, `:app:forbidInternet<Variant>`, `checkOffline<Variant>` | in the window |
 | Android lint, app and Android libraries | `:app:lintDebug` | `app\build\reports\lint-results-debug.html` |
 | Style (counted; does not fail the run) | `ktlintCheck` | `build\reports\ktlint\ktlint.json` |
 | Builds | `assembleDebug assembleRelease assembleDebugAndroidTest :benchmark:assemble` | `app\build\outputs\apk` |

@@ -1,5 +1,11 @@
+import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.LibraryExtension
+import com.android.build.api.variant.ApplicationAndroidComponentsExtension
+import org.gradle.api.artifacts.result.ResolvedComponentResult
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+import org.gradle.api.artifacts.result.UnresolvedDependencyResult
+import javax.xml.parsers.DocumentBuilderFactory
 
 plugins {
     alias(libs.plugins.android.application) apply false
@@ -12,6 +18,116 @@ plugins {
 }
 
 apply(from = "gradle/module-rules.gradle.kts")
+
+// ---- Offline apps ------------------------------------------------------------------------------
+// checkOffline<Variant> runs for every app module: :app, and the throwaway :checks:engines that
+// takes in the engines before :app does. The merged manifest may not ask for the network, and
+// nothing the app depends on, however indirectly, may be a library that is left out on purpose.
+// It sits between the manifest merge and the packaging, so no APK or bundle is made without it.
+
+abstract class CheckOfflineApp : DefaultTask() {
+    @get:InputFile
+    abstract val manifest: RegularFileProperty
+
+    @get:Input
+    abstract val forbiddenPermissions: SetProperty<String>
+
+    /** The forbidden libraries found in the dependency graphs. */
+    @get:Input
+    abstract val forbiddenLibraries: SetProperty<String>
+
+    @get:OutputFile
+    abstract val checkedManifest: RegularFileProperty
+
+    @TaskAction
+    fun check() {
+        val merged = manifest.get().asFile
+        val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(merged)
+        val requested = listOf("uses-permission", "uses-permission-sdk-23").flatMap { tag ->
+            val found = document.getElementsByTagName(tag)
+            (0 until found.length).map { found.item(it).attributes.getNamedItem("android:name")?.nodeValue }
+        }
+        val problems = requested.filterNotNull().filter { it in forbiddenPermissions.get() }
+            .map { "the merged manifest requests $it" } +
+            forbiddenLibraries.get().map { "depends on $it" }
+        if (problems.isNotEmpty()) {
+            throw GradleException(
+                "This app must work without the network:\n" + problems.sorted().joinToString("\n") { "  $it" },
+            )
+        }
+        merged.copyTo(checkedManifest.get().asFile, overwrite = true)
+        logger.lifecycle("$path: ${requested.size} permissions requested, none forbidden; no forbidden library.")
+    }
+
+    companion object {
+        // Google's libraries that use the Play apps or report to Google, and the two that only
+        // serve Moonshine's model downloader (docs/planning/inference.md section 4).
+        private val GROUPS = listOf(
+            "com.google.android.play",
+            "com.google.android.gms",
+            "com.google.firebase",
+            "com.google.android.datatransport",
+            "com.squareup.okhttp3",
+            "androidx.work",
+        )
+
+        private fun forbidden(name: String) = GROUPS.any { name.startsWith("$it:") || name.startsWith("$it.") }
+
+        /** Every forbidden library in the dependency graph below [root], resolved or not. */
+        fun search(root: ResolvedComponentResult): List<String> {
+            val matches = mutableListOf<String>()
+            val seen = mutableSetOf(root)
+            val waiting = ArrayDeque(listOf(root))
+            while (waiting.isNotEmpty()) {
+                for (dependency in waiting.removeFirst().dependencies) {
+                    if (dependency is ResolvedDependencyResult) {
+                        val next = dependency.selected
+                        val name = next.moduleVersion?.let { "${it.group}:${it.name}:${it.version}" }
+                        if (name != null && forbidden(name)) matches += name
+                        if (seen.add(next)) waiting.add(next)
+                    } else if (dependency is UnresolvedDependencyResult) {
+                        val wanted = dependency.attempted.displayName
+                        if (forbidden(wanted)) matches += wanted
+                    }
+                }
+            }
+            return matches
+        }
+    }
+}
+
+subprojects {
+    val module = this
+    plugins.withId("com.android.application") {
+        extensions.configure<ApplicationAndroidComponentsExtension> {
+            onVariants { variant ->
+                val name = variant.name.replaceFirstChar { it.uppercase() }
+                val offline = module.tasks.register<CheckOfflineApp>("checkOffline$name") {
+                    group = "verification"
+                    description = "Fails if this app can use the network or has a library left out on purpose."
+                    forbiddenPermissions.addAll(
+                        "android.permission.INTERNET",
+                        "android.permission.ACCESS_NETWORK_STATE",
+                    )
+                    // The engines by themselves ask for no microphone either.
+                    if (module.path == ":checks:engines") forbiddenPermissions.add("android.permission.RECORD_AUDIO")
+                    // The variant itself and its test builds.
+                    (listOf(variant) + variant.nestedComponents).forEach { component ->
+                        listOf(component.compileConfiguration, component.runtimeConfiguration).forEach {
+                            forbiddenLibraries.addAll(
+                                it.incoming.resolutionResult.rootComponent.map(CheckOfflineApp::search),
+                            )
+                        }
+                    }
+                }
+                variant.artifacts.use(offline)
+                    .wiredWithFiles(CheckOfflineApp::manifest, CheckOfflineApp::checkedManifest)
+                    .toTransform(SingleArtifact.MERGED_MANIFEST)
+                module.tasks.matching { it.name == "check" }.configureEach { dependsOn(offline) }
+            }
+        }
+    }
+}
 
 // ---- ktlint ------------------------------------------------------------------------------------
 // Run directly, without a third-party Gradle plugin. The style is set in .editorconfig.

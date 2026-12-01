@@ -14,11 +14,19 @@ object ModuleRules {
     private val appMayUse = listOf(":core:", ":data:", ":engine:", ":feature:", ":platform:")
     private val implementations = listOf(":data:", ":engine:", ":platform:")
 
+    // Google's libraries that work through the Play apps or report to Google.
+    private val google = listOf(
+        "com.google.android.play",
+        "com.google.android.gms",
+        "com.google.firebase",
+        "com.google.android.datatransport",
+    )
+
     /** Why [from] may not declare [to] in [configuration], or null if it may. */
     fun problem(from: String, configuration: String, to: String): String? {
         // To Gradle an external library is "group:name"; a project path starts with a colon.
         if (!to.startsWith(":")) {
-            return if (to.startsWith("com.google.android.play")) {
+            return if (google.any(to::startsWith)) {
                 "$from declares $to ($configuration): Google Play libraries are not allowed."
             } else {
                 null
@@ -34,6 +42,7 @@ object ModuleRules {
             from == ":app" && to == ":benchmark" -> configuration.contains("baselineProfile", ignoreCase = true)
             from == ":app" -> appMayUse.any(to::startsWith)
             from == ":benchmark" -> to == ":app"
+            from == ":checks:engines" -> to.startsWith(":engine:")
             from.startsWith(":feature:") -> to in featureMayUse
             from == ":core:ui" -> to in shared || to == ":core:designsystem"
             from == ":core:domain" -> to == ":core:model"
@@ -88,6 +97,10 @@ abstract class TestModuleRules : DefaultTask() {
             Triple(":data:sample", "implementation", ":core:ui"),
             Triple(":data:android", "implementation", ":core:domain"),
             Triple(":engine:speech", "implementation", ":core:model"),
+            Triple(":engine:summary", "api", ":core:domain"),
+            Triple(":engine:speech", "testImplementation", ":core:testing"),
+            Triple(":checks:engines", "implementation", ":engine:speech"),
+            Triple(":engine:speech", "implementation", "ai.moonshine:moonshine-voice"),
             Triple(":feature:calls", "implementation", "androidx.core:core-ktx"),
         )
         val forbidden = listOf(
@@ -109,6 +122,11 @@ abstract class TestModuleRules : DefaultTask() {
             Triple(":platform:telecom", "implementation", ":data:sample"),
             Triple(":engine:speech", "implementation", ":platform:audio"),
             Triple(":unknown", "implementation", ":core:model"),
+            Triple(":engine:speech", "implementation", ":engine:summary"),
+            Triple(":feature:records", "implementation", ":engine:summary"),
+            Triple(":checks:engines", "implementation", ":app"),
+            Triple(":engine:summary", "implementation", "com.google.android.gms:play-services-base"),
+            Triple(":engine:summary", "implementation", "com.google.firebase:firebase-common"),
             Triple(":feature:calls", "implementation", "com.google.android.play:review"),
             Triple(":app", "testImplementation", "com.google.android.play:core"),
         )
