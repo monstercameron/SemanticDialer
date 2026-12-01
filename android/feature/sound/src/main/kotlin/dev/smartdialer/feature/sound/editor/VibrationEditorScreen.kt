@@ -36,6 +36,7 @@ import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.ActionSize
 import dev.smartdialer.ui.components.ActionStyle
 import dev.smartdialer.ui.components.ConnectedChoice
+import dev.smartdialer.ui.format.isolate
 
 private val speeds = listOf(
     180 to R.string.sound_editor_speed_slow,
@@ -124,6 +125,15 @@ internal fun VibrationEditorScreen(
     }
 }
 
+/** What following the ringtone is doing or came to, if anything. */
+@Composable
+private fun followText(state: EditorState): String? = when (val result = state.followed) {
+    null -> if (state.following) stringResource(R.string.sound_editor_following) else null
+    is Followed.Made -> stringResource(R.string.sound_editor_followed, isolate(soundName(result.tone)))
+    Followed.Silent -> stringResource(R.string.sound_editor_follow_silent)
+    Followed.Unreadable -> stringResource(R.string.sound_editor_follow_failed)
+}
+
 /** Tells a screen reader when a rhythm starts and stops being recorded. */
 @Composable
 private fun RecordingAnnouncement(recording: Boolean) {
@@ -145,11 +155,11 @@ private fun ColumnScope.EditorButtons(state: EditorState, name: String, actions:
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ActionButton(
             text = stringResource(R.string.sound_editor_follow),
-            onClick = {},
+            onClick = actions::follow,
             modifier = Modifier.weight(1f),
             icon = Icons.Rounded.GraphicEq,
             size = ActionSize.Medium,
-            enabled = false,
+            enabled = !state.following,
         )
         ActionButton(
             text = stringResource(R.string.sound_editor_clear),
@@ -159,7 +169,7 @@ private fun ColumnScope.EditorButtons(state: EditorState, name: String, actions:
             size = ActionSize.Medium,
         )
     }
-    Footnote(stringResource(R.string.sound_editor_follow_later))
+    followText(state)?.let { Footnote(it, announce = true) }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ActionButton(
             text = stringResource(if (playing) R.string.sound_editor_stop else R.string.sound_editor_play),

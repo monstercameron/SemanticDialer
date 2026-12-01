@@ -35,10 +35,7 @@ data class RingingCall(
 
 /** What kept a call from being announced as chosen. */
 enum class RingProblem {
-    /** Android refused audio focus, so the app's ringtone may not be heard. */
-    SoundRefused,
-
-    /** Neither the chosen ringtone nor the phone's default could be played. */
+    /** Neither the chosen ringtone nor the system's default one could be played. */
     SoundFailed,
 
     /** Nothing sounds or vibrates for a call that should. The screen is all the user has. */
@@ -47,7 +44,9 @@ enum class RingProblem {
 
 /**
  * Plays the ringtone and vibration of incoming calls with each person's choices, respecting the
- * silent switch and Do Not Disturb. Make one with [androidRinger]; call it on the main thread.
+ * silent switch and Do Not Disturb. Someone allowed to ring through silent is played as an alarm
+ * while the phone is silent or on vibrate, but never past Do Not Disturb. Make one with
+ * [androidRinger]; call it on the main thread.
  *
  * What the call service must do, all of it. The service builds each [RingingCall]:
  * 1. Declare `android.telecom.IN_CALL_SERVICE_RINGING` = true on the service. Until then Android
@@ -62,9 +61,13 @@ enum class RingProblem {
  *    up) or is removed. If another call still rings then, call [ring] for it again.
  * 5. Call [stop] with no id in `onUnbind` and `onDestroy`.
  * 6. From Android 17, playing in the background needs the service to be in the foreground (phone
- *    call type) before [ring]; without it the sound is dropped. When Android refuses audio focus,
- *    the ringer vibrates, asks the system to play the ringtone with a notification, and reports
- *    [RingProblem.SoundRefused].
+ *    call type) before [ring]; without it Android drops the sound without saying so, which the
+ *    ringer cannot notice.
+ *
+ * The ringer plays on the ringtone stream at the ring volume and goes on whether or not it gets
+ * audio focus. A ringtone that cannot start, does not start or fails is replaced by the system's
+ * default ringtone, and when that does not play either, the phone vibrates. It posts no
+ * notification.
  */
 interface Ringer {
     /** Starts ringing for [call]. Does nothing while another call is already ringing here. */

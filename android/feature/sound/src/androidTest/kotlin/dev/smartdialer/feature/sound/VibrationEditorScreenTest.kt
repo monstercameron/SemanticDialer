@@ -48,6 +48,7 @@ class VibrationEditorScreenTest {
         override fun press() = note("press")
         override fun lift() = note("lift")
         override fun togglePlay() = note("play")
+        override fun follow() = note("follow")
         override fun save(name: String) = note("save $name")
         override fun delete() = note("delete")
     }

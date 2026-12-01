@@ -5,9 +5,9 @@ import dev.smartdialer.feature.sound.device.BuiltInAudio
 import dev.smartdialer.feature.sound.device.ContactRingtones
 import dev.smartdialer.feature.sound.device.DeviceTone
 import dev.smartdialer.feature.sound.device.DeviceTones
+import dev.smartdialer.feature.sound.device.LoudnessReader
 import dev.smartdialer.feature.sound.device.PhoneAudio
 import dev.smartdialer.feature.sound.device.PhoneSoundState
-import dev.smartdialer.feature.sound.device.PlayStart
 import dev.smartdialer.feature.sound.device.PlaybackDevices
 import dev.smartdialer.feature.sound.device.SoundDevices
 import dev.smartdialer.feature.sound.device.ToneOrigin
@@ -22,6 +22,7 @@ import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.ToneId
 import dev.smartdialer.testing.data.FakeRepositories
 import dev.smartdialer.testing.data.FakeSoundRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -44,9 +45,12 @@ internal class FakeTonePlayer : TonePlayer {
     /** Addresses that cannot start. */
     val broken = mutableSetOf<String>()
 
-    /** Whether Android refuses audio focus. */
-    var refused = false
+    /** Addresses that start but are never heard. */
+    val stalls = mutableSetOf<String>()
+    override val isPlaying: Boolean get() = playing?.let { it !in stalls } == true
     var startMillis = 0L
+        private set
+    var throughSilent = false
         private set
     val started = mutableListOf<String>()
     var playing: String? = null
@@ -62,17 +66,19 @@ internal class FakeTonePlayer : TonePlayer {
         looping: Boolean,
         volume: Float,
         startMillis: Long,
+        throughSilent: Boolean,
         onEnd: (failed: Boolean) -> Unit,
-    ): PlayStart {
+    ): Boolean {
         stop()
-        if (uri in broken) return PlayStart.Failed
+        if (uri in broken) return false
         this.startMillis = startMillis
+        this.throughSilent = throughSilent
         started += uri
         playing = uri
         this.looping = looping
         this.volume = volume
         this.onEnd = onEnd
-        return if (refused) PlayStart.Refused else PlayStart.Started
+        return true
     }
 
     override fun setVolume(volume: Float) {
@@ -100,9 +106,12 @@ internal class FakeVibration(override var present: Boolean = true, override var 
         private set
     var starts = 0
         private set
+    var throughSilent = false
+        private set
 
-    override fun vibrate(waveform: Waveform, repeat: Boolean) {
+    override fun vibrate(waveform: Waveform, repeat: Boolean, throughSilent: Boolean) {
         current = waveform
+        this.throughSilent = throughSilent
         repeating = repeat
         starts++
     }
@@ -147,11 +156,18 @@ internal class FakeContactRingtones : ContactRingtones {
 
 internal class FakeBackupRingtone : BackupRingtone {
     var available = true
+
+    /** Whether it starts but is never heard. */
+    var mute = false
     var ringing = false
         private set
+    var throughSilent = false
+        private set
+    override val isPlaying: Boolean get() = ringing && !mute
 
-    override fun start(): Boolean {
+    override fun start(throughSilent: Boolean): Boolean {
         ringing = available
+        this.throughSilent = throughSilent
         return available
     }
 
@@ -192,6 +208,24 @@ internal class FakeBuiltInAudio : BuiltInAudio {
         builtInUri(id.value).takeIf { !fails && builtInSoundCatalog.tones.any { it.id == id } }
 }
 
+internal class FakeLoudness : LoudnessReader {
+    /** What reading gives, spread over the steps asked for; null cannot be read. */
+    var values: List<Double>? = listOf(1.0, 0.5, 0.3, 0.0)
+
+    /** Each sound read, as its address and where reading started. */
+    val read = mutableListOf<Pair<String, Long>>()
+
+    /** When set, reading waits for it. */
+    var gate: CompletableDeferred<Unit>? = null
+
+    override suspend fun loudness(uri: String, startMillis: Long, stepMillis: Int, steps: Int): List<Double>? {
+        read += uri to startMillis
+        gate?.await()
+        val known = values ?: return null
+        return List(steps) { known[it % known.size] }
+    }
+}
+
 /** Fake devices that tests can look into. */
 internal class Rig {
     val player = FakeTonePlayer()
@@ -202,7 +236,8 @@ internal class Rig {
     val backup = FakeBackupRingtone()
     val builtIn = FakeBuiltInAudio()
     val playback = PlaybackDevices(player, vibrator, phone, DEFAULT_TONE, builtIn)
-    val devices = SoundDevices(tones, playback)
+    val loudness = FakeLoudness()
+    val devices = SoundDevices(tones, playback, loudness)
 }
 
 internal val maya = PersonId("maya")

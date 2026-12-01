@@ -8,7 +8,7 @@ import dev.smartdialer.domain.data.SettingsStore
 import dev.smartdialer.domain.data.SoundRepository
 import dev.smartdialer.domain.platform.IdSource
 import dev.smartdialer.domain.platform.TimeSource
-import dev.smartdialer.feature.sound.device.PlaybackDevices
+import dev.smartdialer.feature.sound.device.SoundDevices
 import dev.smartdialer.feature.sound.model.Changes
 import dev.smartdialer.feature.sound.model.PreviewController
 import dev.smartdialer.feature.sound.model.PreviewRequest
@@ -23,6 +23,7 @@ import dev.smartdialer.model.PatternId
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.RingSettings
 import dev.smartdialer.model.VibrationPattern
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,16 +50,18 @@ internal class VibrationEditorViewModel(
     private val ring: SettingsStore<RingSettings>,
     private val ids: IdSource,
     private val time: TimeSource,
-    private val devices: PlaybackDevices,
+    private val devices: SoundDevices,
     private val saved: SavedStateHandle,
 ) : ViewModel(),
     SoundPageModel,
     EditorActions {
     private val draft = MutableStateFlow<EditorState?>(null)
     private val changes = Changes(viewModelScope)
-    private val preview = PreviewController(devices, viewModelScope)
+    private val preview = PreviewController(devices.playback, viewModelScope)
+    private val follower = ToneFollower(sounds, prefs, ring, devices)
     private val take = TapTake()
     private var takeEnd: Job? = null
+    private var following: Job? = null
     private var loading: Job? = null
     private var saving = false
 
@@ -76,7 +79,7 @@ internal class VibrationEditorViewModel(
             val draftStore = DraftStore(saved)
             val opened = openDraft(source, sounds)
             own = opened.own
-            draft.value = draftStore.restore(opened.state).copy(canVibrate = devices.vibrator.present)
+            draft.value = draftStore.restore(opened.state).copy(canVibrate = devices.playback.vibrator.present)
         }
     }
 
@@ -93,17 +96,24 @@ internal class VibrationEditorViewModel(
         draft.value?.let { DraftStore(saved).keep(it) }
     }
 
-    /** Speed, length, clearing and saving end whatever is playing or recording. */
+    /** Speed, length, clearing and saving end whatever is playing, recording or being followed. */
     private fun interrupt(change: (EditorState) -> EditorState) {
         stopAll()
-        edit(change)
+        edit { change(it).copy(followed = null) }
     }
 
     private fun stopAll() {
         preview.stop()
         takeEnd?.cancel()
         take.cancel()
+        cancelFollowing()
         draft.update { it?.copy(recording = false) }
+    }
+
+    /** What the user draws or taps is never replaced by a ringtone still being read. */
+    private fun cancelFollowing() {
+        following?.cancel()
+        draft.update { it?.copy(following = false) }
     }
 
     private fun request(now: EditorState) = PreviewRequest(DRAFT_KEY, pattern = now.pattern(PatternId(DRAFT_KEY)))
@@ -113,8 +123,9 @@ internal class VibrationEditorViewModel(
     override fun setBrush(strength: Int) = edit { it.copy(brush = strength) }
 
     override fun paint(step: Int, strength: Int) {
+        cancelFollowing()
         val before = draft.value?.steps
-        edit { it.copy(steps = it.steps.painted(step, strength)) }
+        edit { it.copy(steps = it.steps.painted(step, strength), followed = null) }
         val now = draft.value ?: return
         // What plays is what is drawn.
         if (now.steps != before) preview.replace(request(now))
@@ -134,10 +145,11 @@ internal class VibrationEditorViewModel(
     override fun press() {
         val now = draft.value ?: return
         preview.stop()
+        cancelFollowing()
         val starting = !take.recording
         take.press(millis())
         if (!starting) return
-        draft.update { it?.copy(recording = true) }
+        draft.update { it?.copy(recording = true, followed = null) }
         takeEnd = viewModelScope.launch {
             delay(now.steps.size.toLong() * now.stepMillis)
             edit {
@@ -159,6 +171,35 @@ internal class VibrationEditorViewModel(
         take.cancel()
         draft.update { it?.copy(recording = false) }
         preview.toggle(request(now))
+    }
+
+    // Reading the data or the sound may fail in many ways, and each only means "cannot be read".
+    @Suppress("TooGenericExceptionCaught")
+    override fun follow() {
+        val now = draft.value ?: return
+        stopAll()
+        draft.update { it?.copy(following = true, followed = null) }
+        following = viewModelScope.launch {
+            val result = try {
+                follower.follow(person, now.stepMillis)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                Followed.Unreadable
+            }
+            // A melody that was playing or being recorded ends before its steps are replaced.
+            preview.stop()
+            takeEnd?.cancel()
+            take.cancel()
+            edit {
+                it.copy(
+                    steps = (result as? Followed.Made)?.steps ?: it.steps,
+                    recording = false,
+                    following = false,
+                    followed = result,
+                )
+            }
+        }
     }
 
     override fun save(name: String) {

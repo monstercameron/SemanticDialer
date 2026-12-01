@@ -108,6 +108,10 @@ internal class ContactSoundViewModel(
         changes.make { prefs.update(person) { it.copy(sound = it.sound.copy(mode = mode)) } }
     }
 
+    fun setRingThroughSilent(allowed: Boolean) {
+        changes.make { prefs.update(person) { it.copy(sound = it.sound.copy(ringThroughSilent = allowed)) } }
+    }
+
     fun reset() {
         preview.stop()
         changes.make { prefs.update(person) { it.copy(sound = PersonSound()) } }

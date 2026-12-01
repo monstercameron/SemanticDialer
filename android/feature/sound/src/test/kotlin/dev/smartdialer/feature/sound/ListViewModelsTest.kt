@@ -132,6 +132,21 @@ class ListViewModelsTest {
     }
 
     @Test
+    fun ringingThroughSilentIsStoredForThePersonAndResetTakesItBack() = runTest(main.dispatcher) {
+        val data = repositories()
+        val model = contact(data)
+        watch(model.state)
+        assertEquals(false, model.state.value?.own?.ringThroughSilent)
+
+        model.setRingThroughSilent(true)
+        assertEquals(PersonSound(ringThroughSilent = true), data.maya())
+        assertEquals(true, model.state.value?.own?.ringThroughSilent)
+
+        model.reset()
+        assertEquals(PersonSound(), data.maya())
+    }
+
+    @Test
     fun tryItPlaysTheBuiltInToneAndStopsOnPause() = runTest(main.dispatcher) {
         val model = contact(repositories())
         watch(model.state)

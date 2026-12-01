@@ -2,6 +2,7 @@ package dev.smartdialer.feature.sound
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
@@ -85,6 +86,26 @@ class SoundScreensTest {
         compose.onNodeWithText("Try it").performScrollTo().performClick()
 
         assertEquals(1, tried)
+    }
+
+    @Test
+    fun ringThroughSilentIsOffUntilAPersonOptsIn() {
+        var allowed: Boolean? = null
+        val state = ContactSoundState(
+            found = true,
+            name = "Maya Chen",
+            number = null,
+            own = PersonSound(),
+            everyoneMode = RingMode.Both,
+            effective = summary,
+            steps = listOf(3, 0),
+        )
+        show { ContactSoundScreen(state, ContactSoundActions(ringThroughSilent = { allowed = it }), onBack = {}) }
+
+        check()
+        compose.onNodeWithText("Ring through silent").performScrollTo().assertIsOff().performClick()
+
+        assertEquals(true, allowed)
     }
 
     @Test

@@ -73,7 +73,7 @@
         <item quantity="other">Per person · %1$d changed</item>
     </plurals>
     <string name="sound_sounds_show_more">Show more people</string>
-    <string name="sound_sounds_footnote">Your phone’s silent and Do Not Disturb settings should always come first.</string>
+    <string name="sound_sounds_footnote">Do Not Disturb always comes first. So does your phone’s silent mode, except for people you let ring through it.</string>
 
     <!-- One person’s sound page -->
     <!-- %1$s is a first name, such as "Maya". -->
@@ -85,6 +85,9 @@
     <string name="sound_contact_stop">Stop</string>
     <string name="sound_contact_silent">Silent</string>
     <string name="sound_contact_reset">Reset</string>
+    <string name="sound_contact_through_silent">Ring through silent</string>
+    <string name="sound_contact_through_silent_supporting">Also on silent or vibrate, at the alarm volume. Never past Do Not Disturb.</string>
+    <string name="sound_contact_through_silent_mode_silent">Their calls are set to Silent, so they stay silent.</string>
 
     <!-- Ringtone page -->
     <string name="sound_ringtones_title">Ringtone</string>
@@ -145,15 +148,16 @@
     <string name="sound_editor_length_short">Short</string>
     <string name="sound_editor_length_long">Long</string>
     <string name="sound_editor_follow">Follow ringtone</string>
-    <string name="sound_editor_follow_later">Follow ringtone needs audio analysis, which arrives later.</string>
+    <string name="sound_editor_following">Reading the sound…</string>
+    <!-- %1$s is a tone or file name, such as "Chime". -->
+    <string name="sound_editor_followed">Made from “%1$s”.</string>
+    <string name="sound_editor_follow_silent">That sound is silent where the melody would start.</string>
+    <string name="sound_editor_follow_failed">That sound couldn’t be read.</string>
     <string name="sound_editor_clear">Clear</string>
     <string name="sound_editor_play">Play</string>
     <string name="sound_editor_stop">Stop</string>
     <string name="sound_editor_save">Save and use</string>
     <string name="sound_editor_delete">Delete melody</string>
-    <!-- Notification shown only when the app cannot play its ringtone itself -->
-    <string name="sound_backup_channel">Backup ringtone</string>
-    <string name="sound_backup_title">Incoming call</string>
 
     <!-- A file added in a sample preview, which copies nothing. -->
     <string name="sound_preview_file">Sample sound file (not copied)</string>

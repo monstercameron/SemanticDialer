@@ -48,7 +48,7 @@ internal fun VibrationEditorPage(navigator: Navigator, onBack: (() -> Unit)?, mo
             data.settings.ring,
             ids,
             time,
-            devices.playback,
+            devices,
             createSavedStateHandle(),
         )
     }

@@ -20,6 +20,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.platform.AppDispatchers
 import dev.smartdialer.feature.sound.device.AndroidDeviceTones
+import dev.smartdialer.feature.sound.device.AndroidLoudness
 import dev.smartdialer.feature.sound.device.DeviceTone
 import dev.smartdialer.feature.sound.device.PreviewDeviceTones
 import dev.smartdialer.feature.sound.device.SoundDevices
@@ -84,7 +85,7 @@ internal fun rememberSoundDevices(): SoundDevices {
         val dispatchers = AppDispatchers(Dispatchers.Main.immediate, Dispatchers.IO, Dispatchers.Default)
         val real = AndroidDeviceTones(context, dispatchers)
         val tones = if (sample) PreviewDeviceTones(real, previewFiles, previewName) else real
-        SoundDevices(tones, androidPlayback(context, dispatchers))
+        SoundDevices(tones, androidPlayback(context, dispatchers), AndroidLoudness(context, dispatchers))
     }
 }
 
@@ -141,6 +142,7 @@ private fun ContactSoundPage(person: PersonId, navigator: Navigator, onBack: (()
         state,
         ContactSoundActions(
             mode = model::setMode,
+            ringThroughSilent = model::setRingThroughSilent,
             ringtone = { navigator.open(Destination.Ringtones(person)) },
             vibration = { navigator.open(Destination.Vibration(person)) },
             tryIt = model::tryIt,

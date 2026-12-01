@@ -35,6 +35,10 @@ internal data class EditorState(
     val preview: PreviewState = PreviewState(),
     val canVibrate: Boolean = true,
     val saveFailed: Boolean = false,
+    /** The ringtone is being read, to make a melody that follows it. */
+    val following: Boolean = false,
+    /** How following the ringtone went, until the steps change again. */
+    val followed: Followed? = null,
     /** Saved or deleted: the page is done. */
     val finished: Boolean = false,
 )
@@ -64,6 +68,9 @@ internal interface EditorActions {
     fun lift()
 
     fun togglePlay()
+
+    /** Replaces the melody with one that follows the loudness of the chosen ringtone. */
+    fun follow()
 
     /** Saves under [name] and chooses the melody for whoever it is being made for. */
     fun save(name: String)

@@ -43,32 +43,30 @@ internal fun interface BuiltInAudio {
     suspend fun uri(id: ToneId): String?
 }
 
-/** How starting a sound went. */
-internal enum class PlayStart {
-    /** It is starting. */
-    Started,
-
-    /** It is starting, but Android refused audio focus, so it may not be heard. */
-    Refused,
-
-    /** It cannot be played at all. */
-    Failed,
-}
-
-/** Plays one sound at a time as a ringtone, so that the phone's ring volume and silent mode apply. */
+/**
+ * Plays one sound at a time as a ringtone, so that the phone's ring volume and silent mode apply,
+ * unless asked to play through them.
+ */
 internal interface TonePlayer {
     /**
      * Starts [uri] at [startMillis], replacing what played before; each repeat starts there too. A
      * sound that is shorter starts at its beginning. [onEnd] runs later, once, if the sound
-     * finishes or fails, but not after [stop].
+     * finishes or fails, but not after [stop]. [throughSilent] plays it as an alarm, at the alarm
+     * volume, which silent mode does not mute. False when it cannot be played at all. True only
+     * says that it is starting: look at [isPlaying] to know that it did. Audio focus is asked for,
+     * but neither a refusal nor a loss of it stops the sound.
      */
     fun play(
         uri: String,
         looping: Boolean,
         volume: Float,
         startMillis: Long = 0,
+        throughSilent: Boolean = false,
         onEnd: (failed: Boolean) -> Unit,
-    ): PlayStart
+    ): Boolean
+
+    /** Whether the sound is running now. */
+    val isPlaying: Boolean
 
     /** Changes the volume of what is playing, from 0 to 1 of the ring volume. */
     fun setVolume(volume: Float)
@@ -83,8 +81,11 @@ internal interface VibrationDevice {
     /** Whether it can vibrate more or less strongly, rather than only on or off. */
     val strengthControl: Boolean
 
-    /** Starts [waveform], over and over when [repeat] is true. */
-    fun vibrate(waveform: Waveform, repeat: Boolean)
+    /**
+     * Starts [waveform], over and over when [repeat] is true. [throughSilent] vibrates as an alarm
+     * does, which silent mode does not stop.
+     */
+    fun vibrate(waveform: Waveform, repeat: Boolean, throughSilent: Boolean = false)
 
     /** Stops what this object started. It leaves alone a vibration started by another since. */
     fun cancel()
@@ -118,10 +119,15 @@ internal fun interface ContactRingtones {
     suspend fun of(number: PhoneNumber): String?
 }
 
-/** The phone's default ringtone played by the system itself, for when the app cannot be heard. */
+/** The phone's default ringtone on the system's own ringtone player, for when the app's fails. */
 internal interface BackupRingtone {
-    /** Asks the system to start it. False when the system cannot be asked. */
-    fun start(): Boolean
+    /**
+     * Starts it, as an alarm when [throughSilent]. False when it cannot be started; look at
+     * [isPlaying] to know that it did.
+     */
+    fun start(throughSilent: Boolean): Boolean
+
+    val isPlaying: Boolean
 
     /** Ends it. Safe to repeat. */
     fun cancel()
@@ -136,5 +142,15 @@ internal class PlaybackDevices(
     val builtIn: BuiltInAudio,
 )
 
+/** How loud a sound is over time, found without playing it. */
+internal fun interface LoudnessReader {
+    /**
+     * The loudness, from 0 to 1, of each of [steps] spans of [stepMillis] of the sound at [uri],
+     * the first one beginning at [startMillis]. A sound that is shorter than [startMillis] is read
+     * from its beginning, as it is played. Null when it cannot be read. Main-safe.
+     */
+    suspend fun loudness(uri: String, startMillis: Long, stepMillis: Int, steps: Int): List<Double>?
+}
+
 /** Everything a sound page needs from the phone. */
-internal class SoundDevices(val tones: DeviceTones, val playback: PlaybackDevices)
+internal class SoundDevices(val tones: DeviceTones, val playback: PlaybackDevices, val loudness: LoudnessReader)

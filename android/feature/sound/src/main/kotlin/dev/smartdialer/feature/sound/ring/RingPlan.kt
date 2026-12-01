@@ -6,8 +6,15 @@ import dev.smartdialer.feature.sound.device.PhoneAudio
 import dev.smartdialer.feature.sound.device.RingerSwitch
 import dev.smartdialer.model.RingMode
 
-/** Whether a call sounds, vibrates, both or neither. */
-internal data class RingPlan(val sound: Boolean = false, val vibrate: Boolean = false) {
+/**
+ * Whether a call sounds, vibrates, both or neither. [throughSilent] says that the phone's silent
+ * switch or ring volume would stop it, and the person is allowed to ring all the same.
+ */
+internal data class RingPlan(
+    val sound: Boolean = false,
+    val vibrate: Boolean = false,
+    val throughSilent: Boolean = false,
+) {
     val quiet: Boolean get() = !sound && !vibrate
 }
 
@@ -25,7 +32,9 @@ internal val RingMode.vibrates: Boolean get() = this == RingMode.Both || this ==
  * [emergencyCallback] is false. A call that is or may be a call back after an emergency ignores the
  * request, and rings and vibrates in place of Silent.
  *
- * "Ring through silent" is not honoured: Android mutes ringtones in silent mode.
+ * [ringThroughSilent] is the person's own opt-in. It sets aside the silent switch, vibrate and a
+ * ring volume of nothing, so that [mode] alone decides. It never sets aside Do Not Disturb, another
+ * call, a request to ring silently or a [mode] of Silent.
  */
 internal fun planRing(
     mode: RingMode,
@@ -34,13 +43,17 @@ internal fun planRing(
     silentRequested: Boolean = false,
     otherCall: Boolean = false,
     emergencyCallback: Boolean? = null,
+    ringThroughSilent: Boolean = false,
 ): RingPlan {
     val maySilence = emergencyCallback == false
     val chosen = if (mode == RingMode.Silent && !maySilence) RingMode.Both else mode
+    val muted = phone.ringer != RingerSwitch.Normal || phone.ringVolumeZero
     return when {
         otherCall || !allowedByDoNotDisturb -> RingPlan()
         silentRequested && maySilence -> RingPlan()
-        chosen == RingMode.Silent || phone.ringer == RingerSwitch.Silent -> RingPlan()
+        chosen == RingMode.Silent -> RingPlan()
+        ringThroughSilent && muted -> RingPlan(chosen.sounds, chosen.vibrates, throughSilent = true)
+        phone.ringer == RingerSwitch.Silent -> RingPlan()
         phone.ringer == RingerSwitch.Vibrate -> RingPlan(vibrate = true)
         else -> RingPlan(sound = chosen.sounds && !phone.ringVolumeZero, vibrate = chosen.vibrates)
     }

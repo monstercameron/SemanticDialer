@@ -10,6 +10,7 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsOff
+import androidx.compose.material.icons.rounded.PhoneInTalk
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Stop
@@ -34,6 +35,7 @@ import dev.smartdialer.ui.components.ActionStyle
 import dev.smartdialer.ui.components.Avatar
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SegmentedGroup
+import dev.smartdialer.ui.components.SwitchRow
 import dev.smartdialer.ui.format.isolate
 import dev.smartdialer.ui.format.rememberPhoneNumberFormat
 
@@ -50,6 +52,7 @@ private val RingMode.icon
 /** What one person's page can ask for. */
 internal class ContactSoundActions(
     val mode: (RingMode?) -> Unit = {},
+    val ringThroughSilent: (Boolean) -> Unit = {},
     val ringtone: () -> Unit = {},
     val vibration: () -> Unit = {},
     val tryIt: () -> Unit = {},
@@ -100,6 +103,7 @@ internal fun ContactSoundScreen(
         }
         SaveFailure(state.saveFailed)
         ModeChoices(state, actions.mode)
+        RingThroughSilent(state, actions.ringThroughSilent)
         SoundRows(state, actions)
         Buttons(state, actions)
         val removed = rememberAnimationsRemoved()
@@ -134,6 +138,27 @@ private fun ModeChoices(state: ContactSoundState, onMode: (RingMode?) -> Unit) {
                 },
             )
         }
+    }
+}
+
+@Composable
+private fun RingThroughSilent(state: ContactSoundState, onChange: (Boolean) -> Unit) {
+    // Someone whose calls are set to Silent stays silent whatever the phone's switch says.
+    val silent = state.effective.mode == RingMode.Silent
+    SegmentedGroup(groupSpacing) {
+        SwitchRow(
+            stringResource(R.string.sound_contact_through_silent),
+            checked = state.own.ringThroughSilent,
+            onCheckedChange = onChange,
+            supporting = stringResource(
+                if (silent) {
+                    R.string.sound_contact_through_silent_mode_silent
+                } else {
+                    R.string.sound_contact_through_silent_supporting
+                },
+            ),
+            icon = Icons.Rounded.PhoneInTalk,
+        )
     }
 }
 

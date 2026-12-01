@@ -9,9 +9,7 @@ import dev.smartdialer.feature.sound.device.AndroidContactRingtones
 import dev.smartdialer.feature.sound.device.BackupRingtone
 import dev.smartdialer.feature.sound.device.ContactRingtones
 import dev.smartdialer.feature.sound.device.PhoneAudio
-import dev.smartdialer.feature.sound.device.PlayStart
 import dev.smartdialer.feature.sound.device.PlaybackDevices
-import dev.smartdialer.feature.sound.device.RingerSwitch
 import dev.smartdialer.feature.sound.device.androidPlayback
 import dev.smartdialer.feature.sound.model.deviceUri
 import dev.smartdialer.feature.sound.model.plain
@@ -44,6 +42,12 @@ private const val DND_TIMEOUT_MILLIS = 5_000L
 /** The longest a ringtone's address is looked for before ringing with another. */
 private const val TONE_TIMEOUT_MILLIS = 1_000L
 
+/** How long a ringtone may take to be heard before another takes its place. */
+internal const val START_CHECK_MILLIS = 2_000L
+
+/** A ringtone between two rounds gets this long to come back. */
+internal const val START_RECHECK_MILLIS = 500L
+
 private const val RAMP_STEP_MILLIS = 200L
 
 private const val TAG = "SmartDialerRinger"
@@ -52,6 +56,8 @@ private const val TAG = "SmartDialerRinger"
 private data class Choices(
     val settings: RingSettings = RingSettings(),
     val pattern: VibrationPattern = fallbackPattern,
+    /** Whether this person may ring while the phone is silent or on vibrate. */
+    val ringThroughSilent: Boolean = false,
     /** Whether the user chose a ringtone for this person in the app. */
     val ownTone: Boolean = false,
     /** The app's catalog of tones. */
@@ -90,9 +96,8 @@ fun androidRinger(
 
 /**
  * [Ringer] over the repositories and the phone. A failure does not make it silent: choices that
- * cannot be read become the defaults, and a sound that cannot be played becomes the phone's default
- * ringtone. When that fails too, or Android refuses audio focus, the phone vibrates and the system
- * is asked to play the ringtone.
+ * cannot be read become the defaults, and a sound that cannot be played, or does not start, becomes
+ * the system's default ringtone. When that does not play either, the phone vibrates.
  */
 internal class AppRinger(
     private val repositories: Repositories,
@@ -108,6 +113,9 @@ internal class AppRinger(
     private var silenced = false
     private var job: Job? = null
     private var ramp: Job? = null
+
+    /** Looks whether the sound that was started is heard. */
+    private var check: Job? = null
 
     /** Whether this ringer has the phone vibrating for the current call. */
     private var vibrating = false
@@ -133,6 +141,7 @@ internal class AppRinger(
     private fun quiet() {
         job?.cancel()
         ramp?.cancel()
+        check?.cancel()
         attemptNow { devices.player.stop() }
         attemptNow { devices.vibrator.cancel() }
         attemptNow { backup.cancel() }
@@ -160,15 +169,16 @@ internal class AppRinger(
             silentRequested = call.silentRingingRequested,
             otherCall = call.otherCallInProgress,
             emergencyCallback = call.emergencyCallback,
+            ringThroughSilent = choices.ringThroughSilent,
         )
         // A call that makes no noise leaves the ringer free for the next one.
         if (plan.quiet) {
             current = null
             return
         }
-        if (plan.vibrate) vibrate(choices.pattern)
+        if (plan.vibrate) vibrate(choices.pattern, plan.throughSilent)
         if (plan.sound) {
-            sound(call.id, toneFor(call, choices), choices)
+            sound(call.id, toneFor(call, choices), choices, plan.throughSilent)
         } else if (!vibrating) {
             report(call.id, RingProblem.NoAlert)
         }
@@ -205,36 +215,37 @@ internal class AppRinger(
         }
     }
 
-    private fun sound(call: CallId, source: Source, choices: Choices) {
+    private fun sound(call: CallId, source: Source, choices: Choices, throughSilent: Boolean) {
         val startQuiet = choices.settings.startQuiet
 
-        fun instead() {
-            if (source.uri != devices.defaultTone) {
-                sound(call, Source(devices.defaultTone), choices)
-            } else {
-                backUp(call, choices.pattern, RingProblem.SoundFailed)
-            }
-        }
-        ramp?.cancel()
+        fun instead() = systemRingtone(call, choices.pattern, throughSilent)
         val started = attemptNow {
             devices.player.play(
                 source.uri,
                 looping = true,
                 volume = ringVolume(0, startQuiet),
                 startMillis = source.startMillis,
+                throughSilent = throughSilent,
             ) { failed ->
                 if (failed && current == call && !silenced) instead()
             }
-        } ?: PlayStart.Failed
-        when {
-            started == PlayStart.Failed -> instead()
-
-            // Never two ringtones: ours stops once the system is playing one, and goes on otherwise.
-            started == PlayStart.Refused && backUp(call, choices.pattern, RingProblem.SoundRefused) ->
-                attemptNow { devices.player.stop() }
-
-            startQuiet -> getLouder()
+        } == true
+        if (!started) {
+            instead()
+            return
         }
+        check = scope.launch(dispatchers.main) {
+            if (!heard { devices.player.isPlaying }) instead()
+        }
+        if (startQuiet) getLouder()
+    }
+
+    /** Whether what [playing] looks at has started, allowing it some time. */
+    private suspend fun heard(playing: () -> Boolean): Boolean {
+        delay(START_CHECK_MILLIS)
+        if (attemptNow(playing) == true) return true
+        delay(START_RECHECK_MILLIS)
+        return attemptNow(playing) == true
     }
 
     private fun getLouder() {
@@ -248,31 +259,39 @@ internal class AppRinger(
         }
     }
 
-    /**
-     * Vibrates and has the system play the ringtone, because ours cannot be relied on. Returns
-     * whether the system was asked to play it.
-     */
-    private fun backUp(call: CallId, pattern: VibrationPattern, problem: RingProblem): Boolean {
-        if (!vibrating) vibrate(pattern)
-        // The switches may have moved since the sound was started.
-        val phone = phoneNow()
-        val maySound = phone.ringer == RingerSwitch.Normal && !phone.ringVolumeZero
-        val backedUp = maySound && attemptNow { backup.start() } == true
-        val alerting = vibrating || backedUp
-        // Told last, so that an app that stops the ringer in answer leaves nothing running.
-        report(call, problem)
-        if (!alerting) report(call, RingProblem.NoAlert)
-        return backedUp
+    /** Puts the system's default ringtone in place of ours, which is given up. */
+    private fun systemRingtone(call: CallId, pattern: VibrationPattern, throughSilent: Boolean) {
+        check?.cancel()
+        ramp?.cancel()
+        // Never two ringtones.
+        attemptNow { devices.player.stop() }
+        if (attemptNow { backup.start(throughSilent) } != true) {
+            vibrateInstead(call, pattern, throughSilent)
+            return
+        }
+        check = scope.launch(dispatchers.main) {
+            if (!heard { backup.isPlaying }) vibrateInstead(call, pattern, throughSilent)
+        }
     }
 
-    private fun vibrate(pattern: VibrationPattern) {
+    /** No sound can be had, so the phone vibrates, whatever the person's mode. */
+    private fun vibrateInstead(call: CallId, pattern: VibrationPattern, throughSilent: Boolean) {
+        attemptNow { backup.cancel() }
+        if (!vibrating) vibrate(pattern, throughSilent)
+        val alerting = vibrating
+        // Told last, so that an app that stops the ringer in answer leaves nothing running.
+        report(call, RingProblem.SoundFailed)
+        if (!alerting) report(call, RingProblem.NoAlert)
+    }
+
+    private fun vibrate(pattern: VibrationPattern, throughSilent: Boolean) {
         vibrating = attemptNow {
             val strength = devices.vibrator.strengthControl
             val waveform = pattern.toWaveform(strength) ?: fallbackPattern.toWaveform(strength)
             if (waveform == null || !devices.vibrator.present) {
                 false
             } else {
-                devices.vibrator.vibrate(waveform, repeat = true)
+                devices.vibrator.vibrate(waveform, repeat = true, throughSilent = throughSilent)
                 true
             }
         } == true
@@ -298,6 +317,7 @@ internal class AppRinger(
         return Choices(
             settings = settings,
             pattern = if (pattern.vibrates) pattern else fallbackPattern,
+            ringThroughSilent = own?.sound?.ringThroughSilent == true,
             ownTone = own?.sound?.tone != null,
             tones = catalog?.tones.orEmpty(),
         )

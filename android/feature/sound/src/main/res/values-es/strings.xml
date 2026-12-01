@@ -59,7 +59,7 @@
         <item quantity="other">Por persona · %1$d cambiados</item>
     </plurals>
     <string name="sound_sounds_show_more">Mostrar más personas</string>
-    <string name="sound_sounds_footnote">La configuración de silencio y de No molestar del teléfono siempre debe tener prioridad.</string>
+    <string name="sound_sounds_footnote">No molestar siempre tiene prioridad. También el modo silencio del teléfono, salvo para las personas a las que permitas sonar aun así.</string>
 
     <string name="sound_contact_title">Sonido de %1$s</string>
     <string name="sound_contact_title_unknown">Sonido</string>
@@ -69,6 +69,9 @@
     <string name="sound_contact_stop">Detener</string>
     <string name="sound_contact_silent">Silencio</string>
     <string name="sound_contact_reset">Restablecer</string>
+    <string name="sound_contact_through_silent">Sonar aunque esté en silencio</string>
+    <string name="sound_contact_through_silent_supporting">También en silencio o vibración, con el volumen de alarma. Nunca con No molestar en contra.</string>
+    <string name="sound_contact_through_silent_mode_silent">Sus llamadas están en Silencio, así que no suenan.</string>
 
     <string name="sound_ringtones_title">Tono de llamada</string>
     <string name="sound_ringtones_title_person">Tono de llamada para %1$s</string>
@@ -118,14 +121,15 @@
     <string name="sound_editor_length_short">Corta</string>
     <string name="sound_editor_length_long">Larga</string>
     <string name="sound_editor_follow">Seguir el tono de llamada</string>
-    <string name="sound_editor_follow_later">Seguir el tono necesita análisis de audio, que llegará más adelante.</string>
+    <string name="sound_editor_following">Analizando el sonido…</string>
+    <string name="sound_editor_followed">Creada a partir de «%1$s».</string>
+    <string name="sound_editor_follow_silent">Ese sonido está en silencio donde empezaría la melodía.</string>
+    <string name="sound_editor_follow_failed">No se pudo leer ese sonido.</string>
     <string name="sound_editor_clear">Borrar</string>
     <string name="sound_editor_play">Reproducir</string>
     <string name="sound_editor_stop">Detener</string>
     <string name="sound_editor_save">Guardar y usar</string>
     <string name="sound_editor_delete">Eliminar melodía</string>
-    <string name="sound_backup_channel">Tono de llamada de respaldo</string>
-    <string name="sound_backup_title">Llamada entrante</string>
 
     <!-- Un archivo añadido en una vista de ejemplo, que no copia nada. -->
     <string name="sound_preview_file">Archivo de sonido de ejemplo (no copiado)</string>

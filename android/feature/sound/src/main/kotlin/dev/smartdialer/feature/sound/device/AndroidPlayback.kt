@@ -23,6 +23,16 @@ internal val ringtoneAudio: AudioAttributes = AudioAttributes.Builder()
     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
     .build()
 
+/** For a call that rings through silent: the alarm volume is not muted by silent mode. */
+internal val throughSilentAudio: AudioAttributes = AudioAttributes.Builder()
+    .setUsage(AudioAttributes.USAGE_ALARM)
+    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+    .build()
+
+private fun focusFor(attributes: AudioAttributes) = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+    .setAudioAttributes(attributes)
+    .build()
+
 /** The phone's player, vibrator and sound settings. */
 internal fun androidPlayback(context: Context, dispatchers: AppDispatchers) = PlaybackDevices(
     player = AndroidTonePlayer(context),
@@ -35,22 +45,31 @@ internal fun androidPlayback(context: Context, dispatchers: AppDispatchers) = Pl
 /** [TonePlayer] with the platform's media player. */
 internal class AndroidTonePlayer(private val context: Context) : TonePlayer {
     private val audio = context.getSystemService(AudioManager::class.java)
-    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-        .setAudioAttributes(ringtoneAudio)
-        .build()
+    private val ringFocus = focusFor(ringtoneAudio)
+    private val throughFocus = focusFor(throughSilentAudio)
+
+    /** The focus asked for by what plays now. */
+    private var focus = ringFocus
     private var player: MediaPlayer? = null
+
+    /** Where the sound being heard has got to, in milliseconds; null while none is. For tests. */
+    val position: Int? get() = player?.takeIf { it.isPlaying }?.currentPosition
 
     // A file or provider can fail in many ways, and each of them only means "cannot be played".
     @Suppress("TooGenericExceptionCaught")
+    override val isPlaying: Boolean get() = position != null
+
     override fun play(
         uri: String,
         looping: Boolean,
         volume: Float,
         startMillis: Long,
+        throughSilent: Boolean,
         onEnd: (failed: Boolean) -> Unit,
-    ): PlayStart {
+    ): Boolean {
         stop()
         val next = MediaPlayer()
+        focus = if (throughSilent) throughFocus else ringFocus
 
         fun end(failed: Boolean) {
             if (player !== next) return
@@ -72,7 +91,7 @@ internal class AndroidTonePlayer(private val context: Context) : TonePlayer {
             }
         }
         return try {
-            next.setAudioAttributes(ringtoneAudio)
+            next.setAudioAttributes(if (throughSilent) throughSilentAudio else ringtoneAudio)
             next.setDataSource(context, Uri.parse(uri))
             next.isLooping = looping && startMillis <= 0
             next.setVolume(volume, volume)
@@ -83,16 +102,17 @@ internal class AndroidTonePlayer(private val context: Context) : TonePlayer {
                 true
             }
             player = next
-            // Android 17 refuses focus, and drops the sound, for an app it counts as in the
-            // background. The sound still starts, as another refusal may leave it audible.
-            val answer = audio?.requestAudioFocus(focus)
+            // Asked for so that other sounds give way. The answer is not heeded: while a call
+            // rings Telecom holds the ringtone's focus locked, so a refusal is the normal case,
+            // and the sound is heard all the same. Nothing listens for a loss of it.
+            audio?.requestAudioFocus(focus)
             next.prepareAsync()
-            if (answer == AudioManager.AUDIOFOCUS_REQUEST_FAILED) PlayStart.Refused else PlayStart.Started
+            true
         } catch (_: Exception) {
             if (player === next) player = null
             next.release()
             audio?.abandonAudioFocusRequest(focus)
-            PlayStart.Failed
+            false
         }
     }
 
@@ -116,14 +136,16 @@ internal class AndroidVibration(context: Context) : VibrationDevice {
 
     override val strengthControl: Boolean get() = vibrator?.hasAmplitudeControl() == true
 
-    override fun vibrate(waveform: Waveform, repeat: Boolean) {
+    override fun vibrate(waveform: Waveform, repeat: Boolean, throughSilent: Boolean) {
         val effect = VibrationEffect.createWaveform(
             waveform.timings.toLongArray(),
             waveform.amplitudes.toIntArray(),
             if (repeat) 0 else -1,
         )
         owner = this
-        vibrator?.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_RINGTONE))
+        // Android drops ringtone vibration on a silent phone, and keeps an alarm's.
+        val usage = if (throughSilent) VibrationAttributes.USAGE_ALARM else VibrationAttributes.USAGE_RINGTONE
+        vibrator?.vibrate(effect, VibrationAttributes.createForUsage(usage))
     }
 
     override fun cancel() {
@@ -141,37 +163,48 @@ internal class AndroidVibration(context: Context) : VibrationDevice {
 
 /** [PhoneSoundState] from the audio and notification services. */
 internal class AndroidPhoneSound(context: Context, private val dispatchers: AppDispatchers) : PhoneSoundState {
+    private val resolver = context.contentResolver
     private val audio = context.getSystemService(AudioManager::class.java)
     private val notifications = context.getSystemService(NotificationManager::class.java)
 
-    override fun now() = PhoneAudio(
-        ringer = when (audio?.ringerMode) {
-            AudioManager.RINGER_MODE_SILENT -> RingerSwitch.Silent
-            AudioManager.RINGER_MODE_VIBRATE -> RingerSwitch.Vibrate
-            else -> RingerSwitch.Normal
-        },
-        doNotDisturb = when (notifications?.currentInterruptionFilter) {
+    override fun now(): PhoneAudio {
+        val doNotDisturb = when (notifications?.currentInterruptionFilter) {
             NotificationManager.INTERRUPTION_FILTER_PRIORITY,
             NotificationManager.INTERRUPTION_FILTER_ALARMS,
             NotificationManager.INTERRUPTION_FILTER_NONE,
             -> true
 
             else -> false
-        },
-        ringVolumeZero = audio?.getStreamVolume(AudioManager.STREAM_RING) == 0,
-    )
+        }
+        val volumeZero = audio?.getStreamVolume(AudioManager.STREAM_RING) == 0
+        return PhoneAudio(
+            ringer = ringerSwitch(audio?.ringerMode, savedRingerMode(), doNotDisturb, volumeZero),
+            doNotDisturb = doNotDisturb,
+            ringVolumeZero = volumeZero,
+        )
+    }
+
+    // A phone that keeps this from apps leaves the ring volume to tell.
+    @Suppress("TooGenericExceptionCaught")
+    private fun savedRingerMode(): Int? = try {
+        Settings.Global.getInt(resolver, Settings.Global.MODE_RINGER, -1)
+    } catch (_: Exception) {
+        null
+    }
 
     @Suppress("TooGenericExceptionCaught")
     override suspend fun doNotDisturbAllows(number: PhoneNumber?): Boolean = withContext(dispatchers.io) {
         val manager = notifications
         // Only "priority only" lets some callers through; the other forms let nobody ring.
-        if (manager == null || number == null ||
+        if (manager == null ||
             manager.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_PRIORITY
         ) {
             false
         } else {
             try {
-                manager.matchesCallFilter(Uri.fromParts("tel", number.raw, null))
+                // A hidden caller is asked about with no address, as Telecom does.
+                val caller = number?.let { Uri.fromParts("tel", it.raw, null) } ?: Uri.EMPTY
+                manager.matchesCallFilter(caller)
             } catch (_: Exception) {
                 // Not knowing means not ringing: Do Not Disturb comes first.
                 false

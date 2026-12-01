@@ -45,7 +45,7 @@ class VibrationEditorViewModelTest {
                 it.settings.ring,
                 SequentialIds(),
                 TestTimeSource(testScheduler),
-                rig.playback,
+                rig.devices,
                 saved,
             )
         }.also {

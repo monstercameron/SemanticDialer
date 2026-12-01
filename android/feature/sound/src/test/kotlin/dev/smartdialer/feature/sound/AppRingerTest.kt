@@ -13,6 +13,8 @@ import dev.smartdialer.feature.sound.pattern.toWaveform
 import dev.smartdialer.feature.sound.ring.AppRinger
 import dev.smartdialer.feature.sound.ring.RingProblem
 import dev.smartdialer.feature.sound.ring.RingingCall
+import dev.smartdialer.feature.sound.ring.START_CHECK_MILLIS
+import dev.smartdialer.feature.sound.ring.START_RECHECK_MILLIS
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.PatternId
@@ -120,15 +122,17 @@ class AppRingerTest {
     }
 
     @Test
-    fun aBuiltInToneThatCannotPlayBecomesTheDefault() = runTest {
+    fun aBuiltInToneThatCannotPlayBecomesTheSystemRingtone() = runTest {
         rig.player.broken += chime
         val ringer = ringer(repositories().repositories)
 
         ringer.ring(call)
         runCurrent()
 
-        assertEquals(DEFAULT_TONE, rig.player.playing)
+        assertEquals(true, rig.backup.ringing)
+        assertNull(rig.player.playing)
         ringer.stop()
+        assertEquals(false, rig.backup.ringing)
     }
 
     @Test
@@ -173,6 +177,129 @@ class AppRingerTest {
     }
 
     @Test
+    fun ringThroughSilentIsOffUnlessAPersonOptsIn() = runTest {
+        val data = repositories()
+        data.maya(PersonSound(mode = RingMode.Both))
+        val ringer = ringer(data.repositories)
+
+        rig.phone.audio = PhoneAudio(ringer = RingerSwitch.Silent, ringVolumeZero = true)
+        ringer.ring(call)
+        runCurrent()
+        assertNull(rig.player.playing)
+        assertNull(rig.vibrator.current)
+
+        rig.phone.audio = PhoneAudio(ringer = RingerSwitch.Vibrate, ringVolumeZero = true)
+        ringer.ring(call)
+        runCurrent()
+        assertNull(rig.player.playing)
+        assertNotNull(rig.vibrator.current)
+        assertEquals(false, rig.vibrator.throughSilent)
+        ringer.stop()
+    }
+
+    @Test
+    fun someoneOptedInRingsOnASilentPhoneAndOnVibrate() = runTest {
+        val data = repositories()
+        data.maya(PersonSound(ringThroughSilent = true))
+        val ringer = ringer(data.repositories)
+
+        listOf(RingerSwitch.Silent, RingerSwitch.Vibrate).forEach { switch ->
+            rig.phone.audio = PhoneAudio(ringer = switch, ringVolumeZero = true)
+            ringer.ring(call)
+            runCurrent()
+
+            assertEquals(chime, rig.player.playing)
+            assertEquals(true, rig.player.throughSilent)
+            assertNotNull(rig.vibrator.current)
+            assertEquals(true, rig.vibrator.throughSilent)
+
+            ringer.stop(call.id)
+            assertNull(rig.player.playing)
+            assertNull(rig.vibrator.current)
+        }
+    }
+
+    @Test
+    fun someoneOptedInRingsAsUsualOnAPhoneThatRings() = runTest {
+        val data = repositories()
+        data.maya(PersonSound(ringThroughSilent = true))
+        val ringer = ringer(data.repositories)
+
+        ringer.ring(call)
+        runCurrent()
+
+        assertNotNull(rig.player.playing)
+        assertEquals(false, rig.player.throughSilent)
+        assertEquals(false, rig.vibrator.throughSilent)
+        ringer.stop()
+    }
+
+    @Test
+    fun doNotDisturbStopsSomeoneOptedIn() = runTest {
+        val data = repositories()
+        data.maya(PersonSound(ringThroughSilent = true))
+        val ringer = ringer(data.repositories)
+        rig.phone.audio = PhoneAudio(ringer = RingerSwitch.Silent, doNotDisturb = true)
+
+        // Not let through, whether the ringer asks or Android has already said so.
+        ringer.ring(call)
+        runCurrent()
+        ringer.stop()
+        ringer.ring(call.copy(suppressedByDoNotDisturb = true))
+        runCurrent()
+        ringer.stop()
+        rig.phone.allows = null
+        ringer.ring(call)
+        advanceUntilIdle()
+
+        assertEquals(emptyList<String>(), rig.player.started)
+        assertEquals(0, rig.vibrator.starts)
+        ringer.stop()
+
+        // A caller Do Not Disturb lets through still rings through the silent switch.
+        rig.phone.allows = true
+        ringer.ring(call)
+        runCurrent()
+
+        assertEquals(chime, rig.player.playing)
+        assertEquals(true, rig.player.throughSilent)
+        ringer.stop()
+    }
+
+    @Test
+    fun theSystemRingtoneAlsoPlaysThroughSilentWhenTheChosenSoundCannot() = runTest {
+        val data = repositories()
+        data.maya(PersonSound(tone = pickedTone.id, ringThroughSilent = true))
+        rig.player.broken += pickedTone.uri
+        rig.phone.audio = PhoneAudio(ringer = RingerSwitch.Silent)
+        val ringer = ringer(data.repositories)
+
+        ringer.ring(call)
+        runCurrent()
+
+        assertEquals(true, rig.backup.ringing)
+        assertEquals(true, rig.backup.throughSilent)
+        ringer.stop()
+    }
+
+    @Test
+    fun withNoSoundAtAllSomeoneOptedInStillVibratesThroughSilent() = runTest {
+        val data = repositories()
+        data.maya(PersonSound(mode = RingMode.Ring, ringThroughSilent = true))
+        rig.player.broken += chime
+        rig.backup.available = false
+        rig.phone.audio = PhoneAudio(ringer = RingerSwitch.Silent)
+        val ringer = ringer(data.repositories)
+
+        ringer.ring(call)
+        runCurrent()
+
+        assertEquals(true, rig.vibrator.throughSilent)
+        assertEquals(listOf(RingProblem.SoundFailed), problems)
+        ringer.stop()
+    }
+
+    @Test
     fun doNotDisturbIsAskedAboutTheNumber() = runTest {
         rig.phone.audio = PhoneAudio(doNotDisturb = true)
         val ringer = ringer(repositories().repositories)
@@ -214,19 +341,21 @@ class AppRingerTest {
     }
 
     @Test
-    fun aFileThatCannotStartBecomesTheDefault() = runTest {
+    fun aFileThatCannotStartBecomesTheSystemRingtone() = runTest {
         val data = repositories()
         data.maya(PersonSound(tone = pickedTone.id))
         rig.player.broken += pickedTone.uri
+        val ringer = ringer(data.repositories)
 
-        ringer(data.repositories).ring(call)
+        ringer.ring(call)
         runCurrent()
 
-        assertEquals(DEFAULT_TONE, rig.player.playing)
+        assertEquals(true, rig.backup.ringing)
+        ringer.stop()
     }
 
     @Test
-    fun aFileThatFailsLaterBecomesTheDefault() = runTest {
+    fun aFileThatFailsLaterBecomesTheSystemRingtone() = runTest {
         val data = repositories()
         data.maya(PersonSound(tone = pickedTone.id))
         val ringer = ringer(data.repositories)
@@ -235,7 +364,8 @@ class AppRingerTest {
         runCurrent()
         rig.player.end(failed = true)
 
-        assertEquals(DEFAULT_TONE, rig.player.playing)
+        assertEquals(true, rig.backup.ringing)
+        assertNull(rig.player.playing)
         ringer.stop()
     }
 
@@ -243,7 +373,8 @@ class AppRingerTest {
     fun whenNothingPlaysThePhoneVibratesEvenForRingOnly() = runTest {
         val data = repositories()
         data.maya(PersonSound(mode = RingMode.Ring))
-        rig.player.broken += listOf(chime, DEFAULT_TONE)
+        rig.player.broken += chime
+        rig.backup.available = false
 
         ringer(data.repositories).ring(call)
         runCurrent()
@@ -347,71 +478,128 @@ class AppRingerTest {
     }
 
     @Test
-    fun refusedAudioFocusVibratesHandsTheSoundToTheSystemAndSaysSo() = runTest {
+    fun aRingOnlyPersonHearsTheirSoundAndFeelsNoVibration() = runTest {
         val data = repositories()
-        data.maya(PersonSound(mode = RingMode.Ring))
-        rig.player.refused = true
+        data.maya(PersonSound(mode = RingMode.Ring, tone = pickedTone.id))
         val ringer = ringer(data.repositories)
 
         ringer.ring(call)
-        runCurrent()
+        advanceTimeBy(60_000)
 
-        assertEquals(true, rig.backup.ringing)
-        assertNull(rig.player.playing)
-        assertNotNull(rig.vibrator.current)
-        assertEquals(listOf(RingProblem.SoundRefused), problems)
-
-        ringer.stop(call.id)
+        assertEquals(pickedTone.uri, rig.player.playing)
+        assertEquals(0, rig.vibrator.starts)
         assertEquals(false, rig.backup.ringing)
-        assertNull(rig.vibrator.current)
-    }
-
-    @Test
-    fun withNoSystemRingtoneARefusedSoundGoesOnWithVibration() = runTest {
-        rig.player.refused = true
-        rig.backup.available = false
-        val ringer = ringer(repositories().repositories)
-
-        ringer.ring(call)
-        runCurrent()
-
-        assertEquals(chime, rig.player.playing)
-        assertNotNull(rig.vibrator.current)
-        assertEquals(1, rig.vibrator.starts)
-        assertEquals(listOf(RingProblem.SoundRefused), problems)
+        assertEquals(emptyList<RingProblem>(), problems)
         ringer.stop()
     }
 
     @Test
+    fun everyCallInARowRingsWithTheChosenSound() = runTest {
+        val data = repositories()
+        data.maya(PersonSound(tone = pickedTone.id))
+        val ringer = ringer(data.repositories)
+
+        repeat(4) { index ->
+            val next = call.copy(id = CallId("series-$index"))
+            ringer.ring(next)
+            advanceTimeBy(7_000)
+
+            assertEquals(pickedTone.uri, rig.player.playing)
+            ringer.stop(next.id)
+            advanceTimeBy(7_000)
+            assertNull(rig.player.playing)
+        }
+        assertEquals(List(4) { pickedTone.uri }, rig.player.started)
+        assertEquals(false, rig.backup.ringing)
+    }
+
+    @Test
     fun silenceEndsTheSystemRingtone() = runTest {
-        rig.player.refused = true
+        rig.player.broken += chime
         val ringer = ringer(repositories().repositories)
         ringer.ring(call)
         runCurrent()
 
         ringer.silence()
+        advanceUntilIdle()
 
         assertEquals(false, rig.backup.ringing)
+        assertNull(rig.vibrator.current)
+        assertEquals(emptyList<RingProblem>(), problems)
+    }
+
+    @Test
+    fun aSoundThatStartsButIsNeverHeardBecomesTheSystemRingtone() = runTest {
+        val data = repositories()
+        data.maya(PersonSound(mode = RingMode.Ring, tone = pickedTone.id))
+        rig.player.stalls += pickedTone.uri
+        val ringer = ringer(data.repositories)
+
+        ringer.ring(call)
+        advanceTimeBy(START_CHECK_MILLIS)
+        assertEquals(false, rig.backup.ringing)
+        advanceTimeBy(START_RECHECK_MILLIS + 1)
+
+        assertEquals(true, rig.backup.ringing)
+        assertNull(rig.player.playing)
+        // Ring only stays ring only while there is a sound to be had.
+        advanceTimeBy(60_000)
+        assertEquals(0, rig.vibrator.starts)
+        assertEquals(emptyList<RingProblem>(), problems)
+        ringer.stop()
+    }
+
+    @Test
+    fun whenTheSystemRingtoneIsNotHeardEitherThePhoneVibrates() = runTest {
+        val data = repositories()
+        data.maya(PersonSound(mode = RingMode.Ring))
+        rig.player.stalls += chime
+        rig.backup.mute = true
+        val ringer = ringer(data.repositories)
+
+        ringer.ring(call)
+        advanceTimeBy(2 * (START_CHECK_MILLIS + START_RECHECK_MILLIS) + 1)
+
+        assertEquals(false, rig.backup.ringing)
+        assertNotNull(rig.vibrator.current)
+        assertEquals(listOf(RingProblem.SoundFailed), problems)
+        ringer.stop()
         assertNull(rig.vibrator.current)
     }
 
     @Test
+    fun aCallAnsweredWhileTheSoundIsStillStartingStaysQuiet() = runTest {
+        rig.player.stalls += chime
+        val ringer = ringer(repositories().repositories)
+        ringer.ring(call)
+        advanceTimeBy(500)
+
+        ringer.stop(call.id)
+        advanceUntilIdle()
+
+        assertNull(rig.player.playing)
+        assertNull(rig.vibrator.current)
+        assertEquals(false, rig.backup.ringing)
+        assertEquals(emptyList<RingProblem>(), problems)
+    }
+
+    @Test
     fun withoutAVibratorAFailedSoundStillReachesTheSystem() = runTest {
-        rig.player.broken += listOf(chime, DEFAULT_TONE)
+        rig.player.broken += chime
         rig.vibrator.present = false
         val ringer = ringer(repositories().repositories)
 
         ringer.ring(call)
-        runCurrent()
+        advanceTimeBy(60_000)
 
         assertEquals(true, rig.backup.ringing)
-        assertEquals(listOf(RingProblem.SoundFailed), problems)
+        assertEquals(emptyList<RingProblem>(), problems)
         ringer.stop()
     }
 
     @Test
     fun whenNothingAtAllCanAlertItIsReported() = runTest {
-        rig.player.broken += listOf(chime, DEFAULT_TONE)
+        rig.player.broken += chime
         rig.vibrator.present = false
         rig.backup.available = false
 
@@ -460,7 +648,7 @@ class AppRingerTest {
     }
 
     @Test
-    fun aContactsRingtoneThatCannotPlayBecomesTheDefault() = runTest {
+    fun aContactsRingtoneThatCannotPlayBecomesTheSystemRingtone() = runTest {
         rig.contactTones.tones[mayaNumber] = phoneTone.uri
         rig.player.broken += phoneTone.uri
         val ringer = ringer(repositories().repositories)
@@ -468,7 +656,7 @@ class AppRingerTest {
         ringer.ring(call)
         runCurrent()
 
-        assertEquals(DEFAULT_TONE, rig.player.playing)
+        assertEquals(true, rig.backup.ringing)
         ringer.stop()
     }
 
@@ -513,8 +701,7 @@ class AppRingerTest {
 
     @Test
     fun theDefaultStandingInForAToneStartsAtItsBeginning() = runTest {
-        files[songFile] = pickedTone.uri
-        rig.player.broken += pickedTone.uri
+        // The tone's file is gone, so it has no address.
         val data = repositories()
         data.maya(PersonSound(tone = song.id))
         val ringer = ringer(data.repositories.withTone(song))
