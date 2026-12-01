@@ -12,15 +12,16 @@ Round 1 ([report](round1.md)): FAIL, 47 findings. Update this table as findings 
 | C-033 | Widgets | Fixed (c0f3240); not placed on a home screen yet |
 | C-014 | Audio proof per call setup | Fixed (ecb42ec); needs a real phone |
 | C-001 (Hawaii), C-008, C-023 | Recording rules, place tags, voicemail | Fixed (336a5dd) |
-| C-001 (area codes) | Full numbering data | In progress |
+| C-001 (area codes) | Full numbering data | Fixed (e63acd8); area code 728 reads as unknown |
 | C-003, C-004 | Emergency callback, silencing one call | Fixed (90e195a); needs the virtual-phone retest |
-| C-046 | Disk reads while ringing | Fixed (90e195a) except one probe file read, in progress |
+| C-046 | Disk reads while ringing | Fixed (90e195a, a336214) |
 | C-022, C-044 | Reply, Add call, Note; spam notification | Fixed (90e195a); needs the virtual-phone retest |
-| C-017, C-041, C-042, C-043 | Recording notes, calendar test, clipboard, discard | In progress |
+| C-017, C-041, C-042, C-043 | Recording notes, calendar test, clipboard, discard | Fixed (2b78776); the calendar test is not run on a device |
 | C-015, C-025, C-027 | Live transcript, captions, type-to-speak gate | In progress |
 | C-009 | Portraits and moving themes on calls | In progress |
-| C-037 | Fold hinge | In progress |
-| C-034, C-045 | RTT/TTY and accessibility, region text | Next wave |
+| C-034 | RTT/TTY and accessibility | In progress |
+| C-045 | Region text in other languages | Next wave |
+| C-037 | Fold hinge | Fixed (a36c5ab); needs a folding screen |
 | C-036, C-038 to C-041 | Missing installed-app tests | After the fixes |
 | C-047 | Documents match the code | Last |
 | C-012 | Watch and car | System controls only; needs the owner's watch and car |
