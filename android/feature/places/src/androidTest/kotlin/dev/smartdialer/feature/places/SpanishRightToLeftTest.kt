@@ -11,6 +11,8 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -87,8 +89,12 @@ class SpanishRightToLeftTest {
     @Test
     fun theChoicesAboutTheNoticeAreInSpanish() {
         compose.onNodeWithText(spanish(R.string.places_rules_choice_everyone)).performScrollTo().performClick()
-        compose.onNode(radio and hasText(spanish(R.string.places_rules_action_announce))).assertIsDisplayed()
-        compose.onNode(radio and hasText(spanish(R.string.places_rules_action_off))).assertIsDisplayed()
+        compose.onNode(
+            radio and hasText(spanish(R.string.places_rules_action_announce)),
+        ).performScrollTo().assertIsDisplayed()
+        compose.onNode(
+            radio and hasText(spanish(R.string.places_rules_action_off)),
+        ).performScrollTo().assertIsDisplayed()
         compose.onNode(radio and hasText(spanish(R.string.places_rules_action_quiet))).assertDoesNotExist()
     }
 
@@ -100,7 +106,9 @@ class SpanishRightToLeftTest {
         // The source says no date of its own, so the month it was read is given.
         shown("página leída diciembre de 2026")
         shown(source("DE"))
-        shown(spanish(R.string.places_rules_not_advice))
+        // The notice stands at the top of the page and again under the region.
+        compose.onAllNodesWithText(spanish(R.string.places_rules_not_advice), substring = true).onLast()
+            .performScrollTo().assertIsDisplayed()
     }
 
     @Test

@@ -165,3 +165,45 @@ Gradle's `connected...` tasks (see [tools/README.md](../../tools/README.md)).
 For the large-text run, `adb shell settings put system font_scale 2.0`, and put back `1.0` after.
 For right-to-left, `adb shell cmd locale set-app-locales <test package> --locales ar-XB`, and
 clear it after with `--locales ''` (quote the whole shell command).
+
+
+## Run of 2026-12-01 16:00 to 16:55 on the virtual phone (commit af08b60 and the fixes after it)
+
+Run by hand, one module at a time, with `am instrument` (never Gradle's connected tasks). The phone is the
+virtual OnePlus 15 (Android 17), so nothing here proves anything about a real phone, a carrier or Bluetooth.
+
+| Module | Passed / run | Notes |
+|---|---|---|
+| core:storage | 135 / 135 | |
+| data:android | 8 / 8 | |
+| feature:calls | 51 / 51 | |
+| feature:everyday | 15 / 15 | |
+| feature:places | 13 / 14 | `SpanishRightToLeftTest.theChoicesAboutTheNoticeAreInSpanish` fails: no radio button with the Spanish "announce" text is found after opening the choice. Not yet understood |
+| feature:portraits | 21 / 21 | |
+| feature:records | 25 / 25 | |
+| feature:settings | 25 / 25 | |
+| feature:sound | 19 / 19 | |
+| platform:audio | 7 / 7 | |
+| platform:telecom | 13 / 16 | 3 skipped: they change the phone's roles and need `-e telecomPath true` |
+| platform:widget | 4 / 4 | |
+| core:designsystem, core:ui, data:sample | none | They have no installed tests |
+| app | see below | |
+
+App tests, by class: `BackupRoundTripTest` 5 / 5 (a real documents provider and two app instances),
+`WidgetHostDeviceTest` 6 / 6 (needs `adb shell appwidget grantbind --package dev.smartdialer --user 0`; the locked variant
+cannot lock this phone), `CallJourneyDeviceTest` 3 / 3, `TelLinkDeviceTest` 4 / 4, `VideoCallDeviceTest` 1 / 1,
+`LiveNoteRestartTest` 1 / 1. **Failing: `WallpaperPaletteTest` (4 tests).** The activity it shows never reports the
+light theme, and after a wallpaper change the app keeps the old colors. This may be the emulator not updating system colors,
+or the test; it is unproven either way, so dynamic wallpaper colors are not shown to work.
+
+Test fixes made during the run (test code only): the backup document provider moved into the debug app (the test
+app lacks the Kotlin libraries when Android starts a provider), call log rows deleted by `_id`, the swap test accepts
+Telecom taking the held call back, the tel link test finishes its task, the video test no longer calls a main-thread
+helper on the main thread. One real finding: Telecom hands a held call back to the foreground when the front call
+ends, which the swap behavior now tolerates.
+
+Real models (see engines.md for how they are pushed): `SpeechToTextDeviceTest` passes (live Moonshine, Parakeet after the
+call; the Spanish test skips, there is no `es.wav`), `TwoSidedFixtureTest` 3 / 3 (both sides, words and moments),
+`RecordingNoticeVoiceTest` passes with Kokoro (the phone's own voice is skipped: the emulator has none),
+`GemmaSummaryDeviceTest` and `GroundedSummaryDeviceTest` pass (stated facts appear, unstated ones do not),
+`GemmaTranslationDeviceTest` passes (English and Spanish both ways; spoken orders are treated as text).
