@@ -99,6 +99,41 @@ internal interface ProviderGateway {
     fun writeVcards(lookupKeys: List<String>, destination: String): DataResult<Int>
 }
 
+/**
+ * Rows asked for at once when everything a query selects is wanted. It bounds what one answer from the
+ * provider holds, not how much is read in all.
+ */
+internal const val PAGE_ROWS = 2_000
+
+/**
+ * Every row [query] selects, [ProviderQuery.limit] rows at a time, in the order of the number column
+ * [id]. Each page starts after the last row of the one before: the contacts provider knows no offset.
+ * Nothing is left out; a failure on any page, or a provider that does not move on, fails the whole.
+ */
+internal fun <T : Any> ProviderGateway.readEvery(
+    query: ProviderQuery,
+    id: String,
+    map: (Row) -> T?,
+): DataResult<List<T>> {
+    val found = ArrayList<T>()
+    var last: Long? = null
+    while (true) {
+        // A number read from the provider, so it is safe to write into the selection.
+        val selection = listOfNotNull(query.selection, last?.let { "$id > $it" }).joinToString(" AND ")
+        val next = query.copy(selection = selection.ifEmpty { null }, sort = id)
+        // Every row is counted, also one that [map] passes over, to know whether there are more.
+        val page = when (val read = read(next) { row -> row.number(id)?.let { it to map(row) } }) {
+            is DataResult.Ready -> read.value
+            is DataResult.Unavailable -> return read
+        }
+        page.forEach { (_, item) -> if (item != null) found.add(item) }
+        if (page.size < query.limit) return DataResult.Ready(found)
+        val end = page.last().first
+        if (last != null && end <= last) return DataResult.Unavailable(UnavailableReason.ProviderFailed)
+        last = end
+    }
+}
+
 /** The most values put into one `IN (…)`, well below what SQLite accepts. */
 internal const val SELECTION_CHUNK = 500
 

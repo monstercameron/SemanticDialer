@@ -52,7 +52,7 @@ internal fun SearchPage(navigator: Navigator, modifier: Modifier = Modifier) {
     val data = LocalRepositories.current
     val features = LocalFeatures.current
     val time = LocalTimeSource.current
-    val spam = LocalSpamNumbers.current
+    val spam = LocalSpamCheck.current
     val lookups = LocalNumberLookups.current
     val model = viewModel(key = "everyday:search:${data.origin}") {
         SearchViewModel(data.origin, data.contacts, data.personPrefs, data.notes, features, time, spam, lookups)

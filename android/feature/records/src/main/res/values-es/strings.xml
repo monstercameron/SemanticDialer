@@ -312,4 +312,5 @@
     <string name="records_export_timed_note">%1$s %2$s</string>
     <!-- %1$s es un momento de la llamada, %2$s quién habló y %3$s las palabras. -->
     <string name="records_export_line">%1$s %2$s: %3$s</string>
+    <string name="records_call_sim_unknown">No se pudo leer la SIM guardada. El teléfono elige la SIM.</string>
 </resources>

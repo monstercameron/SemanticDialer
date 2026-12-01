@@ -37,4 +37,5 @@
     <string name="widget_no_call_permission">Not called. Allow phone calls to call from a widget.</string>
     <string name="widget_call_failed">The call could not be placed.</string>
     <string name="widget_entry_changed">Not called. That entry has changed.</string>
+    <string name="widget_sim_unknown">The saved SIM could not be read. The phone chooses the SIM.</string>
 </resources>

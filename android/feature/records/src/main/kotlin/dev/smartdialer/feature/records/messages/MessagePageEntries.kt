@@ -67,6 +67,7 @@ internal fun MessagePageEntry(navigator: Navigator, modifier: Modifier = Modifie
             id = (route.destination as? Destination.Message)?.message,
             messages = repositories.messages,
             contacts = repositories.contacts,
+            prefs = repositories.personPrefs,
             telecom = telecom,
             actions = systemActions(context, route.origin),
             deletions = deletions,

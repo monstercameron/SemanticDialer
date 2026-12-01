@@ -49,6 +49,7 @@ class MessageScreensTest : RecordsScreenTestBase() {
             id = MessageId(id),
             messages = data.messages,
             contacts = data.contacts,
+            prefs = data.personPrefs,
             telecom = QuietPhone(),
             actions = QuietActions,
             deletions = deletions,

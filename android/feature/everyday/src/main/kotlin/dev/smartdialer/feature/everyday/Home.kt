@@ -39,7 +39,7 @@ internal fun HomePage(navigator: Navigator, modifier: Modifier = Modifier) {
     val telecom = LocalTelecom.current
     val features = LocalFeatures.current
     val time = LocalTimeSource.current
-    val spam = LocalSpamNumbers.current
+    val spam = LocalSpamCheck.current
     val model = viewModel(key = "everyday:home:${data.origin}") {
         HomeViewModel(data, telecom, features, time, spam, Dispatchers.Default)
     }

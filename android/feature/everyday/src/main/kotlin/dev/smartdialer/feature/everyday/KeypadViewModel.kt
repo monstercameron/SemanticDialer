@@ -16,6 +16,7 @@ import dev.smartdialer.domain.data.speedDialOf
 import dev.smartdialer.domain.telecom.PlaceBlocker
 import dev.smartdialer.domain.telecom.TelecomGateway
 import dev.smartdialer.domain.telecom.VoicemailResult
+import dev.smartdialer.domain.telecom.boundedSimLookup
 import dev.smartdialer.model.Contact
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PhoneNumber
@@ -37,7 +38,6 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** The characters the keypad takes. */
 private const val DIALABLE = "0123456789*#+"
@@ -46,12 +46,6 @@ private const val DIALABLE = "0123456789*#+"
 internal const val MAX_DIGITS = 64
 
 private const val SHOWN_MATCHES = 3
-
-/**
- * The longest a call waits to learn which SIM was saved for the number. After it the call goes out
- * with the phone's own choice, and the page says so.
- */
-internal const val SIM_LOOKUP_MILLIS = 3_000L
 
 /** A contact the typed keys find, with the number to show under the name. */
 internal data class DialMatch(val id: PersonId, val name: String, val number: PhoneNumber?)
@@ -283,19 +277,13 @@ internal class KeypadViewModel(
     }
 
     /** What is saved for [number], or null when it cannot be learned in time. */
-    private suspend fun quietlySaved(number: PhoneNumber, person: PersonId? = null): Saved? = try {
-        withTimeoutOrNull(SIM_LOOKUP_MILLIS) {
-            val own = if (person != null) {
-                prefs.prefs(person).first()
-            } else {
-                choicesFor(number, contacts, prefs)
-            }
-            Saved(own.person, own.sim)
+    private suspend fun quietlySaved(number: PhoneNumber, person: PersonId? = null): Saved? = boundedSimLookup {
+        val own = if (person != null) {
+            prefs.prefs(person).first()
+        } else {
+            choicesFor(number, contacts, prefs)
         }
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        null
+        Saved(own.person, own.sim)
     }
 
     fun voicemail() {

@@ -18,6 +18,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -31,6 +32,8 @@ import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.SPEED_DIAL_KEYS
 import dev.smartdialer.ui.format.rememberPhoneNumberFormat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** A row of a dialog's list: a title and perhaps a second line, pressed as a whole. */
 @Composable
@@ -86,8 +89,11 @@ internal fun SpeedDialPicker(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val numbers = rememberPhoneNumberFormat()
-    val shown = remember(choices, query) {
-        choices.filter { it.matchesText(query) }.flatMap { contact -> contact.numbers.map { contact to it.number } }
+    // Off the main thread, as there may be tens of thousands. Null until the first search is done.
+    val shown by produceState<List<Pair<Contact, PhoneNumber>>?>(null, choices, query) {
+        value = withContext(Dispatchers.Default) {
+            choices.filter { it.matchesText(query) }.flatMap { contact -> contact.numbers.map { contact to it.number } }
+        }
     }
     val search = stringResource(R.string.everyday_search_contacts)
     AlertDialog(
@@ -104,7 +110,9 @@ internal fun SpeedDialPicker(
                 )
                 LazyColumn {
                     // A contact may hold one number twice, so the place in the list is part of the key.
-                    itemsIndexed(shown, key = { index, (contact, _) -> "${contact.id.value}#$index" }) { _, row ->
+                    itemsIndexed(shown.orEmpty(), key = { index, (contact, _) ->
+                        "${contact.id.value}#$index"
+                    }) { _, row ->
                         val (contact, number) = row
                         DialogRow(
                             contact.name,
@@ -112,7 +120,7 @@ internal fun SpeedDialPicker(
                             supporting = numbers.display(number),
                         )
                     }
-                    if (shown.isEmpty()) {
+                    if (shown?.isEmpty() == true) {
                         item { Text(stringResource(R.string.everyday_search_none), Modifier.padding(top = 12.dp)) }
                     }
                 }

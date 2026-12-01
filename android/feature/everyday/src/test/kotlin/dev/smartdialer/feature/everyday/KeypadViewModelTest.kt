@@ -4,6 +4,7 @@ import dev.smartdialer.domain.data.ContactRepository
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.telecom.PlaceBlocker
 import dev.smartdialer.domain.telecom.PlaceResult
+import dev.smartdialer.domain.telecom.SIM_LOOKUP_MILLIS
 import dev.smartdialer.domain.telecom.VoicemailResult
 import dev.smartdialer.model.Person
 import dev.smartdialer.model.PersonId

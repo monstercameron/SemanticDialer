@@ -22,11 +22,13 @@ import android.widget.Toast
 import dev.smartdialer.MainActivity
 import dev.smartdialer.R
 import dev.smartdialer.appGraph
+import dev.smartdialer.domain.telecom.PlaceResult
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.ui.format.phoneNumberFormat
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.Executors
+import dev.smartdialer.feature.everyday.R as EverydayR
 
 // Missed calls. Android leaves their notification, and marking them as seen, to the default phone
 // app. There is one notification per caller, with the contact's name or the number in its title,
@@ -174,6 +176,10 @@ internal fun finishedTags(shown: List<String>, unseen: List<MissedRow>?): List<S
  */
 internal fun safeToCallBack(number: String): Boolean =
     number.any { it in '0'..'9' } && number.all { it in '0'..'9' || it in "+-() ." }
+
+/** Whether Android, or the phone's own phone app, has the call, so that nothing is left to do. */
+internal fun callWentOut(result: PlaceResult): Boolean =
+    result is PlaceResult.Placed || result == PlaceResult.HandedToSystemDialer
 
 /** One thread, so that two broadcasts never work on the notifications at once. */
 private val worker = Executors.newSingleThreadExecutor()
@@ -430,32 +436,26 @@ private class MissedCallNotifications(private val context: Context) {
 }
 
 /**
- * Handles taps on a missed call notification, without a screen of its own. It is not exported, so no
- * other app can make it place a call.
+ * Handles taps on a missed call notification, with nothing of its own to see. It is not exported,
+ * so no other app can make it place a call. "Call back" goes the way the keypad's calls do, and the
+ * screen stays, unseen, until that is answered.
  */
 class MissedCallActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val caller = readCaller(intent)
-        if (caller != null) {
-            val app = applicationContext
-            worker.execute { MissedCallNotifications(app).seen(caller) }
+        // A screen Android builds again must not call again.
+        if (savedInstanceState != null) {
+            finish()
+            return
         }
+        val caller = readCaller(intent)
         val number = caller?.number
         if (intent.action == ACTION_CALL_BACK && number != null && safeToCallBack(number)) {
-            when (val answer = AndroidDialer(this).call(number)) {
-                DialAnswer.Placed -> Unit
-
-                is DialAnswer.Stayed -> answer.message?.let {
-                    Toast.makeText(applicationContext, it, Toast.LENGTH_LONG).show()
-                    // The call did not go out, so the number stays in front of the user.
-                    openKeypad(number)
-                }
-
-                // The keypad says why it cannot call.
-                is DialAnswer.Blocked -> openKeypad(number)
-            }
-        } else if (caller?.others == true) {
+            callBack(caller, number)
+            return
+        }
+        if (caller != null) markSeen(caller)
+        if (caller?.others == true) {
             // Several callers: the call history shows them all.
             startActivity(
                 Intent(this, MainActivity::class.java)
@@ -466,6 +466,29 @@ class MissedCallActivity : Activity() {
         }
         finish()
     }
+
+    private fun callBack(caller: MissedCaller, number: String) {
+        val asked = appGraph.outsideCalls.call(PhoneNumber(number)) { result, simUnknown ->
+            if (simUnknown) say(EverydayR.string.everyday_keypad_sim_unknown)
+            if (callWentOut(result)) {
+                markSeen(caller)
+            } else {
+                // The notification stays and the number is put in front of the user, so that the
+                // call can be tried again. The keypad says why when calls are not allowed.
+                if (result is PlaceResult.Failed) say(R.string.call_failed)
+                openKeypad(number)
+            }
+            finish()
+        }
+        if (!asked) finish()
+    }
+
+    private fun markSeen(caller: MissedCaller) {
+        val app = applicationContext
+        worker.execute { MissedCallNotifications(app).seen(caller) }
+    }
+
+    private fun say(message: Int) = Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
 
     private fun openKeypad(number: String?) {
         val dial = Intent(this, MainActivity::class.java)

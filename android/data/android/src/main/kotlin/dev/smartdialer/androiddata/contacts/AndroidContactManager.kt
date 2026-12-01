@@ -5,16 +5,19 @@ package dev.smartdialer.androiddata.contacts
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.ContactsContract.CommonDataKinds.Photo
 import android.provider.ContactsContract.CommonDataKinds.StructuredName
+import android.provider.ContactsContract.Contacts
 import android.provider.ContactsContract.Data
 import android.provider.ContactsContract.RawContacts
 import dev.smartdialer.androiddata.DataResult
 import dev.smartdialer.androiddata.UnavailableReason
 import dev.smartdialer.androiddata.provider.ContactChange
+import dev.smartdialer.androiddata.provider.PAGE_ROWS
 import dev.smartdialer.androiddata.provider.ProviderGateway
 import dev.smartdialer.androiddata.provider.ProviderQuery
 import dev.smartdialer.androiddata.provider.Row
 import dev.smartdialer.androiddata.provider.Table
 import dev.smartdialer.androiddata.provider.inClause
+import dev.smartdialer.androiddata.provider.readEvery
 import dev.smartdialer.domain.data.ContactChangeResult
 import dev.smartdialer.domain.data.ContactDraft
 import dev.smartdialer.domain.data.ContactManager
@@ -27,16 +30,13 @@ import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PhoneNumber
 import kotlinx.coroutines.withContext
 
-/** The most fields or raw contacts one contact is read with. */
-private const val MOST_ROWS = 1_000
-
 private val rawColumns = listOf(RawContacts._ID, RawContacts.CONTACT_ID, RawContacts.RAW_CONTACT_IS_READ_ONLY)
 
 /** The raw contacts, not yet deleted, that make up these contacts. */
 internal fun rawContactsOf(contacts: List<Long>) = ProviderQuery(
     Table.RawContacts,
     rawColumns,
-    limit = MOST_ROWS,
+    limit = PAGE_ROWS,
     selection = inClause(RawContacts.CONTACT_ID, contacts.size),
     args = contacts.map(Long::toString),
 )
@@ -60,7 +60,7 @@ internal fun fieldsOf(contact: Long) = ProviderQuery(
         Data.DATA3,
         Data.IS_READ_ONLY,
     ),
-    limit = MOST_ROWS,
+    limit = PAGE_ROWS,
     selection = inClause(Data.CONTACT_ID, 1),
     args = listOf(contact.toString()),
 )
@@ -166,8 +166,8 @@ internal class AndroidContactManager(
     private fun stored(id: PersonId): Stored {
         gateway.blocker(Table.Contacts)?.let { throw Stop(problemOf(it)) }
         val row = contacts.rowNow(id).orStop() ?: throw Stop(ContactProblem.NotFound)
-        val raws = gateway.read(rawContactsOf(listOf(row.rowId)), ::rawRow).orStop()
-        val fields = gateway.read(fieldsOf(row.rowId), ::field).orStop()
+        val raws = gateway.readEvery(rawContactsOf(listOf(row.rowId)), RawContacts._ID, ::rawRow).orStop()
+        val fields = gateway.readEvery(fieldsOf(row.rowId), Data._ID, ::field).orStop()
         return Stored(row, raws, fields)
     }
 
@@ -248,7 +248,7 @@ internal class AndroidContactManager(
             .map { it.rowId }
             .distinct()
         if (rows.size < 2) throw Stop(ContactProblem.NotFound)
-        val raws = gateway.read(rawContactsOf(rows), ::rawRow).orStop().map { it.id }
+        val raws = gateway.readEvery(rawContactsOf(rows), RawContacts._ID, ::rawRow).orStop().map { it.id }
         if (raws.size < 2) throw Stop(ContactProblem.NotFound)
         // Every pair, so that no rule of Android's takes one of them out again.
         val joins = raws.flatMapIndexed { index, first ->
@@ -262,8 +262,10 @@ internal class AndroidContactManager(
 
     override suspend fun exportVcard(destination: String): VcardExport = withContext(dispatchers.io) {
         try {
-            val keys = gateway.read(contactsQuery(), ::contactRow).orStop().map { it.lookupKey }
-            val written = gateway.writeVcards(keys, destination).orStop()
+            // Every row counts, so that one without a lookup key is reported as skipped.
+            val keys = gateway.readEvery(contactsQuery(), Contacts._ID) { it.text(Contacts.LOOKUP_KEY).orEmpty() }
+                .orStop()
+            val written = gateway.writeVcards(keys.filter { it.isNotEmpty() }, destination).orStop()
             VcardExport.Written(written, keys.size - written)
         } catch (stop: Stop) {
             VcardExport.Failed(stop.problem)

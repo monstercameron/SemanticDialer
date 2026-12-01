@@ -43,7 +43,7 @@ import dev.smartdialer.data.PickedFileSource
 import dev.smartdialer.data.RealData
 import dev.smartdialer.data.openRealData
 import dev.smartdialer.data.simDiallingPlan
-import dev.smartdialer.data.spamNumbers
+import dev.smartdialer.data.spamCheck
 import dev.smartdialer.domain.assistant.CallOpenings
 import dev.smartdialer.domain.assistant.SpeechTurns
 import dev.smartdialer.domain.capability.CapabilityState
@@ -68,12 +68,14 @@ import dev.smartdialer.domain.recording.Reading
 import dev.smartdialer.domain.rules.ContactStatus
 import dev.smartdialer.domain.speech.ModelCoordinator
 import dev.smartdialer.domain.speech.ModelStore
+import dev.smartdialer.domain.telecom.PlaceResult
 import dev.smartdialer.domain.telecom.TelecomGateway
 import dev.smartdialer.domain.voicemail.GatedVoicemail
 import dev.smartdialer.domain.voicemail.TranscribedVoicemail
 import dev.smartdialer.domain.voicemail.VoicemailRepository
 import dev.smartdialer.engine.speech.models.androidModelStore
 import dev.smartdialer.engine.speech.tts.deviceVoice
+import dev.smartdialer.feature.everyday.SpamCheck
 import dev.smartdialer.feature.places.PlacesDevice
 import dev.smartdialer.feature.portraits.PortraitMediaStore
 import dev.smartdialer.feature.portraits.callPortraitRenderer
@@ -95,6 +97,7 @@ import dev.smartdialer.models.ForegroundModelStore
 import dev.smartdialer.models.ImportKeepAlive
 import dev.smartdialer.phone.DialerInCallService
 import dev.smartdialer.phone.LiveCalls
+import dev.smartdialer.phone.OutsideCalls
 import dev.smartdialer.phone.callId
 import dev.smartdialer.places.CallStamp
 import dev.smartdialer.platform.audio.store.recordingFiles
@@ -102,6 +105,7 @@ import dev.smartdialer.platform.telecom.CallJudgement
 import dev.smartdialer.platform.telecom.CallModule
 import dev.smartdialer.platform.telecom.CallModuleOwner
 import dev.smartdialer.platform.telecom.screening.ScreeningRole
+import dev.smartdialer.platform.widget.WidgetCallOwner
 import dev.smartdialer.portraits.AppPortraitMedia
 import dev.smartdialer.portraits.notificationPictureSide
 import dev.smartdialer.recording.AssistantOnCalls
@@ -158,8 +162,12 @@ import dev.smartdialer.sample.sampleTelecom as newSampleTelecom
  */
 class SmartDialerApp :
     Application(),
-    CallModuleOwner {
+    CallModuleOwner,
+    WidgetCallOwner {
     internal val graph by lazy { AppGraph(this) }
+
+    override fun callFromWidget(number: PhoneNumber, done: (PlaceResult, Boolean) -> Unit): Boolean =
+        graph.outsideCalls.call(number, done)
 
     override val callModule by lazy { CallModule(this, graph.callData) }
 
@@ -176,11 +184,6 @@ internal val android.content.Context.appGraph: AppGraph
 
 /** How many of the user's newest calls are looked at for an emergency call before the assistant acts. */
 private const val EMERGENCY_CHECKED_CALLS = 50
-
-/** How far back the call history is checked against the spam list. */
-private const val SPAM_CHECKED_CALLS = 300
-
-private const val SPAM_KEPT_MILLIS = 5_000L
 
 /**
  * The app's few long-lived objects, wired by hand (ARCHITECTURE.md section 5). Everything is made
@@ -599,16 +602,12 @@ internal class AppGraph(private val app: Application) {
         }
     }
 
-    /** The numbers in the real call history that an imported list marks as likely spam. */
-    val spamNumbers: StateFlow<Set<PhoneNumber>> by lazy {
+    /** Marks the real numbers that an imported list calls likely spam, for those a page asks about. */
+    val spamCheck: SpamCheck by lazy {
         val data = realData.repositories
-        spamNumbers(
-            recent = data.callLog.calls(limit = SPAM_CHECKED_CALLS),
-            rules = data.rules.rules(),
-            lists = data.rules.numberLists(),
-        ) { number ->
+        spamCheck(data.rules.rules(), data.rules.numberLists(), dispatchers.compute) { number ->
             callerLists.identify(number, ContactStatus.NotContact, simDiallingPlan(app)).spam != null
-        }.stateIn(appScope, SharingStarted.WhileSubscribed(SPAM_KEPT_MILLIS), emptySet())
+        }
     }
 
     /** The call screening role, or null when it cannot be told apart. */
@@ -692,6 +691,16 @@ internal class AppGraph(private val app: Application) {
             models = { models.models().map { all -> all.map { it.kind }.toSet() } },
         )
         DefaultFeatureRegistry(featureSpecs(probes), appScope)
+    }
+
+    /** The calls a missed call's notification and the widgets ask for. Main thread only. */
+    val outsideCalls by lazy {
+        OutsideCalls(
+            telecom = { telecom(DataOrigin.Real) },
+            contacts = { realData.repositories.contacts },
+            prefs = { realData.repositories.personPrefs },
+            scope = mainScope,
+        )
     }
 
     fun repositories(origin: DataOrigin): Repositories = when (origin) {

@@ -15,6 +15,7 @@ import dev.smartdialer.domain.data.personId
 import dev.smartdialer.domain.lists.NumberLookupResult
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.model.Contact
+import dev.smartdialer.model.Person
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PhoneNumber
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,12 +26,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import java.time.Instant
 
 /** The most results of one kind. */
@@ -63,6 +66,17 @@ internal sealed interface TextMatch {
     }
 }
 
+/** A match and whom it is about, to be labelled once the number has been checked. */
+private data class Found(val match: TextMatch, val caller: Who, val person: Person?) {
+    fun labelled(spam: Set<PhoneNumber>): TextMatch {
+        val who = caller.copy(spam = likelySpam(person, caller.number, spam))
+        return when (match) {
+            is TextMatch.InContactNote -> match.copy(who = who)
+            is TextMatch.InCall -> match.copy(who = who)
+        }
+    }
+}
+
 @Immutable
 internal data class SearchState(
     /** The text, without outer spaces, that [inText] was searched for. */
@@ -84,7 +98,7 @@ internal class SearchViewModel(
     private val notes: CallNotesRepository,
     features: FeatureRegistry,
     time: TimeSource,
-    spam: StateFlow<Set<PhoneNumber>> = MutableStateFlow(emptySet()),
+    spam: SpamCheck = SpamCheck.None,
     lookups: NumberLookups? = null,
 ) : PageViewModel() {
     private val retry = Retry()
@@ -102,15 +116,21 @@ internal class SearchViewModel(
     private val people: Flow<Load<List<Contact>>> =
         retry.load { wanted.flatMapLatest { contacts.contacts(it) } }
 
-    private val inText: Flow<Pair<String, Load<List<TextMatch>>>> = combine(wanted, shown, spam, ::Triple)
-        .flatMapLatest { (words, _, marked) ->
+    private val inText: Flow<Pair<String, Load<List<TextMatch>>>> = combine(wanted, shown, ::Pair)
+        .flatMapLatest { (words, _) ->
             if (words.isEmpty()) {
                 flowOf(words to Load.Ready(emptyList()))
             } else {
                 retry.load {
                     flow {
                         delay(SEARCH_PAUSE_MILLIS)
-                        emit(search(words, marked))
+                        val found = search(words)
+                        // What was found does not wait for the spam check.
+                        emitAll(
+                            spam.marked(found.mapNotNull { it.caller.number }.toSet())
+                                .onStart { emit(emptySet()) }
+                                .map { marked -> found.map { it.labelled(marked) } },
+                        )
                     }
                 }
                     // The results of the text before stay until these are there.
@@ -153,7 +173,7 @@ internal class SearchViewModel(
         SearchState(words, found, matches, access, now, check)
     }.asState(SearchState(now = time.now()))
 
-    private suspend fun search(words: String, spam: Set<PhoneNumber>): List<TextMatch> {
+    private suspend fun search(words: String): List<Found> {
         val written = prefs.searchNotes(words, SEARCH_LIMIT)
         val hits = notes.search(words, SEARCH_LIMIT, searchedFields)
         val ids = written.map { it.person }.toSet() + hits.mapNotNull { it.saved.party.personId }
@@ -161,15 +181,16 @@ internal class SearchViewModel(
         val inNotes = written.map {
             val person = names[it.person] ?: personFromNumber(it.person)
             val number = person?.primaryNumber?.number
-            val who = Who(it.person, person?.name, number, likelySpam(person, number, spam))
-            TextMatch.InContactNote(who, it.person, it.note)
+            val who = Who(it.person, person?.name, number)
+            Found(TextMatch.InContactNote(who, it.person, it.note), who, person)
         }
         val inCalls = hits.map {
-            val who = whoIs(it.saved.party, names, spam)
+            val who = whoIs(it.saved.party, names)
             // The record keeps the name shown at the time.
-            TextMatch.InCall(who.copy(name = who.name ?: it.saved.name), it)
+            val named = who.copy(name = who.name ?: it.saved.name)
+            Found(TextMatch.InCall(named, it), named, who.id?.let(names::get))
         }
-        return inNotes.sortedBy { it.who.avatarName.lowercase() } + inCalls
+        return inNotes.sortedBy { it.caller.avatarName.lowercase() } + inCalls
     }
 
     fun type(value: String) {

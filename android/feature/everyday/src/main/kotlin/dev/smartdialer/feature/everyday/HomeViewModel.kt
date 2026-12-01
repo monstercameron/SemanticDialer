@@ -17,6 +17,7 @@ import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.domain.telecom.TelecomGateway
 import dev.smartdialer.model.CallEntry
 import dev.smartdialer.model.CallId
+import dev.smartdialer.model.Party
 import dev.smartdialer.model.Person
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonPrefs
@@ -36,6 +37,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
@@ -50,7 +53,7 @@ internal class HomeViewModel(
     telecom: TelecomGateway,
     private val features: FeatureRegistry,
     private val time: TimeSource,
-    private val spam: StateFlow<Set<PhoneNumber>> = MutableStateFlow(emptySet()),
+    private val spam: SpamCheck = SpamCheck.None,
     /** Where the rows are put together; the page gives a background one. */
     private val compute: CoroutineContext = EmptyCoroutineContext,
 ) : PageViewModel() {
@@ -109,6 +112,10 @@ internal class HomeViewModel(
         val end: HistoryEnd = HistoryEnd.More,
     )
 
+    /** The numbers last found marked, which a longer page shows while it is checked. */
+    @Volatile
+    private var marked = emptySet<PhoneNumber>()
+
     private val sections: Flow<Listed> = calls.flatMapLatest { load ->
         if (load !is Load.Ready) {
             flowOf(Listed(if (load == Load.Failed) Load.Failed else Load.Loading))
@@ -116,12 +123,13 @@ internal class HomeViewModel(
             val (asked, page) = load.value
             val list = page.calls
             val ids = list.mapNotNull { it.party.personId }.toSet()
+            val numbers = list.mapNotNull { (it.party as? Party.Known)?.number }.toSet()
             val details = combine(
                 data.contacts.people(ids).orElse(emptyMap()),
                 recorded(list),
                 data.messages.messages(limit = asked.limit).orElse(emptyList()),
                 data.personPrefs.changed().orElse(emptyMap()),
-                spam,
+                spam.marked(numbers).onEach { marked = it }.onStart { emit(marked) },
                 ::Details,
             )
             combine(details, places, clock.now) { detail, known, now ->
@@ -243,6 +251,11 @@ internal class HomeViewModel(
             emit(PageEvent.Open(Destination.Contact(person)))
             return
         }
-        viewModelScope.launch { caller.call(number, sim, person).event?.let(::emit) }
+        viewModelScope.launch {
+            val chosen = caller.simFor(number, person, sim, data) {
+                emit(PageEvent.Say(R.string.everyday_keypad_sim_unknown))
+            }
+            caller.call(number, chosen, person).event?.let(::emit)
+        }
     }
 }

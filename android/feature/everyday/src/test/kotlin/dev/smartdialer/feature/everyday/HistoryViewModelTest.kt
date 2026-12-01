@@ -7,6 +7,7 @@ import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonPrefs
+import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.testing.data.FakeRepositories
 import dev.smartdialer.ui.nav.Destination
 import kotlinx.coroutines.flow.first
@@ -25,6 +26,21 @@ class HistoryViewModelTest {
         HistoryViewModel(id, data, telecom, allAvailable(), main.time())
 
     private fun HistoryState.rows() = (sections as Load.Ready).value.flatMap { it.rows }
+
+    @Test
+    fun aNumberIsCalledWithItsSimHoweverItWasSaved() = main.run {
+        val fakes = FakeRepositories()
+        val logged = PhoneNumber("4155550177")
+        fakes.personPrefs.update(PersonId.ofNumber(PhoneNumber("+14155550177"))) { it.copy(sim = SECOND_SIM) }
+        val history = model(fakes.repositories, PersonId.ofNumber(logged))
+        val state = watch(history.state)
+        state()
+
+        history.call()
+        state()
+
+        assertEquals(listOf(FakeTelecom.Dialed(logged, SECOND_SIM)), telecom.dialed)
+    }
 
     @Test
     fun showsCallsWithTheirRecordingsAndNotes() = main.run {

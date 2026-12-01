@@ -48,6 +48,9 @@ internal sealed interface Notice {
 
     data object NotDefaultDialer : Notice
 
+    /** The call went out, but with the phone's choice of SIM, as the saved one could not be read. */
+    data object SimUnknown : Notice
+
     data object NoCallPermission : Notice
 
     data object CallFailed : Notice

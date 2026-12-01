@@ -59,7 +59,7 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:taskAffinity=""
-            android:theme="@android:style/Theme.NoDisplay" />
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- Holds no data. It only lets the widgets be redrawn when the app's screens are left,
              for instance after a permission was granted. -->
         <provider

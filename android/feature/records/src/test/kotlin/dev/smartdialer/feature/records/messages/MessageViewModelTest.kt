@@ -13,6 +13,9 @@ import dev.smartdialer.feature.records.common.valueOrNull
 import dev.smartdialer.feature.records.message
 import dev.smartdialer.feature.records.player.SimulatedPlayer
 import dev.smartdialer.model.MessageId
+import dev.smartdialer.model.PersonId
+import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.model.SimId
 import dev.smartdialer.testing.data.FakeRepositories
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -48,6 +51,7 @@ class MessageViewModelTest {
             id = id?.let(::MessageId),
             messages = data.messages,
             contacts = data.contacts,
+            prefs = data.personPrefs,
             telecom = telecom,
             actions = actions,
             deletions = deletions,
@@ -163,6 +167,19 @@ class MessageViewModelTest {
 
         assertEquals(listOf("+15550142"), telecom.placed.map { it.raw })
         assertEquals(1, previews)
+    }
+
+    @Test
+    fun callingBackUsesTheSimSavedForTheSender() = runTest(main.dispatcher) {
+        data.personPrefs.update(PersonId.ofNumber(PhoneNumber("+14155550142"))) { it.copy(sim = SimId("work")) }
+        data.messages.put(message("one", number = "4155550142"))
+        val model = model("one", origin = DataOrigin.Real)
+
+        model.callBack {}
+        runCurrent()
+
+        assertEquals(listOf<SimId?>(SimId("work")), telecom.placedSims)
+        assertEquals(null, model.notice.value)
     }
 
     @Test

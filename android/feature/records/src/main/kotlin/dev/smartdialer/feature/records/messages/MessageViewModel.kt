@@ -7,8 +7,11 @@ import dev.smartdialer.domain.data.ContactRepository
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.data.MessageFilter
 import dev.smartdialer.domain.data.MessageRepository
+import dev.smartdialer.domain.data.PersonPrefsRepository
 import dev.smartdialer.domain.telecom.PlaceResult
 import dev.smartdialer.domain.telecom.TelecomGateway
+import dev.smartdialer.domain.telecom.placeWithSavedSim
+import dev.smartdialer.domain.telecom.savedSim
 import dev.smartdialer.domain.voicemail.VoicemailAudio
 import dev.smartdialer.domain.voicemail.VoicemailChange
 import dev.smartdialer.domain.voicemail.VoicemailRepository
@@ -73,6 +76,7 @@ internal class MessageViewModel(
     private val id: MessageId?,
     private val messages: MessageRepository,
     private val contacts: ContactRepository,
+    private val prefs: PersonPrefsRepository,
     private val telecom: TelecomGateway,
     private val actions: SystemActions,
     private val deletions: MessageDeletions,
@@ -97,6 +101,7 @@ internal class MessageViewModel(
     private val fetched = mutableMapOf<MessageId, FileRef>()
     private var fetching: Job? = null
     private var deleting: Job? = null
+    private var calling: Job? = null
 
     private val read = retry.load {
         val asked = id?.let { messages.message(it) } ?: flowOf(null)
@@ -246,14 +251,24 @@ internal class MessageViewModel(
         return true
     }
 
-    /** Calls the sender. [showPreview] opens the pretend call screen of a sample page. */
+    /**
+     * Calls the sender with the SIM saved for them, as the keypad would. [showPreview] opens the
+     * pretend call screen of a sample page.
+     */
     fun callBack(showPreview: () -> Unit) {
         val number = current?.item?.who?.number ?: return
+        // A second tap while the first is still looking places nothing more.
+        if (calling?.isActive == true) return
         player.pause()
         said.value = null
-        viewModelScope.launch {
-            val result = telecom.place(number)
-            said.value = result.notice()
+        calling = viewModelScope.launch {
+            var simUnknown = false
+            val result = telecom.placeWithSavedSim(
+                number,
+                saved = { savedSim(number, null, contacts, prefs) },
+                unknown = { simUnknown = true },
+            )
+            said.value = result.notice() ?: Notice.SimUnknown.takeIf { simUnknown }
             // A real call brings its own screen.
             if (origin == DataOrigin.Sample && result is PlaceResult.Placed) showPreview()
         }

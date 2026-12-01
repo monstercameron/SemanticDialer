@@ -5,8 +5,6 @@ import android.provider.ContactsContract.CommonDataKinds.Phone
 import dev.smartdialer.androiddata.contacts.AndroidContactRepository
 import dev.smartdialer.androiddata.contacts.ContactRow
 import dev.smartdialer.androiddata.contacts.EditorTarget
-import dev.smartdialer.androiddata.contacts.MAX_CONTACTS
-import dev.smartdialer.androiddata.contacts.MAX_NUMBERS
 import dev.smartdialer.androiddata.contacts.PhoneRow
 import dev.smartdialer.androiddata.contacts.addNumberRequest
 import dev.smartdialer.androiddata.contacts.assemble
@@ -19,6 +17,7 @@ import dev.smartdialer.androiddata.contacts.newContactRequest
 import dev.smartdialer.androiddata.contacts.numberKind
 import dev.smartdialer.androiddata.contacts.phonesQuery
 import dev.smartdialer.androiddata.contacts.readAtMost
+import dev.smartdialer.androiddata.provider.PAGE_ROWS
 import dev.smartdialer.androiddata.provider.Table
 import dev.smartdialer.model.Contact
 import dev.smartdialer.model.FileRef
@@ -50,11 +49,9 @@ class ContactsTest {
 
     @Test
     fun everyQueryHasALimit() {
-        assertEquals(MAX_CONTACTS, contactsQuery().limit)
-        assertEquals(MAX_NUMBERS, phonesQuery().limit)
+        assertEquals(PAGE_ROWS, contactsQuery().limit)
+        assertEquals(PAGE_ROWS, phonesQuery().limit)
         assertNull(contactsQuery().selection)
-        // Favorites first, so a limit never drops one.
-        assertTrue(contactsQuery().sort!!.startsWith("starred DESC"))
         val some = contactsQuery(listOf("a", "b"))
         assertEquals("lookup IN (?,?)", some.selection)
         assertEquals(listOf("a", "b"), some.args)

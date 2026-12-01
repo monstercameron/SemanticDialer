@@ -20,9 +20,12 @@ internal typealias Columns = MutableMap<String, Any?>
 
 private const val CURSOR_ARGS = 3
 
+/** The number column of every table, by which whole tables are paged. */
+private const val ID = "_id"
+
 /**
- * The contacts and call log of a pretend phone. It understands the two kinds of selection the
- * module writes: `column IN (?,…)` and `column != ?`.
+ * The contacts and call log of a pretend phone. It understands the selections the module writes:
+ * `column IN (?,…)` and `column != ?`, and for pages `_id > n`.
  */
 internal class FakeProvider : ProviderGateway {
     val contacts = mutableListOf<Columns>()
@@ -54,9 +57,13 @@ internal class FakeProvider : ProviderGateway {
     /** Whether the provider gives everything, whatever limit and offset are asked. */
     var ignoresPaging = false
 
+    /** Whether asking for the rows after one is ignored, so that the first page comes again. */
+    var repeatsFirstPage = false
+
     val reads = mutableListOf<ProviderQuery>()
     private val observers = mutableListOf<Pair<Boolean, () -> Unit>>()
     private var nextRow = 0L
+    private var nextPhone = 0L
 
     val observerCount get() = observers.size
 
@@ -75,7 +82,12 @@ internal class FakeProvider : ProviderGateway {
     }
 
     fun addPhone(contactRow: Long, number: String, type: Int = Phone.TYPE_OTHER) {
-        phones += mutableMapOf(Phone.CONTACT_ID to contactRow, Phone.NUMBER to number, Phone.TYPE to type)
+        phones += mutableMapOf(
+            Phone._ID to ++nextPhone,
+            Phone.CONTACT_ID to contactRow,
+            Phone.NUMBER to number,
+            Phone.TYPE to type,
+        )
     }
 
     private fun phoneType(kind: NumberKind) = when (kind) {
@@ -129,7 +141,7 @@ internal class FakeProvider : ProviderGateway {
                 compareByDescending<Columns> { it.long(Calls.DATE) }.thenByDescending { it.long(Calls._ID) },
             )
 
-            else -> rows
+            else -> if (query.sort == ID) rows.sortedBy { it.long(ID) } else rows
         }
         val page = if (ignoresPaging) sorted else sorted.drop(query.offset).take(query.limit)
         return DataResult.Ready(page.mapNotNull { map(FakeRow(it)) })
@@ -244,6 +256,17 @@ internal class FakeProvider : ProviderGateway {
 
     private fun matcher(selection: String?, args: List<String>): (Columns) -> Boolean {
         if (selection == null) return { true }
+        // A page that starts past a row already read.
+        if (selection.startsWith("$ID > ")) {
+            val last = selection.removePrefix("$ID > ").toLong()
+            return { row -> repeatsFirstPage || row.long(ID) > last }
+        }
+        val next = " AND $ID > "
+        if (next in selection) {
+            val before = matcher(selection.substringBefore(next), args)
+            val last = selection.substringAfter(next).toLong()
+            return { row -> (repeatsFirstPage || row.long(ID) > last) && before(row) }
+        }
         // A page of the call log that starts past a row already read.
         val past = " AND $olderThanCursor"
         if (selection.endsWith(past)) {

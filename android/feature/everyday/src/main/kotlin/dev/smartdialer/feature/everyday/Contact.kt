@@ -79,7 +79,7 @@ internal fun ContactPage(navigator: Navigator, modifier: Modifier = Modifier) {
     val features = LocalFeatures.current
     val route = LocalRoute.current
     val region = rememberDeviceRegion()
-    val spam = LocalSpamNumbers.current
+    val spam = LocalSpamCheck.current
     val person = (route.destination as? Destination.Contact)?.person
     val model = viewModel(key = "everyday:contact:${route.key}") {
         ContactViewModel(person, data, telecom, features, region, spam)

@@ -11,6 +11,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -28,6 +29,8 @@ import dev.smartdialer.model.SimId
 import dev.smartdialer.ui.format.isolate
 import dev.smartdialer.ui.format.rememberPhoneNumberFormat
 import dev.smartdialer.ui.format.rememberRegionNames
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** The dialogs of the contact page. */
 internal enum class ContactDialog { Sim, Region, Note, Block, Screening, Merge }
@@ -149,7 +152,10 @@ private fun MergeDialog(name: String, model: ContactViewModel, onDismiss: () -> 
                     label = { Text(search) },
                     singleLine = true,
                 )
-                val matching = remember(others, query) { others.filter { it.matchesText(query) } }
+                // Off the main thread, as there may be tens of thousands.
+                val matching by produceState(emptyList<Contact>(), others, query) {
+                    value = withContext(Dispatchers.Default) { others.filter { it.matchesText(query) } }
+                }
                 LazyColumn {
                     items(matching, key = { it.id.value }) { contact ->
                         DialogRow(

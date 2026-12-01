@@ -111,6 +111,7 @@ class VoicemailPagesTest {
             id = ID,
             messages = messages,
             contacts = data.contacts,
+            prefs = data.personPrefs,
             telecom = FakeTelecom(),
             actions = FakeActions(),
             deletions = MessageDeletions(messages),

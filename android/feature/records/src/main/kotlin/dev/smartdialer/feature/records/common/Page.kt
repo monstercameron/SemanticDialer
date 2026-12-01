@@ -40,6 +40,8 @@ internal fun noticeText(notice: Notice): String = when (notice) {
 
     Notice.NotDefaultDialer -> stringResource(R.string.records_call_not_default)
 
+    Notice.SimUnknown -> stringResource(R.string.records_call_sim_unknown)
+
     Notice.NoCallPermission -> stringResource(R.string.records_call_no_permission)
 
     Notice.CallFailed -> stringResource(R.string.records_call_failed)

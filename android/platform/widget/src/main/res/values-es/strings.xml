@@ -37,4 +37,5 @@
     <string name="widget_no_call_permission">No se ha llamado. Permite las llamadas telefónicas para llamar desde un widget.</string>
     <string name="widget_call_failed">No se ha podido realizar la llamada.</string>
     <string name="widget_entry_changed">No se ha llamado. Esa entrada ha cambiado.</string>
+    <string name="widget_sim_unknown">No se pudo leer la SIM guardada. El teléfono elige la SIM.</string>
 </resources>

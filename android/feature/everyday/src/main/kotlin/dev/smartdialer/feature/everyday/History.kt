@@ -52,7 +52,7 @@ internal fun HistoryPage(navigator: Navigator, modifier: Modifier = Modifier) {
     val features = LocalFeatures.current
     val time = LocalTimeSource.current
     val route = LocalRoute.current
-    val spam = LocalSpamNumbers.current
+    val spam = LocalSpamCheck.current
     val person = (route.destination as? Destination.History)?.person
     val model = viewModel(key = "everyday:history:${route.key}") {
         HistoryViewModel(person, data, telecom, features, time, spam, Dispatchers.Default)

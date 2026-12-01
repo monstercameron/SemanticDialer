@@ -6,25 +6,24 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
+import dev.smartdialer.model.PhoneNumber
 
 /**
- * Handles a tap on a widget entry, without a screen of its own. It is not exported, so no other app
- * can start it; the home screen reaches it only through the widgets' own pending intents.
+ * Handles a tap on a widget entry, with nothing of its own to see. It is not exported, so no other
+ * app can start it; the home screen reaches it only through the widgets' own pending intents. It
+ * stays, unseen, until a call it asked for is answered.
  */
 class WidgetCallActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // A screen Android builds again must not call again.
-        if (savedInstanceState == null) tapped(intent)
-        finish()
+        if (savedInstanceState == null) tapped(intent) else finish()
     }
 
     private fun tapped(tap: Intent) {
-        val router = widgetCallRouter(this)
         val outcome = WidgetTap(
             locked = { getSystemService(KeyguardManager::class.java)?.isKeyguardLocked != false },
             numbers = WidgetData(this),
-            place = { router.place(it) },
         ).handle(
             requestedEntry(
                 tap.action,
@@ -33,8 +32,32 @@ class WidgetCallActivity : Activity() {
                 tap.getStringExtra(EXTRA_CHECK),
             ),
         )
+        if (outcome is TapOutcome.Call) {
+            call(outcome.number)
+        } else {
+            follow(outcome)
+            finish()
+        }
+    }
+
+    private fun call(number: String) {
+        val owner = application as? WidgetCallOwner
+        if (owner == null) {
+            follow(TapOutcome.Keypad(number, KeypadReason.Failed))
+            finish()
+            return
+        }
+        val asked = owner.callFromWidget(PhoneNumber(number)) { result, simUnknown ->
+            if (simUnknown) say(R.string.widget_sim_unknown)
+            follow(afterCall(number, result))
+            finish()
+        }
+        if (!asked) finish()
+    }
+
+    private fun follow(outcome: TapOutcome) {
         when (outcome) {
-            TapOutcome.Ignored, TapOutcome.Done -> Unit
+            TapOutcome.Ignored, TapOutcome.Done, is TapOutcome.Call -> Unit
 
             TapOutcome.Changed -> {
                 say(R.string.widget_entry_changed)

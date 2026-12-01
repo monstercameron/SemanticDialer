@@ -24,11 +24,10 @@ configurations.configureEach {
 }
 
 // Only what Android itself provides: app widgets, RemoteViews, JobScheduler, ContactsContract,
-// CallLog and Telecom. platform:telecom is told of every number called, for emergency callbacks.
+// CallLog and Telecom. The app places the calls, through WidgetCallOwner.
 dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:model"))
-    implementation(project(":platform:telecom"))
     testImplementation(libs.junit)
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.runner)

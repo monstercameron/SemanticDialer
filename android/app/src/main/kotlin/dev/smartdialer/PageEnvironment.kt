@@ -7,7 +7,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.smartdialer.aftercall.CallWorkNotice
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.feature.calls.LocalLiveCallSupport
-import dev.smartdialer.feature.everyday.LocalSpamNumbers
+import dev.smartdialer.feature.everyday.LocalSpamCheck
+import dev.smartdialer.feature.everyday.SpamCheck
 import dev.smartdialer.feature.portraits.LocalPortraitMedia
 import dev.smartdialer.feature.records.LocalCallWork
 import dev.smartdialer.feature.records.LocalSealedAudio
@@ -16,18 +17,12 @@ import dev.smartdialer.feature.records.LocalVoicemailTranscripts
 import dev.smartdialer.feature.settings.home.LocalHearingPhone
 import dev.smartdialer.feature.settings.setup.LocalSetupExtras
 import dev.smartdialer.model.CallId
-import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.ui.nav.Area
 import dev.smartdialer.ui.nav.LocalIds
 import dev.smartdialer.ui.nav.LocalRepositories
 import dev.smartdialer.ui.nav.LocalRoute
 import dev.smartdialer.ui.nav.LocalTelecom
 import dev.smartdialer.ui.nav.Route
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-
-/** Sample pages mark no real number. */
-private val noSpamNumbers: StateFlow<Set<PhoneNumber>> = MutableStateFlow(emptySet())
 
 /** What a call's notes say about the work on its recordings. */
 private fun callWork(graph: AppGraph): @Composable (CallId) -> Unit = { call -> CallWorkNotice(graph.recording, call) }
@@ -64,7 +59,7 @@ internal fun PageEnvironment(graph: AppGraph, route: Route, content: @Composable
         LocalIds provides graph.ids(route.origin),
         LocalPortraitMedia provides graph.portraitMedia(route.origin),
         LocalLiveCallSupport provides calls,
-        LocalSpamNumbers provides if (route.origin == DataOrigin.Real) graph.spamNumbers else noSpamNumbers,
+        LocalSpamCheck provides if (route.origin == DataOrigin.Real) graph.spamCheck else SpamCheck.None,
         content = content,
     )
 }

@@ -65,22 +65,43 @@ internal fun national(number: PhoneNumber): String {
  * Whether a typed search finds this contact: part of the name, ignoring case, or, for a search
  * written like a number, part of one of the numbers.
  */
-fun Contact.matchesText(query: String): Boolean {
-    val wanted = query.trim()
-    if (name.contains(wanted, ignoreCase = true)) return true
-    if (!wanted.all { it.isDigit() || it in "+-() ." }) return false
-    val digits = wanted.filter(Char::isDigit)
-    return digits.isNotEmpty() && numbers.any { digits in it.number.raw.filter(Char::isDigit) }
-}
+fun Contact.matchesText(query: String): Boolean = ContactSearch(this).matchesText(query)
 
 /**
  * Keypad matching: [typed] spells the start of any word of the name, ignoring accents, or is part
  * of one of the numbers.
  */
-fun Contact.matchesDialed(typed: String): Boolean {
-    if (typed.isEmpty()) return false
-    return name.split(' ', '-').any { keypadDigits(it).startsWith(typed) } ||
-        numbers.any { typed in it.number.raw.filter(Char::isDigit) }
+fun Contact.matchesDialed(typed: String): Boolean = ContactSearch(this).matchesDialed(typed)
+
+/**
+ * A contact ready to be searched. What [matchesText] and [matchesDialed] compare is worked out when
+ * first needed and then kept, so that each further key typed over a large directory stays cheap.
+ */
+class ContactSearch(val contact: Contact) {
+    /** The digits of each number, apart from one another. */
+    private val numberDigits: String by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        contact.numbers.joinToString(" ") { it.number.raw.filter(Char::isDigit) }
+    }
+
+    /** The keys that spell each word of the name, each after a space. */
+    private val spelled: String by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        contact.name.split(' ', '-').joinToString("") { " " + keypadDigits(it) }
+    }
+
+    /** As the function [Contact.matchesText]. */
+    fun matchesText(query: String): Boolean {
+        val wanted = query.trim()
+        if (contact.name.contains(wanted, ignoreCase = true)) return true
+        if (!wanted.all { it.isDigit() || it in "+-() ." }) return false
+        val digits = wanted.filter(Char::isDigit)
+        return digits.isNotEmpty() && digits in numberDigits
+    }
+
+    /** As the function [Contact.matchesDialed]. */
+    fun matchesDialed(typed: String): Boolean {
+        if (typed.isEmpty() || ' ' in typed) return false
+        return " $typed" in spelled || typed in numberDigits
+    }
 }
 
 private val keypadLetters = listOf("ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ")

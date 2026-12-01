@@ -5,10 +5,14 @@ package dev.smartdialer.androiddata.contacts
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.ContactsContract.Contacts
 import android.provider.ContactsContract.PhoneLookup
+import dev.smartdialer.androiddata.DataResult
+import dev.smartdialer.androiddata.provider.PAGE_ROWS
+import dev.smartdialer.androiddata.provider.ProviderGateway
 import dev.smartdialer.androiddata.provider.ProviderQuery
 import dev.smartdialer.androiddata.provider.Row
 import dev.smartdialer.androiddata.provider.Table
 import dev.smartdialer.androiddata.provider.inClause
+import dev.smartdialer.androiddata.provider.readEvery
 import dev.smartdialer.model.Contact
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.NumberKind
@@ -16,12 +20,6 @@ import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonNumber
 import dev.smartdialer.model.PhoneNumber
 import java.text.Collator
-
-/** The most contacts held at once. Favorites come first, so they are never the ones left out. */
-internal const val MAX_CONTACTS = 10_000
-
-/** The most phone numbers read at once. */
-internal const val MAX_NUMBERS = 30_000
 
 /** The most contacts one number is looked up among. */
 private const val MAX_SHARING_A_NUMBER = 20
@@ -35,15 +33,17 @@ private val contactColumns = listOf(
     Contacts.PHOTO_THUMBNAIL_URI,
 )
 
-/** All contacts, or those with the [lookupKeys]. */
+/** All contacts, or those with the [lookupKeys], a page of them. [readContacts] reads every page. */
 internal fun contactsQuery(lookupKeys: List<String>? = null) = ProviderQuery(
     Table.Contacts,
     contactColumns,
-    limit = MAX_CONTACTS,
+    limit = PAGE_ROWS,
     selection = lookupKeys?.let { inClause(Contacts.LOOKUP_KEY, it.size) },
     args = lookupKeys.orEmpty(),
-    sort = "${Contacts.STARRED} DESC, ${Contacts.SORT_KEY_PRIMARY}",
 )
+
+internal fun ProviderGateway.readContacts(lookupKeys: List<String>? = null): DataResult<List<ContactRow>> =
+    readEvery(contactsQuery(lookupKeys), Contacts._ID, ::contactRow)
 
 /** The contact kept in the row [rowId]. */
 internal fun contactsByRowQuery(rowId: Long) = ProviderQuery(
@@ -58,15 +58,25 @@ internal fun contactsByRowQuery(rowId: Long) = ProviderQuery(
 internal fun contactByKeyQuery(lookupKey: String) =
     ProviderQuery(Table.ContactByKey(lookupKey), contactColumns, limit = 1)
 
-/** All numbers, or those of the contacts with the [contactIds]. A person's main number comes first. */
+/** All numbers, or those of the contacts with the [contactIds], a page of them. */
 internal fun phonesQuery(contactIds: List<Long>? = null) = ProviderQuery(
     Table.Phones,
-    listOf(Phone.CONTACT_ID, Phone.NUMBER, Phone.TYPE, Phone.LABEL),
-    limit = MAX_NUMBERS,
+    listOf(
+        Phone._ID,
+        Phone.CONTACT_ID,
+        Phone.NUMBER,
+        Phone.TYPE,
+        Phone.LABEL,
+        Phone.IS_SUPER_PRIMARY,
+        Phone.IS_PRIMARY,
+    ),
+    limit = PAGE_ROWS,
     selection = contactIds?.let { inClause(Phone.CONTACT_ID, it.size) },
     args = contactIds.orEmpty().map(Long::toString),
-    sort = "${Phone.CONTACT_ID}, ${Phone.IS_SUPER_PRIMARY} DESC, ${Phone.IS_PRIMARY} DESC, ${Phone._ID}",
 )
+
+internal fun ProviderGateway.readPhones(contactIds: List<Long>? = null): DataResult<List<PhoneRow>> =
+    readEvery(phonesQuery(contactIds), Phone._ID, ::phoneRow)
 
 /** Android's search for who has [number], which gives lookup keys. */
 internal fun phoneLookupQuery(number: String) = ProviderQuery(
@@ -85,7 +95,12 @@ internal data class ContactRow(
     val photo: String?,
 )
 
-internal data class PhoneRow(val contactId: Long, val number: PersonNumber)
+internal data class PhoneRow(
+    val contactId: Long,
+    val number: PersonNumber,
+    /** How much of a main number it is: 2 for the contact's own, 1 for one account's, else 0. */
+    val main: Int = 0,
+)
 
 internal fun contactRow(row: Row): ContactRow? {
     val rowId = row.number(Contacts._ID) ?: return null
@@ -104,7 +119,12 @@ internal fun phoneRow(row: Row): PhoneRow? {
     val number = row.text(Phone.NUMBER)?.takeIf { it.isNotBlank() } ?: return null
     val type = row.number(Phone.TYPE)?.toInt()
     val custom = row.text(Phone.LABEL)?.takeIf { type == Phone.TYPE_CUSTOM && it.isNotBlank() }
-    return PhoneRow(contact, PersonNumber(PhoneNumber(number), numberKind(type), custom))
+    val main = when {
+        row.number(Phone.IS_SUPER_PRIMARY) == 1L -> 2
+        row.number(Phone.IS_PRIMARY) == 1L -> 1
+        else -> 0
+    }
+    return PhoneRow(contact, PersonNumber(PhoneNumber(number), numberKind(type), custom), main)
 }
 
 internal fun numberKind(type: Int?): NumberKind = when (type) {
@@ -118,21 +138,29 @@ internal fun numberKind(type: Int?): NumberKind = when (type) {
 internal data class StoredContact(val rowId: Long, val contact: Contact)
 
 /**
- * Puts contacts and their numbers together, ordered by name ignoring case. A contact without a
- * name is known by its first number, and one with neither is left out.
+ * Puts contacts and their numbers together, ordered by name ignoring case. A person's main number
+ * comes first, then the others as they were read. A contact without a name is known by its first
+ * number, and one with neither is left out.
  */
 internal fun assemble(contacts: List<ContactRow>, phones: List<PhoneRow>): List<StoredContact> {
-    val numbers = phones.groupBy({ it.contactId }, { it.number })
+    val numbers = phones.groupBy { it.contactId }
     val order = Collator.getInstance().apply { strength = Collator.SECONDARY }
     return contacts.mapNotNull { row ->
         // Several accounts often hold the same number.
-        val own = numbers[row.rowId].orEmpty().distinctBy { it.number.normalized() }
+        val own = numbers[row.rowId].orEmpty()
+            .sortedByDescending { it.main }
+            .map { it.number }
+            .distinctBy { it.number.normalized() }
         val name = row.name ?: own.firstOrNull()?.number?.raw ?: return@mapNotNull null
         StoredContact(
             row.rowId,
             Contact(PersonId(row.lookupKey), name, own, row.starred, row.photo?.let(::FileRef)),
         )
-    }.sortedWith { first, second -> order.compare(first.contact.name, second.contact.name) }
+    }
+        // Each name is worked on once, which matters with tens of thousands of them.
+        .map { order.getCollationKey(it.contact.name) to it }
+        .sortedBy { it.first }
+        .map { it.second }
 }
 
 /**

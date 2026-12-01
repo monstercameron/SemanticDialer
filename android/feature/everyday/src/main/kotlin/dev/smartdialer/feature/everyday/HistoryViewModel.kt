@@ -20,7 +20,6 @@ import dev.smartdialer.model.CallNotes
 import dev.smartdialer.model.Person
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonPrefs
-import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.Recording
 import dev.smartdialer.model.SimId
 import dev.smartdialer.ui.nav.Destination
@@ -64,7 +63,7 @@ internal class HistoryViewModel(
     telecom: TelecomGateway,
     features: FeatureRegistry,
     private val time: TimeSource,
-    spam: StateFlow<Set<PhoneNumber>> = MutableStateFlow(emptySet()),
+    spam: SpamCheck = SpamCheck.None,
     /** Where the rows are put together; the page gives a background one. */
     private val compute: CoroutineContext = EmptyCoroutineContext,
 ) : PageViewModel() {
@@ -155,16 +154,14 @@ internal class HistoryViewModel(
         ::Pair,
     )
 
-    private val marked = combine(clock.now, spam, ::Pair)
-
-    val state: StateFlow<HistoryState> = combine(shown, records, access, marked) { who, load, device, (now, spam) ->
+    val state: StateFlow<HistoryState> = combine(shown, records, access, clock.now) { who, load, device, now ->
         val person = who.person
         val ready = (load as? Load.Ready)?.value
         // A number can be called even when the contacts cannot say who has it.
         val number = person?.primaryNumber?.number
             ?: ready?.records?.calls?.firstNotNullOfOrNull { whoIs(it.party, emptyMap()).number }
         HistoryState(
-            person = Who(id, person?.name, number, likelySpam(person, number, spam)),
+            person = Who(id, person?.name, number),
             sim = who.prefs?.sim,
             sections = when (load) {
                 Load.Loading -> Load.Loading
@@ -177,8 +174,14 @@ internal class HistoryViewModel(
             access = device.first,
             calls = device.second,
             now = now,
-        )
-    }.asState(HistoryState(person = Who(id), now = time.now()))
+        ) to person
+    }
+        .withSpam(spam) { (page, _) -> setOfNotNull(page.person.number) }
+        .map { (shown, marked) ->
+            val (page, person) = shown
+            page.copy(person = page.person.copy(spam = likelySpam(person, page.person.number, marked)))
+        }
+        .asState(HistoryState(person = Who(id), now = time.now()))
 
     fun retry() = retry.again()
 
@@ -192,7 +195,12 @@ internal class HistoryViewModel(
         val person = id ?: return
         val number = state.value.person.number ?: return
         val sim = state.value.sim
-        viewModelScope.launch { caller.call(number, sim, person).event?.let(::emit) }
+        viewModelScope.launch {
+            val chosen = caller.simFor(number, person, sim, data) {
+                emit(PageEvent.Say(R.string.everyday_keypad_sim_unknown))
+            }
+            caller.call(number, chosen, person).event?.let(::emit)
+        }
     }
 
     fun message() {

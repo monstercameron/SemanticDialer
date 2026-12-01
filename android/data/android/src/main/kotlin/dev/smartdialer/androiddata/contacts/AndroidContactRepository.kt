@@ -6,13 +6,13 @@ import dev.smartdialer.androiddata.UnavailableReason
 import dev.smartdialer.androiddata.WriteResult
 import dev.smartdialer.androiddata.map
 import dev.smartdialer.androiddata.provider.ChangeSignal
+import dev.smartdialer.androiddata.provider.PAGE_ROWS
 import dev.smartdialer.androiddata.provider.ProviderGateway
 import dev.smartdialer.androiddata.provider.Table
 import dev.smartdialer.androiddata.valueOrNull
 import dev.smartdialer.domain.data.ContactManager
 import dev.smartdialer.domain.data.ContactRepository
-import dev.smartdialer.domain.data.matchesDialed
-import dev.smartdialer.domain.data.matchesText
+import dev.smartdialer.domain.data.ContactSearch
 import dev.smartdialer.domain.data.samePhone
 import dev.smartdialer.domain.platform.AppDispatchers
 import dev.smartdialer.model.Contact
@@ -32,8 +32,15 @@ import java.util.concurrent.ConcurrentHashMap
  * The contacts in ContactsContract.
  *
  * Searching, keypad matching included, runs over one copy of the list held in memory, read again
- * only after the contacts change. The functions of [ContactRepository] give nothing when the
- * contacts cannot be read; the ones ending in `Result` also say why.
+ * only after the contacts change; typing reads no list from the provider. The functions of
+ * [ContactRepository] give nothing when the contacts cannot be read; the ones ending in `Result`
+ * also say why.
+ *
+ * Memory: every contact and number is held, as leaving any out would hide people from search. The
+ * provider answers [PAGE_ROWS] rows at a time, and what is kept grows in a straight line with the
+ * directory: by estimate, not measurement, about 1 KB for a contact with one number, search keys
+ * and number matching included, so some 50 MB for 50,000 contacts. The old copy is let go before a
+ * new one is read. Reading and matching are off the main thread.
  */
 class AndroidContactRepository internal constructor(
     private val gateway: ProviderGateway,
@@ -56,6 +63,9 @@ class AndroidContactRepository internal constructor(
     private inner class Directory(val version: Long, stored: List<StoredContact>) {
         val contacts: List<Contact> = stored.map { it.contact }
         val byId: Map<PersonId, Contact> = contacts.associateBy { it.id }
+
+        /** Made at the first search, and then kept for the keys typed after it. */
+        val searchable: List<ContactSearch> by lazy { contacts.map(::ContactSearch) }
         val matcher: ContactMatcher by lazy { DirectoryMatcher(this) }
     }
 
@@ -67,6 +77,8 @@ class AndroidContactRepository internal constructor(
             if (watching && kept?.version == version && gateway.blocker(Table.Contacts) == null) {
                 DataResult.Ready(kept)
             } else {
+                // The read goes on when the one who asked has gone, so that the next key finds it.
+                cached = null
                 val read = readAll().map { Directory(version, it) }
                 // Without hearing about changes, a copy cannot be trusted later.
                 cached = read.valueOrNull().takeIf { watching }
@@ -76,11 +88,11 @@ class AndroidContactRepository internal constructor(
     }
 
     private fun readAll(): DataResult<List<StoredContact>> {
-        val contacts = when (val read = gateway.read(contactsQuery(), ::contactRow)) {
+        val contacts = when (val read = gateway.readContacts()) {
             is DataResult.Ready -> read.value
             is DataResult.Unavailable -> return read
         }
-        return gateway.read(phonesQuery(), ::phoneRow).map { assemble(contacts, it) }
+        return gateway.readPhones().map { assemble(contacts, it) }
     }
 
     private fun directories(): Flow<DataResult<Directory>> = signal.versions().map { directory() }
@@ -88,17 +100,25 @@ class AndroidContactRepository internal constructor(
     private fun <T> watch(read: (Directory) -> T): Flow<DataResult<T>> =
         directories().map { it.map(read) }.flowOn(dispatchers.compute).distinctUntilChanged()
 
+    // Comparing long lists is also kept off the collector's thread.
     private fun <T> Flow<DataResult<T>>.orElse(nothing: T): Flow<T> =
-        map { it.valueOrNull() ?: nothing }.distinctUntilChanged()
+        map { it.valueOrNull() ?: nothing }.distinctUntilChanged().flowOn(dispatchers.compute)
 
     fun contactsResult(query: String = "", limit: Int = Int.MAX_VALUE): Flow<DataResult<List<Contact>>> =
-        watch { directory -> directory.contacts.takeWhere(limit) { it.matchesText(query) } }
+        watch { directory ->
+            if (query.isBlank()) {
+                directory.contacts.take(limit.coerceAtLeast(0))
+            } else {
+                directory.searchable.matching(limit) { it.matchesText(query) }
+            }
+        }
 
     fun favoritesResult(): Flow<DataResult<List<Contact>>> =
         watch { directory -> directory.contacts.filter { it.favorite } }
 
-    fun dialMatchesResult(digits: String, limit: Int): Flow<DataResult<List<Contact>>> =
-        watch { directory -> directory.contacts.takeWhere(limit) { it.matchesDialed(digits) } }
+    fun dialMatchesResult(digits: String, limit: Int): Flow<DataResult<List<Contact>>> = watch { directory ->
+        if (digits.isEmpty()) emptyList() else directory.searchable.matching(limit) { it.matchesDialed(digits) }
+    }
 
     fun personResult(id: PersonId): Flow<DataResult<Contact?>> = directories()
         .map { read -> read.map { find(it, id) } }
@@ -143,12 +163,12 @@ class AndroidContactRepository internal constructor(
             is DataResult.Unavailable -> return@withContext found
         }
         if (keys.isEmpty()) return@withContext DataResult.Ready(null)
-        val rows = when (val read = gateway.read(contactsQuery(keys), ::contactRow)) {
+        val rows = when (val read = gateway.readContacts(keys)) {
             is DataResult.Ready -> read.value
             is DataResult.Unavailable -> return@withContext read
         }
         if (rows.isEmpty()) return@withContext DataResult.Ready(null)
-        gateway.read(phonesQuery(rows.map { it.rowId }), ::phoneRow)
+        gateway.readPhones(rows.map { it.rowId })
             .map { assemble(rows, it).firstOrNull()?.contact }
     }
 
@@ -230,12 +250,12 @@ class AndroidContactRepository internal constructor(
     private companion object {
         const val ENDING_LENGTH = 10
 
-        /** The first [limit] items that are [wanted], without looking further. */
-        inline fun <T> List<T>.takeWhere(limit: Int, wanted: (T) -> Boolean): List<T> {
-            val found = mutableListOf<T>()
+        /** The first [limit] contacts that are [wanted], without looking further. */
+        inline fun List<ContactSearch>.matching(limit: Int, wanted: (ContactSearch) -> Boolean): List<Contact> {
+            val found = mutableListOf<Contact>()
             for (item in this) {
                 if (found.size >= limit) break
-                if (wanted(item)) found.add(item)
+                if (wanted(item)) found.add(item.contact)
             }
             return found
         }

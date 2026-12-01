@@ -83,7 +83,7 @@ internal object WidgetUpdates {
         favorites: IntArray,
         recents: IntArray,
     ) {
-        val views = WidgetViews(context, WidgetPhone(context).blocker() == null, data::picture)
+        val views = WidgetViews(context, callBlocker(context) == null, data::picture)
         favorites.forEach { id ->
             val content = widgetContent(manager.onLockScreen(id), data.mayReadContacts()) {
                 data.favoriteNumbers()?.let(::favoriteTiles)

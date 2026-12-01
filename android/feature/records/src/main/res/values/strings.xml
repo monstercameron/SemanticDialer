@@ -311,4 +311,5 @@
     <string name="records_export_timed_note">%1$s %2$s</string>
     <!-- %1$s is a time in the call, %2$s who spoke and %3$s the words. -->
     <string name="records_export_line">%1$s %2$s: %3$s</string>
+    <string name="records_call_sim_unknown">The saved SIM could not be read. The phone chooses the SIM.</string>
 </resources>

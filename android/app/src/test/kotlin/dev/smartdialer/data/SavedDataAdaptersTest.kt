@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -99,24 +101,32 @@ class ListedRulesTest {
 }
 
 class SpamNumbersTest {
-    private fun call(number: String) = CallEntry(
-        CallId(number),
-        Party.Known(PhoneNumber(number)),
-        CallKind.Incoming,
-        Instant.EPOCH,
-    )
-
     private val list = NumberList(NumberListKind.Spam, "spam.csv", Instant.EPOCH, 1)
 
-    private fun marked(warn: Boolean, lists: List<NumberList> = listOf(list)) = spamNumbers(
-        flowOf(listOf(call("+15550100"), call("+15550111"))),
+    private fun marked(warn: Boolean, lists: List<NumberList> = listOf(list)) = spamCheck(
         flowOf(BlockingConfig(warnSpam = warn)),
         flowOf(lists),
-    ) { it.raw.endsWith("100") }
+    ) { it.raw.endsWith("100") }.marked(setOf(PhoneNumber("+15550100"), PhoneNumber("+15550111")))
 
     @Test
     fun onlyListedNumbersAreMarked() = runTest {
         assertEquals(setOf(PhoneNumber("+15550100")), marked(warn = true).first())
+    }
+
+    @Test
+    fun aChangedListIsCheckedAgain() = runTest {
+        val lists = MutableStateFlow(listOf(list))
+        var listed = "100"
+        val seen = mutableListOf<Set<PhoneNumber>>()
+        val check = spamCheck(flowOf(BlockingConfig()), lists) { it.raw.endsWith(listed) }
+        backgroundScope.launch { check.marked(setOf(PhoneNumber("+15550111"))).collect(seen::add) }
+        runCurrent()
+
+        listed = "111"
+        lists.value = listOf(list, list.copy(sourceName = "more.csv"))
+        runCurrent()
+
+        assertEquals(listOf(emptySet(), setOf(PhoneNumber("+15550111"))), seen)
     }
 
     @Test

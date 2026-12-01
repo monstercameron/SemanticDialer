@@ -98,8 +98,9 @@ fun likelyDuplicates(contacts: List<Contact>): List<List<Contact>> {
         return at
     }
     val seen = HashMap<String, Int>()
+    val spaces = Regex("\\s+")
     contacts.forEachIndexed { index, contact ->
-        val name = contact.name.trim().lowercase().replace(Regex("\\s+"), " ")
+        val name = contact.name.trim().lowercase().replace(spaces, " ")
         val keys = contact.numbers.map { "number:${national(it.number)}" }.filter { it != "number:" } +
             listOfNotNull("name:$name".takeIf { name.isNotEmpty() })
         keys.forEach { key ->

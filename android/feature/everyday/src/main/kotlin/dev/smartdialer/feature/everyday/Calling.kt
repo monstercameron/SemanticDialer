@@ -2,6 +2,7 @@ package dev.smartdialer.feature.everyday
 
 import androidx.annotation.StringRes
 import dev.smartdialer.domain.data.DataOrigin
+import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.telecom.CallAction
 import dev.smartdialer.domain.telecom.PlaceBlocker
 import dev.smartdialer.domain.telecom.PlaceFailure
@@ -9,6 +10,8 @@ import dev.smartdialer.domain.telecom.PlaceResult
 import dev.smartdialer.domain.telecom.RttBlocker
 import dev.smartdialer.domain.telecom.RttResult
 import dev.smartdialer.domain.telecom.TelecomGateway
+import dev.smartdialer.domain.telecom.boundedSimLookup
+import dev.smartdialer.domain.telecom.savedSim
 import dev.smartdialer.model.CallState
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PhoneNumber
@@ -62,6 +65,28 @@ internal class Caller(private val origin: DataOrigin, private val telecom: Telec
     } catch (failed: RuntimeException) {
         refused(R.string.everyday_call_failed)
     }
+
+    /**
+     * The SIM to ask [call] for: [chosen], the one the page shows. Where that is none and [person]
+     * is only a number, a choice saved under another way of writing it is looked for, as the keypad
+     * does, and [unknown] is told if it cannot be learned in time. A possible emergency number is
+     * never held up.
+     */
+    suspend fun simFor(
+        number: PhoneNumber,
+        person: PersonId,
+        chosen: SimId?,
+        data: Repositories,
+        unknown: () -> Unit,
+    ): SimId? {
+        if (chosen != null || person != PersonId.ofNumber(number) || telecom.mayBeEmergency(number)) return chosen
+        val learned = boundedSimLookup { Learned(savedSim(number, null, data.contacts, data.personPrefs)) }
+        if (learned == null) unknown()
+        return learned?.sim
+    }
+
+    /** What was learned: [sim] is null where nothing is saved. */
+    private class Learned(val sim: SimId?)
 
     // A new preview takes the place of the one before it, which the pretend phone would otherwise
     // keep dialing and so refuse the next. Only ever for the sample: real calls are never touched.

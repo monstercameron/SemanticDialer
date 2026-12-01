@@ -47,7 +47,7 @@ internal class ContactsViewModel(
     features: FeatureRegistry,
     /** Moves what the app keeps about people to the contact they were merged into. */
     follow: suspend (former: List<PersonId>, merged: PersonId) -> Unit = { _, _ -> },
-    /** Where the names are sorted; the page gives a background one. */
+    /** Where names are sorted and duplicates looked for; the page gives a background one. */
     compute: CoroutineContext = EmptyCoroutineContext,
 ) : PageViewModel() {
     private val retry = Retry()
@@ -78,7 +78,9 @@ internal class ContactsViewModel(
     /** The groups that look like one contact saved more than once. Null while they are looked for. */
     val duplicates: Flow<List<List<Contact>>?> = merging.flatMapLatest { wanted ->
         if (wanted) {
-            contacts.contacts().orElse(emptyList()).map<List<Contact>, List<List<Contact>>?>(::likelyDuplicates)
+            contacts.contacts().orElse(emptyList())
+                .map<List<Contact>, List<List<Contact>>?>(::likelyDuplicates)
+                .flowOn(compute)
         } else {
             flowOf(null)
         }

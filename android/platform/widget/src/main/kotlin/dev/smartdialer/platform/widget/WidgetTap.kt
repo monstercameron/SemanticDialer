@@ -5,7 +5,6 @@ package dev.smartdialer.platform.widget
 
 import dev.smartdialer.domain.telecom.PlaceBlocker
 import dev.smartdialer.domain.telecom.PlaceResult
-import dev.smartdialer.model.PhoneNumber
 
 internal const val ACTION_CALL_ENTRY = "dev.smartdialer.platform.widget.action.CALL_ENTRY"
 internal const val EXTRA_SOURCE = "dev.smartdialer.platform.widget.extra.SOURCE"
@@ -35,6 +34,9 @@ internal sealed interface TapOutcome {
     /** The entry is no longer what was shown, so nothing is called. */
     data object Changed : TapOutcome
 
+    /** [number] is to be called; [afterCall] says what follows. */
+    data class Call(val number: String) : TapOutcome
+
     /** Android, or the phone's own phone app, has the number. */
     data object Done : TapOutcome
 
@@ -42,15 +44,7 @@ internal sealed interface TapOutcome {
     data class Keypad(val number: String, val reason: KeypadReason) : TapOutcome
 }
 
-/**
- * [place] is the app's normal way to place a call, which keeps the emergency number rules: see
- * [dev.smartdialer.domain.telecom.OutgoingCallRouter].
- */
-internal class WidgetTap(
-    private val locked: () -> Boolean,
-    private val numbers: EntryNumbers,
-    private val place: (PhoneNumber) -> PlaceResult,
-) {
+internal class WidgetTap(private val locked: () -> Boolean, private val numbers: EntryNumbers) {
     fun handle(entry: EntryRef?): TapOutcome {
         if (entry == null || locked()) return TapOutcome.Ignored
         val number = try {
@@ -60,18 +54,21 @@ internal class WidgetTap(
         }
         if (number == null || numberCheck(number) != entry.check) return TapOutcome.Changed
         if (!safeToCallFromOneTap(number)) return TapOutcome.Keypad(number, KeypadReason.CheckFirst)
-        return when (val result = place(PhoneNumber(number))) {
-            is PlaceResult.Placed, PlaceResult.HandedToSystemDialer -> TapOutcome.Done
-
-            is PlaceResult.NotAllowed -> TapOutcome.Keypad(
-                number,
-                when (result.blocker) {
-                    PlaceBlocker.NotDefaultDialer -> KeypadReason.NotDefaultDialer
-                    PlaceBlocker.NoPhonePermission -> KeypadReason.NoPhonePermission
-                },
-            )
-
-            is PlaceResult.Failed -> TapOutcome.Keypad(number, KeypadReason.Failed)
-        }
+        return TapOutcome.Call(number)
     }
+}
+
+/** What follows once the app has tried to call [number]. A call that did not go out can be tried again. */
+internal fun afterCall(number: String, result: PlaceResult): TapOutcome = when (result) {
+    is PlaceResult.Placed, PlaceResult.HandedToSystemDialer -> TapOutcome.Done
+
+    is PlaceResult.NotAllowed -> TapOutcome.Keypad(
+        number,
+        when (result.blocker) {
+            PlaceBlocker.NotDefaultDialer -> KeypadReason.NotDefaultDialer
+            PlaceBlocker.NoPhonePermission -> KeypadReason.NoPhonePermission
+        },
+    )
+
+    is PlaceResult.Failed -> TapOutcome.Keypad(number, KeypadReason.Failed)
 }

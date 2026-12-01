@@ -18,55 +18,28 @@ import android.telephony.TelephonyManager
 import android.util.Log
 import dev.smartdialer.MainActivity
 import dev.smartdialer.R
-import dev.smartdialer.domain.telecom.OutgoingCallRouter
-import dev.smartdialer.domain.telecom.PlaceBlocker
-import dev.smartdialer.domain.telecom.PlaceResult
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.platform.telecom.CallModuleOwner
-import dev.smartdialer.telecom.AndroidPhoneSystem
 
 // Numbers are never written to the log.
 private const val TAG = "SmartDialerDial"
 
-/** What became of a request to call a number back. */
-internal sealed interface DialAnswer {
-    /** The call is on its way. */
-    data object Placed : DialAnswer
-
-    /** Nothing more to do here. [message], if there is one, says why the call did not go out. */
-    data class Stayed(val message: String? = null) : DialAnswer
-
-    /** Calls cannot be placed by this app; [reason] says why. */
-    data class Blocked(val reason: String) : DialAnswer
-}
-
 /**
- * Places real calls for the app's own parts, such as a missed call's "Call back", when this app is
- * allowed to. Pages never use it: they call through the telecom gateway of their own data, so that a
- * sample page cannot reach the phone.
+ * Why this app may not place calls, for the app's own parts. Calls themselves are placed through the
+ * telecom gateway, by pages and by [OutsideCalls] alike, so that a sample page cannot reach the phone.
  */
 internal class AndroidDialer(private val context: Context) {
-    private val system = AndroidPhoneSystem(context)
-    private val router = OutgoingCallRouter(system) { number ->
-        checkNotNull(context.getSystemService(TelephonyManager::class.java)).isEmergencyNumber(number.raw)
-    }
+    private val system = AndroidCallSystem(context)
 
     /** Why calls cannot be placed, in words for the user, or null when they can. */
-    fun blockedReason(): String? = system.blocker()?.let(::reason)
-
-    fun call(number: String): DialAnswer = when (val result = router.place(PhoneNumber(number))) {
-        is PlaceResult.Placed -> DialAnswer.Placed
-        PlaceResult.HandedToSystemDialer -> DialAnswer.Stayed()
-        is PlaceResult.NotAllowed -> DialAnswer.Blocked(reason(result.blocker))
-        is PlaceResult.Failed -> DialAnswer.Stayed(context.getString(R.string.call_failed))
+    fun blockedReason(): String? = system.blocker()?.let {
+        context.getString(
+            when (it) {
+                CallBlocker.NotDefaultDialer -> R.string.preview_not_default
+                CallBlocker.NoPhonePermission -> R.string.preview_no_permission
+            },
+        )
     }
-
-    private fun reason(blocker: PlaceBlocker): String = context.getString(
-        when (blocker) {
-            PlaceBlocker.NotDefaultDialer -> R.string.preview_not_default
-            PlaceBlocker.NoPhonePermission -> R.string.preview_no_permission
-        },
-    )
 }
 
 /** The calls to Android that placing a call needs. */

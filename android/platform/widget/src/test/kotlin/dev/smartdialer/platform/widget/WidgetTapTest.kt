@@ -36,7 +36,13 @@ class WidgetTapTest {
     private val rows = mutableMapOf(1L to "5550100", 2L to "911", 3L to "*21*5550100#")
     private var locked = false
     private val router = OutgoingCallRouter(phone, EmergencyNumbers { it.raw == "911" })
-    private val tap = WidgetTap({ locked }, { _, row -> rows[row] }, { router.place(it) })
+    private val tap = WidgetTap({ locked }, { _, row -> rows[row] })
+
+    /** A tap with the call it asks for made by the router, as the app makes it. */
+    private fun tapped(entry: EntryRef?): TapOutcome = when (val outcome = tap.handle(entry)) {
+        is TapOutcome.Call -> afterCall(outcome.number, router.place(PhoneNumber(outcome.number)))
+        else -> outcome
+    }
 
     private fun entry(row: Long, number: String = rows.getValue(row)) =
         EntryRef(EntrySource.Recent, row, numberCheck(number))
@@ -64,30 +70,31 @@ class WidgetTapTest {
     }
 
     @Test
-    fun anEntryIsCalledThroughTheRouter() {
-        assertEquals(TapOutcome.Done, tap.handle(entry(1)))
+    fun anEntryIsCalledThroughTheApp() {
+        assertEquals(TapOutcome.Call("5550100"), tap.handle(entry(1)))
+        assertEquals(TapOutcome.Done, tapped(entry(1)))
         assertEquals(listOf("5550100"), phone.called)
     }
 
     @Test
     fun noRequestAndALockedPhoneDoNothing() {
-        assertEquals(TapOutcome.Ignored, tap.handle(null))
+        assertEquals(TapOutcome.Ignored, tapped(null))
         locked = true
-        assertEquals(TapOutcome.Ignored, tap.handle(entry(1)))
+        assertEquals(TapOutcome.Ignored, tapped(entry(1)))
         assertTrue(phone.called.isEmpty() && phone.handed.isEmpty())
     }
 
     @Test
     fun onlyTheNumberThatWasShownIsCalled() {
         // The row now holds someone else, is gone, or the request was made up.
-        assertEquals(TapOutcome.Changed, tap.handle(entry(1, "5550199")))
-        assertEquals(TapOutcome.Changed, tap.handle(entry(9, "5550100")))
+        assertEquals(TapOutcome.Changed, tapped(entry(1, "5550199")))
+        assertEquals(TapOutcome.Changed, tapped(entry(9, "5550100")))
         assertTrue(phone.called.isEmpty())
     }
 
     @Test
     fun anUnreadableEntryIsNotCalled() {
-        val broken = WidgetTap({ false }, { _, _ -> throw SecurityException() }, { router.place(it) })
+        val broken = WidgetTap({ false }, { _, _ -> throw SecurityException() })
 
         assertEquals(TapOutcome.Changed, broken.handle(entry(1)))
         assertTrue(phone.called.isEmpty())
@@ -95,16 +102,16 @@ class WidgetTapTest {
 
     @Test
     fun aCodeGoesToTheKeypadAndIsNotCalled() {
-        assertEquals(TapOutcome.Keypad("*21*5550100#", KeypadReason.CheckFirst), tap.handle(entry(3)))
+        assertEquals(TapOutcome.Keypad("*21*5550100#", KeypadReason.CheckFirst), tapped(entry(3)))
         assertTrue(phone.called.isEmpty())
     }
 
     @Test
     fun withoutTheRoleOrPermissionTheKeypadOpens() {
         phone.blocked = PlaceBlocker.NotDefaultDialer
-        assertEquals(TapOutcome.Keypad("5550100", KeypadReason.NotDefaultDialer), tap.handle(entry(1)))
+        assertEquals(TapOutcome.Keypad("5550100", KeypadReason.NotDefaultDialer), tapped(entry(1)))
         phone.blocked = PlaceBlocker.NoPhonePermission
-        assertEquals(TapOutcome.Keypad("5550100", KeypadReason.NoPhonePermission), tap.handle(entry(1)))
+        assertEquals(TapOutcome.Keypad("5550100", KeypadReason.NoPhonePermission), tapped(entry(1)))
         assertTrue(phone.called.isEmpty())
     }
 
@@ -112,14 +119,14 @@ class WidgetTapTest {
     fun aRefusedCallIsSaid() {
         phone.accepts = false
 
-        assertEquals(TapOutcome.Keypad("5550100", KeypadReason.Failed), tap.handle(entry(1)))
+        assertEquals(TapOutcome.Keypad("5550100", KeypadReason.Failed), tapped(entry(1)))
     }
 
     @Test
     fun anEmergencyNumberStillReachesAPhone() {
         phone.blocked = PlaceBlocker.NotDefaultDialer
 
-        assertEquals(TapOutcome.Done, tap.handle(entry(2)))
+        assertEquals(TapOutcome.Done, tapped(entry(2)))
         assertEquals(listOf("911"), phone.handed)
     }
 }

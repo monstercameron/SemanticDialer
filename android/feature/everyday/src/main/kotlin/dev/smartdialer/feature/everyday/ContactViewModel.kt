@@ -62,7 +62,7 @@ internal class ContactViewModel(
     private val telecom: TelecomGateway,
     private val features: FeatureRegistry,
     private val deviceRegion: RegionCode?,
-    spam: StateFlow<Set<PhoneNumber>> = MutableStateFlow(emptySet()),
+    spam: SpamCheck = SpamCheck.None,
 ) : PageViewModel() {
     private val origin = data.origin
     private val caller = Caller(origin, telecom)
@@ -174,31 +174,50 @@ internal class ContactViewModel(
             access = device.access,
             calls = device.calls,
         )
-    }.combine(spam) { page, marked ->
-        val shown = (page.person as? Load.Ready)?.value
-        page.copy(spam = shown?.numbers.orEmpty().any { likelySpam(shown, it.number, marked) })
-    }.combine(rttOffered) { page, offered -> page.copy(rtt = offered) }.asState(ContactState())
+    }
+        .withSpam(spam) { page ->
+            (page.person as? Load.Ready)?.value?.numbers.orEmpty().map { it.number }.toSet()
+        }
+        .map { (page, marked) ->
+            val shown = (page.person as? Load.Ready)?.value
+            page.copy(spam = shown?.numbers.orEmpty().any { likelySpam(shown, it.number, marked) })
+        }
+        .combine(rttOffered) { page, offered -> page.copy(rtt = offered) }
+        .asState(ContactState())
 
     fun retry() = retry.again()
 
     fun call(number: PhoneNumber) {
         val person = id ?: return
-        // Never waits for anything: the choice of SIM is the one already on the page.
+        // A contact's call never waits: its choice of SIM is the one already on the page.
         val sim = state.value.prefs?.sim
-        viewModelScope.launch { caller.call(number, sim, person).event?.let(::emit) }
+        viewModelScope.launch {
+            val chosen = caller.simFor(number, person, sim, data) {
+                emit(PageEvent.Say(R.string.everyday_keypad_sim_unknown))
+            }
+            caller.call(number, chosen, person).event?.let(::emit)
+        }
     }
 
     fun message(number: PhoneNumber) = onThePhone(ExternalRequest.SendText(number))
+
+    /** The SIM a call from this page goes out with, found as for an ordinary call. */
+    private suspend fun outgoingSim(number: PhoneNumber, unknown: () -> Unit = {}): SimId? {
+        val chosen = state.value.prefs?.sim
+        val person = id ?: return chosen
+        return caller.simFor(number, person, chosen, data, unknown)
+    }
 
     /** Looks again at whether real-time text is offered: the network and settings may have changed. */
     fun checkRtt() = rttChecks.update { it + 1 }
 
     /** Calls [number] with real-time text from the start, or says why not. */
     fun callWithText(number: PhoneNumber) {
-        viewModelScope.launch { telecom.callWithRtt(number, savedSim()).event?.let(::emit) }
+        viewModelScope.launch {
+            val sim = outgoingSim(number) { emit(PageEvent.Say(R.string.everyday_keypad_sim_unknown)) }
+            telecom.callWithRtt(number, sim).event?.let(::emit)
+        }
     }
-
-    private fun savedSim(): SimId? = state.value.prefs?.sim
 
     /** Starts a video call with [number] where Telecom and the account allow it, or says why not. */
     fun video(number: PhoneNumber) {
@@ -208,7 +227,8 @@ internal class ContactViewModel(
         }
         viewModelScope.launch {
             asking {
-                val blocker = telecom.videoBlocker(number, savedSim())
+                val sim = outgoingSim(number) { emit(PageEvent.Say(R.string.everyday_keypad_sim_unknown)) }
+                val blocker = telecom.videoBlocker(number, sim)
                 if (blocker != null) emit(PageEvent.Say(blocker.words)) else wantsVideo.value = number
             }
         }
@@ -224,7 +244,7 @@ internal class ContactViewModel(
         }
         viewModelScope.launch {
             asking {
-                when (val result = telecom.placeVideo(number, savedSim())) {
+                when (val result = telecom.placeVideo(number, outgoingSim(number))) {
                     VideoResult.Placed -> Unit
                     is VideoResult.Refused -> emit(PageEvent.Say(result.blocker.words))
                     VideoResult.Failed -> emit(PageEvent.Say(R.string.everyday_video_failed))

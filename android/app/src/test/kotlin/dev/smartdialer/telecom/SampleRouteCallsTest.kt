@@ -129,8 +129,8 @@ class SampleRouteCallsTest {
         assertEquals(listOf("place 5550134", "place 5550199", "voicemail", "video 5550134"), real.log)
     }
 
-    // The only places that ask Android for a call sit behind core:domain's router, which keeps the
-    // emergency rules: the app's calls to Android and the widgets' own.
+    // The only place that asks Android for a call sits behind core:domain's router, which keeps the
+    // emergency rules: the app's calls to Android.
     @Test
     fun onlyTheRoutersPhonesAskAndroidForACall() {
         val modules = File("..").walk()
@@ -142,20 +142,14 @@ class SampleRouteCallsTest {
             modules.filter { Regex(pattern).containsMatchIn(it.readText()) }.map { it.name }.sorted()
 
         assertEquals(
-            listOf("AndroidDialer.kt", "WidgetPhone.kt"),
+            listOf("AndroidDialer.kt"),
             mentioning("placeCall\\(|Intent\\.ACTION_CALL\\b|ACTION_CALL_EMERGENCY"),
         )
         // AndroidCallSystem is reached only through AndroidPhoneSystem, a router's phone.
         assertEquals(listOf("AndroidDialer.kt", "AndroidPhoneSystem.kt"), mentioning("\\bAndroidCallSystem\\b"))
         // Where a router is made, beside where it is written.
         assertEquals(
-            listOf(
-                "AndroidDialer.kt",
-                "Placing.kt",
-                "RealTelecomGateway.kt",
-                "SimulatedTelecom.kt",
-                "WidgetPhone.kt",
-            ),
+            listOf("Placing.kt", "RealTelecomGateway.kt", "SimulatedTelecom.kt"),
             mentioning("\\bOutgoingCallRouter\\("),
         )
     }

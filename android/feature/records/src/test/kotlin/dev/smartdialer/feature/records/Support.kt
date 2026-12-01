@@ -125,6 +125,9 @@ class FakeTelecom : TelecomGateway {
     var placeResult: PlaceResult = PlaceResult.Placed()
     var voicemailResult: VoicemailResult = VoicemailResult.Calling
     val placed = mutableListOf<PhoneNumber>()
+
+    /** The SIM each of [placed] was asked to use. */
+    val placedSims = mutableListOf<SimId?>()
     var voicemailCalls = 0
 
     override val calls: StateFlow<List<PhoneCall>> = MutableStateFlow(emptyList())
@@ -135,8 +138,11 @@ class FakeTelecom : TelecomGateway {
 
     override fun placeBlocker(): PlaceBlocker? = null
 
+    override fun mayBeEmergency(number: PhoneNumber): Boolean = false
+
     override suspend fun place(number: PhoneNumber, sim: SimId?): PlaceResult {
         placed += number
+        placedSims += sim
         return placeResult
     }
 
