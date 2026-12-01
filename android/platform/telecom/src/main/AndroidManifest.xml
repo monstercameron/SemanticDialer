@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Never add INTERNET. The contacts and call log permissions come with the default phone app
+         role; the wake lock is granted at install. Ringing is not done here. -->
+    <!-- Contacts are never blocked, and only with this does Android screen their calls at all. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Emergency callbacks and repeat callers are told from the call history. -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- Keeps the motion sensors reporting while a call rings. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <application>
+        <!-- Blocking and silencing, asked by Android before a call rings. Only the system can bind
+             it. It allows every call unless the application implements CallModuleOwner. -->
+        <service
+            android:name="dev.smartdialer.platform.telecom.screening.SmartCallScreeningService"
+            android:exported="true"
+            android:permission="android.permission.BIND_SCREENING_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

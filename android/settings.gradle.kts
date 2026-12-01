@@ -40,6 +40,7 @@ rootProject.name = "SmartDialer"
 include(":app", ":benchmark")
 include(":core:model", ":core:domain", ":core:testing", ":core:designsystem", ":core:storage", ":core:ui")
 include(":data:sample", ":data:android")
+include(":platform:telecom")
 include(":engine:speech", ":engine:summary")
 // An empty app that shows what the engines bring into an app's manifest and dependencies.
 include(":checks:engines")
