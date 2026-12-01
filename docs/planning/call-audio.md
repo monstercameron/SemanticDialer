@@ -338,6 +338,8 @@ Your rule: pause the feature, say why and how to fix it, offer ordinary actions.
 workaround. Track four abilities separately: hear caller, capture you, speak to caller, quiet
 screening. Each is `works`, `does not work`, `not tested` or `paused`. Treat `not tested` as off.
 
+**Superseded:** confirm-by-tap (the spoken-notice row below and open question 2) is dropped by [DECISIONS.md](../../DECISIONS.md): where the phone cannot speak the notice, recording that needs it stays off.
+
 | Feature | Needs | If missing | Offer instead |
 |---|---|---|---|
 | Manual recording | Both captures, plus the required notice or consent | "This phone can't record both sides." Never save one side as if complete | Typed notes |

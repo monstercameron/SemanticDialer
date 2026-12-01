@@ -1,0 +1,101 @@
+package dev.smartdialer.domain.recording
+
+import dev.smartdialer.model.Region
+import dev.smartdialer.model.RegionCode
+
+/** The recording rules table and the guess of a region from a number. */
+object RecordingRegions {
+    val all: List<Region> get() = regionTable
+
+    private val byCode: Map<RegionCode, Region> by lazy { regionTable.associateBy { it.code } }
+
+    fun byCode(code: RegionCode?): Region? = byCode[code]
+
+    private val areaCodes = mapOf(
+        "206" to "US-WA", "212" to "US-NY", "303" to "US-CO", "305" to "US-FL", "312" to "US-IL", "408" to "US-CA",
+        "415" to "US-CA", "503" to "US-OR", "510" to "US-CA", "512" to "US-TX", "617" to "US-MA", "628" to "US-CA",
+        "650" to "US-CA", "702" to "US-NV", "707" to "US-CA",
+    )
+
+    private val countryCodes = mapOf(
+        "33" to "FR", "34" to "ES", "39" to "IT", "44" to "GB", "49" to "DE", "52" to "MX", "61" to "AU",
+        "65" to "SG", "81" to "JP", "91" to "IN", "353" to "IE",
+    )
+
+    /** The members of the North American Numbering Plan, with the United States territories. */
+    private val northAmericanPlan = setOf(
+        "US", "AS", "GU", "MP", "PR", "VI", "CA", "AG", "AI", "BB", "BM", "BS", "DM", "DO", "GD", "JM", "KN", "KY",
+        "LC", "MS", "SX", "TC", "TT", "VC", "VG",
+    )
+
+    /** Australia, and its external territories. */
+    private val australianCodes = listOf("61", "672")
+
+    /** What may stand before another country's code: Australia's prefix, the common one and North America's. */
+    private val prefixesBeforeAustralia = listOf("0011", "00", "011")
+
+    /** `61` and the nine digits of an Australian geographic or mobile number. */
+    private const val BARE_AUSTRALIAN_LENGTH = 11
+
+    /**
+     * A guess from the country code, or from the area code of a North American number. Null when
+     * neither is recognised. Mobile numbers move. Where a number can be read more than one way, the
+     * stricter reading is taken.
+     *
+     * [yourRegions] is where the user is; a null entry is a part that is not known. A number without
+     * a country code is read as North American only if every entry is in the North American Numbering
+     * Plan, and `011` counts as an international prefix only then. `0011` counts as one when any
+     * entry is Australia, and the destination follows it.
+     *
+     * A number is Australian whenever it plausibly is: `61` or `672` after `+`, `00`, `011` or
+     * `0011`, and, outside North America, eleven bare digits starting `61`.
+     *
+     * Sources, checked 2026-12-01 (the first two through search excerpts, not opened in full):
+     * - `0011` is Australia's international access code: Telecommunications Numbering Plan,
+     *   https://www.legislation.gov.au/F2025L00409 (the current plan).
+     * - `61` is Australia and `672` the Australian External Territories: ITU-T list of E.164 assigned
+     *   country codes, https://www.itu.int/dms_pub/itu-t/opb/sp/t-sp-e.164d-2016-pdf-e.pdf
+     * - North American Numbering Plan members: https://nanpa.com/about
+     */
+    fun guessFromNumber(number: String, yourRegions: List<RegionCode?>): RegionCode? {
+        // Digits of any script count, as does a full-width plus.
+        val dialled = buildString {
+            for (char in number) {
+                val digit = Character.digit(char, 10)
+                if (digit >= 0) append(digit)
+                if (char == '+' || char == '＋') append('+')
+            }
+        }
+        val inNorthAmerica = yourRegions.isNotEmpty() && yourRegions.all { countryOf(it) in northAmericanPlan }
+        if (couldBeAustralian(dialled, inNorthAmerica)) return RegionCode("AU")
+
+        val inAustralia = yourRegions.any { countryOf(it) == "AU" }
+        val prefix = when {
+            dialled.startsWith("+") -> "+"
+            inAustralia && dialled.startsWith("0011") -> "0011"
+            dialled.startsWith("00") -> "00"
+            inNorthAmerica && dialled.startsWith("011") -> "011"
+            else -> null
+        }
+        val digits = dialled.removePrefix(prefix.orEmpty()).filter { it != '+' }
+        if (prefix != null && !digits.startsWith("1")) {
+            return (countryCodes[digits.take(3)] ?: countryCodes[digits.take(2)])?.let(::RegionCode)
+        }
+        if (prefix == null && !inNorthAmerica) return null
+        // Only a complete ten-digit number, with or without the leading 1, has an area code.
+        val national = if (digits.length == 11 && digits.startsWith("1")) digits.drop(1) else digits
+        return if (national.length == 10) areaCodes[national.take(3)]?.let(::RegionCode) else null
+    }
+
+    private fun couldBeAustralian(dialled: String, inNorthAmerica: Boolean): Boolean {
+        val plus = dialled.startsWith("+")
+        val digits = dialled.filter { it != '+' }
+        fun australian(code: String) = australianCodes.any { code.startsWith(it) }
+        return (plus && australian(digits)) ||
+            prefixesBeforeAustralia.any { digits.startsWith(it) && australian(digits.removePrefix(it)) } ||
+            (!plus && !inNorthAmerica && digits.length == BARE_AUSTRALIAN_LENGTH && digits.startsWith("61"))
+    }
+
+    /** The country of a region code: `US` for `US-CA`. */
+    internal fun countryOf(region: RegionCode?): String? = region?.value?.trim()?.substringBefore('-')?.uppercase()
+}
