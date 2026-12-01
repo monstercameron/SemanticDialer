@@ -42,6 +42,13 @@
     <string name="settings_home_appearance_supporting">Theme and favorites</string>
     <string name="settings_home_data_supporting">Spam lists and speech models</string>
     <string name="settings_home_setup">Setup status</string>
+    <string name="settings_watch_car_title">Watch and car</string>
+    <string name="settings_watch_car_watch">Watch</string>
+    <string name="settings_watch_car_watch_supporting">A watch connected to this phone for calls may answer, decline and hang up through Android, and this app follows. There is no watch app, and Wear OS does not copy ongoing call notifications to a watch.</string>
+    <string name="settings_watch_car_car">Car</string>
+    <string name="settings_watch_car_car_supporting">A car connected by Bluetooth may answer, decline and hang up through Android. Android Auto draws its own call screen. If a car takes the calls over from this app, recording and the assistant stop.</string>
+    <string name="settings_watch_car_limits">Limits</string>
+    <string name="settings_watch_car_limits_supporting">Declining on a watch or in a car takes no message, and screening cannot be started there. What works depends on your watch or car.</string>
 
     <!-- Text replies -->
     <string name="settings_replies_title">Text replies</string>

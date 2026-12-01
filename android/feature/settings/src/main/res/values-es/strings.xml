@@ -41,6 +41,13 @@
     <string name="settings_home_appearance_supporting">Tema y favoritos</string>
     <string name="settings_home_data_supporting">Listas de spam y modelos de voz</string>
     <string name="settings_home_setup">Estado de la configuración</string>
+    <string name="settings_watch_car_title">Reloj y coche</string>
+    <string name="settings_watch_car_watch">Reloj</string>
+    <string name="settings_watch_car_watch_supporting">Un reloj conectado a este teléfono para llamadas puede que conteste, rechace y cuelgue a través de Android, y esta aplicación lo refleja. No hay aplicación para el reloj, y Wear OS no copia al reloj las notificaciones permanentes de las llamadas.</string>
+    <string name="settings_watch_car_car">Coche</string>
+    <string name="settings_watch_car_car_supporting">Un coche conectado por Bluetooth puede que conteste, rechace y cuelgue a través de Android. Android Auto muestra su propia pantalla de llamada. Si un coche le quita las llamadas a esta aplicación, la grabación y el asistente se detienen.</string>
+    <string name="settings_watch_car_limits">Límites</string>
+    <string name="settings_watch_car_limits_supporting">Rechazar desde un reloj o en un coche no recoge ningún mensaje, y el filtrado no se puede iniciar desde allí. Lo que funciona depende de tu reloj o coche.</string>
 
     <!-- Respuestas de texto -->
     <string name="settings_replies_title">Respuestas de texto</string>

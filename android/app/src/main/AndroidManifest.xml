@@ -99,6 +99,10 @@
             <meta-data
                 android:name="android.telecom.IN_CALL_SERVICE_RINGING"
                 android:value="true" />
+            <!-- Never add IN_CALL_SERVICE_CAR_MODE_UI: Android's rules for the phone app role forbid
+                 it, and there is no car screen here. Watches and cars connected for calls control
+                 them through Android, with nothing declared (docs/watch-and-car.md). -->
+            <!-- Nor INCLUDE_EXTERNAL_CALLS: calls heard on another device are not shown. -->
             <intent-filter>
                 <action android:name="android.telecom.InCallService" />
             </intent-filter>

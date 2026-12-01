@@ -96,7 +96,9 @@ internal fun featureSpecs(probes: DeviceProbes): List<FeatureSpec> {
         ),
         // The export file carries recordings, transcripts and notes, whatever this phone can record.
         on(FeatureId.RecordingBackup, probes.savedData(), requires = needing(FeatureId.Backup)),
-        off(FeatureId.WatchAndCar, FeatureId.Calls),
+        // Answer, decline and hang up from a watch or a car, which reach the calls through Android.
+        // There is no watch app and no car screen. Not yet tried with a watch or a car.
+        on(FeatureId.WatchAndCar, requires = needing(FeatureId.Calls)),
         // Names from an imported list, shown on the ringing screen with the list they come from.
         on(FeatureId.CallerNames, requires = needing(FeatureId.SpamLists)),
         // The voicemail other apps put on the phone, which Android shows to the phone app. It needs

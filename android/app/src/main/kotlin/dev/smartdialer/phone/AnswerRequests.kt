@@ -3,9 +3,12 @@
 
 package dev.smartdialer.phone
 
+import android.app.ActivityOptions
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.os.Bundle
 import java.util.UUID
 
 /** Proof, usable once, that this process put up the Answer button that was pressed. */
@@ -65,4 +68,19 @@ internal fun answerIntent(context: Context, key: Int): PendingIntent = PendingIn
         .putExtra(EXTRA_ANSWER_TICKET, LiveCalls.answers.ticketFor(key))
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_ONE_SHOT,
+    pressedElsewhere(),
 )
+
+/**
+ * Another app can press this button for the user, as the app of a watch that copies the phone's
+ * notifications does. From Android 14 the button's maker has to say that its screen may then open.
+ * Not tried with any watch.
+ */
+private fun pressedElsewhere(): Bundle? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null
+    // The narrower values that replace this one do not exist on Android 14 and 15.
+    @Suppress("DEPRECATION")
+    return ActivityOptions.makeBasic()
+        .setPendingIntentCreatorBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+        .toBundle()
+}

@@ -133,7 +133,8 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
       delete). It appears only when Android's voicemail store has something.
 - [ ] Voicemail: the checks in docs/voicemail.md need a phone and carrier; no notification and no
       on-phone transcription are built.
-- [ ] Watch and car (B20) are not built.
+- [ ] Watch and car (B20): the path through Android is wired; the checks in
+      docs/watch-and-car.md need your watch and car. No watch app and no car screen are built.
 
 ## Third-party obligations
 

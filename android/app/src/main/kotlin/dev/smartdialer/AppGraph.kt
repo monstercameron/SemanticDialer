@@ -575,6 +575,9 @@ internal class AppGraph(private val app: Application) {
         false
     }
 
+    /** Whether the assistant keeps the microphone of a call off. */
+    fun assistantHoldsMicrophone(): Boolean = assistantOnCalls.holdsMicrophone()
+
     /** The calls are gone. */
     fun assistantCallsGone() {
         if (lazyAssistant.isInitialized()) lazyAssistant.value.callsGone()

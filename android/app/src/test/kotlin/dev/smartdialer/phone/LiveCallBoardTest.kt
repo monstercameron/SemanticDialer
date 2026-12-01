@@ -9,6 +9,7 @@ import dev.smartdialer.domain.telecom.CallAction
 import dev.smartdialer.domain.telecom.KeypadState
 import dev.smartdialer.model.AudioRouteId
 import dev.smartdialer.model.CallAudio
+import dev.smartdialer.model.CallState
 import dev.smartdialer.model.RttSession
 import dev.smartdialer.model.Sim
 import dev.smartdialer.model.SimId
@@ -108,6 +109,22 @@ class LiveCallBoardTest {
         board.publish(listOf(call(1, Call.STATE_ACTIVE)), CallAudio())
         assertEquals(refusedState, board.send(callId(1), CallAction.Reject))
         assertEquals(refusedState, board.send(callId(1), CallAction.Answer))
+        assertEquals(emptyList<String>(), log)
+    }
+
+    @Test
+    fun whatAWatchOrCarDoesToACallIsPublished() {
+        val one = call(1, Call.STATE_RINGING)
+        board.publish(listOf(one), CallAudio())
+        one.data = one.data.copy(state = Call.STATE_ACTIVE)
+        val car = callAudio(true, CallAudioState.ROUTE_BLUETOOTH, CallAudioState.ROUTE_BLUETOOTH)
+        board.publish(listOf(one), car)
+        assertEquals(CallState.Active, board.calls.value.single().state)
+        assertEquals(car, board.audio.value)
+        one.data = one.data.copy(state = Call.STATE_HOLDING)
+        board.publish(listOf(one), car)
+        assertEquals(CallState.Holding, board.calls.value.single().state)
+        // Only followed: the app asked nothing of the call or of the audio itself.
         assertEquals(emptyList<String>(), log)
     }
 

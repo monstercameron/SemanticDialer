@@ -108,6 +108,7 @@ internal fun SettingsHomePage(navigator: Navigator, modifier: Modifier) {
         }
         HearingSection()
         PhoneAndSystem(navigator)
+        WatchAndCarSection()
     }
 
     if (editingReplies) {

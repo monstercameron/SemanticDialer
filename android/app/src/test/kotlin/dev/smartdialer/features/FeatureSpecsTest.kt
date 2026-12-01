@@ -74,20 +74,10 @@ class FeatureSpecsTest {
                 FeatureId.TypeToSpeak,
                 FeatureId.Translation,
                 FeatureId.VisualVoicemail,
+                FeatureId.WatchAndCar,
             ),
             specs.filter { it.enabled }.map { it.id }.toSet(),
         )
-    }
-
-    @Test
-    fun whatIsNotBuiltStaysOff() = runTest {
-        val registry = DefaultFeatureRegistry(
-            featureSpecs(probes(StandardTestDispatcher(testScheduler))),
-            backgroundScope,
-        )
-        listOf(
-            FeatureId.WatchAndCar,
-        ).forEach { assertEquals(it.name, CapabilityState.NotEnabled, registry.state(it).value) }
     }
 
     /** The registry's answer is what the Records route's voicemail goes by. */

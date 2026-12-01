@@ -6,6 +6,7 @@ import dev.smartdialer.domain.assistant.AssistantOutcome
 import dev.smartdialer.domain.assistant.AssistantPhase
 import dev.smartdialer.domain.assistant.AssistantTask
 import dev.smartdialer.domain.assistant.CallerFacts
+import dev.smartdialer.domain.assistant.InterruptReason
 import dev.smartdialer.domain.assistant.MessageTrigger
 import dev.smartdialer.domain.assistant.NotStartedReason
 import dev.smartdialer.domain.assistant.RingReason
@@ -399,6 +400,51 @@ class AssistantCoordinatorTest {
         rig.phone.userMutes(false)
         rig.seconds(1)
         assertEquals(AssistantPhase.Over(AssistantOutcome.TakenOver), rig.phase)
+    }
+
+    @Test
+    fun `a call answered elsewhere while the assistant prepares is left alone`() = everyDispatcher {
+        rig.voice.hangsOnCheck = true
+        lookup.judgement = Judgement(STRANGER, SCREEN)
+        ring()
+        // As a watch or a car does, past the app's own controls.
+        rig.phone.connect(CALL)
+        rig.seconds(300)
+        assertEquals(AssistantPhase.Over(AssistantOutcome.TakenOver), rig.phase)
+        assertFalse(coordinator.holdsRinging(CALL))
+        assertFalse(rig.phone.muted)
+        assertTrue(actions().isEmpty())
+        assertEquals(0, held)
+    }
+
+    @Test
+    fun `a call put on hold or ended elsewhere takes it from the assistant`() {
+        everyDispatcher {
+            lookup.judgement = Judgement(STRANGER, SCREEN)
+            ring()
+            rig.advance(500)
+            rig.phone.setState(CALL, CallState.Holding)
+            rig.seconds(1)
+            assertEquals(
+                AssistantPhase.Over(AssistantOutcome.Interrupted(InterruptReason.Held)),
+                rig.phase,
+            )
+            assertFalse(rig.phone.muted)
+            assertFalse(coordinator.holdsMicrophone())
+            assertEquals(0, held)
+        }
+        everyDispatcher {
+            lookup.judgement = Judgement(STRANGER, SCREEN)
+            ring()
+            rig.advance(500)
+            // Hung up from a car: Android says the call is over, then takes it away.
+            rig.phone.setState(CALL, CallState.Disconnected)
+            rig.phone.remove(CALL)
+            rig.seconds(1)
+            assertEquals(AssistantPhase.Over(AssistantOutcome.CallerLeft), rig.phase)
+            assertEquals(listOf<CallAction>(CallAction.Answer), actions())
+            assertEquals(0, held)
+        }
     }
 
     @Test

@@ -103,8 +103,13 @@ class DialerInCallService : InCallService() {
         LiveCalls.heard(audioState)
     }
 
-    // Android also takes the calls away like this in the middle of one, for an emergency call.
+    // Android also takes the calls away like this in the middle of one: for an emergency call, and
+    // maybe for a car's own call screen while the phone is in car mode.
     override fun onUnbind(intent: Intent?): Boolean {
+        // First, while Android still listens to this service.
+        if (mustReturnMicrophone(LiveCalls.calls.map { it.state }, appGraph.assistantHoldsMicrophone())) {
+            setMuted(false)
+        }
         letGo()
         return super.onUnbind(intent)
     }
