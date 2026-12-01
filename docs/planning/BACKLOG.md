@@ -84,6 +84,9 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
       screening role; passes `silentRingingRequested` to the ringer.
 - [ ] Ringer gaps: ignores audio focus refusal; no contact ringtone; ignores the tone start time;
       **ring mode Silent also silences emergency callbacks** (must always ring).
+- [ ] Records: define how a `FileRef` is opened (records assumes a path under `filesDir`); provide
+      real notes, message and recording repositories to the app; recording delete UI and playing a call's
+      other recordings; records has its own copy of the audio player (move its semantics into core:ui).
 - [ ] The sample "cannot speak notice" switch still lives in `AppState`.
 
 ## Third-party obligations
