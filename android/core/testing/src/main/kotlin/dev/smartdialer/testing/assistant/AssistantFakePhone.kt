@@ -43,6 +43,9 @@ class AssistantFakePhone : TelecomGateway {
     var refusesEnd = false
     var refusesMute = false
 
+    /** Accepts a request to mute, but the microphone stays open and the phone says so. */
+    var ignoresMute = false
+
     /** Runs after each request, as code listening to the phone can. */
     var onUse: () -> Unit = {}
 
@@ -133,6 +136,7 @@ class AssistantFakePhone : TelecomGateway {
     override fun setMuted(muted: Boolean): ActionResult {
         if (refusesMute) return ActionResult.Refused(ActionRefusal.Failed)
         if (callState.value.isEmpty()) return ActionResult.Refused(ActionRefusal.NoSuchCall)
+        if (ignoresMute) return ActionResult.Requested
         userMutes(muted)
         onUse()
         return ActionResult.Requested

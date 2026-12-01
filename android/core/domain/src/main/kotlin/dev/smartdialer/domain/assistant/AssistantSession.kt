@@ -340,6 +340,9 @@ internal class AssistantSession(
         stillOn()
         if (!kept) return false
         mutedBefore = ports.telecom.audio.value.muted
+        // Asked ahead where Telecom allows it, so that a call that connects at once is never open to the
+        // room. Where it does not, the check after answering still holds.
+        mute()
         answerSent = true
         if (ports.telecom.send(call, CallAction.Answer) != ActionResult.Requested) {
             answerSent = false
@@ -357,6 +360,12 @@ internal class AssistantSession(
         val quiet = mute()
         currentCoroutineContext().ensureActive()
         if (!quiet) throw Broken(AssistantFailure.CannotMute)
+        // The opening starts only once the phone itself says that the microphone is off, not once the
+        // request was accepted.
+        val observed = ports.telecom.audio.value.muted ||
+            withTimeoutOrNull(limits.marking.toMillis()) { ports.telecom.audio.first { it.muted } } != null
+        stillOn()
+        if (!observed) throw Broken(AssistantFailure.CannotMute)
         return true
     }
 

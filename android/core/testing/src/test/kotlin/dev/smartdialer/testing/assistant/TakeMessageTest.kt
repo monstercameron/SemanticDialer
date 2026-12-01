@@ -448,6 +448,18 @@ class TakeMessageTest {
     }
 
     @Test
+    fun `a request to mute that the phone does not carry out rings the user`() = rig {
+        // The request is accepted, but the phone never reports the microphone off: nothing is said.
+        phone.ignoresMute = true
+        takeMessage()
+        until { alert.ringing != null }
+        assertEquals(RingReason.Failed(AssistantFailure.CannotMute), alert.ringing)
+        assertNothingKept()
+        untilOver()
+        assertQuiet()
+    }
+
+    @Test
     fun `only ringing incoming calls are taken`() = rig {
         assertEquals(NotStartedReason.NotRingingIncoming, assistant.screen(CALL, STRANGER))
         ringing()

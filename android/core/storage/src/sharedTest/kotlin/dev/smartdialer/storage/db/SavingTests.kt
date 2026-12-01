@@ -396,6 +396,28 @@ abstract class SavingTests : DatabaseTest() {
     }
 
     @Test
+    fun theLastRecordingTakesTheTranscriptWithItInTheSameWrite() = runTest {
+        val rig = openRig()
+        val call = CallId("call")
+        val writer = rig.storage.recordingWriter
+        val first = writer.startRecording(rig.grant(call), savedCall(), FileRef("one"), time)
+        val second = writer.startRecording(rig.grant(call), savedCall(), FileRef("two"), time)
+        rig.repositories.transcripts.append(
+            call,
+            TranscriptLine(LineId("l"), Duration.ZERO, Speaker.Them, "some words"),
+            rig.live(call),
+        )
+
+        // With one recording left, the words stay.
+        rig.repositories.recordings.delete(first.id)
+        assertEquals(1, rig.repositories.transcripts.lines(call).first().size)
+
+        // The last one goes, and the words go in that same write, with no second call needed.
+        rig.repositories.recordings.delete(second.id)
+        assertTrue(rig.repositories.transcripts.lines(call).first().isEmpty())
+    }
+
+    @Test
     fun deletingATonePutsWhoeverUsedItBack() = runTest {
         val rig = openRig()
         val tone = Tone(ToneId("mine"), "Mine", FileRef("one"))

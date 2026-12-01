@@ -382,6 +382,11 @@ internal class RealRecordingRepository(private val core: Core, private val table
             saved.erase(mapOf("item" to key))
             if (recording != null) {
                 core.deleteLater(recording.audio)
+                // The call's last recording takes the call's transcript with it. That is decided here, in
+                // the same write, so that no cut-short delete leaves the words behind and a recording added
+                // or removed meanwhile cannot change the answer.
+                val callKey = tables.callKey(recording.call)
+                if (of(callKey).isEmpty()) tables.lines.erase(mapOf("call_key" to callKey))
                 tables.forgetConsentIfUnused(recording.call)
             }
         }
