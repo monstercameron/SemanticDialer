@@ -1,22 +1,39 @@
 package dev.smartdialer.feature.everyday
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.smartdialer.domain.capability.FeatureId
+import dev.smartdialer.domain.data.followMerge
+import dev.smartdialer.model.Contact
 import dev.smartdialer.ui.components.Avatar
+import dev.smartdialer.ui.format.isolate
+import dev.smartdialer.ui.format.rememberPhoneNumberFormat
 import dev.smartdialer.ui.nav.Destination
 import dev.smartdialer.ui.nav.LocalFeatures
 import dev.smartdialer.ui.nav.LocalRepositories
@@ -29,11 +46,120 @@ internal fun ContactsPage(navigator: Navigator, modifier: Modifier = Modifier) {
     val data = LocalRepositories.current
     val features = LocalFeatures.current
     val model = viewModel(key = "everyday:contacts:${data.origin}") {
-        ContactsViewModel(data.origin, data.contacts, features)
+        ContactsViewModel(data.origin, data.contacts, features, data::followMerge)
     }
     val state by model.state.collectAsStateWithLifecycle()
     PageEffects(model, navigator)
     ContactsScreen(state, model, navigator, modifier)
+    ContactsDialogs(model)
+}
+
+/** The editor for a new contact and the duplicates, whichever is open. */
+@Composable
+private fun ContactsDialogs(model: ContactsViewModel) {
+    val draft by model.changes.draft.collectAsStateWithLifecycle()
+    draft?.let {
+        ContactEditorDialog(
+            it,
+            onChange = model.changes::change,
+            onSave = { model.changes.save() },
+            onOtherApp = model::newInContactsApp,
+            onDismiss = model.changes::cancel,
+        )
+    }
+    val showing by model.showingDuplicates.collectAsStateWithLifecycle()
+    if (showing) {
+        val found by model.duplicates.collectAsStateWithLifecycle(null)
+        DuplicatesDialog(
+            found,
+            onMerge = { group -> model.changes.merge(group.map { it.id }) },
+            onDismiss = model::hideDuplicates,
+        )
+    }
+}
+
+/** Each group that may be one contact; merging one asks first. */
+@Composable
+private fun DuplicatesDialog(found: List<List<Contact>>?, onMerge: (List<Contact>) -> Unit, onDismiss: () -> Unit) {
+    var chosen by remember { mutableStateOf<List<Contact>?>(null) }
+    val numbers = rememberPhoneNumberFormat()
+    val group = chosen
+    if (group != null) {
+        ConfirmDialog(
+            title = stringResource(R.string.everyday_book_merge_title),
+            text = stringResource(R.string.everyday_book_merge_text, group.joinToString { isolate(it.name) }),
+            confirm = stringResource(R.string.everyday_book_merge),
+            onConfirm = { onMerge(group) },
+            onDismiss = { chosen = null },
+        )
+        return
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.everyday_book_duplicates)) },
+        text = {
+            LazyColumn {
+                if (found == null) {
+                    item { Text(stringResource(R.string.everyday_loading)) }
+                } else if (found.isEmpty()) {
+                    item { Text(stringResource(R.string.everyday_book_no_duplicates)) }
+                }
+                items(found.orEmpty()) { same ->
+                    DialogRow(
+                        same.joinToString { it.name },
+                        onClick = { chosen = same },
+                        supporting = same.flatMap { it.numbers }
+                            .map { numbers.display(it.number) }
+                            .distinct()
+                            .joinToString(),
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.everyday_close)) } },
+    )
+}
+
+/** Merging duplicates, and files of contacts through the phone's own file pickers. */
+@Composable
+private fun ContactsMenu(model: ContactsViewModel) {
+    var open by remember { mutableStateOf(false) }
+    val fileName = stringResource(R.string.everyday_book_file_name)
+    val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked ->
+        picked?.let { model.importFrom(it.toString()) }
+    }
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(VCARD_TYPE)) { picked ->
+        picked?.let { model.exportTo(it.toString()) }
+    }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(
+                Icons.Rounded.MoreVert,
+                contentDescription = stringResource(R.string.everyday_history_more_description),
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            fun choose(action: () -> Unit) {
+                open = false
+                action()
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.everyday_book_duplicates)) },
+                onClick = { choose(model::showDuplicates) },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.everyday_book_import)) },
+                onClick = {
+                    // Files of contacts go by either of two types.
+                    choose { if (model.canTransfer()) import.launch(arrayOf(VCARD_TYPE, "text/vcard")) }
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.everyday_book_export)) },
+                onClick = { choose { if (model.canTransfer()) export.launch(fileName) } },
+            )
+        }
+    }
 }
 
 @Composable
@@ -72,6 +198,7 @@ private fun ContactsScreen(
                     contentDescription = stringResource(R.string.everyday_contacts_new_description),
                 )
             }
+            ContactsMenu(model)
         },
     ) {
         if (state.access.needsNotice) {

@@ -10,6 +10,7 @@ import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.ArtTrack
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Merge
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.RadioButtonChecked
@@ -25,6 +26,7 @@ import dev.smartdialer.domain.recording.RecordingRegions
 import dev.smartdialer.model.Contact
 import dev.smartdialer.model.NumberKind
 import dev.smartdialer.model.Person
+import dev.smartdialer.model.PersonScreening
 import dev.smartdialer.model.RingMode
 import dev.smartdialer.model.Sim
 import dev.smartdialer.model.SimId
@@ -170,18 +172,59 @@ internal fun ContactSettings(
             icon = Icons.Rounded.RadioButtonChecked,
             onClick = { navigator.open(Page.RecordingSettings) },
         )
-        val screening = when {
-            contact -> R.string.everyday_contact_screening_never
-            state.unknownCallers == UnknownCallerAction.Screen -> R.string.everyday_contact_screening_screen
-            state.unknownCallers == UnknownCallerAction.Ring -> R.string.everyday_contact_screening_ring
-            else -> R.string.everyday_contact_screening_ask
-        }
+        val screening = screeningWords(state.prefs?.screening, contact, state.unknownCallers)
         ListRow(
             stringResource(R.string.everyday_contact_screening),
             supporting = state.unless(FeatureId.ManualScreening, stringResource(screening)),
             icon = Icons.Rounded.SupportAgent,
-            onClick = { navigator.open(Page.ScreeningSettings) },
+            trailing = dropDown,
+            onClick = { onDialog(ContactDialog.Screening) },
         )
+    }
+}
+
+/**
+ * The choices for this person's screening. A contact is never screened automatically, so for one
+ * there is only whether the user may screen them by hand.
+ */
+internal fun screeningChoices(contact: Boolean): List<PersonScreening?> =
+    if (contact) listOf(null, PersonScreening.Never) else listOf(null) + PersonScreening.entries
+
+/** The choice in force among [screeningChoices]: one that does not apply counts as none. */
+internal fun screeningChoice(saved: PersonScreening?, contact: Boolean): PersonScreening? =
+    saved.takeIf { it in screeningChoices(contact) }
+
+/** What the row says, where no choice means following the screening settings. */
+@StringRes
+internal fun screeningWords(saved: PersonScreening?, contact: Boolean, unknown: UnknownCallerAction): Int =
+    when (screeningChoice(saved, contact)) {
+        PersonScreening.Automatic -> R.string.everyday_screening_automatic
+
+        PersonScreening.Ring -> R.string.everyday_screening_by_hand
+
+        PersonScreening.Never -> R.string.everyday_screening_never
+
+        null -> when {
+            contact -> R.string.everyday_contact_screening_never
+            unknown == UnknownCallerAction.Screen -> R.string.everyday_contact_screening_screen
+            unknown == UnknownCallerAction.Ring -> R.string.everyday_contact_screening_ring
+            else -> R.string.everyday_contact_screening_ask
+        }
+    }
+
+/** The words for one choice in the list of them. */
+@StringRes
+internal fun screeningOption(choice: PersonScreening?, contact: Boolean): Int = when (choice) {
+    PersonScreening.Automatic -> R.string.everyday_screening_automatic
+    PersonScreening.Ring -> R.string.everyday_screening_by_hand
+    PersonScreening.Never -> R.string.everyday_screening_never
+    null -> if (contact) R.string.everyday_screening_by_hand else R.string.everyday_screening_follow
+}
+
+@Composable
+internal fun MergeRow(onClick: () -> Unit) {
+    SegmentedGroup {
+        ListRow(stringResource(R.string.everyday_book_merge_with), icon = Icons.Rounded.Merge, onClick = onClick)
     }
 }
 

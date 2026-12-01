@@ -1,18 +1,22 @@
 package dev.smartdialer.androiddata.provider
 
 import android.Manifest
+import android.content.ContentProviderOperation
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import android.content.OperationApplicationException
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
+import android.os.RemoteException
 import android.provider.CallLog
 import android.provider.ContactsContract
 import dev.smartdialer.androiddata.DataResult
 import dev.smartdialer.androiddata.UnavailableReason
 import dev.smartdialer.androiddata.WriteResult
+import java.io.IOException
 
 /** [ProviderGateway] over this phone's contacts and call log. */
 internal class AndroidProviderGateway(private val context: Context) : ProviderGateway {
@@ -117,6 +121,113 @@ internal class AndroidProviderGateway(private val context: Context) : ProviderGa
             ContactsContract.PhoneLookup.CONTENT_FILTER_URI.buildUpon().appendPath(table.number).build()
 
         Table.Calls -> CallLog.Calls.CONTENT_URI
+
+        Table.RawContacts -> ContactsContract.RawContacts.CONTENT_URI
+
+        Table.Data -> ContactsContract.Data.CONTENT_URI
+    }
+
+    override fun apply(changes: List<ContactChange>): DataResult<Long?> {
+        blocker(Table.Data, write = true)?.let { return DataResult.Unavailable(it) }
+        return try {
+            val operations = ArrayList<ContentProviderOperation>()
+            var added: Int? = null
+            for (change in changes) {
+                if (change == ContactChange.NewRawContact) added = operations.size
+                operations.add(operation(change, added))
+            }
+            val results = resolver.applyBatch(ContactsContract.AUTHORITY, operations)
+            DataResult.Ready(added?.let { ContentUris.parseId(checkNotNull(results[it].uri)) })
+        } catch (denied: SecurityException) {
+            DataResult.Unavailable(UnavailableReason.PermissionMissing(Manifest.permission.WRITE_CONTACTS))
+        } catch (failed: RemoteException) {
+            DataResult.Unavailable(UnavailableReason.ProviderFailed)
+        } catch (failed: OperationApplicationException) {
+            DataResult.Unavailable(UnavailableReason.ProviderFailed)
+        } catch (failed: RuntimeException) {
+            DataResult.Unavailable(UnavailableReason.ProviderFailed)
+        }
+    }
+
+    private fun operation(change: ContactChange, added: Int?): ContentProviderOperation = when (change) {
+        ContactChange.NewRawContact ->
+            ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
+                .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, null)
+                .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, null)
+                .build()
+
+        is ContactChange.AddData -> {
+            val insert = ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                .withValues(contentValues(change.values))
+                .withValue(ContactsContract.Data.MIMETYPE, change.mimeType)
+            val rawContact = change.rawContact
+            if (rawContact == null) {
+                insert.withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, checkNotNull(added))
+            } else {
+                insert.withValue(ContactsContract.Data.RAW_CONTACT_ID, rawContact)
+            }
+            insert.build()
+        }
+
+        is ContactChange.ChangeData -> ContentProviderOperation.newUpdate(dataRow(change.rowId))
+            .withValues(contentValues(change.values))
+            .build()
+
+        is ContactChange.RemoveData -> ContentProviderOperation.newDelete(dataRow(change.rowId)).build()
+
+        is ContactChange.Join ->
+            ContentProviderOperation.newUpdate(ContactsContract.AggregationExceptions.CONTENT_URI)
+                .withValue(
+                    ContactsContract.AggregationExceptions.TYPE,
+                    ContactsContract.AggregationExceptions.TYPE_KEEP_TOGETHER,
+                )
+                .withValue(ContactsContract.AggregationExceptions.RAW_CONTACT_ID1, change.first)
+                .withValue(ContactsContract.AggregationExceptions.RAW_CONTACT_ID2, change.second)
+                .build()
+    }
+
+    private fun dataRow(rowId: Long): Uri = ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, rowId)
+
+    private fun contentValues(values: Map<String, Any?>) = ContentValues().apply {
+        values.forEach { (column, value) ->
+            when (value) {
+                null -> putNull(column)
+                is Int -> put(column, value)
+                else -> put(column, value.toString())
+            }
+        }
+    }
+
+    override fun writeVcards(lookupKeys: List<String>, destination: String): DataResult<Int> {
+        blocker(Table.Contacts)?.let { return DataResult.Unavailable(it) }
+        return try {
+            // "wt" empties a file that is being written over.
+            val out = resolver.openOutputStream(Uri.parse(destination), "wt")
+                ?: return DataResult.Unavailable(UnavailableReason.ProviderFailed)
+            var written = 0
+            out.use { sink ->
+                for (key in lookupKeys) {
+                    // Read whole first, so that a contact that fails leaves nothing half written.
+                    val card = vcard(key) ?: continue
+                    sink.write(card)
+                    written++
+                }
+            }
+            DataResult.Ready(written)
+        } catch (failed: IOException) {
+            DataResult.Unavailable(UnavailableReason.ProviderFailed)
+        } catch (failed: RuntimeException) {
+            DataResult.Unavailable(UnavailableReason.ProviderFailed)
+        }
+    }
+
+    private fun vcard(lookupKey: String): ByteArray? = try {
+        val address = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_VCARD_URI, lookupKey)
+        resolver.openAssetFileDescriptor(address, "r")?.use { file -> file.createInputStream().use { it.readBytes() } }
+    } catch (gone: IOException) {
+        null
+    } catch (failed: RuntimeException) {
+        null
     }
 
     private class CursorRow(private val cursor: Cursor) : Row {

@@ -52,6 +52,19 @@ interface TelecomGateway {
      */
     suspend fun place(number: PhoneNumber, sim: SimId? = null): PlaceResult
 
+    /**
+     * Whether [number] is, or may be, an emergency number, so that nothing is looked up or waited
+     * for before calling it. A phone that cannot tell says yes.
+     */
+    fun mayBeEmergency(number: PhoneNumber): Boolean = true
+
+    /** Why a video call to [number] with [sim] cannot be made, or null when it can be asked for. */
+    suspend fun videoBlocker(number: PhoneNumber, sim: SimId? = null): VideoBlocker? = VideoBlocker.NotSupported
+
+    /** Starts a video call to [number], only where the account supports it. See [VideoCallRouter]. */
+    suspend fun placeVideo(number: PhoneNumber, sim: SimId? = null): VideoResult =
+        VideoResult.Refused(VideoBlocker.NotSupported)
+
     /** Calls voicemail, of [sim] if one is named, or opens its setting when it has no number. */
     suspend fun callVoicemail(sim: SimId? = null): VoicemailResult
 

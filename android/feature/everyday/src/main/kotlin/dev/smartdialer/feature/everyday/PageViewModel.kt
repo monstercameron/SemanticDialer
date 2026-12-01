@@ -27,6 +27,9 @@ internal sealed interface ExternalRequest {
 
     /** A text to [number], written and sent in the messaging app. */
     data class SendText(val number: PhoneNumber) : ExternalRequest
+
+    /** The vCard file the user picked, for the contacts app to import. */
+    data class ImportContacts(val document: String) : ExternalRequest
 }
 
 /** Something that happens once and that the screen carries out. It holds no resolved text. */
@@ -38,6 +41,9 @@ internal sealed interface PageEvent {
     data class ShowCall(val person: PersonId, val call: CallId?) : PageEvent
 
     data class Open(val destination: Destination) : PageEvent
+
+    /** Changes what the page in front is about, as after its contact was given a new id. */
+    data class Replace(val destination: Destination) : PageEvent
 
     data class External(val request: ExternalRequest) : PageEvent
 }

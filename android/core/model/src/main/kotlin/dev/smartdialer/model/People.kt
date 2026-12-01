@@ -44,6 +44,24 @@ data class UnsavedPerson(
     override val name: String? = null,
 ) : Person
 
+/**
+ * What the user chose about screening one person's calls. Nothing chosen here makes the assistant
+ * act on a contact by itself.
+ */
+enum class PersonScreening {
+    /** Screen their calls without asking. Only for someone who is not a contact. */
+    Automatic,
+
+    /** Ring. The assistant screens them only when the user asks. */
+    Ring,
+
+    /** Never screen them, not even when the user asks. */
+    Never,
+}
+
+/** The keypad keys that can be held to call someone. Holding 1 calls voicemail, and 0 types a plus. */
+val SPEED_DIAL_KEYS: IntRange = 2..9
+
 /** What the app itself keeps about one person. A null choice means the app-wide default. */
 data class PersonPrefs(
     val person: PersonId,
@@ -53,7 +71,15 @@ data class PersonPrefs(
     /** Where the user says they are. For recording rules it can only make the rule stricter. */
     val region: RegionCode? = null,
     val sound: PersonSound = PersonSound(),
-)
+    /** How their calls are screened, or null to follow the screening settings. */
+    val screening: PersonScreening? = null,
+    /** The [keypad keys][SPEED_DIAL_KEYS] that call them, each with the number it calls. */
+    val speedDial: Map<Int, PhoneNumber> = emptyMap(),
+) {
+    init {
+        require(speedDial.keys.all { it in SPEED_DIAL_KEYS }) { "Not a speed dial key." }
+    }
+}
 
 /** A SIM or other account that calls can be placed with. */
 data class Sim(

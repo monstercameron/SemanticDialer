@@ -3,15 +3,18 @@
 package dev.smartdialer.feature.everyday
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.domain.capability.PauseReason
+import dev.smartdialer.domain.data.HistoryEnd
 import dev.smartdialer.ui.a11y.announceChanges
 import dev.smartdialer.ui.components.CapabilityNotice
 import dev.smartdialer.ui.components.ListRow
@@ -65,6 +68,44 @@ internal fun MessageRow(message: String, modifier: Modifier = Modifier) {
 @Composable
 internal fun LoadingRow(modifier: Modifier = Modifier) {
     MessageRow(stringResource(R.string.everyday_loading), modifier)
+}
+
+/** Older calls that could not be read, with a way to try again. */
+@Composable
+internal fun OlderFailedRow(onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    SegmentedGroup(modifier) {
+        ListRow(
+            title = stringResource(R.string.everyday_older_failed),
+            modifier = Modifier.announceChanges(),
+            supporting = stringResource(R.string.everyday_try_again),
+            icon = Icons.Rounded.ErrorOutline,
+            onClick = onRetry,
+        )
+    }
+}
+
+/**
+ * What follows the calls of a history: reading further once this is on screen ([more] calls were
+ * asked for), the end of the history, or that older calls could not be read. [any] says that calls
+ * are listed above; [paused] that the page already says why none can be read.
+ */
+internal fun LazyListScope.historyEnd(
+    end: HistoryEnd,
+    more: Int?,
+    any: Boolean,
+    paused: Boolean,
+    readMore: (Int) -> Unit,
+    retry: () -> Unit,
+) {
+    when (end) {
+        HistoryEnd.More -> if (more != null) item(key = "more") { LaunchedEffect(more) { readMore(more) } }
+
+        HistoryEnd.Complete -> if (any) {
+            item(key = "end") { MessageRow(stringResource(R.string.everyday_history_end)) }
+        }
+
+        HistoryEnd.Failed -> if (!paused) item(key = "older-failed") { OlderFailedRow(retry) }
+    }
 }
 
 /** A read that failed, with a way to try again. */

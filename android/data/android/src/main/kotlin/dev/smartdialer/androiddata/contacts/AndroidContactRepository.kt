@@ -9,6 +9,7 @@ import dev.smartdialer.androiddata.provider.ChangeSignal
 import dev.smartdialer.androiddata.provider.ProviderGateway
 import dev.smartdialer.androiddata.provider.Table
 import dev.smartdialer.androiddata.valueOrNull
+import dev.smartdialer.domain.data.ContactManager
 import dev.smartdialer.domain.data.ContactRepository
 import dev.smartdialer.domain.data.matchesDialed
 import dev.smartdialer.domain.data.matchesText
@@ -42,6 +43,14 @@ class AndroidContactRepository internal constructor(
     private val signal = ChangeSignal(gateway, Table.Contacts, dispatchers.io)
     private val loading = Mutex()
     private var cached: Directory? = null
+
+    override val manager: ContactManager = AndroidContactManager(this, gateway, dispatchers)
+
+    /** The row [id] points to now. Blocks. */
+    internal fun rowNow(id: PersonId): DataResult<ContactRow?> = rowOf(id)
+
+    /** Something was written, so what was read is read again. */
+    internal fun changed() = signal.changed()
 
     /** All contacts as they were at one version. */
     private inner class Directory(val version: Long, stored: List<StoredContact>) {

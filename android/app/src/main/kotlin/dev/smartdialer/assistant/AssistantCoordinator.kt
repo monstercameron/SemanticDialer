@@ -29,6 +29,7 @@ import dev.smartdialer.model.CallDirection
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
 import dev.smartdialer.model.LineId
+import dev.smartdialer.model.PersonScreening
 import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.model.RuleAction
 import dev.smartdialer.model.TakeMessageSettings
@@ -204,7 +205,7 @@ internal class AssistantCoordinator(
                 val now = ringing(id) ?: return@launch
                 if (isEmergency(now)) return@launch
                 facts[id] = judged.caller
-                if (!assistant.owns(id)) assistant.incoming(id, judged.caller, allowed(judged.decision))
+                if (!assistant.owns(id)) assistant.incoming(id, allowed(judged.caller), allowed(judged.decision))
             } finally {
                 release(id)
             }
@@ -221,6 +222,15 @@ internal class AssistantCoordinator(
 
     private fun release(call: CallId) {
         if (deciding.remove(call)) world.ringingChanged()
+    }
+
+    /** [caller] without the wish for automatic screening where that cannot be used. */
+    private fun allowed(caller: CallerFacts): CallerFacts = if (caller.screening == PersonScreening.Automatic &&
+        world.feature(FeatureId.AutoScreening) != CapabilityState.Available
+    ) {
+        caller.copy(screening = null)
+    } else {
+        caller
     }
 
     /** [decision] without automatic screening where that cannot be used: the phone then rings. */

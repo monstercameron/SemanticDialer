@@ -24,6 +24,7 @@ import dev.smartdialer.model.Party
 import dev.smartdialer.model.PatternId
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonPrefs
+import dev.smartdialer.model.PersonScreening
 import dev.smartdialer.model.PersonSound
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.Place
@@ -338,6 +339,8 @@ internal val prefsLayout = Layout<PersonPrefs>(
             "tone" to prefs.sound.tone?.value,
             "pattern" to prefs.sound.pattern?.value,
             "ringThroughSilent" to prefs.sound.ringThroughSilent,
+            "screening" to prefs.screening?.name,
+            "speedDial" to prefs.speedDial.map { (key, number) -> mapOf("key" to key, "number" to number.raw) },
         )
     },
     {
@@ -352,6 +355,13 @@ internal val prefsLayout = Layout<PersonPrefs>(
                 pattern = it.textOrNull("pattern")?.let(::PatternId),
                 ringThroughSilent = it.flag("ringThroughSilent"),
             ),
+            // These two came later, so rows and files written before have neither.
+            screening = (it["screening"] as String?)?.let { name -> enumValueOf<PersonScreening>(name) },
+            speedDial = if (it["speedDial"] == null) {
+                emptyMap()
+            } else {
+                it.children("speedDial") { dial -> dial.int("key") to PhoneNumber(dial.text("number")) }.toMap()
+            },
         )
     },
 )

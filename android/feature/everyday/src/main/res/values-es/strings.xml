@@ -20,6 +20,10 @@
     <string name="everyday_no_calls">Sin llamadas</string>
     <string name="everyday_no_app">Ninguna aplicación de este teléfono puede hacer eso.</string>
     <string name="everyday_save_failed">No se pudo guardar.</string>
+    <string name="everyday_close">Cerrar</string>
+    <!-- El final de un historial de llamadas. -->
+    <string name="everyday_history_end">No hay llamadas anteriores</string>
+    <string name="everyday_older_failed">No se pudieron leer las llamadas anteriores</string>
 
     <!-- Llamadas que no se pudieron realizar -->
     <string name="everyday_call_not_default">No se llamó. Smart Dialer no es la aplicación de teléfono predeterminada.</string>
@@ -77,10 +81,18 @@
 
     <!-- Teclado -->
     <string name="everyday_keypad_title">Teclado</string>
-    <!-- %1$s indica el motivo y puede estar vacío. -->
-    <string name="everyday_keypad_preview">Solo vista previa. No se realiza ninguna llamada. %1$s</string>
-    <!-- %1$s indica el motivo y puede estar vacío. -->
-    <string name="everyday_keypad_no_voicemail">No se llamó al buzón de voz. %1$s</string>
+    <string name="everyday_keypad_preview">Solo es un ejemplo. No se hace ninguna llamada real. Para llamar, abre el teclado desde las pestañas.</string>
+    <string name="everyday_keypad_no_voicemail">Solo es un ejemplo. No se llamó al buzón de voz.</string>
+    <string name="everyday_keypad_sim_unknown">No se pudo comprobar la SIM guardada, así que eligió el teléfono.</string>
+    <!-- Marcación rápida: mantener pulsada una tecla del 2 al 9 llama a alguien. -->
+    <string name="everyday_speed_title">Marcación rápida</string>
+    <!-- %1$d es la tecla, del 2 al 9. -->
+    <string name="everyday_speed_key">Tecla %1$d</string>
+    <!-- %1$d es la tecla, del 2 al 9. -->
+    <string name="everyday_speed_set">Configurar marcación rápida %1$d</string>
+    <string name="everyday_speed_not_set">Sin asignar</string>
+    <string name="everyday_speed_clear">Quitar</string>
+    <string name="everyday_speed_unreadable">No se pudo leer la marcación rápida.</string>
     <string name="everyday_keypad_type_plus">Escribir el +</string>
     <string name="everyday_keypad_call_voicemail">Llamar al buzón de voz</string>
     <string name="everyday_keypad_voicemail">Buzón de voz</string>
@@ -158,7 +170,7 @@
     <string name="everyday_contact_record_on">Activado</string>
     <string name="everyday_contact_record_off">Desactivado</string>
     <string name="everyday_contact_screening">Filtrado</string>
-    <string name="everyday_contact_screening_never">No filtrar nunca a los contactos</string>
+    <string name="everyday_contact_screening_never">Los contactos nunca se filtran automáticamente</string>
     <string name="everyday_contact_screening_screen">Filtrar</string>
     <string name="everyday_contact_screening_ask">Preguntarme</string>
     <string name="everyday_contact_screening_ring">Sonar</string>
@@ -201,4 +213,71 @@
     <!-- %1$s es un nombre o un número. -->
     <string name="everyday_history_delete_text">Esto quita de esta lista las llamadas con %1$s. Las grabaciones y los mensajes se conservan.</string>
     <string name="everyday_history_delete_failed">No se pudo eliminar el historial.</string>
+
+    <!-- Filtrado de una persona -->
+    <!-- %1$s es un nombre o un número. -->
+    <string name="everyday_screening_title">Filtrado para %1$s</string>
+    <string name="everyday_screening_follow">Según los ajustes de filtrado</string>
+    <string name="everyday_screening_automatic">Filtrar automáticamente</string>
+    <string name="everyday_screening_by_hand">Filtrar solo cuando toques Filtrar</string>
+    <string name="everyday_screening_never">No filtrar nunca</string>
+
+    <!-- Crear, editar, combinar, importar y exportar contactos -->
+    <string name="everyday_book_edit">Editar contacto</string>
+    <string name="everyday_book_name">Nombre</string>
+    <string name="everyday_book_number">Número de teléfono</string>
+    <string name="everyday_book_add_number">Añadir número</string>
+    <string name="everyday_book_remove_number">Quitar número</string>
+    <string name="everyday_book_other_app">Más campos en la aplicación de contactos</string>
+    <string name="everyday_book_saved">Contacto guardado.</string>
+    <string name="everyday_book_duplicates">Combinar duplicados</string>
+    <string name="everyday_book_no_duplicates">No hay posibles duplicados</string>
+    <string name="everyday_book_merge_with">Combinar con otro contacto</string>
+    <string name="everyday_book_merge_title">¿Combinar estos contactos?</string>
+    <!-- %1$s es una lista de nombres. -->
+    <string name="everyday_book_merge_text">%1$s pasan a ser un solo contacto. Puedes volver a separarlos en la aplicación de contactos.</string>
+    <string name="everyday_book_merge">Combinar</string>
+    <string name="everyday_book_merged">Contactos combinados.</string>
+    <string name="everyday_book_merged_choices_left">Contactos combinados, pero no se pudieron trasladar sus ajustes en esta aplicación.</string>
+    <string name="everyday_book_import">Importar contactos (vCard)</string>
+    <string name="everyday_book_export">Exportar contactos (vCard)</string>
+    <!-- Nombre propuesto para el archivo exportado. -->
+    <string name="everyday_book_file_name">contactos.vcf</string>
+    <!-- %1$s es cuántos. -->
+    <string name="everyday_book_exported">Contactos escritos en el archivo: %1$s.</string>
+    <!-- %1$s es cuántos. -->
+    <string name="everyday_book_exported_partly">Contactos escritos en el archivo: %1$s. No se pudieron leer otros.</string>
+    <string name="everyday_book_export_failed">No se pudieron exportar los contactos. El archivo está incompleto.</string>
+    <string name="everyday_book_no_permission">El permiso de contactos está desactivado para Smart Dialer.</string>
+    <string name="everyday_book_not_found">Ese contacto ya no está.</string>
+    <string name="everyday_book_read_only">Este contacto no se puede cambiar aquí. Ábrelo en la aplicación de contactos.</string>
+    <string name="everyday_book_empty">Escribe un nombre o un número.</string>
+    <string name="everyday_book_not_merged">Android ha mantenido separados estos contactos.</string>
+    <string name="everyday_book_failed">No se pudieron cambiar los contactos.</string>
+
+    <!-- Videollamadas -->
+    <string name="everyday_video_sample">Solo es un ejemplo. No se hace ninguna videollamada.</string>
+    <string name="everyday_video_not_default">No hay videollamada. Smart Dialer no es la aplicación de teléfono predeterminada.</string>
+    <string name="everyday_video_no_permission">No hay videollamada. El permiso de teléfono está desactivado para Smart Dialer.</string>
+    <string name="everyday_video_emergency">A los números de emergencia solo se llama con una llamada normal. Usa Llamar.</string>
+    <string name="everyday_video_no_account">No hay videollamada. Tu SIM, operador o red no ofrece videollamadas ahora.</string>
+    <string name="everyday_video_sim">No hay videollamada. La SIM de esta llamada no admite videollamadas. Elige otra SIM para este contacto.</string>
+    <string name="everyday_video_unsupported">Este teléfono no puede iniciar videollamadas.</string>
+    <string name="everyday_video_no_camera">No hay videollamada. El permiso de cámara está desactivado; Llamar hace una llamada de voz.</string>
+    <string name="everyday_video_failed">No se pudo realizar la videollamada.</string>
+
+    <!-- Búsqueda de un número en las listas importadas -->
+    <string name="everyday_lookup_title">En las listas importadas</string>
+    <string name="everyday_lookup_contact">Está en tus contactos. Las listas no ponen nombre a los contactos.</string>
+    <string name="everyday_lookup_ambiguous">Las listas dan a este número más de un nombre</string>
+    <string name="everyday_lookup_spam">Marcado como spam</string>
+    <!-- Un dato sobre la inscripción del número, no un juicio sobre quien llama. -->
+    <string name="everyday_lookup_do_not_call">Inscrito en un registro de no llamar</string>
+    <!-- %1$s es el nombre de un archivo. -->
+    <string name="everyday_lookup_from">De %1$s</string>
+    <!-- %1$s es el nombre de un archivo. -->
+    <string name="everyday_lookup_from_prefix">De %1$s · solo coincide el principio del número</string>
+    <string name="everyday_lookup_none">No está en ninguna lista importada</string>
+    <string name="everyday_lookup_never">Los números de emergencia y los códigos cortos nunca se buscan</string>
+    <string name="everyday_lookup_unavailable">No se pueden leer las listas importadas</string>
 </resources>

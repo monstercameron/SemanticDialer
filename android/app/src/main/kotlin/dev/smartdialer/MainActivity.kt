@@ -36,7 +36,8 @@ import dev.smartdialer.audiotest.SetupCallAudio
 import dev.smartdialer.designsystem.SmartDialerTheme
 import dev.smartdialer.designsystem.ThemeMode
 import dev.smartdialer.domain.data.DataOrigin
-import dev.smartdialer.feature.everyday.LocalKeypadDialer
+import dev.smartdialer.feature.everyday.LocalNumberLookups
+import dev.smartdialer.feature.everyday.NumberLookups
 import dev.smartdialer.feature.places.LocalPlacesDevice
 import dev.smartdialer.feature.settings.ports.LocalSettingsPorts
 import dev.smartdialer.feature.settings.setup.LocalSetupExtras
@@ -109,6 +110,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val state = storage.state
             val callAudio = remember { setupExtras(graph) }
+            val lookups = remember { NumberLookups(graph::lookUpNumber) }
             val permissionStep by permissions.step.collectAsState()
             LaunchedEffect(permissionStep) { permissionStep?.let(fixes::perform) }
             val samplePorts = LocalSettingsPorts.current
@@ -119,7 +121,7 @@ class MainActivity : ComponentActivity() {
             val theme = if (preview) state.shownTheme else appearance.theme()
             CompositionLocalProvider(
                 LocalAppState provides state,
-                LocalKeypadDialer provides dialer,
+                LocalNumberLookups provides lookups,
                 LocalFeatures provides graph.features,
                 LocalTimeSource provides graph.time,
                 LocalFix provides fixes::fix,

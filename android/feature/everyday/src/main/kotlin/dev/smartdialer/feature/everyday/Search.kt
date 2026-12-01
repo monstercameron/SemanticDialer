@@ -50,8 +50,9 @@ internal fun SearchPage(navigator: Navigator, modifier: Modifier = Modifier) {
     val features = LocalFeatures.current
     val time = LocalTimeSource.current
     val spam = LocalSpamNumbers.current
+    val lookups = LocalNumberLookups.current
     val model = viewModel(key = "everyday:search:${data.origin}") {
-        SearchViewModel(data.origin, data.contacts, data.personPrefs, data.notes, features, time, spam)
+        SearchViewModel(data.origin, data.contacts, data.personPrefs, data.notes, features, time, spam, lookups)
     }
     val state by model.state.collectAsStateWithLifecycle()
     PageEffects(model, navigator, onResume = model::resumed)
@@ -97,6 +98,7 @@ private fun SearchScreen(
             }
         }
         contactResults(state, model, navigator, numbers)
+        listResults(state.listed)
         textResults(state, model, navigator, numbers, where)
     }
 }

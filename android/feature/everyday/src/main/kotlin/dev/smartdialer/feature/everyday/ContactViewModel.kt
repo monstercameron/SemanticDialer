@@ -1,29 +1,51 @@
 package dev.smartdialer.feature.everyday
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.viewModelScope
 import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.domain.capability.FeatureRegistry
+import dev.smartdialer.domain.data.ContactDraft
 import dev.smartdialer.domain.data.DataOrigin
+import dev.smartdialer.domain.data.EditableNumber
 import dev.smartdialer.domain.data.Repositories
+import dev.smartdialer.domain.data.followMerge
 import dev.smartdialer.domain.recording.RecordingRegions
 import dev.smartdialer.domain.telecom.TelecomGateway
+import dev.smartdialer.domain.telecom.VideoBlocker
+import dev.smartdialer.domain.telecom.VideoResult
 import dev.smartdialer.model.Contact
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonPrefs
+import dev.smartdialer.model.PersonScreening
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.RegionCode
 import dev.smartdialer.model.SimId
 import dev.smartdialer.model.SoundCatalog
 import dev.smartdialer.ui.nav.Destination
 import dev.smartdialer.ui.nav.Page
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+
+/** Why a video call cannot be made, in words. */
+@get:StringRes
+internal val VideoBlocker.words: Int
+    get() = when (this) {
+        VideoBlocker.NotDefaultDialer -> R.string.everyday_video_not_default
+        VideoBlocker.NoPhonePermission -> R.string.everyday_video_no_permission
+        VideoBlocker.EmergencyNumber -> R.string.everyday_video_emergency
+        VideoBlocker.NoVideoAccount -> R.string.everyday_video_no_account
+        VideoBlocker.SimWithoutVideo -> R.string.everyday_video_sim
+        VideoBlocker.NotSupported -> R.string.everyday_video_unsupported
+    }
 
 /**
  * The page about one person, [id], or about nobody when null. [deviceRegion] is the country the
@@ -32,7 +54,7 @@ import kotlinx.coroutines.launch
 internal class ContactViewModel(
     private val id: PersonId?,
     private val data: Repositories,
-    telecom: TelecomGateway,
+    private val telecom: TelecomGateway,
     private val features: FeatureRegistry,
     private val deviceRegion: RegionCode?,
     spam: StateFlow<Set<PhoneNumber>> = MutableStateFlow(emptySet()),
@@ -41,6 +63,23 @@ internal class ContactViewModel(
     private val caller = Caller(origin, telecom)
     private val retry = Retry()
     private val noteEdited = MutableStateFlow(false)
+
+    // A sample page changes nothing on the phone.
+    private val manager = data.contacts.manager.takeIf { origin == DataOrigin.Real }
+
+    val changes = ContactChanges(viewModelScope, manager, data::followMerge) { emit(PageEvent.Say(it)) }
+
+    /** Whether this contact can be merged with another. */
+    val canMerge: Boolean get() = manager != null
+
+    /** The contacts this one could be merged with. */
+    val others: Flow<List<Contact>> =
+        data.contacts.contacts().orElse(emptyList()).map { all -> all.filter { it.id != id } }
+
+    private val wantsVideo = MutableStateFlow<PhoneNumber?>(null)
+
+    /** A video call that can be made once the camera may be used. */
+    val videoWanted: StateFlow<PhoneNumber?> = wantsVideo.asStateFlow()
 
     private val person = retry.load { if (id == null) flowOf(null) else data.contacts.personOrNumber(id) }
 
@@ -137,11 +176,94 @@ internal class ContactViewModel(
 
     fun message(number: PhoneNumber) = onThePhone(ExternalRequest.SendText(number))
 
-    fun video() = emit(PageEvent.Say(R.string.everyday_not_enabled))
+    private fun savedSim(): SimId? = state.value.prefs?.sim
 
-    /** Opens the contact in the contacts app, or offers to add a number that is not a contact. */
+    /** Starts a video call with [number] where Telecom and the account allow it, or says why not. */
+    fun video(number: PhoneNumber) {
+        if (origin == DataOrigin.Sample) {
+            emit(PageEvent.Say(R.string.everyday_video_sample))
+            return
+        }
+        viewModelScope.launch {
+            asking {
+                val blocker = telecom.videoBlocker(number, savedSim())
+                if (blocker != null) emit(PageEvent.Say(blocker.words)) else wantsVideo.value = number
+            }
+        }
+    }
+
+    /** Goes on with the video call that was wanted, now that the camera question is answered. */
+    fun startVideo(cameraAllowed: Boolean) {
+        val number = wantsVideo.value ?: return
+        wantsVideo.value = null
+        if (!cameraAllowed) {
+            emit(PageEvent.Say(R.string.everyday_video_no_camera))
+            return
+        }
+        viewModelScope.launch {
+            asking {
+                when (val result = telecom.placeVideo(number, savedSim())) {
+                    VideoResult.Placed -> Unit
+                    is VideoResult.Refused -> emit(PageEvent.Say(result.blocker.words))
+                    VideoResult.Failed -> emit(PageEvent.Say(R.string.everyday_video_failed))
+                }
+            }
+        }
+    }
+
+    private suspend fun asking(request: suspend () -> Unit) {
+        try {
+            request()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failed: RuntimeException) {
+            emit(PageEvent.Say(R.string.everyday_video_failed))
+        }
+    }
+
+    /**
+     * Opens the editor for the contact, or for a new one holding this number. Where this app cannot
+     * write contacts, the contacts app is opened instead.
+     */
     fun edit() {
         val shown = (state.value.person as? Load.Ready)?.value ?: return
+        val manager = manager
+        if (manager == null) {
+            handOver()
+        } else if (shown is Contact) {
+            viewModelScope.launch {
+                val draft = try {
+                    manager.draft(shown.id)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+                if (draft == null) handOver() else changes.start(draft)
+            }
+        } else {
+            val numbers = shown.numbers.map { EditableNumber(it.number.raw, it.kind) }
+            changes.start(ContactDraft(name = shown.name.orEmpty(), numbers = numbers))
+        }
+    }
+
+    /** Saves the editor's contact and shows it, whatever its id has become. */
+    fun saveContact() = changes.save(::show)
+
+    /** Joins this contact with [other] and shows the result. */
+    fun mergeWith(other: PersonId) {
+        val person = id ?: return
+        changes.merge(listOf(person, other), ::show)
+    }
+
+    private fun show(saved: PersonId?) {
+        if (saved != null && saved != id) emit(PageEvent.Replace(Destination.Contact(saved)))
+    }
+
+    /** Opens the contact in the contacts app, or offers to add a number that is not a contact. */
+    fun handOver() {
+        val shown = (state.value.person as? Load.Ready)?.value ?: return
+        changes.cancel()
         if (shown is Contact) {
             onThePhone(ExternalRequest.EditContact(shown.id))
         } else {
@@ -181,6 +303,8 @@ internal class ContactViewModel(
     fun chooseSim(sim: SimId?) = update({ it.copy(sim = sim) })
 
     fun chooseRegion(region: RegionCode?) = update({ it.copy(region = region) })
+
+    fun chooseScreening(choice: PersonScreening?) = update({ it.copy(screening = choice) })
 
     fun setNote(text: String) = update({ it.copy(note = text.trim()) }) { noteEdited.value = true }
 

@@ -13,7 +13,7 @@ One file, encrypted under a passphrase, used to back the app up or to move it to
 | Carried | Notes |
 |---|---|
 | Settings | Every group that was ever saved, greeting texts and the screening script included |
-| Per-person choices | Note, SIM, region and sound |
+| Per-person choices | Note, SIM, region, sound, screening and speed dial keys |
 | Portraits | With their photo, GIF or video |
 | Ringtones and vibration melodies | The user's own; built-in ones are part of the app |
 | Places | In the order they were added |
@@ -155,7 +155,7 @@ The `data` of each record, as laid out in `Documents.kt` and `Settings.kt`. Time
 | `line` | `call`, `id`, `at`, `speaker`, `text`, `correction` |
 | `recording` | `id`, `call`, `startedAt`, `duration`, `audio` (file id), `complete`, `consent` (consent id), `saved` (saved call) |
 | `message` | `id`, `party`, `receivedAt`, `duration`, `origin`, `unread`, `transcript`, `audio` (file id), `call`, `consent` (consent id) |
-| `person` | `person`, `note`, `sim`, `region`, `mode`, `tone`, `pattern`, `ringThroughSilent` |
+| `person` | `person`, `note`, `sim`, `region`, `mode`, `tone`, `pattern`, `ringThroughSilent`, `screening` (`Automatic`, `Ring`, `Never` or null), `speedDial` [{`key` (2 to 9), `number` (as saved)}]. The last two since version 2 |
 | `portrait` | `person`, `type`, `layout`, `seedColor`, `preset`, `media` {`file` (file id), `framing` [{`shape`, `zoom`, `x`, `y`}], `videoStart`, `useVideoSound`}, `letterStyle`, `nameAtBottom`, `matchColors`, `keepDuringCall`, `fullScreen` |
 | `place` | `id`, `name`, `kind`, `region`, `center` [latitude, longitude], `radius`, `neverRecord`, `tag` |
 | `blocking` | `rules` [{`id`, `match` {`type`, ...}, `action`, `schedule` {`type`, ...}}], `blockedNumbers`, `blockHidden`, `warnSpam`, `blockSpam` |
@@ -225,16 +225,19 @@ Numbers are compared without formatting, and a North American number with and wi
 number. Other national and international spellings of a number are not matched. Names ignore case
 and extra spaces.
 
-- Matched: choices, portrait, selection for recording and call records move to the contact. Two
-  entries that arrive at one contact are combined as in a merge.
+- Matched: choices (screening and speed dial keys included), portrait, selection for recording and
+  call records move to the contact. Two entries that arrive at one contact are combined as in a
+  merge. A speed dial key keeps the number it calls; the number is not rewritten.
 - Not found or ambiguous: choices and portrait stay under the file's id. Where a contact here has
   that id and is not matched, they are not saved under it, so they are never given to that contact;
   the file still has them. Call records keep their number and no longer name the id. Each such
   person with choices is listed to the user.
 - Where no contact here has one of their numbers, their choices are also saved under that number, so
-  they hold for calls with it.
+  they hold for calls with it. A speed dial key has one holder: a key that calls such a number is
+  saved under the number only. A key that calls a number some contact here has stays with the
+  file's id, and is not saved where the choices are withheld from that id.
 - Ambiguous: only the recording region, which can only restrict, is also given to every contact it
-  could be.
+  could be. The screening choice and speed dial keys are not.
 - Contacts that cannot be read: nobody is matched, the user is told, and regions are also saved
   under the numbers.
 - Importing the file again after the contacts have been added or synced matches them, and joins
@@ -249,7 +252,8 @@ add a restriction.
 |---|---|---|
 | Settings group | Same name | This phone's stays. A group never saved here is taken from the file |
 | Recording rules | | The stricter choice for each outcome, and every stricter region of either |
-| Person's choices | Same person, as matched above | Each choice set here stays; unset ones are taken. The stricter of two regions stays. "Ring through silent" stays |
+| Person's choices | Same person, as matched above | Each choice set here stays; unset ones are taken, the screening choice included. The stricter of two regions stays. "Ring through silent" stays |
+| Speed dial key | Same key, whoever holds it | The person who has it on this phone keeps it, with its number. A key free here is taken from the file |
 | Place | Same id | This phone's stays; "never record" is on if either has it, and the stricter region stays. New places go after this phone's |
 | Blocking rules | | This phone's rules first, then the file's rules with a new id that are not already here in other words. Blocked numbers are joined. Switches stay |
 | Portrait, ringtone, melody | Same person or id | This phone's stays |
@@ -305,7 +309,8 @@ force stopped and opened again to use the restored data.
 A reader takes only versions it knows. Raise `ExportFormat.VERSION` for any change an older app
 could misread or silently drop, including a new field, record type or choice, and keep reading the
 older versions: new fields need a default. Two tests guard this: one lists the fields of every
-record, and one opens a stored version 1 file. Version 2 added the `contact` and `call` records.
+record, and one opens a stored version 1 file. Version 2 added the `contact` and `call` records, and
+`screening` and `speedDial` to `person`.
 
 ## For the screens and the app
 

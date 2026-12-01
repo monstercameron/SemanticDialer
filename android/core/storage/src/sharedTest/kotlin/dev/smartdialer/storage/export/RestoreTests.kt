@@ -16,6 +16,7 @@ import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.Party
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonPrefs
+import dev.smartdialer.model.PersonScreening
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.Place
 import dev.smartdialer.model.PlaceId
@@ -255,6 +256,74 @@ abstract class RestoreTests : DatabaseTest() {
         new.import(old.done().first)
 
         assertEquals(PersonPrefs(contact, "here", region = RegionCode("AU")), new.prefs(contact))
+    }
+
+    // ---- Screening and speed dial -------------------------------------------------------------
+
+    /** A phone where Pat, saved under "old-key", is never screened and is on key 2. */
+    private suspend fun TestScope.withPatOnKey2(): Phone {
+        val old = phone("old")
+        val pat = old.contacts.add("old-key", "Pat", "5105550134")
+        old.repositories.personPrefs.update(pat) {
+            it.copy(screening = PersonScreening.Never, speedDial = mapOf(2 to PhoneNumber("(510) 555-0134")))
+        }
+        return old
+    }
+
+    @Test
+    fun screeningAndSpeedDialFollowTheContactWhoseLookupKeyDiffers() = runTest {
+        val old = withPatOnKey2()
+        val new = phone("new")
+        val after = new.contacts.add("new-key", "Pat", "+1 510 555 0134")
+
+        new.import(old.done().first)
+
+        assertEquals(old.prefs(PersonId("old-key")).copy(person = after), new.prefs(after))
+        assertEquals(PersonPrefs(PersonId("old-key")), new.prefs(PersonId("old-key")))
+    }
+
+    @Test
+    fun aSpeedDialKeyOfSomeoneNotHereIsKeptOnceUnderTheNumberItCalls() = runTest {
+        val old = withPatOnKey2()
+        val new = phone("new")
+        val file = old.done().first
+
+        new.import(file)
+
+        val before = old.prefs(PersonId("old-key"))
+        val byNumber = PersonId("5105550134")
+        assertEquals(before.copy(person = byNumber), new.prefs(byNumber))
+        assertEquals(before.copy(speedDial = emptyMap()), new.prefs(before.person))
+        // Once the contact has arrived, the key is still held by one of them only.
+        new.contacts.add("synced", "Pat", "5105550134")
+        new.import(file)
+        val holders = new.repositories.personPrefs.changed().first().values.filter { 2 in it.speedDial }
+        assertEquals(listOf(byNumber), holders.map { it.person })
+    }
+
+    @Test
+    fun mergingLeavesASpeedDialKeyWithWhoeverHasItHereAndReplacingTakesTheFiles() = runTest {
+        val old = withPatOnKey2()
+        old.repositories.personPrefs.update(PersonId("old-key")) {
+            it.copy(speedDial = it.speedDial + (3 to PhoneNumber("5105550134")))
+        }
+        val file = old.done().first
+        ImportMode.entries.forEach { mode ->
+            val new = phone("new-$mode")
+            val pat = new.contacts.add("old-key", "Pat", "5105550134")
+            val kim = new.contacts.add("kim", "Kim", "2125550100")
+            new.repositories.personPrefs.update(kim) {
+                it.copy(speedDial = mapOf(2 to PhoneNumber("2125550100")))
+            }
+
+            new.import(file, mode)
+
+            val keys = new.repositories.personPrefs.changed().first().values
+                .flatMap { saved -> saved.speedDial.keys.map { it to saved.person } }
+                .sortedBy { it.first }
+            val second = if (mode == ImportMode.Merge) kim else pat
+            assertEquals(mode.name, listOf(2 to second, 3 to pat), keys)
+        }
     }
 
     // ---- The stricter region ------------------------------------------------------------------

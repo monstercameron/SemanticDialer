@@ -20,8 +20,10 @@
     <string name="everyday_no_calls">No calls</string>
     <string name="everyday_no_app">No app on this phone can do that.</string>
     <string name="everyday_save_failed">Couldn’t save that.</string>
-    <!-- %1$s is a message already worded elsewhere in the app. -->
-    <string name="everyday_text" translatable="false">%1$s</string>
+    <string name="everyday_close">Close</string>
+    <!-- The end of a call history. -->
+    <string name="everyday_history_end">No older calls</string>
+    <string name="everyday_older_failed">Older calls couldn’t be read</string>
 
     <!-- Calls that could not be made -->
     <string name="everyday_call_not_default">Not called. Smart Dialer is not the default phone app.</string>
@@ -79,10 +81,18 @@
 
     <!-- Keypad -->
     <string name="everyday_keypad_title">Keypad</string>
-    <!-- %1$s says why, and may be empty. -->
-    <string name="everyday_keypad_preview">Preview only. No call is placed. %1$s</string>
-    <!-- %1$s says why, and may be empty. -->
-    <string name="everyday_keypad_no_voicemail">Voicemail was not called. %1$s</string>
+    <string name="everyday_keypad_preview">Sample only. No real call is made. To call, open the keypad from the tabs.</string>
+    <string name="everyday_keypad_no_voicemail">Sample only. Voicemail was not called.</string>
+    <string name="everyday_keypad_sim_unknown">The saved SIM couldn’t be checked, so the phone chose.</string>
+    <!-- Speed dial: holding a key from 2 to 9 calls someone. -->
+    <string name="everyday_speed_title">Speed dial</string>
+    <!-- %1$d is the key, from 2 to 9. -->
+    <string name="everyday_speed_key">Key %1$d</string>
+    <!-- %1$d is the key, from 2 to 9. -->
+    <string name="everyday_speed_set">Set speed dial %1$d</string>
+    <string name="everyday_speed_not_set">Not set</string>
+    <string name="everyday_speed_clear">Remove</string>
+    <string name="everyday_speed_unreadable">Speed dial couldn’t be read.</string>
     <string name="everyday_keypad_type_plus">Type plus</string>
     <string name="everyday_keypad_call_voicemail">Call voicemail</string>
     <string name="everyday_keypad_voicemail">Voicemail</string>
@@ -160,7 +170,7 @@
     <string name="everyday_contact_record_on">On</string>
     <string name="everyday_contact_record_off">Off</string>
     <string name="everyday_contact_screening">Screening</string>
-    <string name="everyday_contact_screening_never">Never screen contacts</string>
+    <string name="everyday_contact_screening_never">Contacts are never screened automatically</string>
     <string name="everyday_contact_screening_screen">Screen</string>
     <string name="everyday_contact_screening_ask">Ask me</string>
     <string name="everyday_contact_screening_ring">Ring</string>
@@ -203,4 +213,71 @@
     <!-- %1$s is a name or number. -->
     <string name="everyday_history_delete_text">This removes the calls with %1$s from this list. Recordings and messages are kept.</string>
     <string name="everyday_history_delete_failed">Couldn’t delete the history.</string>
+
+    <!-- Screening one person -->
+    <!-- %1$s is a name or number. -->
+    <string name="everyday_screening_title">Screening for %1$s</string>
+    <string name="everyday_screening_follow">Same as screening settings</string>
+    <string name="everyday_screening_automatic">Screen automatically</string>
+    <string name="everyday_screening_by_hand">Screen only when you tap Screen</string>
+    <string name="everyday_screening_never">Never screen</string>
+
+    <!-- Creating, editing, merging, importing and exporting contacts -->
+    <string name="everyday_book_edit">Edit contact</string>
+    <string name="everyday_book_name">Name</string>
+    <string name="everyday_book_number">Phone number</string>
+    <string name="everyday_book_add_number">Add number</string>
+    <string name="everyday_book_remove_number">Remove number</string>
+    <string name="everyday_book_other_app">More fields in the contacts app</string>
+    <string name="everyday_book_saved">Contact saved.</string>
+    <string name="everyday_book_duplicates">Merge duplicates</string>
+    <string name="everyday_book_no_duplicates">No likely duplicates</string>
+    <string name="everyday_book_merge_with">Merge with another contact</string>
+    <string name="everyday_book_merge_title">Merge these contacts?</string>
+    <!-- %1$s is a list of names. -->
+    <string name="everyday_book_merge_text">%1$s become one contact. You can separate them again in the contacts app.</string>
+    <string name="everyday_book_merge">Merge</string>
+    <string name="everyday_book_merged">Contacts merged.</string>
+    <string name="everyday_book_merged_choices_left">Contacts merged, but this app’s own choices for them couldn’t be moved.</string>
+    <string name="everyday_book_import">Import contacts (vCard)</string>
+    <string name="everyday_book_export">Export contacts (vCard)</string>
+    <!-- The name suggested for the exported file. -->
+    <string name="everyday_book_file_name">contacts.vcf</string>
+    <!-- %1$s is how many. -->
+    <string name="everyday_book_exported">Contacts written to the file: %1$s.</string>
+    <!-- %1$s is how many. -->
+    <string name="everyday_book_exported_partly">Contacts written to the file: %1$s. Others couldn’t be read.</string>
+    <string name="everyday_book_export_failed">The contacts couldn’t be exported. The file is not complete.</string>
+    <string name="everyday_book_no_permission">The contacts permission is off for Smart Dialer.</string>
+    <string name="everyday_book_not_found">That contact is no longer there.</string>
+    <string name="everyday_book_read_only">This contact can’t be changed here. Open it in the contacts app.</string>
+    <string name="everyday_book_empty">Enter a name or a number.</string>
+    <string name="everyday_book_not_merged">Android kept these contacts separate.</string>
+    <string name="everyday_book_failed">Couldn’t change the contacts.</string>
+
+    <!-- Video calls -->
+    <string name="everyday_video_sample">Sample only. No video call is made.</string>
+    <string name="everyday_video_not_default">No video call. Smart Dialer is not the default phone app.</string>
+    <string name="everyday_video_no_permission">No video call. The phone permission is off for Smart Dialer.</string>
+    <string name="everyday_video_emergency">Emergency numbers are only called as ordinary calls. Use Call.</string>
+    <string name="everyday_video_no_account">No video call. Your SIM, carrier or network doesn’t offer video calling now.</string>
+    <string name="everyday_video_sim">No video call. The SIM for this call can’t make video calls. Choose another SIM for this contact.</string>
+    <string name="everyday_video_unsupported">This phone can’t start video calls.</string>
+    <string name="everyday_video_no_camera">No video call. The camera permission is off; Call makes a voice call.</string>
+    <string name="everyday_video_failed">The video call couldn’t be placed.</string>
+
+    <!-- Looking a number up in the imported lists -->
+    <string name="everyday_lookup_title">In imported lists</string>
+    <string name="everyday_lookup_contact">In your contacts. Lists don’t name contacts.</string>
+    <string name="everyday_lookup_ambiguous">The lists give this number more than one name</string>
+    <string name="everyday_lookup_spam">Marked as spam</string>
+    <!-- A fact about the number's registration, not a judgement of the caller. -->
+    <string name="everyday_lookup_do_not_call">On a do-not-call registry</string>
+    <!-- %1$s is the name of a file. -->
+    <string name="everyday_lookup_from">From %1$s</string>
+    <!-- %1$s is the name of a file. -->
+    <string name="everyday_lookup_from_prefix">From %1$s · matches only the start of the number</string>
+    <string name="everyday_lookup_none">Not in any imported list</string>
+    <string name="everyday_lookup_never">Emergency numbers and short codes are never looked up</string>
+    <string name="everyday_lookup_unavailable">The imported lists can’t be read</string>
 </resources>

@@ -33,6 +33,9 @@ interface ContactRepository {
 
     /** Marks or unmarks a favorite. Does nothing for someone who is not a contact. */
     suspend fun setFavorite(id: PersonId, favorite: Boolean)
+
+    /** Creating, editing, merging and exporting these contacts, or null where they cannot be changed. */
+    val manager: ContactManager? get() = null
 }
 
 /** The id this party's history and choices are kept under, or null for a hidden number. */
@@ -49,7 +52,7 @@ val Party.personId: PersonId?
  */
 fun samePhone(first: PhoneNumber, second: PhoneNumber): Boolean = national(first) == national(second)
 
-private fun national(number: PhoneNumber): String {
+internal fun national(number: PhoneNumber): String {
     val text = number.normalized().raw
     return when {
         text.length == 12 && text.startsWith("+1") -> text.drop(2)

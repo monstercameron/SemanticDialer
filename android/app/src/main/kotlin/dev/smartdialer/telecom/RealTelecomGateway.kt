@@ -8,6 +8,10 @@ import dev.smartdialer.domain.telecom.OutgoingCallRouter
 import dev.smartdialer.domain.telecom.OutgoingCallSystem
 import dev.smartdialer.domain.telecom.TelecomEvent
 import dev.smartdialer.domain.telecom.TelecomGateway
+import dev.smartdialer.domain.telecom.VideoBlocker
+import dev.smartdialer.domain.telecom.VideoCallRouter
+import dev.smartdialer.domain.telecom.VideoCallSystem
+import dev.smartdialer.domain.telecom.VideoResult
 import dev.smartdialer.domain.telecom.VoicemailResult
 import dev.smartdialer.model.AudioRouteId
 import dev.smartdialer.model.CallAudio
@@ -28,7 +32,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The parts of the real phone that placing calls needs. */
-internal interface PhoneSystem : OutgoingCallSystem {
+internal interface PhoneSystem :
+    OutgoingCallSystem,
+    VideoCallSystem {
     /** Calls voicemail, of [sim] when it is still there, or opens its setting. */
     fun voicemail(sim: SimId?): VoicemailResult
 }
@@ -78,6 +84,7 @@ internal class RealTelecomGateway(
 ) : TelecomGateway,
     LiveCallControl by live {
     private val router = OutgoingCallRouter(system, emergency)
+    private val video = VideoCallRouter(system, emergency)
     private val readList = MutableStateFlow<List<Sim>>(emptyList())
     private val simList = MutableStateFlow<List<Sim>>(emptyList())
     private var reading: Job? = null
@@ -99,6 +106,14 @@ internal class RealTelecomGateway(
     override fun placeBlocker() = system.blocker()
 
     override suspend fun place(number: PhoneNumber, sim: SimId?) = withContext(main) { router.place(number, sim) }
+
+    override fun mayBeEmergency(number: PhoneNumber): Boolean = router.mayBeEmergency(number)
+
+    override suspend fun videoBlocker(number: PhoneNumber, sim: SimId?): VideoBlocker? =
+        withContext(main) { video.blocker(number, sim) }
+
+    override suspend fun placeVideo(number: PhoneNumber, sim: SimId?): VideoResult =
+        withContext(main) { video.place(number, sim) }
 
     override suspend fun callVoicemail(sim: SimId?): VoicemailResult = withContext(main) {
         try {

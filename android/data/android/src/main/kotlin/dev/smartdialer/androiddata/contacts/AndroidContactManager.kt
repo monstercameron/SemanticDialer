@@ -1,0 +1,297 @@
+// Creating, editing, merging and exporting contacts in Android's own contacts.
+
+package dev.smartdialer.androiddata.contacts
+
+import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.provider.ContactsContract.CommonDataKinds.StructuredName
+import android.provider.ContactsContract.Data
+import android.provider.ContactsContract.RawContacts
+import dev.smartdialer.androiddata.DataResult
+import dev.smartdialer.androiddata.UnavailableReason
+import dev.smartdialer.androiddata.provider.ContactChange
+import dev.smartdialer.androiddata.provider.ProviderGateway
+import dev.smartdialer.androiddata.provider.ProviderQuery
+import dev.smartdialer.androiddata.provider.Row
+import dev.smartdialer.androiddata.provider.Table
+import dev.smartdialer.androiddata.provider.inClause
+import dev.smartdialer.domain.data.ContactChangeResult
+import dev.smartdialer.domain.data.ContactDraft
+import dev.smartdialer.domain.data.ContactManager
+import dev.smartdialer.domain.data.ContactProblem
+import dev.smartdialer.domain.data.EditableNumber
+import dev.smartdialer.domain.data.VcardExport
+import dev.smartdialer.domain.platform.AppDispatchers
+import dev.smartdialer.model.NumberKind
+import dev.smartdialer.model.PersonId
+import dev.smartdialer.model.PhoneNumber
+import kotlinx.coroutines.withContext
+
+/** The most fields or raw contacts one contact is read with. */
+private const val MOST_ROWS = 1_000
+
+private val rawColumns = listOf(RawContacts._ID, RawContacts.CONTACT_ID, RawContacts.RAW_CONTACT_IS_READ_ONLY)
+
+/** The raw contacts, not yet deleted, that make up these contacts. */
+internal fun rawContactsOf(contacts: List<Long>) = ProviderQuery(
+    Table.RawContacts,
+    rawColumns,
+    limit = MOST_ROWS,
+    selection = inClause(RawContacts.CONTACT_ID, contacts.size),
+    args = contacts.map(Long::toString),
+)
+
+internal fun rawContact(id: Long) = ProviderQuery(
+    Table.RawContacts,
+    rawColumns,
+    limit = 1,
+    selection = inClause(RawContacts._ID, 1),
+    args = listOf(id.toString()),
+)
+
+internal fun fieldsOf(contact: Long) = ProviderQuery(
+    Table.Data,
+    listOf(
+        Data._ID,
+        Data.RAW_CONTACT_ID,
+        Data.MIMETYPE,
+        Data.DATA1,
+        Data.DATA2,
+        Data.DATA3,
+        Data.IS_READ_ONLY,
+    ),
+    limit = MOST_ROWS,
+    selection = inClause(Data.CONTACT_ID, 1),
+    args = listOf(contact.toString()),
+)
+
+private data class RawRow(val id: Long, val contact: Long, val readOnly: Boolean)
+
+private fun rawRow(row: Row): RawRow? = RawRow(
+    id = row.number(RawContacts._ID) ?: return null,
+    contact = row.number(RawContacts.CONTACT_ID) ?: return null,
+    readOnly = row.number(RawContacts.RAW_CONTACT_IS_READ_ONLY) == 1L,
+)
+
+private data class Field(
+    val id: Long,
+    val rawContact: Long,
+    val mimeType: String,
+    val value: String?,
+    val type: Int?,
+    val label: String?,
+    val readOnly: Boolean,
+)
+
+private fun field(row: Row): Field? = Field(
+    id = row.number(Data._ID) ?: return null,
+    rawContact = row.number(Data.RAW_CONTACT_ID) ?: return null,
+    mimeType = row.text(Data.MIMETYPE) ?: return null,
+    value = row.text(Data.DATA1),
+    type = row.number(Data.DATA2)?.toInt(),
+    label = row.text(Data.DATA3),
+    readOnly = row.number(Data.IS_READ_ONLY) == 1L,
+)
+
+private fun phoneType(kind: NumberKind) = when (kind) {
+    NumberKind.Mobile -> Phone.TYPE_MOBILE
+    NumberKind.Home -> Phone.TYPE_HOME
+    NumberKind.Work -> Phone.TYPE_WORK
+    NumberKind.Other -> Phone.TYPE_OTHER
+}
+
+private fun phoneValues(number: EditableNumber) =
+    mapOf(Phone.NUMBER to number.number.trim(), Phone.TYPE to phoneType(number.kind), Phone.LABEL to null)
+
+/** The structured parts are emptied, so that Android takes the name apart again. */
+private fun nameValues(name: String) = mapOf(
+    StructuredName.DISPLAY_NAME to name,
+    StructuredName.GIVEN_NAME to null,
+    StructuredName.FAMILY_NAME to null,
+    StructuredName.PREFIX to null,
+    StructuredName.MIDDLE_NAME to null,
+    StructuredName.SUFFIX to null,
+    StructuredName.PHONETIC_GIVEN_NAME to null,
+    StructuredName.PHONETIC_MIDDLE_NAME to null,
+    StructuredName.PHONETIC_FAMILY_NAME to null,
+)
+
+/** Ends a step of a change with why it cannot go on. */
+private class Stop(val problem: ContactProblem) : Exception()
+
+private fun problemOf(reason: UnavailableReason) = when (reason) {
+    is UnavailableReason.PermissionMissing -> ContactProblem.NoPermission
+    UnavailableReason.ProviderFailed -> ContactProblem.Failed
+}
+
+private fun <T> DataResult<T>.orStop(): T = when (this) {
+    is DataResult.Ready -> value
+    is DataResult.Unavailable -> throw Stop(problemOf(reason))
+}
+
+internal class AndroidContactManager(
+    private val contacts: AndroidContactRepository,
+    private val gateway: ProviderGateway,
+    private val dispatchers: AppDispatchers,
+) : ContactManager {
+    /** A contact as stored: its row, its raw contacts and their fields. */
+    private class Stored(val row: ContactRow, val raws: List<RawRow>, val fields: List<Field>) {
+        private val fixed = raws.filter { it.readOnly }.map { it.id }.toSet()
+
+        /** The raw contact new fields go to: one that may be changed and already holds some. */
+        val target: Long? = run {
+            val open = raws.map { it.id }.filterNot(fixed::contains)
+            fields.firstOrNull { it.rawContact in open && !it.readOnly && it.mimeType in EDITED }?.rawContact
+                ?: open.firstOrNull()
+        }
+
+        fun editable(mimeType: String) =
+            fields.filter { it.mimeType == mimeType && !it.readOnly && it.rawContact !in fixed }
+
+        /** The numbers that may be changed, each once. */
+        fun numbers(): List<EditableNumber> = editable(Phone.CONTENT_ITEM_TYPE)
+            .filter { !it.value.isNullOrBlank() }
+            .groupBy { PhoneNumber(it.value.orEmpty()).normalized() }
+            .values.map { same ->
+                val first = same.first()
+                EditableNumber(
+                    number = first.value.orEmpty(),
+                    kind = numberKind(first.type),
+                    customLabel = first.label?.takeIf { first.type == Phone.TYPE_CUSTOM && it.isNotBlank() },
+                    rows = same.map { it.id },
+                )
+            }
+    }
+
+    private fun stored(id: PersonId): Stored {
+        gateway.blocker(Table.Contacts)?.let { throw Stop(problemOf(it)) }
+        val row = contacts.rowNow(id).orStop() ?: throw Stop(ContactProblem.NotFound)
+        val raws = gateway.read(rawContactsOf(listOf(row.rowId)), ::rawRow).orStop()
+        val fields = gateway.read(fieldsOf(row.rowId), ::field).orStop()
+        return Stored(row, raws, fields)
+    }
+
+    override suspend fun draft(id: PersonId): ContactDraft? = withContext(dispatchers.io) {
+        try {
+            val stored = stored(id)
+            ContactDraft(PersonId(stored.row.lookupKey), stored.row.name.orEmpty(), stored.numbers())
+        } catch (stop: Stop) {
+            null
+        }
+    }
+
+    override suspend fun save(draft: ContactDraft): ContactChangeResult = change {
+        val name = draft.name.trim()
+        val numbers = draft.numbers.filter { it.number.isNotBlank() }
+        if (name.isEmpty() && numbers.isEmpty()) throw Stop(ContactProblem.Empty)
+        val id = draft.id
+        if (id == null) create(name, numbers) else edit(id, name, draft.numbers)
+    }
+
+    private fun create(name: String, numbers: List<EditableNumber>): PersonId? {
+        val changes = buildList {
+            add(ContactChange.NewRawContact)
+            if (name.isNotEmpty()) {
+                add(ContactChange.AddData(null, StructuredName.CONTENT_ITEM_TYPE, nameValues(name)))
+            }
+            numbers.forEach { add(ContactChange.AddData(null, Phone.CONTENT_ITEM_TYPE, phoneValues(it))) }
+        }
+        val raw = apply(changes) ?: return null
+        return personOf(raw)
+    }
+
+    private fun edit(id: PersonId, name: String, numbers: List<EditableNumber>): PersonId? {
+        val stored = stored(id)
+        val target = stored.target ?: throw Stop(ContactProblem.ReadOnly)
+        val changes = mutableListOf<ContactChange>()
+
+        if (name != stored.row.name.orEmpty()) {
+            val names = stored.editable(StructuredName.CONTENT_ITEM_TYPE)
+            if (names.isEmpty()) {
+                if (name.isNotEmpty()) {
+                    changes += ContactChange.AddData(target, StructuredName.CONTENT_ITEM_TYPE, nameValues(name))
+                }
+            } else {
+                names.forEach { changes += ContactChange.ChangeData(it.id, nameValues(name)) }
+            }
+        }
+
+        // Only entries this contact has now are touched, whatever the draft names.
+        val now = stored.numbers()
+        val keptRows = numbers.filter { it.number.isNotBlank() }.flatMap { it.rows }.toSet()
+        now.flatMap { it.rows }.filterNot(keptRows::contains).forEach { changes += ContactChange.RemoveData(it) }
+        for (number in numbers.filter { it.number.isNotBlank() }) {
+            val before = now.firstOrNull { old -> old.rows.any { it in number.rows } }
+            if (before == null) {
+                changes += ContactChange.AddData(target, Phone.CONTENT_ITEM_TYPE, phoneValues(number))
+                continue
+            }
+            val values = buildMap<String, Any?> {
+                if (number.number.trim() != before.number) put(Phone.NUMBER, number.number.trim())
+                // A kind left alone keeps the user's own name for it.
+                if (number.kind != before.kind) {
+                    put(Phone.TYPE, phoneType(number.kind))
+                    put(Phone.LABEL, null)
+                }
+            }
+            if (values.isNotEmpty()) {
+                before.rows.forEach { changes += ContactChange.ChangeData(it, values) }
+            }
+        }
+        if (changes.isNotEmpty()) apply(changes)
+        return personOf(target)
+    }
+
+    override suspend fun merge(people: List<PersonId>): ContactChangeResult = change {
+        gateway.blocker(Table.Contacts, write = true)?.let { throw Stop(problemOf(it)) }
+        val rows = people.map { contacts.rowNow(it).orStop() ?: throw Stop(ContactProblem.NotFound) }
+            .map { it.rowId }
+            .distinct()
+        if (rows.size < 2) throw Stop(ContactProblem.NotFound)
+        val raws = gateway.read(rawContactsOf(rows), ::rawRow).orStop().map { it.id }
+        if (raws.size < 2) throw Stop(ContactProblem.NotFound)
+        // Every pair, so that no rule of Android's takes one of them out again.
+        val joins = raws.flatMapIndexed { index, first ->
+            raws.drop(index + 1).map { ContactChange.Join(first, it) }
+        }
+        apply(joins)
+        val after = raws.map { gateway.read(rawContact(it), ::rawRow).orStop().firstOrNull()?.contact }
+        if (after.distinct().size != 1) throw Stop(ContactProblem.NotMerged)
+        personOf(raws.first())
+    }
+
+    override suspend fun exportVcard(destination: String): VcardExport = withContext(dispatchers.io) {
+        try {
+            val keys = gateway.read(contactsQuery(), ::contactRow).orStop().map { it.lookupKey }
+            val written = gateway.writeVcards(keys, destination).orStop()
+            VcardExport.Written(written, keys.size - written)
+        } catch (stop: Stop) {
+            VcardExport.Failed(stop.problem)
+        }
+    }
+
+    private suspend fun change(work: () -> PersonId?): ContactChangeResult = withContext(dispatchers.io) {
+        try {
+            ContactChangeResult.Done(work())
+        } catch (stop: Stop) {
+            ContactChangeResult.Refused(stop.problem)
+        }
+    }
+
+    private fun apply(changes: List<ContactChange>): Long? {
+        val added = gateway.apply(changes).orStop()
+        contacts.changed()
+        return added
+    }
+
+    /** The contact the raw contact [raw] is part of now, or null when it cannot be told. */
+    private fun personOf(raw: Long): PersonId? {
+        val contact = (gateway.read(rawContact(raw), ::rawRow) as? DataResult.Ready)?.value?.firstOrNull()?.contact
+            ?: return null
+        val rows = gateway.read(contactsByRowQuery(contact), ::contactRow)
+        return (rows as? DataResult.Ready)?.value?.firstOrNull()?.let { PersonId(it.lookupKey) }
+    }
+
+    private companion object {
+        val EDITED = setOf(StructuredName.CONTENT_ITEM_TYPE, Phone.CONTENT_ITEM_TYPE)
+    }
+}

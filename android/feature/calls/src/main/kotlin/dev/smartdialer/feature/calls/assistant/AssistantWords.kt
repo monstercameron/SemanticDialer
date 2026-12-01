@@ -34,6 +34,7 @@ internal fun notStartedText(mode: AssistantMode, reason: NotStartedReason): Stri
         NotStartedReason.Emergency -> stringResource(R.string.calls_assistant_why_emergency)
         NotStartedReason.NotRingingIncoming -> stringResource(R.string.calls_assistant_why_not_ringing)
         NotStartedReason.Contact -> stringResource(R.string.calls_assistant_why_contact)
+        NotStartedReason.NeverScreened -> stringResource(R.string.calls_assistant_why_never)
         NotStartedReason.VoiceUnavailable -> stringResource(R.string.calls_assistant_why_voice)
         NotStartedReason.AnswerFailed -> stringResource(R.string.calls_assistant_why_answer)
         is NotStartedReason.Paused -> pauseText(reason.reason)

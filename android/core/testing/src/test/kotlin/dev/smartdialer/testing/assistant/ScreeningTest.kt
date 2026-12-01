@@ -24,6 +24,7 @@ import dev.smartdialer.model.MessageOrigin
 import dev.smartdialer.model.ModelKind
 import dev.smartdialer.model.NoticeOccasion
 import dev.smartdialer.model.Party
+import dev.smartdialer.model.PersonScreening
 import dev.smartdialer.model.RecordingRuleSettings
 import dev.smartdialer.model.RuleAction
 import dev.smartdialer.model.Speaker
@@ -388,6 +389,24 @@ class ScreeningTest {
             phone.ring(party = Party.Hidden)
             run()
             assertNull(assistant.screen(CALL, CallerFacts(), automatic = true))
+        }
+    }
+
+    @Test
+    fun `someone chosen to be never screened is refused, by hand too`() {
+        rig {
+            ringing()
+            val never = STRANGER.copy(screening = PersonScreening.Never)
+            assertEquals(NotStartedReason.NeverScreened, assistant.screen(CALL, never))
+            assertEquals(AutomaticChoice.Ring, assistant.incoming(CALL, never, screenRule))
+            assertTrue(phone.sent.isEmpty())
+        }
+        rig {
+            ringing()
+            val ring = STRANGER.copy(screening = PersonScreening.Ring)
+            assertEquals(AutomaticChoice.Ring, assistant.incoming(CALL, ring, screenRule))
+            assertTrue(phone.sent.isEmpty())
+            assertNull(assistant.screen(CALL, ring))
         }
     }
 

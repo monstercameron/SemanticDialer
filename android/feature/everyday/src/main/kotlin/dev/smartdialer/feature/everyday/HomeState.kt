@@ -7,6 +7,7 @@ import androidx.compose.runtime.Immutable
 import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.PauseReason
 import dev.smartdialer.domain.data.CallFilter
+import dev.smartdialer.domain.data.HistoryEnd
 import dev.smartdialer.model.CallEntry
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallKind
@@ -66,6 +67,8 @@ internal data class HomeState(
     val calls: Load<List<DaySection>> = Load.Loading,
     /** How many calls were asked for, when there may be more. */
     val moreAfter: Int? = null,
+    /** What lies past the calls shown. */
+    val olderEnd: HistoryEnd = HistoryEnd.More,
     val now: Instant = Instant.EPOCH,
 )
 

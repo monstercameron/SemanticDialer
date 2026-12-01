@@ -3,7 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!-- Never add INTERNET. All of these are runtime permissions, and every one may be missing.
          The location ones are not part of the default phone app role and are asked for apart. -->
-    <!-- Contacts: names, numbers, photos and favorites. Writing is only for the favorite star. -->
+    <!-- Contacts: names, numbers, photos and favorites. Writing is for the favorite star and for
+         the contacts the user creates, edits or merges. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
     <!-- The call history. Writing is for deleting calls and marking missed ones as seen. -->

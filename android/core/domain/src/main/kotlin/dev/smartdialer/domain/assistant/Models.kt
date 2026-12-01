@@ -11,6 +11,7 @@ import dev.smartdialer.model.CallKind
 import dev.smartdialer.model.ConsentRecord
 import dev.smartdialer.model.LineId
 import dev.smartdialer.model.Party
+import dev.smartdialer.model.PersonScreening
 import dev.smartdialer.model.Speaker
 import java.time.Duration
 import java.time.Instant
@@ -44,6 +45,8 @@ data class CallerFacts(
     val likelySpam: Boolean = false,
     /** An emergency number was called lately, so this may be the call back. */
     val possibleEmergencyCallback: Boolean = false,
+    /** The user's own choice about screening this caller, or null when they made none. */
+    val screening: PersonScreening? = null,
 )
 
 /** The reply buttons of screening. Report spam is [CallAssistant.reportSpam]. */
@@ -70,6 +73,9 @@ sealed interface NotStartedReason {
 
     /** Contacts are never screened automatically, nor is anyone who may be one. */
     data object Contact : NotStartedReason
+
+    /** The user chose never to screen this caller. */
+    data object NeverScreened : NotStartedReason
 
     /** The feature cannot work now. */
     data class Paused(val reason: PauseReason) : NotStartedReason

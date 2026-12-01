@@ -7,13 +7,14 @@ import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.domain.capability.FeatureRegistry
 import dev.smartdialer.domain.capability.PauseReason
 import dev.smartdialer.domain.data.CallFilter
+import dev.smartdialer.domain.data.CallPage
 import dev.smartdialer.domain.data.DataOrigin
+import dev.smartdialer.domain.data.HistoryEnd
 import dev.smartdialer.domain.data.MessageFilter
 import dev.smartdialer.domain.data.NotesFilter
 import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.domain.telecom.TelecomGateway
-import dev.smartdialer.model.CallEntry
 import dev.smartdialer.model.Person
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonPrefs
@@ -42,6 +43,8 @@ internal data class HistoryState(
     val hasCalls: Boolean = false,
     /** How many calls were asked for, when there may be more. */
     val moreAfter: Int? = null,
+    /** What lies past the calls shown. */
+    val olderEnd: HistoryEnd = HistoryEnd.More,
     val access: CapabilityState = CapabilityState.Paused(PauseReason.Unknown),
     val calls: CapabilityState = CapabilityState.Available,
     val now: Instant = Instant.EPOCH,
@@ -75,11 +78,11 @@ internal class HistoryViewModel(
         )
     }
 
-    private val calls: Flow<Pair<Int, List<CallEntry>>> = limit.flatMapLatest { most ->
+    private val calls: Flow<Pair<Int, CallPage>> = limit.flatMapLatest { most ->
         if (id == null) {
-            flowOf(most to emptyList())
+            flowOf(most to CallPage(emptyList(), HistoryEnd.Complete))
         } else {
-            data.callLog.calls(CallFilter(person = id), most).map { most to it }
+            data.callLog.page(CallFilter(person = id), most).map { most to it }
         }
     }
 
@@ -87,9 +90,12 @@ internal class HistoryViewModel(
         if (own.tagging) saved.associate { it.id to it.name } else emptyMap()
     }
 
-    private val records: Flow<Load<Pair<Int, PersonRecords>>> = retry.load {
+    /** The records, and how far the calls among them reach. */
+    private data class Read(val records: PersonRecords, val moreAfter: Int?, val end: HistoryEnd)
+
+    private val records: Flow<Load<Read>> = retry.load {
         if (id == null) {
-            flowOf(CALL_PAGE_SIZE to PersonRecords())
+            flowOf(Read(PersonRecords(), null, HistoryEnd.Complete))
         } else {
             combine(
                 calls,
@@ -97,8 +103,12 @@ internal class HistoryViewModel(
                 data.recordings.recordings(Int.MAX_VALUE).orElse(emptyList()),
                 data.messages.messages(MessageFilter(person = id), Int.MAX_VALUE).orElse(emptyList()),
                 places,
-            ) { (most, log), notes, recordings, messages, names ->
-                most to PersonRecords(log, notes, recordings, messages, names)
+            ) { (most, page), notes, recordings, messages, names ->
+                Read(
+                    PersonRecords(page.calls, notes, recordings, messages, names),
+                    most.takeIf { page.end == HistoryEnd.More },
+                    page.end,
+                )
             }
         }
     }
@@ -116,7 +126,7 @@ internal class HistoryViewModel(
         val ready = (load as? Load.Ready)?.value
         // A number can be called even when the contacts cannot say who has it.
         val number = person?.primaryNumber?.number
-            ?: ready?.second?.calls?.firstNotNullOfOrNull { whoIs(it.party, emptyMap()).number }
+            ?: ready?.records?.calls?.firstNotNullOfOrNull { whoIs(it.party, emptyMap()).number }
         HistoryState(
             person = Who(id, person?.name, number, likelySpam(person, number, spam)),
             sim = who.prefs?.sim,
@@ -126,11 +136,12 @@ internal class HistoryViewModel(
                 Load.Failed -> Load.Failed
 
                 is Load.Ready -> Load.Ready(
-                    historySections(historyRows(load.value.second, time.zone()), now, time.zone()),
+                    historySections(historyRows(load.value.records, time.zone()), now, time.zone()),
                 )
             },
-            hasCalls = ready?.second?.calls?.isNotEmpty() == true,
-            moreAfter = ready?.takeIf { it.second.calls.size >= it.first }?.first,
+            hasCalls = ready?.records?.calls?.isNotEmpty() == true,
+            moreAfter = ready?.moreAfter,
+            olderEnd = ready?.end ?: HistoryEnd.More,
             access = device.first,
             calls = device.second,
             now = now,

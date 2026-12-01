@@ -6,8 +6,6 @@
     <string name="preview_not_default">Smart Dialer is not the default phone app.</string>
     <string name="preview_no_permission">The phone permission is off for Smart Dialer.</string>
     <string name="call_failed">The call could not be placed. For an emergency, use your phone’s emergency call button on the lock screen.</string>
-    <string name="voicemail_not_set">No voicemail number is set.</string>
-    <string name="voicemail_failed">Voicemail could not be called.</string>
     <string name="return_to_call">Return to call</string>
 
     <!-- Call notifications -->

@@ -4,6 +4,7 @@ import dev.smartdialer.domain.rules.ContactStatus
 import dev.smartdialer.domain.rules.RuleDecision
 import dev.smartdialer.domain.rules.RuleReason
 import dev.smartdialer.model.Party
+import dev.smartdialer.model.PersonScreening
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.RuleAction
 import dev.smartdialer.model.RuleId
@@ -62,6 +63,39 @@ class AssistantPolicyTest {
         assertEquals(AutomaticChoice.Ring, choice(RuleAction.Screen, caller = contact, party = Party.Hidden))
         assertEquals(AutomaticChoice.Ring, choice(RuleAction.Allow, caller = contact))
         assertEquals(AutomaticChoice.Ring, choice(RuleAction.TakeMessage, caller = contact))
+    }
+
+    @Test
+    fun `a choice for the caller comes before the settings`() {
+        val automatic = stranger.copy(screening = PersonScreening.Automatic)
+        assertEquals(AutomaticChoice.ScreenNow, choice(RuleAction.Allow, caller = automatic))
+        for (quiet in listOf(PersonScreening.Ring, PersonScreening.Never)) {
+            val caller = stranger.copy(screening = quiet)
+            assertEquals(AutomaticChoice.Ring, choice(RuleAction.Screen, RuleReason.UnknownCaller, caller))
+            assertEquals(AutomaticChoice.Ring, choice(RuleAction.Allow, caller = caller))
+            // Screening choices leave the rule for messages alone.
+            assertEquals(AutomaticChoice.TakeMessageNow, choice(RuleAction.TakeMessage, caller = caller))
+        }
+    }
+
+    @Test
+    fun `no choice makes a contact or a possible contact screened`() {
+        for (caller in listOf(contact, unsure)) {
+            val wished = caller.copy(screening = PersonScreening.Automatic)
+            for (action in RuleAction.entries) {
+                val usual = choice(action, caller = caller)
+                assertEquals(usual, choice(action, caller = wished))
+                assert(usual != AutomaticChoice.ScreenNow)
+            }
+        }
+        // Nor does it overrule the user's own rules or an emergency.
+        val automatic = stranger.copy(screening = PersonScreening.Automatic)
+        assertEquals(AutomaticChoice.Ring, choice(RuleAction.Allow, RuleReason.Rule(RuleId("r")), automatic))
+        assertEquals(AutomaticChoice.Ring, choice(RuleAction.Block, caller = automatic))
+        assertEquals(
+            AutomaticChoice.Ring,
+            choice(RuleAction.Allow, caller = automatic.copy(possibleEmergencyCallback = true)),
+        )
     }
 
     @Test

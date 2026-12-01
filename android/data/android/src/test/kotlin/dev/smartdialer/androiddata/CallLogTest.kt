@@ -3,6 +3,7 @@ package dev.smartdialer.androiddata
 import android.provider.CallLog.Calls
 import dev.smartdialer.androiddata.calllog.AndroidCallLogRepository
 import dev.smartdialer.androiddata.calllog.CALL_PAGE
+import dev.smartdialer.androiddata.calllog.CallCursor
 import dev.smartdialer.androiddata.calllog.CallPlaces
 import dev.smartdialer.androiddata.calllog.callIdOf
 import dev.smartdialer.androiddata.calllog.callsQuery
@@ -11,6 +12,7 @@ import dev.smartdialer.androiddata.calllog.startOf
 import dev.smartdialer.androiddata.contacts.AndroidContactRepository
 import dev.smartdialer.androiddata.provider.Table
 import dev.smartdialer.domain.data.CallFilter
+import dev.smartdialer.domain.data.HistoryEnd
 import dev.smartdialer.model.CallEntry
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallKind
@@ -54,18 +56,20 @@ class CallLogTest {
 
     @Test
     fun asksOnlyForTheKindsWanted() {
-        val all = callsQuery(emptySet(), 20, 40)!!
+        val all = callsQuery(emptySet(), 20, null)!!
         assertEquals("type != ?", all.selection)
         assertEquals(listOf(Calls.VOICEMAIL_TYPE.toString()), all.args)
         assertEquals(20, all.limit)
-        assertEquals(40, all.offset)
         // A limit in the sort order is refused by Android.
         assertFalse("LIMIT" in all.sort!!.uppercase())
-        val some = callsQuery(setOf(CallKind.Missed, CallKind.Incoming), 20, 0)!!
+        val some = callsQuery(setOf(CallKind.Missed, CallKind.Incoming), 20, null)!!
         assertEquals("type IN (?,?,?)", some.selection)
         assertEquals(listOf("1", "3", "7"), some.args)
+        val older = callsQuery(emptySet(), 20, CallCursor(date = 50, rowId = 7))!!
+        assertEquals("type != ? AND (date < ? OR (date = ? AND _id < ?))", older.selection)
+        assertEquals(listOf(Calls.VOICEMAIL_TYPE.toString(), "50", "50", "7"), older.args)
         // Android records no screened calls.
-        assertNull(callsQuery(setOf(CallKind.Screened), 20, 0))
+        assertNull(callsQuery(setOf(CallKind.Screened), 20, null))
     }
 
     @Test
@@ -115,8 +119,9 @@ class CallLogTest {
         val calls = log.all(limit = 450)
         assertEquals((999 downTo 550).map { it.toLong() }, calls.map { it.startedAt.toEpochMilli() })
         val pages = phone.reads.filter { it.table == Table.Calls }
-        assertEquals(listOf(0, 200, 400), pages.map { it.offset })
-        assertTrue(pages.all { it.limit <= CALL_PAGE })
+        // Each page starts past the last row of the one before, not at a count of rows.
+        assertEquals(listOf(null, "800", "600"), pages.map { it.args.drop(1).firstOrNull() })
+        assertTrue(pages.all { it.limit <= CALL_PAGE && it.offset == 0 })
         assertEquals(emptyList<CallEntry>(), log.all(limit = 0))
         assertEquals(emptyList<CallEntry>(), log.all(limit = -1))
     }
@@ -127,6 +132,79 @@ class CallLogTest {
         repeat(500) { phone.addCall(it + 10L) }
         val found = repositories().log.all(CallFilter(person = PersonId("5105550134")), limit = 5)
         assertEquals(1L, found.single().startedAt.toEpochMilli())
+    }
+
+    @Test
+    fun reachesTheOldestCallOfAVeryLongLogAndThenSaysItEnded() = runTest {
+        repeat(25_000) { phone.addCall(it.toLong()) }
+        val log = repositories().log
+        var limit = 5_000
+        var page = log.page(limit = limit).first()
+        while (page.end == HistoryEnd.More) {
+            limit += 5_000
+            page = log.page(limit = limit).first()
+        }
+        assertEquals(HistoryEnd.Complete, page.end)
+        assertEquals(25_000, page.calls.size)
+        assertEquals(0L, page.calls.last().startedAt.toEpochMilli())
+        assertEquals(25_000, page.calls.map { it.id }.toSet().size)
+    }
+
+    @Test
+    fun findsASparseMatchPastTwentyThousandRows() = runTest {
+        phone.addCall(1, "5105550134")
+        repeat(21_000) { phone.addCall(it + 10L) }
+        val found = repositories().log.page(CallFilter(person = PersonId("5105550134")), limit = 5).first()
+        assertEquals(1L, found.calls.single().startedAt.toEpochMilli())
+        assertEquals(HistoryEnd.Complete, found.end)
+    }
+
+    @Test
+    fun aLongerPageReadsOnFromTheLastOne() = runTest {
+        repeat(500) { phone.addCall(it.toLong()) }
+        val log = repositories().log
+        assertEquals(HistoryEnd.More, log.page(limit = 200).first().end)
+        phone.reads.clear()
+
+        val longer = log.page(limit = 400).first()
+
+        assertEquals((499 downTo 100).map { it.toLong() }, longer.calls.map { it.startedAt.toEpochMilli() })
+        // Only the second page was read, from just past the first.
+        assertEquals(listOf("300"), phone.reads.filter { it.table == Table.Calls }.map { it.args[1] })
+
+        // After a change everything is read again, so nothing repeats or goes missing.
+        phone.addCall(1_000)
+        val after = log.page(limit = 600).first { it.calls.size > 400 }
+        assertEquals(501, after.calls.map { it.id }.toSet().size)
+        assertEquals(501, after.calls.size)
+        assertEquals(HistoryEnd.Complete, after.end)
+    }
+
+    @Test
+    fun aPageThatCannotBeReadKeepsTheOnesBeforeAndSaysSo() = runTest {
+        repeat(500) { phone.addCall(it.toLong()) }
+        val log = repositories().log
+        log.page(limit = 200).first()
+
+        phone.failing = true
+        val failed = log.page(limit = 400).first()
+        assertEquals(200, failed.calls.size)
+        assertEquals(HistoryEnd.Failed, failed.end)
+
+        phone.failing = false
+        val again = log.page(limit = 600).first()
+        assertEquals(500, again.calls.size)
+        assertEquals(HistoryEnd.Complete, again.end)
+    }
+
+    @Test
+    fun aLogThatEndsWithAFullPageSaysSoOnTheNextAsk() = runTest {
+        repeat(200) { phone.addCall(it.toLong()) }
+        val log = repositories().log
+        assertEquals(HistoryEnd.More, log.page(limit = 200).first().end)
+        val next = log.page(limit = 400).first()
+        assertEquals(200, next.calls.size)
+        assertEquals(HistoryEnd.Complete, next.end)
     }
 
     @Test

@@ -8,7 +8,6 @@ import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -18,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.smartdialer.domain.capability.FeatureId
+import dev.smartdialer.domain.data.HistoryEnd
 import dev.smartdialer.model.CallKind
 import dev.smartdialer.ui.components.FilterChipRow
 import dev.smartdialer.ui.format.PhoneNumberFormat
@@ -131,13 +131,18 @@ private fun LazyListScope.recentCalls(
                 }
             }
             // Without permission the list is empty because it was not read, and the notice says so.
-            if (calls.value.isEmpty() && !state.access.needsNotice) {
+            val empty = calls.value.isEmpty()
+            if (empty && !state.access.needsNotice && state.olderEnd != HistoryEnd.Failed) {
                 item(key = "none") { MessageRow(stringResource(R.string.everyday_no_calls)) }
             }
-            val more = state.moreAfter
-            if (more != null) {
-                item(key = "more") { LaunchedEffect(more) { model.readMore(more) } }
-            }
+            historyEnd(
+                state.olderEnd,
+                state.moreAfter,
+                any = !empty,
+                paused = state.access.needsNotice,
+                readMore = model::readMore,
+                retry = model::retry,
+            )
         }
     }
 }

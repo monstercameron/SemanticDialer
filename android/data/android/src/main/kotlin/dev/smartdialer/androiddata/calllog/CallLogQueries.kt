@@ -19,14 +19,8 @@ import java.security.MessageDigest
 import java.time.Duration
 import java.time.Instant
 
-/** The most calls one list holds. */
-internal const val MAX_CALLS = 5_000
-
 /** The rows read at a time. */
 internal const val CALL_PAGE = 200
-
-/** The most rows searched for calls that match a filter. */
-internal const val MAX_SCANNED = 20_000
 
 private val callColumns = listOf(
     Calls._ID,
@@ -55,22 +49,34 @@ internal fun callTypes(kind: CallKind): List<Int> = when (kind) {
 
 internal fun callKind(type: Int): CallKind = CallKind.entries.firstOrNull { type in callTypes(it) } ?: CallKind.Incoming
 
+/** A place in the log, newest first: just past the row with this [date] and [rowId]. */
+internal data class CallCursor(val date: Long, val rowId: Long)
+
+/** What a query adds to its selection to start past a [CallCursor]. */
+internal val olderThanCursor =
+    "(${Calls.DATE} < ? OR (${Calls.DATE} = ? AND ${Calls._ID} < ?))"
+
 /**
- * One page of calls of the [kinds], or of every kind when empty. Voicemail rows are not calls.
- * Null when Android records none of the kinds.
+ * One page of calls of the [kinds], or of every kind when empty, starting [after] a place already
+ * read. It names that place instead of counting rows, so that calls arriving or deleted meanwhile
+ * neither repeat nor skip any. Voicemail rows are not calls. Null when Android records none of the
+ * kinds.
  */
-internal fun callsQuery(kinds: Set<CallKind>, limit: Int, offset: Int): ProviderQuery? {
+internal fun callsQuery(kinds: Set<CallKind>, limit: Int, after: CallCursor?): ProviderQuery? {
     val types = kinds.flatMap(::callTypes).sorted()
     if (kinds.isNotEmpty() && types.isEmpty()) return null
-    val selection = if (types.isEmpty()) "${Calls.TYPE} != ?" else inClause(Calls.TYPE, types.size)
-    val args = if (types.isEmpty()) listOf(Calls.VOICEMAIL_TYPE) else types
+    val ofKinds = if (types.isEmpty()) "${Calls.TYPE} != ?" else inClause(Calls.TYPE, types.size)
+    val args = (if (types.isEmpty()) listOf(Calls.VOICEMAIL_TYPE) else types).map(Int::toString)
     return ProviderQuery(
         Table.Calls,
         callColumns,
         limit = limit,
-        offset = offset,
-        selection = selection,
-        args = args.map(Int::toString),
+        selection = if (after == null) ofKinds else "$ofKinds AND $olderThanCursor",
+        args = if (after == null) {
+            args
+        } else {
+            args + listOf(after.date, after.date, after.rowId).map(Long::toString)
+        },
         sort = newestFirst,
     )
 }
@@ -79,7 +85,7 @@ internal fun callsQuery(kinds: Set<CallKind>, limit: Int, offset: Int): Provider
 internal fun callsAtQuery(times: List<Long>) = ProviderQuery(
     Table.Calls,
     callColumns,
-    limit = MAX_SCANNED,
+    limit = Int.MAX_VALUE,
     selection = inClause(Calls.DATE, times.size),
     args = times.map(Long::toString),
     sort = newestFirst,

@@ -4,16 +4,21 @@ package dev.smartdialer.assistant
 
 import dev.smartdialer.androiddata.DataResult
 import dev.smartdialer.domain.assistant.CallerFacts
+import dev.smartdialer.domain.data.ContactRepository
+import dev.smartdialer.domain.data.PersonPrefsRepository
+import dev.smartdialer.domain.data.choicesFor
 import dev.smartdialer.domain.rules.CallWarning
 import dev.smartdialer.domain.rules.RuleDecision
 import dev.smartdialer.domain.rules.RuleReason
 import dev.smartdialer.model.CallEntry
 import dev.smartdialer.model.Party
+import dev.smartdialer.model.PersonScreening
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.RuleAction
 import dev.smartdialer.platform.telecom.CallJudgement
 import dev.smartdialer.platform.telecom.screening.EMERGENCY_PAUSE
 import dev.smartdialer.platform.telecom.screening.ScreeningOutcome
+import kotlinx.coroutines.CancellationException
 import java.time.Duration
 import java.time.Instant
 
@@ -40,6 +45,26 @@ internal fun judgementOf(found: CallJudgement, mayBeCallback: Boolean): Judgemen
         possibleEmergencyCallback = mayBeCallback || emergency,
     )
     return Judgement(caller, decision)
+}
+
+/**
+ * What the user chose about screening the one calling, or null when they chose nothing or the number
+ * is hidden. A choice that cannot be read counts as [PersonScreening.Ring], so that the assistant
+ * does nothing by itself.
+ */
+internal suspend fun screeningChoice(
+    party: Party,
+    contacts: ContactRepository,
+    prefs: PersonPrefsRepository,
+): PersonScreening? {
+    val number = (party as? Party.Known)?.number ?: return null
+    return try {
+        choicesFor(number, contacts, prefs).screening
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        PersonScreening.Ring
+    }
 }
 
 /**

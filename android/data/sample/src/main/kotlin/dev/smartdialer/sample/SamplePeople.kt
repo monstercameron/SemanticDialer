@@ -13,6 +13,7 @@ import dev.smartdialer.model.LetterStyle
 import dev.smartdialer.model.Person
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonPrefs
+import dev.smartdialer.model.PersonScreening
 import dev.smartdialer.model.PersonSound
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.Portrait
@@ -84,12 +85,14 @@ internal class SampleContacts(private val context: SampleContext) : ContactRepos
 }
 
 /**
- * Notes, SIMs, regions and sounds from AppState's maps. Only "ring through silent" has no place
- * there and is kept in memory.
+ * Notes, SIMs, regions and sounds from AppState's maps. "Ring through silent", screening and speed
+ * dial have no place there and are kept in memory.
  */
 internal class SamplePersonPrefs(private val context: SampleContext) : PersonPrefsRepository {
     private val app = context.app
     private val ringThrough = mutableStateMapOf<String, Boolean>()
+    private val screening = mutableStateMapOf<String, PersonScreening>()
+    private val speedDial = mutableStateMapOf<String, Map<Int, PhoneNumber>>()
 
     private fun read(id: PersonId): PersonPrefs {
         val name = context.personKey(id)
@@ -105,12 +108,15 @@ internal class SamplePersonPrefs(private val context: SampleContext) : PersonPre
                 pattern = sound?.patternId?.let(context::patternId),
                 ringThroughSilent = ringThrough[name] == true,
             ),
+            screening = screening[name],
+            speedDial = speedDial[name].orEmpty(),
         )
     }
 
     private fun everyoneChanged(): Map<PersonId, PersonPrefs> {
         val names = app.people.notes.keys + context.seed.notes.keys + app.people.sims.keys +
-            app.places.contactRegion.keys + app.sounds.people.keys + ringThrough.keys
+            app.places.contactRegion.keys + app.sounds.people.keys + ringThrough.keys + screening.keys +
+            speedDial.keys
         return names.map { read(context.personId(it)) }
             .filter { it != PersonPrefs(it.person) }
             .associateBy { it.person }
@@ -138,6 +144,9 @@ internal class SamplePersonPrefs(private val context: SampleContext) : PersonPre
             }
         }
         if (next.sound != old.sound) saveSound(name, next.sound)
+        val choice = next.screening
+        if (choice == null) screening.remove(name) else screening[name] = choice
+        if (next.speedDial.isEmpty()) speedDial.remove(name) else speedDial[name] = next.speedDial
     }
 
     private fun saveSound(name: String, sound: PersonSound) {

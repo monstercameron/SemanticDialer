@@ -29,6 +29,11 @@
          app. -->
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
+    <!-- The picture sent during a video call. Asked for when the user first starts one. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false" />
     <!-- The phone permissions above suggest a telephony radio. The app also installs without
          one, such as on a ChromeOS device. -->
     <uses-feature

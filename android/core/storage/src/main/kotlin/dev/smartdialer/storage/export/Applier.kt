@@ -19,6 +19,7 @@ import dev.smartdialer.model.CallId
 import dev.smartdialer.model.Contact
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.Party
+import dev.smartdialer.model.PersonPrefs
 import dev.smartdialer.model.RecordingRuleSettings
 import dev.smartdialer.model.RegionCode
 import dev.smartdialer.storage.db.Order
@@ -179,11 +180,20 @@ internal class Applier(
     }
 
     private fun people() {
-        bundle.prefs.forEach { imported ->
+        // A speed dial key calls one person: one already given to someone here stays with them.
+        val holders = choices.prefs.list()
+            .flatMap { saved -> saved.speedDial.keys.map { it to saved.person } }
+            .toMap(HashMap())
+        bundle.prefs.forEach { entry ->
+            val imported = entry.copy(
+                speedDial = entry.speedDial.filterKeys { holders.getOrPut(it) { entry.person } == entry.person },
+            )
             val local = choices.prefs.find(choices.personKey(imported.person))
             val next = if (local == null) imported else mergePrefs(local, imported, stricter)
-            if (next != local) choices.savePrefs(next)
-            count(ExportCategory.PersonChoices, next != local)
+            // Someone with only defaults has no row, so nothing is saved for them.
+            val changed = next != (local ?: PersonPrefs(imported.person))
+            if (changed) choices.savePrefs(next)
+            count(ExportCategory.PersonChoices, changed)
         }
         bundle.portraits.forEach { portrait ->
             val new = choices.portraits.find(choices.personKey(portrait.person)) == null

@@ -248,6 +248,12 @@
     <string name="calls_assistant_why_emergency">Puede ser una llamada de emergencia o una devolución de llamada, así que queda en tus manos.</string>
     <string name="calls_assistant_why_not_ringing">La llamada ya no está sonando.</string>
     <string name="calls_assistant_why_contact">Los contactos nunca se filtran automáticamente.</string>
+    <string name="calls_assistant_why_never">Elegiste no filtrar a esta persona.</string>
+
+    <!-- Una videollamada. Los dos primeros describen las imágenes a los lectores de pantalla. -->
+    <string name="calls_video_theirs">Vídeo de la otra persona</string>
+    <string name="calls_video_own">Tu vídeo</string>
+    <string name="calls_video_allow_camera">Permitir la cámara para enviar vídeo</string>
     <string name="calls_assistant_why_voice">Ninguna voz de este teléfono puede decir el aviso de grabación.</string>
     <string name="calls_assistant_why_answer">No se pudo contestar la llamada.</string>
     <string name="calls_pause_reason_unknown">No se puede saber si esto funciona ahora mismo.</string>

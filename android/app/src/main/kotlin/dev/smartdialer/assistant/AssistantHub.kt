@@ -220,7 +220,9 @@ internal class AssistantHub(private val parts: AssistantParts) {
                         parts.time.now(),
                         parts.isEmergencyNumber,
                     )
-                    judgementOf(found, lately || parts.emergency(call))
+                    val judged = judgementOf(found, lately || parts.emergency(call))
+                    val choice = screeningChoice(call.party, repositories.contacts, repositories.personPrefs)
+                    judged.copy(caller = judged.caller.copy(screening = choice))
                 }
             },
             emergency = parts.emergency,

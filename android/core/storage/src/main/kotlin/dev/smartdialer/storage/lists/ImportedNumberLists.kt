@@ -18,8 +18,10 @@ import dev.smartdialer.domain.lists.ListTarget
 import dev.smartdialer.domain.lists.ListedCaller
 import dev.smartdialer.domain.lists.NumberKey
 import dev.smartdialer.domain.lists.NumberListRepository
+import dev.smartdialer.domain.lists.NumberLookupResult
 import dev.smartdialer.domain.lists.listedCaller
 import dev.smartdialer.domain.lists.lookupKeys
+import dev.smartdialer.domain.lists.numberLookup
 import dev.smartdialer.domain.lists.readList
 import dev.smartdialer.domain.platform.AppDispatchers
 import dev.smartdialer.domain.platform.TimeSource
@@ -226,22 +228,30 @@ class ImportedNumberLists private constructor(
         if (contact != ContactStatus.NotContact) return ListedCaller.Nothing
         val keys = lookupKeys(number, home)
         if (keys.isEmpty()) return ListedCaller.Nothing
-        return try {
-            withContext(dispatchers.io) {
-                val items = keys.map(::item)
-                val found = tables.find(items).mapNotNull { hit ->
-                    val index = items.indexOfFirst { it.contentEquals(hit.entry.item) }
-                    candidate(hit, keys[index])
-                }
-                listedCaller(contact, found)
+        // Whenever something is not known, the call rings.
+        return find(keys)?.let { listedCaller(contact, it) } ?: ListedCaller.Nothing
+    }
+
+    override suspend fun lookUp(number: PhoneNumber, home: DiallingPlan?): NumberLookupResult {
+        val keys = lookupKeys(number, home)
+        if (keys.isEmpty()) return NumberLookupResult.NotLookable
+        return find(keys)?.let(::numberLookup) ?: NumberLookupResult.Unavailable
+    }
+
+    /** The entries of the enabled lists under any of [keys], or null when the lists cannot be read. */
+    private suspend fun find(keys: List<NumberKey>): List<ListCandidate>? = try {
+        withContext(dispatchers.io) {
+            val items = keys.map(::item)
+            tables.find(items).mapNotNull { hit ->
+                val index = items.indexOfFirst { it.contentEquals(hit.entry.item) }
+                candidate(hit, keys[index])
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // Whenever something is not known, the call rings.
-            log("The lists could not be read: ${e.javaClass.simpleName}")
-            ListedCaller.Nothing
         }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log("The lists could not be read: ${e.javaClass.simpleName}")
+        null
     }
 
     private fun item(key: NumberKey): ByteArray =

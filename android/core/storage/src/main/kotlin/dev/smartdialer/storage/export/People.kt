@@ -114,8 +114,18 @@ internal fun Bundle.rehomed(contacts: List<Contact>?, madeStricter: Set<RegionCo
     // Contacts' own entries come first, so they win over what moves in from a number.
     val ordered = prefs.sortedByDescending { it.person.isContactKey }
     val placed = ordered.flatMap { entry ->
-        val own = listOfNotNull(entry.copy(person = moved(entry.person)).takeUnless { entry.person in withheld })
-        val numbered = numbersOf(entry.person).map { entry.copy(person = it) }
+        val free = numbersOf(entry.person)
+        // A speed dial key has one holder. It goes with the number it calls where nobody here has
+        // that number, and otherwise stays with the person.
+        val dialled = free.associateWith { number ->
+            entry.speedDial.filterValues { PersonId.ofNumber(it) == number }
+        }
+        val handedOn = dialled.values.flatMap { it.keys }.toSet()
+        val own = listOfNotNull(
+            entry.copy(person = moved(entry.person), speedDial = entry.speedDial - handedOn)
+                .takeUnless { entry.person in withheld },
+        )
+        val numbered = free.map { entry.copy(person = it, speedDial = dialled.getValue(it)) }
         val restricted = entry.region?.let { region ->
             val possible = (places[entry.person] as? Placement.Ambiguous)?.candidates.orEmpty()
             val unread = if (index == null) identities[entry.person]?.numbers.orEmpty() else emptyList()

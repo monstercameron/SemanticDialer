@@ -249,6 +249,12 @@
     <string name="calls_assistant_why_emergency">This may be an emergency call or callback, so it is left to you.</string>
     <string name="calls_assistant_why_not_ringing">The call is no longer ringing.</string>
     <string name="calls_assistant_why_contact">Contacts are never screened automatically.</string>
+    <string name="calls_assistant_why_never">You chose not to screen this caller.</string>
+
+    <!-- A video call. The first two describe pictures to screen readers. -->
+    <string name="calls_video_theirs">The other person’s video</string>
+    <string name="calls_video_own">Your video</string>
+    <string name="calls_video_allow_camera">Allow camera to send video</string>
     <string name="calls_assistant_why_voice">No voice on this phone could say the recording notice.</string>
     <string name="calls_assistant_why_answer">The call could not be answered.</string>
     <string name="calls_pause_reason_unknown">It cannot be told whether this works right now.</string>

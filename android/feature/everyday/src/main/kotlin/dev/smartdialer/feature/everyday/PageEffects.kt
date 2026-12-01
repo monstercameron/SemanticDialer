@@ -34,6 +34,8 @@ internal fun PageEffects(model: PageViewModel, navigator: Navigator, onResume: (
 
                 is PageEvent.Open -> navigator.open(event.destination)
 
+                is PageEvent.Replace -> navigator.replace(event.destination)
+
                 is PageEvent.External ->
                     if (!apps.open(event.request)) say(resources.getString(R.string.everyday_no_app))
             }

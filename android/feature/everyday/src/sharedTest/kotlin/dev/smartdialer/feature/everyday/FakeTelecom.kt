@@ -8,6 +8,8 @@ import dev.smartdialer.domain.telecom.PlaceBlocker
 import dev.smartdialer.domain.telecom.PlaceResult
 import dev.smartdialer.domain.telecom.TelecomEvent
 import dev.smartdialer.domain.telecom.TelecomGateway
+import dev.smartdialer.domain.telecom.VideoBlocker
+import dev.smartdialer.domain.telecom.VideoResult
 import dev.smartdialer.domain.telecom.VoicemailResult
 import dev.smartdialer.model.AudioRouteId
 import dev.smartdialer.model.CallAudio
@@ -51,6 +53,25 @@ class FakeTelecom : TelecomGateway {
     override val events: Flow<TelecomEvent> = emptyFlow()
 
     override fun placeBlocker(): PlaceBlocker? = (answer as? PlaceResult.NotAllowed)?.blocker
+
+    /** The numbers this phone calls emergency numbers; use no real ones. */
+    val emergencyNumbers = mutableSetOf<PhoneNumber>()
+
+    override fun mayBeEmergency(number: PhoneNumber): Boolean = number in emergencyNumbers
+
+    /** Why video calls cannot be made, or null when they can. */
+    var videoRefusal: VideoBlocker? = null
+
+    /** Every video call asked for. */
+    val videoDialed = mutableListOf<Dialed>()
+
+    override suspend fun videoBlocker(number: PhoneNumber, sim: SimId?): VideoBlocker? = videoRefusal
+
+    override suspend fun placeVideo(number: PhoneNumber, sim: SimId?): VideoResult {
+        videoRefusal?.let { return VideoResult.Refused(it) }
+        videoDialed += Dialed(number, sim)
+        return VideoResult.Placed
+    }
 
     override suspend fun place(number: PhoneNumber, sim: SimId?): PlaceResult {
         dialed += Dialed(number, sim)

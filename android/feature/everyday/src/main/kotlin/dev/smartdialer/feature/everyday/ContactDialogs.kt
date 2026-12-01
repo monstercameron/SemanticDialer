@@ -1,6 +1,9 @@
 package dev.smartdialer.feature.everyday
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -8,12 +11,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.smartdialer.domain.data.DataOrigin
+import dev.smartdialer.domain.data.matchesText
 import dev.smartdialer.domain.recording.RecordingRegions
+import dev.smartdialer.model.Contact
 import dev.smartdialer.model.Person
 import dev.smartdialer.model.Region
 import dev.smartdialer.model.RegionCode
@@ -22,7 +29,7 @@ import dev.smartdialer.ui.format.isolate
 import dev.smartdialer.ui.format.rememberPhoneNumberFormat
 
 /** The dialogs of the contact page. */
-internal enum class ContactDialog { Sim, Region, Note, Block }
+internal enum class ContactDialog { Sim, Region, Note, Block, Screening, Merge }
 
 private const val UNITED_STATES = "US-"
 
@@ -69,6 +76,21 @@ internal fun ContactDialogs(
 
         ContactDialog.Note -> NoteDialog(state.prefs?.note.orEmpty(), model::setNote, onDismiss)
 
+        ContactDialog.Screening -> {
+            val contact = person is Contact
+            ChoiceDialog(
+                title = stringResource(R.string.everyday_screening_title, isolate(name)),
+                options = screeningChoices(contact).map { choice ->
+                    Option(choice, stringResource(screeningOption(choice, contact)))
+                },
+                selected = screeningChoice(state.prefs?.screening, contact),
+                onSelect = model::chooseScreening,
+                onDismiss = onDismiss,
+            )
+        }
+
+        ContactDialog.Merge -> MergeDialog(name, model, onDismiss)
+
         ContactDialog.Block -> {
             val number = person.primaryNumber?.number ?: return
             ConfirmDialog(
@@ -83,6 +105,59 @@ internal fun ContactDialogs(
             )
         }
     }
+}
+
+/** Picks the contact to merge this one with, and asks before doing it. */
+@Composable
+private fun MergeDialog(name: String, model: ContactViewModel, onDismiss: () -> Unit) {
+    val others by model.others.collectAsStateWithLifecycle(emptyList())
+    var chosen by remember { mutableStateOf<Contact?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val numbers = rememberPhoneNumberFormat()
+    val other = chosen
+    if (other != null) {
+        ConfirmDialog(
+            title = stringResource(R.string.everyday_book_merge_title),
+            text = stringResource(
+                R.string.everyday_book_merge_text,
+                listOf(name, other.name).joinToString { isolate(it) },
+            ),
+            confirm = stringResource(R.string.everyday_book_merge),
+            onConfirm = {
+                model.mergeWith(other.id)
+                onDismiss()
+            },
+            // The confirmation closes by itself after confirming too.
+            onDismiss = { chosen = null },
+        )
+        return
+    }
+    val search = stringResource(R.string.everyday_search_contacts)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.everyday_book_merge_with)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    query,
+                    { query = it },
+                    Modifier.fillMaxWidth(),
+                    label = { Text(search) },
+                    singleLine = true,
+                )
+                LazyColumn {
+                    items(others.filter { it.matchesText(query) }) { contact ->
+                        DialogRow(
+                            contact.name,
+                            onClick = { chosen = contact },
+                            supporting = contact.primaryNumber?.number?.let(numbers::display),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.everyday_cancel)) } },
+    )
 }
 
 @Composable

@@ -3,7 +3,11 @@ package dev.smartdialer.androiddata
 import android.provider.CallLog.Calls
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.ContactsContract.Contacts
+import android.provider.ContactsContract.Data
 import android.provider.ContactsContract.PhoneLookup
+import android.provider.ContactsContract.RawContacts
+import dev.smartdialer.androiddata.calllog.olderThanCursor
+import dev.smartdialer.androiddata.provider.ContactChange
 import dev.smartdialer.androiddata.provider.ProviderGateway
 import dev.smartdialer.androiddata.provider.ProviderQuery
 import dev.smartdialer.androiddata.provider.Row
@@ -14,6 +18,8 @@ import dev.smartdialer.model.PhoneNumber
 
 internal typealias Columns = MutableMap<String, Any?>
 
+private const val CURSOR_ARGS = 3
+
 /**
  * The contacts and call log of a pretend phone. It understands the two kinds of selection the
  * module writes: `column IN (?,…)` and `column != ?`.
@@ -22,6 +28,19 @@ internal class FakeProvider : ProviderGateway {
     val contacts = mutableListOf<Columns>()
     val phones = mutableListOf<Columns>()
     val calls = mutableListOf<Columns>()
+    val rawContacts = mutableListOf<Columns>()
+    val fields = mutableListOf<Columns>()
+
+    /** Every change to the contacts, oldest first. */
+    val applied = mutableListOf<ContactChange>()
+
+    /** Whether joining raw contacts has no effect, as when Android keeps them apart. */
+    var keepsApart = false
+
+    /** The lookup keys written to each document, the contacts that give no vCard, and a bad document. */
+    val documents = mutableMapOf<String, List<String>>()
+    val unreadableCards = mutableSetOf<String>()
+    var unwritable: String? = null
 
     /** Lookup keys that now point somewhere else, old to new. */
     val movedKeys = mutableMapOf<String, String>()
@@ -138,10 +157,104 @@ internal class FakeProvider : ProviderGateway {
         }
 
         Table.Calls -> calls
+
+        Table.RawContacts -> rawContacts
+
+        Table.Data -> fields
+    }
+
+    /** Adds a raw contact to a contact, giving its id. */
+    fun addRaw(contactRow: Long, readOnly: Boolean = false): Long {
+        val id = ++nextRow
+        rawContacts += mutableMapOf(
+            RawContacts._ID to id,
+            RawContacts.CONTACT_ID to contactRow,
+            RawContacts.RAW_CONTACT_IS_READ_ONLY to if (readOnly) 1 else 0,
+        )
+        return id
+    }
+
+    /** Adds one field to a raw contact, giving its row id. */
+    fun addField(raw: Long, mimeType: String, value: String?, type: Int? = null, readOnly: Boolean = false): Long {
+        val id = ++nextRow
+        fields += mutableMapOf(
+            Data._ID to id,
+            Data.RAW_CONTACT_ID to raw,
+            Data.CONTACT_ID to contactOf(raw),
+            Data.MIMETYPE to mimeType,
+            Data.DATA1 to value,
+            Data.DATA2 to type,
+            Data.IS_READ_ONLY to if (readOnly) 1 else 0,
+        )
+        return id
+    }
+
+    private fun contactOf(raw: Long) = rawContacts.single { it[RawContacts._ID] == raw }.long(RawContacts.CONTACT_ID)
+
+    override fun apply(changes: List<ContactChange>): DataResult<Long?> {
+        blocker(Table.Data, write = true)?.let { return DataResult.Unavailable(it) }
+        if (failing) return DataResult.Unavailable(UnavailableReason.ProviderFailed)
+        applied += changes
+        var added: Long? = null
+        for (change in changes) {
+            when (change) {
+                ContactChange.NewRawContact -> {
+                    val contact = ++nextRow
+                    contacts += mutableMapOf(Contacts._ID to contact, Contacts.LOOKUP_KEY to "new-$contact")
+                    added = addRaw(contact)
+                }
+
+                is ContactChange.AddData -> {
+                    val raw = change.rawContact ?: checkNotNull(added)
+                    val id = addField(raw, change.mimeType, null)
+                    fields.single { it[Data._ID] == id }.putAll(change.values)
+                }
+
+                is ContactChange.ChangeData ->
+                    fields.single { it[Data._ID] == change.rowId }.putAll(change.values)
+
+                is ContactChange.RemoveData -> fields.removeAll { it[Data._ID] == change.rowId }
+
+                is ContactChange.Join -> if (!keepsApart) join(change.first, change.second)
+            }
+        }
+        announce(calls = false)
+        return DataResult.Ready(added)
+    }
+
+    private fun join(first: Long, second: Long) {
+        val into = contactOf(first)
+        val from = contactOf(second)
+        if (into == from) return
+        rawContacts.filter { it[RawContacts.CONTACT_ID] == from }.forEach { it[RawContacts.CONTACT_ID] = into }
+        phones.filter { it[Phone.CONTACT_ID] == from }.forEach { it[Phone.CONTACT_ID] = into }
+        val old = contacts.single { it[Contacts._ID] == from }
+        movedKeys[old[Contacts.LOOKUP_KEY] as String] =
+            contacts.single { it[Contacts._ID] == into }[Contacts.LOOKUP_KEY] as String
+        contacts.remove(old)
+    }
+
+    override fun writeVcards(lookupKeys: List<String>, destination: String): DataResult<Int> {
+        blocker(Table.Contacts)?.let { return DataResult.Unavailable(it) }
+        if (failing || destination == unwritable) return DataResult.Unavailable(UnavailableReason.ProviderFailed)
+        val readable = lookupKeys.filterNot { it in unreadableCards }
+        documents[destination] = readable
+        return DataResult.Ready(readable.size)
     }
 
     private fun matcher(selection: String?, args: List<String>): (Columns) -> Boolean {
         if (selection == null) return { true }
+        // A page of the call log that starts past a row already read.
+        val past = " AND $olderThanCursor"
+        if (selection.endsWith(past)) {
+            val before = matcher(selection.removeSuffix(past), args.dropLast(CURSOR_ARGS))
+            val (date, sameDate, id) = args.takeLast(CURSOR_ARGS).map(String::toLong)
+            check(date == sameDate)
+            return { row ->
+                val at = row.long(Calls.DATE)
+                before(row) && (at < date || (at == date && row.long(Calls._ID) < id))
+            }
+        }
         val column = selection.substringBefore(' ')
         return when {
             selection == "$column != ?" -> { row -> row[column].toString() != args.single() }

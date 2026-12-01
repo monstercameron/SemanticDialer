@@ -1,6 +1,10 @@
 package dev.smartdialer.feature.everyday
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.telephony.TelephonyManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -19,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,6 +86,35 @@ internal fun ContactPage(navigator: Navigator, modifier: Modifier = Modifier) {
     // Without a person, as when the pane opens beside its list, the page asks for one.
     val missing = if (person == null) R.string.everyday_contact_choose else R.string.everyday_contact_not_found
     ContactScreen(state, model, navigator, data.origin, missing, modifier)
+    val draft by model.changes.draft.collectAsStateWithLifecycle()
+    draft?.let {
+        ContactEditorDialog(
+            it,
+            onChange = model.changes::change,
+            onSave = model::saveContact,
+            onOtherApp = model::handOver,
+            onDismiss = model.changes::cancel,
+        )
+    }
+    CameraForVideo(model)
+}
+
+/** Asks for the camera, if need be, once a video call is wanted. */
+@Composable
+private fun CameraForVideo(model: ContactViewModel) {
+    val wanted by model.videoWanted.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    // The page may be drawn where nothing can ask, such as a design preview.
+    if (wanted == null) return
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission(), model::startVideo)
+    LaunchedEffect(wanted) {
+        val camera = Manifest.permission.CAMERA
+        if (context.checkSelfPermission(camera) == PackageManager.PERMISSION_GRANTED) {
+            model.startVideo(true)
+        } else {
+            ask.launch(camera)
+        }
+    }
 }
 
 @Composable
@@ -130,6 +164,9 @@ private fun ContactScreen(
                 details(person, state, model, origin)
                 item(key = "settings") { ContactSettings(person, state, origin, navigator) { dialog = it } }
                 item(key = "notes") { ContactNotes(state) { dialog = ContactDialog.Note } }
+                if (person is Contact && model.canMerge) {
+                    item(key = "merge") { MergeRow { dialog = ContactDialog.Merge } }
+                }
                 item(key = "block") {
                     BlockRow(person) {
                         // Contacts are never blocked, so for them only the rules are shown.
@@ -190,10 +227,11 @@ private fun ContactButtons(person: Person, name: String, model: ContactViewModel
         )
         ActionButton(
             stringResource(R.string.everyday_contact_video),
-            model::video,
+            { number?.let(model::video) },
             Modifier.weight(1f),
             icon = Icons.Rounded.Videocam,
             size = ActionSize.Medium,
+            enabled = number != null,
         )
     }
 }

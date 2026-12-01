@@ -43,6 +43,7 @@ import dev.smartdialer.model.CallDirection
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
 import dev.smartdialer.model.Party
+import dev.smartdialer.model.PersonScreening
 import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.model.RuleAction
 import kotlinx.coroutines.CoroutineScope
@@ -179,6 +180,14 @@ class CallAssistant(private val ports: AssistantPorts, private val scope: Corout
             !mayBeScreenedAutomatically(target.party, caller.contact)
         ) {
             return NotStartedReason.Contact
+        }
+        // Never means not by hand either; Ring only stops the assistant acting by itself.
+        val screeningAsked = task as? AssistantTask.Screen
+        if (screeningAsked != null) {
+            val choice = caller.screening
+            val refused = choice == PersonScreening.Never ||
+                (screeningAsked.automatic && choice == PersonScreening.Ring)
+            if (refused) return NotStartedReason.NeverScreened
         }
         val mode = if (task is AssistantTask.Screen) AssistantMode.Screening else AssistantMode.TakingMessage
         val blocker = try {

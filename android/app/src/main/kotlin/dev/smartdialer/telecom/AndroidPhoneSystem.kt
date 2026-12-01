@@ -2,6 +2,7 @@ package dev.smartdialer.telecom
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.telecom.PhoneAccount
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import dev.smartdialer.androiddata.sims.simIdOf
@@ -29,6 +30,20 @@ internal class AndroidPhoneSystem(context: Context) : PhoneSystem {
     override fun request(number: PhoneNumber, sim: SimId?): Boolean = calls.placeOn(number.raw, sim?.let(::account))
 
     override fun openSystemDialer(number: PhoneNumber): Boolean = calls.openSystemDialer(number.raw)
+
+    /** Telecom says of each account whether it can place a video call now. */
+    @SuppressLint("MissingPermission")
+    override fun videoSims(): Set<SimId> = accounts().filterValues { handle ->
+        checkNotNull(telecom).getPhoneAccount(handle)?.hasCapabilities(PhoneAccount.CAPABILITY_VIDEO_CALLING) == true
+    }.keys
+
+    @SuppressLint("MissingPermission")
+    override fun defaultSim(): SimId? = checkNotNull(telecom)
+        .getDefaultOutgoingPhoneAccount(PhoneAccount.SCHEME_TEL)
+        ?.let { simIdOf(it.componentName.flattenToString(), it.id) }
+
+    override fun requestVideo(number: PhoneNumber, sim: SimId?): Boolean =
+        calls.placeVideo(number.raw, sim?.let(::account))
 
     @SuppressLint("MissingPermission")
     override fun voicemail(sim: SimId?): VoicemailResult {

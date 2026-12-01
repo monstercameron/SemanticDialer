@@ -5,7 +5,9 @@ import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.domain.capability.PauseReason
 import dev.smartdialer.domain.data.CallFilter
 import dev.smartdialer.domain.data.CallLogRepository
+import dev.smartdialer.domain.data.CallPage
 import dev.smartdialer.domain.data.DataOrigin
+import dev.smartdialer.domain.data.HistoryEnd
 import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.telecom.CallAction
 import dev.smartdialer.model.CallEntry
@@ -17,6 +19,7 @@ import dev.smartdialer.model.PlaceId
 import dev.smartdialer.model.PlaceTag
 import dev.smartdialer.testing.capability.FakeFeatureRegistry
 import dev.smartdialer.testing.data.FakeRepositories
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -61,6 +64,40 @@ class HomeViewModelTest {
         val state = watch(model(fakes.repositories).state)
 
         assertEquals(listOf(2), state().rows().map { it.count })
+    }
+
+    @Test
+    fun aLongHistoryIsReadPageByPageToItsEnd() = main.run {
+        val fakes = FakeRepositories(DataOrigin.Real)
+        fakes.contacts.put(BEN)
+        repeat(450) { fakes.callLog.put(call("c$it", BEN, CallKind.Outgoing, Duration.ofMinutes(it.toLong()))) }
+        val home = model(fakes.repositories)
+        val state = watch(home.state)
+
+        assertEquals(CALL_PAGE_SIZE, state().moreAfter)
+        assertEquals(HistoryEnd.More, state().olderEnd)
+        home.readMore(CALL_PAGE_SIZE)
+        assertEquals(2 * CALL_PAGE_SIZE, state().moreAfter)
+        home.readMore(2 * CALL_PAGE_SIZE)
+
+        assertEquals(450, state().rows().sumOf { it.count })
+        assertEquals(HistoryEnd.Complete, state().olderEnd)
+        assertNull(state().moreAfter)
+    }
+
+    @Test
+    fun olderCallsThatCannotBeReadAreNotCalledTheEnd() = main.run {
+        val fakes = filledRepositories()
+        val log = object : CallLogRepository by fakes.callLog {
+            override fun page(filter: CallFilter, limit: Int) = flow {
+                emit(CallPage(fakes.callLog.calls(filter, limit).first(), HistoryEnd.Failed))
+            }
+        }
+        val state = watch(model(fakes.with(callLog = log)).state)
+
+        assertEquals(3, state().rows().size)
+        assertEquals(HistoryEnd.Failed, state().olderEnd)
+        assertNull(state().moreAfter)
     }
 
     @Test
@@ -128,9 +165,9 @@ class HomeViewModelTest {
         val fakes = filledRepositories()
         var broken = true
         val log = object : CallLogRepository by fakes.callLog {
-            override fun calls(filter: CallFilter, limit: Int) = flow<List<CallEntry>> {
+            override fun page(filter: CallFilter, limit: Int) = flow<CallPage> {
                 if (broken) error("unreadable")
-                fakes.callLog.calls(filter, limit).collect { emit(it) }
+                fakes.callLog.page(filter, limit).collect { emit(it) }
             }
         }
         val home = model(fakes.with(callLog = log))

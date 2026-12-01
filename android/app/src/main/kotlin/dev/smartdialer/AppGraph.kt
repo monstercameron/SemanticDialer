@@ -52,6 +52,7 @@ import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.lists.CallerLists
 import dev.smartdialer.domain.lists.ListedCaller
 import dev.smartdialer.domain.lists.NumberListRepository
+import dev.smartdialer.domain.lists.NumberLookupResult
 import dev.smartdialer.domain.location.CurrentPlace
 import dev.smartdialer.domain.platform.AppDispatchers
 import dev.smartdialer.domain.platform.IdSource
@@ -216,6 +217,10 @@ internal class AppGraph(private val app: Application) {
 
     /** The imported number lists, or null when they cannot be opened. */
     private suspend fun lists(): NumberListRepository? = (numberLists.await() as? OpenListsResult.Ready)?.lists
+
+    /** What the imported lists say about a number the user asks about. Nothing leaves the phone. */
+    suspend fun lookUpNumber(number: PhoneNumber): NumberLookupResult =
+        lists()?.lookUp(number, simDiallingPlan(app)) ?: NumberLookupResult.Unavailable
 
     /** The user's own data. */
     val realData by lazy {

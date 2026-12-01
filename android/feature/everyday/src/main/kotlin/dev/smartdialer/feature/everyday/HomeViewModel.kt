@@ -7,14 +7,15 @@ import dev.smartdialer.domain.capability.FeatureRegistry
 import dev.smartdialer.domain.capability.Fix
 import dev.smartdialer.domain.capability.PauseReason
 import dev.smartdialer.domain.data.CallFilter
+import dev.smartdialer.domain.data.CallPage
 import dev.smartdialer.domain.data.DataOrigin
+import dev.smartdialer.domain.data.HistoryEnd
 import dev.smartdialer.domain.data.NotesFilter
 import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.data.linkRecords
 import dev.smartdialer.domain.data.personId
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.domain.telecom.TelecomGateway
-import dev.smartdialer.model.CallEntry
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.Person
 import dev.smartdialer.model.PersonId
@@ -92,15 +93,23 @@ internal class HomeViewModel(
         Query(kind.filter.copy(place = at), most)
     }.distinctUntilChanged()
 
-    private val calls: Flow<Load<Pair<Query, List<CallEntry>>>> = retry.load {
-        query.flatMapLatest { asked -> data.callLog.calls(asked.filter, asked.limit).map { asked to it } }
+    private val calls: Flow<Load<Pair<Query, CallPage>>> = retry.load {
+        query.flatMapLatest { asked -> data.callLog.page(asked.filter, asked.limit).map { asked to it } }
     }
 
-    private val sections: Flow<Pair<Load<List<DaySection>>, Int?>> = calls.flatMapLatest { load ->
+    /** The calls to show, and how their list goes on. */
+    private data class Listed(
+        val calls: Load<List<DaySection>>,
+        val moreAfter: Int? = null,
+        val end: HistoryEnd = HistoryEnd.More,
+    )
+
+    private val sections: Flow<Listed> = calls.flatMapLatest { load ->
         if (load !is Load.Ready) {
-            flowOf((if (load == Load.Failed) Load.Failed else Load.Loading) to null)
+            flowOf(Listed(if (load == Load.Failed) Load.Failed else Load.Loading))
         } else {
-            val (asked, list) = load.value
+            val (asked, page) = load.value
+            val list = page.calls
             val ids = list.mapNotNull { it.party.personId }.toSet()
             // The calls that were recorded, by the ids the history has for them.
             val recorded = combine(
@@ -130,7 +139,7 @@ internal class HomeViewModel(
                     time.zone(),
                     detail.spam,
                 )
-                Load.Ready(shown) to asked.limit.takeIf { list.size >= it }
+                Listed(Load.Ready(shown), asked.limit.takeIf { page.end == HistoryEnd.More }, page.end)
             }
         }
     }
@@ -176,7 +185,7 @@ internal class HomeViewModel(
         data.settings.appearance.value,
         sections,
         clock.now,
-    ) { top, people, appearance, (shown, more), now ->
+    ) { top, people, appearance, listed, now ->
         HomeState(
             access = top.access,
             assistant = top.assistant,
@@ -185,8 +194,9 @@ internal class HomeViewModel(
             filter = top.filter,
             places = top.places,
             place = top.place,
-            calls = shown,
-            moreAfter = more,
+            calls = listed.calls,
+            moreAfter = listed.moreAfter,
+            olderEnd = listed.end,
             now = now,
         )
     }.asState(HomeState(now = time.now()))

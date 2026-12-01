@@ -12,20 +12,35 @@ import android.os.Bundle
 import android.telecom.PhoneAccount
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
+import android.telecom.VideoProfile
 import android.telephony.TelephonyManager
 import android.util.Log
 import dev.smartdialer.MainActivity
 import dev.smartdialer.R
-import dev.smartdialer.feature.everyday.DialAnswer
-import dev.smartdialer.feature.everyday.KeypadDialer
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.platform.telecom.CallModuleOwner
 
 // Numbers are never written to the log.
 private const val TAG = "SmartDialerDial"
 
-/** Places real calls for the keypad, when this app is allowed to. */
-internal class AndroidDialer(private val context: Context) : KeypadDialer {
+/** What became of a request to call a number back. */
+internal sealed interface DialAnswer {
+    /** The call is on its way. */
+    data object Placed : DialAnswer
+
+    /** Nothing more to do here. [message], if there is one, says why the call did not go out. */
+    data class Stayed(val message: String? = null) : DialAnswer
+
+    /** Calls cannot be placed by this app; [reason] says why. */
+    data class Blocked(val reason: String) : DialAnswer
+}
+
+/**
+ * Places real calls for the app's own parts, such as a missed call's "Call back", when this app is
+ * allowed to. Pages never use it: they call through the telecom gateway of their own data, so that a
+ * sample page cannot reach the phone.
+ */
+internal class AndroidDialer(private val context: Context) {
     private val system = AndroidCallSystem(context)
     private val calls = OutgoingCalls(system) { number ->
         checkNotNull(context.getSystemService(TelephonyManager::class.java)).isEmergencyNumber(number)
@@ -34,30 +49,11 @@ internal class AndroidDialer(private val context: Context) : KeypadDialer {
     /** Why calls cannot be placed, in words for the user, or null when they can. */
     fun blockedReason(): String? = system.blocker()?.let(::reason)
 
-    override fun call(number: String): DialAnswer = when (val outcome = calls.dial(number)) {
+    fun call(number: String): DialAnswer = when (val outcome = calls.dial(number)) {
         DialOutcome.Placed -> DialAnswer.Placed
         DialOutcome.SystemDialer -> DialAnswer.Stayed()
-        is DialOutcome.Preview -> DialAnswer.Preview(reason(outcome.blocker))
+        is DialOutcome.Preview -> DialAnswer.Blocked(reason(outcome.blocker))
         DialOutcome.Failed -> DialAnswer.Stayed(context.getString(R.string.call_failed))
-    }
-
-    override fun voicemail(): DialAnswer {
-        system.blocker()?.let { return DialAnswer.Preview(reason(it)) }
-        return when (val step = system.voicemailStep()) {
-            VoicemailStep.Call ->
-                if (system.placeVoicemail()) {
-                    DialAnswer.Placed
-                } else {
-                    DialAnswer.Stayed(context.getString(R.string.voicemail_failed))
-                }
-
-            is VoicemailStep.SetUp ->
-                if (system.openVoicemailSettings(step.account)) {
-                    DialAnswer.Stayed(context.getString(R.string.voicemail_not_set))
-                } else {
-                    DialAnswer.Stayed(context.getString(R.string.voicemail_failed))
-                }
-        }
     }
 
     private fun reason(blocker: CallBlocker): String = context.getString(
@@ -88,14 +84,22 @@ internal class AndroidCallSystem(private val context: Context) : CallSystem {
     fun placeOn(number: String, account: PhoneAccountHandle?): Boolean =
         request(Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null), account).also { noteDialing(number) }
 
+    /** [placeOn] asking for video both ways. The caller has checked that the account can. */
+    fun placeVideo(number: String, account: PhoneAccountHandle?): Boolean = request(
+        Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null),
+        account,
+        VideoProfile.STATE_BIDIRECTIONAL,
+    ).also { noteDialing(number) }
+
     fun placeVoicemail(account: PhoneAccountHandle? = null): Boolean =
         request(Uri.fromParts(PhoneAccount.SCHEME_VOICEMAIL, "", null), account)
 
     /** When no account is named, Android uses the default one or asks the call screen to choose. */
     @SuppressLint("MissingPermission")
-    private fun request(address: Uri, account: PhoneAccountHandle?): Boolean = try {
+    private fun request(address: Uri, account: PhoneAccountHandle?, video: Int? = null): Boolean = try {
         val extras = Bundle()
         if (account != null) extras.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, account)
+        if (video != null) extras.putInt(TelecomManager.EXTRA_START_CALL_WITH_VIDEO_STATE, video)
         checkNotNull(telecom).placeCall(address, extras)
         true
     } catch (refused: RuntimeException) {

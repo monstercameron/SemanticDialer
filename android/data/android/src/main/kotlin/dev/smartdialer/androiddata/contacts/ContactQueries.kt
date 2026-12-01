@@ -45,6 +45,15 @@ internal fun contactsQuery(lookupKeys: List<String>? = null) = ProviderQuery(
     sort = "${Contacts.STARRED} DESC, ${Contacts.SORT_KEY_PRIMARY}",
 )
 
+/** The contact kept in the row [rowId]. */
+internal fun contactsByRowQuery(rowId: Long) = ProviderQuery(
+    Table.Contacts,
+    contactColumns,
+    limit = 1,
+    selection = inClause(Contacts._ID, 1),
+    args = listOf(rowId.toString()),
+)
+
 /** The contact [lookupKey] points to now. */
 internal fun contactByKeyQuery(lookupKey: String) =
     ProviderQuery(Table.ContactByKey(lookupKey), contactColumns, limit = 1)

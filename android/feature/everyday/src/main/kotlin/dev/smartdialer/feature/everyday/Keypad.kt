@@ -16,6 +16,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
@@ -28,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.smartdialer.ui.components.ActionSize
+import dev.smartdialer.ui.format.rememberPhoneNumberFormat
 import dev.smartdialer.ui.nav.Destination
 import dev.smartdialer.ui.nav.LocalFeatures
 import dev.smartdialer.ui.nav.LocalRepositories
@@ -82,8 +86,33 @@ internal fun KeypadPage(navigator: Navigator, modifier: Modifier = Modifier) {
 private fun KeypadScreen(model: KeypadViewModel, navigator: Navigator, modifier: Modifier = Modifier) {
     val state by model.state.collectAsStateWithLifecycle()
     val typed by model.typed.collectAsStateWithLifecycle()
-    val dialer = LocalKeypadDialer.current
+    val picking by model.picking.collectAsStateWithLifecycle()
+    var listing by rememberSaveable { mutableStateOf(false) }
+    val numbers = rememberPhoneNumberFormat()
     val title = stringResource(R.string.everyday_keypad_title)
+    val dialNames = state.speedDial.mapValues { (_, dial) -> dial.name ?: numbers.display(dial.number) }
+
+    if (listing) {
+        SpeedDialList(
+            assigned = dialNames,
+            onPick = { key ->
+                listing = false
+                model.pickSpeedDial(key)
+            },
+            onDismiss = { listing = false },
+        )
+    }
+    picking?.let { key ->
+        val choices by model.choices.collectAsStateWithLifecycle(emptyList())
+        SpeedDialPicker(
+            key = key,
+            choices = choices,
+            assigned = key in state.speedDial,
+            onChoose = { person, number -> model.assignSpeedDial(key, person, number) },
+            onClear = { model.clearSpeedDial(key) },
+            onDismiss = model::stopPicking,
+        )
+    }
 
     BoxWithConstraints(modifier.fillMaxSize().semantics { paneTitle = title }) {
         val wide = maxWidth >= 600.dp
@@ -100,10 +129,19 @@ private fun KeypadScreen(model: KeypadViewModel, navigator: Navigator, modifier:
                 Keys(
                     sizes,
                     onType = model::type,
-                    // Holding 1 means voicemail only before a number has been started.
-                    onVoicemail = if (typed.isEmpty()) ({ model.voicemail(dialer) }) else null,
+                    // Holding a key calls someone only before a number has been started.
+                    shortcuts = if (typed.isEmpty()) {
+                        DialShortcuts(model::voicemail, model::holdSpeedDial, dialNames)
+                    } else {
+                        null
+                    },
                 )
-                CallButton(sizes, enabled = typed.isNotEmpty(), onClick = { model.call(dialer) })
+                CallButton(
+                    sizes,
+                    enabled = typed.isNotEmpty(),
+                    onClick = model::call,
+                    onSpeedDial = { listing = true },
+                )
             }
         }
         val padding = Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 12.dp)

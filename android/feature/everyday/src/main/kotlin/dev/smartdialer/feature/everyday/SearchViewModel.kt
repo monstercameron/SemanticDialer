@@ -12,6 +12,7 @@ import dev.smartdialer.domain.data.PersonPrefsRepository
 import dev.smartdialer.domain.data.SearchField
 import dev.smartdialer.domain.data.SearchHit
 import dev.smartdialer.domain.data.personId
+import dev.smartdialer.domain.lists.NumberLookupResult
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.model.Contact
 import dev.smartdialer.model.PersonId
@@ -66,18 +67,21 @@ internal data class SearchState(
     val inText: Load<List<TextMatch>> = Load.Ready(emptyList()),
     val access: CapabilityState = CapabilityState.Paused(PauseReason.Unknown),
     val now: Instant = Instant.EPOCH,
+    /** What the imported lists say about a typed number, or null when no number is typed. */
+    val listed: NumberCheck? = null,
 )
 
-/** Search over contacts, contact notes, call notes and transcripts. */
+/** Search over contacts, contact notes, call notes and transcripts, and number look-up. */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class SearchViewModel(
-    origin: DataOrigin,
+    private val origin: DataOrigin,
     private val contacts: ContactRepository,
     private val prefs: PersonPrefsRepository,
     private val notes: CallNotesRepository,
     features: FeatureRegistry,
     time: TimeSource,
     spam: StateFlow<Set<PhoneNumber>> = MutableStateFlow(emptySet()),
+    lookups: NumberLookups? = null,
 ) : PageViewModel() {
     private val retry = Retry()
     private val clock = DayClock(time)
@@ -111,13 +115,38 @@ internal class SearchViewModel(
             }
         }
 
+    // The user's own lists say nothing on a sample page.
+    private val ownLookups = lookups.takeIf { origin == DataOrigin.Real }
+
+    private val listed: Flow<NumberCheck?> = combine(wanted, shown, ::Pair).flatMapLatest { (words, _) ->
+        val number = numberToLookUp(words)
+        if (ownLookups == null || number == null) {
+            flowOf(null)
+        } else {
+            flow {
+                // The answer for other text is taken down at once.
+                emit(null)
+                delay(SEARCH_PAUSE_MILLIS)
+                val contact = contacts.lookup(number) as? Contact
+                emit(
+                    if (contact != null) {
+                        NumberCheck.Contact(contact.name)
+                    } else {
+                        NumberCheck.Looked(ownLookups.lookUp(number))
+                    },
+                )
+            }.orElse(NumberCheck.Looked(NumberLookupResult.Unavailable))
+        }
+    }
+
     val state: StateFlow<SearchState> = combine(
         people,
         inText,
         features.access(origin, FeatureId.Recents),
         clock.now,
-    ) { found, (words, matches), access, now ->
-        SearchState(words, found, matches, access, now)
+        listed,
+    ) { found, (words, matches), access, now, check ->
+        SearchState(words, found, matches, access, now, check)
     }.asState(SearchState(now = time.now()))
 
     private suspend fun search(words: String, spam: Set<PhoneNumber>): List<TextMatch> {

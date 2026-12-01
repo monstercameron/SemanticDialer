@@ -22,7 +22,6 @@ import android.widget.Toast
 import dev.smartdialer.MainActivity
 import dev.smartdialer.R
 import dev.smartdialer.appGraph
-import dev.smartdialer.feature.everyday.DialAnswer
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.ui.format.phoneNumberFormat
 import kotlinx.coroutines.runBlocking
@@ -454,7 +453,7 @@ class MissedCallActivity : Activity() {
                 }
 
                 // The keypad says why it cannot call.
-                is DialAnswer.Preview -> openKeypad(number)
+                is DialAnswer.Blocked -> openKeypad(number)
             }
         } else if (caller?.others == true) {
             // Several callers: the call history shows them all.

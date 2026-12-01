@@ -26,6 +26,28 @@ internal sealed interface Table {
 
     /** The call log. */
     data object Calls : Table
+
+    /** The entries each account keeps; one contact may be made of several. */
+    data object RawContacts : Table
+
+    /** The names, numbers and other fields of raw contacts. */
+    data object Data : Table
+}
+
+/** One step of a change to the contacts. A batch of them is saved all together or not at all. */
+internal sealed interface ContactChange {
+    /** A new contact kept on this phone, in no account. */
+    data object NewRawContact : ContactChange
+
+    /** A new field, of the raw contact [rawContact], or of the batch's new one when null. */
+    data class AddData(val rawContact: Long?, val mimeType: String, val values: Map<String, Any?>) : ContactChange
+
+    data class ChangeData(val rowId: Long, val values: Map<String, Any?>) : ContactChange
+
+    data class RemoveData(val rowId: Long) : ContactChange
+
+    /** Shows two raw contacts as one contact. */
+    data class Join(val first: Long, val second: Long) : ContactChange
 }
 
 /** One read. There is no way to ask without a [limit]. */
@@ -65,6 +87,16 @@ internal interface ProviderGateway {
 
     /** Calls [onChange] after each change to [table] until closed, or null when it may not be watched. */
     fun observe(table: Table, onChange: () -> Unit): AutoCloseable?
+
+    /** Makes the [changes] to the contacts. The answer is the id of the new raw contact, if one was made. */
+    fun apply(changes: List<ContactChange>): DataResult<Long?>
+
+    /**
+     * Writes the vCards of the contacts with these [lookupKeys] to the document at [destination].
+     * The answer is how many were written; a contact that cannot be read is passed over. A document
+     * that cannot be written fails the whole.
+     */
+    fun writeVcards(lookupKeys: List<String>, destination: String): DataResult<Int>
 }
 
 /** The most values put into one `IN (…)`, well below what SQLite accepts. */

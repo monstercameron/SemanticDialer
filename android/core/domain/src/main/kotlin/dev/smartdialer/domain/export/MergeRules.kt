@@ -66,6 +66,9 @@ fun mergePrefs(local: PersonPrefs, imported: PersonPrefs, madeStricter: Set<Regi
             tone = local.sound.tone ?: imported.sound.tone,
             pattern = local.sound.pattern ?: imported.sound.pattern,
         ),
+        screening = local.screening ?: imported.screening,
+        // Key by key: a key set here keeps its number.
+        speedDial = imported.speedDial + local.speedDial,
     )
 }
 

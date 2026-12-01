@@ -7,6 +7,7 @@ import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PlaceId
 import dev.smartdialer.model.PlaceTag
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /** Which calls to list. Every part that is set must hold. */
 data class CallFilter(
@@ -20,10 +21,34 @@ data class CallFilter(
     val person: PersonId? = null,
 )
 
+/** What lies past the last call of a [CallPage]. */
+enum class HistoryEnd {
+    /** There may be older calls: ask again with a larger limit. */
+    More,
+
+    /** The history has no older matching call. */
+    Complete,
+
+    /** Older calls could not be read, so nothing is known about them. */
+    Failed,
+}
+
+/** The newest matching calls, and what lies past them. */
+data class CallPage(val calls: List<CallEntry>, val end: HistoryEnd)
+
 /** The call history. */
 interface CallLogRepository {
     /** The matching calls, newest first. */
     fun calls(filter: CallFilter = CallFilter(), limit: Int): Flow<List<CallEntry>>
+
+    /**
+     * At most [limit] matching calls, newest first, saying whether the history goes on. There is no
+     * largest limit: a list reaches the oldest call by asking again with a larger one. A source that
+     * can fail part way through overrides this, as [calls] cannot say that it did.
+     */
+    fun page(filter: CallFilter = CallFilter(), limit: Int): Flow<CallPage> = calls(filter, limit).map {
+        CallPage(it, if (it.size < limit) HistoryEnd.Complete else HistoryEnd.More)
+    }
 
     /** One call, or null when there is no call with this id. */
     fun call(id: CallId): Flow<CallEntry?>

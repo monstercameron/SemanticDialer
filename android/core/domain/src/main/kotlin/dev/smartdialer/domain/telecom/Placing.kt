@@ -110,11 +110,119 @@ class OutgoingCallRouter(private val system: OutgoingCallSystem, private val eme
         }
     }
 
-    private fun mayBeEmergency(number: PhoneNumber) = attempt(true) { emergency.isEmergency(number) }
+    /** Whether [number] is, or may be, an emergency number. A phone that cannot tell says yes. */
+    fun mayBeEmergency(number: PhoneNumber): Boolean = attempt(true) { emergency.isEmergency(number) }
+}
 
-    private inline fun <T> attempt(ifItThrows: T, block: () -> T): T = try {
-        block()
-    } catch (unreadable: RuntimeException) {
-        ifItThrows
+private inline fun <T> attempt(ifItThrows: T, block: () -> T): T = try {
+    block()
+} catch (unreadable: RuntimeException) {
+    ifItThrows
+}
+
+/** Why a video call cannot be made. */
+enum class VideoBlocker {
+    NotDefaultDialer,
+    NoPhonePermission,
+
+    /** Emergency numbers, and numbers that may be one, are only ever called as ordinary calls. */
+    EmergencyNumber,
+
+    /** No account on the phone can place video calls now: the carrier, plan or network does not. */
+    NoVideoAccount,
+
+    /** The SIM this call would use cannot, although another account can. */
+    SimWithoutVideo,
+
+    /** This phone cannot start video calls at all. */
+    NotSupported,
+}
+
+/** What became of a request to start a video call. */
+sealed interface VideoResult {
+    /** Android has the call, asked for with video. */
+    data object Placed : VideoResult
+
+    /** Nothing was dialed, because of [blocker]. */
+    data class Refused(val blocker: VideoBlocker) : VideoResult
+
+    /** Nothing was dialed. */
+    data object Failed : VideoResult
+}
+
+/** The parts of the phone that a video call needs. Any of them may throw. */
+interface VideoCallSystem {
+    /** Null when the app may place calls. */
+    fun blocker(): PlaceBlocker?
+
+    /** The SIMs that can place calls now. */
+    fun sims(): Set<SimId>
+
+    /** Those that can place video calls now. */
+    fun videoSims(): Set<SimId> = emptySet()
+
+    /** The account used when none is named, or null when the phone asks each time. */
+    fun defaultSim(): SimId? = null
+
+    /** Asks the phone for a video call to [number]. False when it refused. */
+    fun requestVideo(number: PhoneNumber, sim: SimId?): Boolean = false
+}
+
+/**
+ * Starts the video calls the user asks for, only where Telecom and the account support them. It
+ * never turns the request into an ordinary call by itself: it says why instead, and never dials an
+ * emergency number, which [OutgoingCallRouter] handles.
+ */
+class VideoCallRouter(private val system: VideoCallSystem, private val emergency: EmergencyNumbers) {
+    private sealed interface Plan {
+        data class Call(val sim: SimId?) : Plan
+
+        data class No(val result: VideoResult) : Plan
     }
+
+    /** Why a video call to [number] with [sim] cannot be made, or null when it can be asked for. */
+    fun blocker(number: PhoneNumber, sim: SimId? = null): VideoBlocker? =
+        when (val result = (plan(number, sim) as? Plan.No)?.result) {
+            null -> null
+            is VideoResult.Refused -> result.blocker
+            else -> VideoBlocker.NotSupported
+        }
+
+    fun place(number: PhoneNumber, sim: SimId? = null): VideoResult = when (val plan = plan(number, sim)) {
+        is Plan.No -> plan.result
+
+        is Plan.Call ->
+            if (attempt(false) { system.requestVideo(number, plan.sim) }) VideoResult.Placed else VideoResult.Failed
+    }
+
+    private fun plan(number: PhoneNumber, sim: SimId?): Plan {
+        if (number.raw.isBlank()) return Plan.No(VideoResult.Failed)
+        if (attempt(true) { emergency.isEmergency(number) }) return refused(VideoBlocker.EmergencyNumber)
+        return attempt(Plan.No(VideoResult.Failed)) { choose(sim) }
+    }
+
+    private fun choose(sim: SimId?): Plan {
+        when (system.blocker()) {
+            PlaceBlocker.NotDefaultDialer -> return refused(VideoBlocker.NotDefaultDialer)
+            PlaceBlocker.NoPhonePermission -> return refused(VideoBlocker.NoPhonePermission)
+            null -> Unit
+        }
+        val able = system.videoSims()
+        if (able.isEmpty()) return refused(VideoBlocker.NoVideoAccount)
+        val all = system.sims()
+        val named = sim?.takeIf { it in all } ?: system.defaultSim()
+        return when {
+            // Another SIM is never used in its place: it may cost differently.
+            named != null -> if (named in able) Plan.Call(named) else refused(VideoBlocker.SimWithoutVideo)
+
+            able.size == 1 -> Plan.Call(able.single())
+
+            // The phone asks which, which is safe only when every answer can do video.
+            able.containsAll(all) -> Plan.Call(null)
+
+            else -> refused(VideoBlocker.SimWithoutVideo)
+        }
+    }
+
+    private fun refused(blocker: VideoBlocker): Plan = Plan.No(VideoResult.Refused(blocker))
 }

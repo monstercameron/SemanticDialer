@@ -14,7 +14,6 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.smartdialer.domain.capability.FeatureId
+import dev.smartdialer.domain.data.HistoryEnd
 import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.ActionSize
 import dev.smartdialer.ui.components.ActionStyle
@@ -184,13 +184,18 @@ private fun LazyListScope.historyList(
                     SegmentBox(segment) { HistoryRowView(row, navigator, times) }
                 }
             }
-            if (sections.value.isEmpty() && !state.access.needsNotice) {
+            val failed = state.olderEnd == HistoryEnd.Failed
+            if (sections.value.isEmpty() && !state.access.needsNotice && !failed) {
                 item(key = "none") { MessageRow(stringResource(R.string.everyday_no_calls)) }
             }
-            val more = state.moreAfter
-            if (more != null) {
-                item(key = "more") { LaunchedEffect(more) { model.readMore(more) } }
-            }
+            historyEnd(
+                state.olderEnd,
+                state.moreAfter,
+                any = state.hasCalls,
+                paused = state.access.needsNotice,
+                readMore = model::readMore,
+                retry = model::retry,
+            )
         }
     }
 }

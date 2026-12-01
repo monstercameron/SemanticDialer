@@ -9,6 +9,10 @@ import dev.smartdialer.domain.capability.PauseReason
 import dev.smartdialer.domain.data.ContactRepository
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.data.PersonPrefsRepository
+import dev.smartdialer.domain.data.assignSpeedDial
+import dev.smartdialer.domain.data.choicesFor
+import dev.smartdialer.domain.data.clearSpeedDial
+import dev.smartdialer.domain.data.speedDialOf
 import dev.smartdialer.domain.telecom.PlaceBlocker
 import dev.smartdialer.domain.telecom.TelecomGateway
 import dev.smartdialer.domain.telecom.VoicemailResult
@@ -19,19 +23,20 @@ import dev.smartdialer.model.SimId
 import dev.smartdialer.ui.nav.Destination
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** The characters the keypad takes. */
 private const val DIALABLE = "0123456789*#+"
@@ -41,11 +46,17 @@ internal const val MAX_DIGITS = 64
 
 private const val SHOWN_MATCHES = 3
 
+/**
+ * The longest a call waits to learn which SIM was saved for the number. After it the call goes out
+ * with the phone's own choice, and the page says so.
+ */
+internal const val SIM_LOOKUP_MILLIS = 3_000L
+
 /** A contact the typed keys find, with the number to show under the name. */
 internal data class DialMatch(val id: PersonId, val name: String, val number: PhoneNumber?)
 
-/** Who has exactly the number [digits], and the SIM chosen for them. */
-internal data class ExactMatch(val digits: String, val person: PersonId?, val sim: SimId? = null)
+/** What holding a key calls. [name] is null when the contacts do not know the person. */
+internal data class SpeedDial(val key: Int, val person: PersonId, val number: PhoneNumber, val name: String?)
 
 @Immutable
 internal data class KeypadState(
@@ -53,13 +64,17 @@ internal data class KeypadState(
     val digits: String = "",
     /** Null until the contacts have been searched. */
     val matches: List<DialMatch>? = null,
-    val exact: ExactMatch? = null,
     val access: CapabilityState = CapabilityState.Paused(PauseReason.Unknown),
     /** Whether real calls can be made. It never stops the Call button, as emergency calls go through. */
     val calls: CapabilityState = CapabilityState.Available,
+    /** The speed dial keys that call someone. */
+    val speedDial: Map<Int, SpeedDial> = emptyMap(),
 )
 
-/** The keypad: typing, T9 matches and calling. */
+/**
+ * The keypad: typing, T9 matches, speed dial and calling. Every call and voicemail goes to the
+ * telecom gateway of the page's own data, so a sample keypad cannot reach the phone.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class KeypadViewModel(
     private val origin: DataOrigin,
@@ -72,40 +87,56 @@ internal class KeypadViewModel(
     private val digits = MutableStateFlow("")
     private var taken: Pair<PhoneNumber, Any?>? = null
 
+    /** The look-up before a call. Nothing has been asked of the phone while it runs. */
+    private var lookup: Job? = null
+
     /** The number on the keypad. */
     val typed: StateFlow<String> = digits.asStateFlow()
 
-    private data class Found(val digits: String, val matches: List<DialMatch>?, val exact: ExactMatch?)
+    private data class Found(val digits: String, val matches: List<DialMatch>?)
 
     private val found: Flow<Found> = digits.flatMapLatest { keys ->
         if (keys.isEmpty()) {
-            flowOf(Found(keys, null, null))
+            flowOf(Found(keys, null))
         } else {
-            combine(
-                contacts.dialMatches(keys, SHOWN_MATCHES).orElse(emptyList()),
-                exactly(keys),
-            ) { matching, exact -> Found(keys, matching.map { it.match(keys) }, exact) }
+            contacts.dialMatches(keys, SHOWN_MATCHES).orElse(emptyList())
+                .map { matching -> Found(keys, matching.map { it.match(keys) }) }
         }
     }
+
+    private val speedDials: Flow<Map<Int, SpeedDial>> = prefs.changed()
+        .map { speedDialOf(it.values) }
+        .flatMapLatest { saved ->
+            contacts.people(saved.values.map { it.person }.toSet())
+                .orElse(emptyMap())
+                .map { people ->
+                    saved.mapValues { (key, entry) ->
+                        SpeedDial(key, entry.person, entry.number, people[entry.person]?.name)
+                    }
+                }
+        }
+        .orElse(emptyMap())
+        // The keypad is not kept waiting for it.
+        .onStart { emit(emptyMap()) }
 
     val state: StateFlow<KeypadState> = combine(
         found,
         features.access(origin, FeatureId.Recents),
         features.access(origin, FeatureId.Calls),
-    ) { search, access, calls ->
-        KeypadState(search.digits, search.matches, search.exact, access, calls)
+        speedDials,
+    ) { search, access, calls, dials ->
+        KeypadState(search.digits, search.matches, access, calls, dials)
     }.asState(KeypadState())
 
-    private fun exactly(keys: String): Flow<ExactMatch> = flow {
-        val person = contacts.lookup(PhoneNumber(keys))
-        if (person == null) {
-            emit(ExactMatch(keys, null))
-        } else {
-            emitAll(prefs.prefs(person.id).map { ExactMatch(keys, person.id, it.sim) })
-        }
-    }.orElse(ExactMatch(keys, null))
-        // The matches are not kept waiting for it.
-        .onStart { emit(ExactMatch(keys, null)) }
+    private val assigning = MutableStateFlow<Int?>(null)
+
+    /** The speed dial key a person is being chosen for, or null. */
+    val picking: StateFlow<Int?> = assigning.asStateFlow()
+
+    /** The contacts to choose from while [picking]. */
+    val choices: Flow<List<Contact>> = assigning.flatMapLatest { key ->
+        if (key == null) flowOf(emptyList()) else contacts.contacts().orElse(emptyList())
+    }
 
     /** The number shown is the one that has the typed digits, else the first. */
     private fun Contact.match(keys: String): DialMatch {
@@ -115,7 +146,11 @@ internal class KeypadViewModel(
 
     fun type(key: Char) = digits.update { if (it.length < MAX_DIGITS) it + key else it }
 
-    fun erase() = digits.update { it.dropLast(1) }
+    fun erase() {
+        // Changing the number takes back a call that has not been asked for yet.
+        lookup?.cancel()
+        digits.update { it.dropLast(1) }
+    }
 
     /**
      * Puts a number another app asked to dial on the keypad. It never calls. [token] is what
@@ -129,46 +164,103 @@ internal class KeypadViewModel(
         digits.value = number.raw.filter { it in DIALABLE }.take(MAX_DIGITS)
     }
 
-    /** Calls the number as it is now. [dialer] is used by the sample keypad only. */
-    fun call(dialer: KeypadDialer) {
+    /** Calls the number as it is now, with the SIM saved for whoever has it. */
+    fun call() {
         val number = digits.value
         if (number.isEmpty()) return
-        val exact = state.value.exact?.takeIf { it.digits == number }
-        val person = exact?.person ?: PersonId.ofNumber(PhoneNumber(number))
-        if (origin == DataOrigin.Sample) {
-            when (val answer = dialer.call(number)) {
-                DialAnswer.Placed -> digits.value = ""
-
-                is DialAnswer.Stayed -> say(answer.message)
-
-                is DialAnswer.Preview -> {
-                    emit(PageEvent.Say(R.string.everyday_keypad_preview, answer.reason))
-                    viewModelScope.launch {
-                        caller.call(PhoneNumber(number), exact?.sim, person).event?.let(::emit)
-                    }
-                }
-            }
-        } else {
-            viewModelScope.launch {
-                val outcome = caller.call(PhoneNumber(number), exact?.sim, person)
-                // Digits typed while the call was being placed stay.
-                if (outcome.placed) digits.compareAndSet(number, "")
-                outcome.event?.let(::emit)
-            }
+        if (origin == DataOrigin.Sample) emit(PageEvent.Say(R.string.everyday_keypad_preview))
+        place(PhoneNumber(number), person = null) { outcome ->
+            // Digits typed while the call was being placed stay.
+            if (outcome.placed && origin == DataOrigin.Real) digits.compareAndSet(number, "")
         }
     }
 
-    /** Calls voicemail. [dialer] is used by the sample keypad only. */
-    fun voicemail(dialer: KeypadDialer) {
-        if (origin == DataOrigin.Sample) {
-            when (val answer = dialer.voicemail()) {
-                DialAnswer.Placed -> Unit
-
-                is DialAnswer.Stayed -> say(answer.message)
-
-                is DialAnswer.Preview ->
-                    emit(PageEvent.Say(R.string.everyday_keypad_no_voicemail, answer.reason))
+    /** What holding [key] does: calls the number saved for it, or asks who it should call. */
+    fun holdSpeedDial(key: Int) {
+        viewModelScope.launch {
+            val saved = try {
+                speedDialOf(prefs.changed().first().values)[key]
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                emit(PageEvent.Say(R.string.everyday_speed_unreadable))
+                return@launch
             }
+            if (saved == null) assigning.value = key else place(saved.number, saved.person)
+        }
+    }
+
+    /** Starts choosing who [key] calls. */
+    fun pickSpeedDial(key: Int) {
+        assigning.value = key
+    }
+
+    fun stopPicking() {
+        assigning.value = null
+    }
+
+    fun assignSpeedDial(key: Int, person: PersonId, number: PhoneNumber) {
+        stopPicking()
+        save { prefs.assignSpeedDial(key, person, number) }
+    }
+
+    fun clearSpeedDial(key: Int) {
+        stopPicking()
+        save { prefs.clearSpeedDial(key) }
+    }
+
+    /** Who a call is for, and the SIM saved for them. */
+    private data class Saved(val person: PersonId, val sim: SimId?)
+
+    /**
+     * Calls [number] for [person], or for whoever has it when null, once their saved SIM is known.
+     * A number that may be an emergency number is passed on at once: nothing is looked up, and a
+     * look-up still running for another number is given up.
+     */
+    private fun place(number: PhoneNumber, person: PersonId?, done: (CallOutcome) -> Unit = {}) {
+        suspend fun ask(saved: Saved) {
+            val outcome = caller.call(number, saved.sim, saved.person)
+            done(outcome)
+            outcome.event?.let(::emit)
+        }
+        if (telecom.mayBeEmergency(number)) {
+            lookup?.cancel()
+            viewModelScope.launch { ask(Saved(person ?: PersonId.ofNumber(number), null)) }
+            return
+        }
+        // A second tap while the first is still looking places nothing more.
+        if (lookup?.isActive == true) return
+        lookup = viewModelScope.launch {
+            val saved = savedFor(number, person)
+            // Apart from the look-up, so that giving that up never cuts a request off.
+            viewModelScope.launch { ask(saved) }
+        }
+    }
+
+    private suspend fun savedFor(number: PhoneNumber, person: PersonId?): Saved {
+        val saved = try {
+            withTimeoutOrNull(SIM_LOOKUP_MILLIS) {
+                val own = if (person != null) {
+                    prefs.prefs(person).first()
+                } else {
+                    choicesFor(number, contacts, prefs)
+                }
+                Saved(own.person, own.sim)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+        if (saved != null) return saved
+        emit(PageEvent.Say(R.string.everyday_keypad_sim_unknown))
+        return Saved(person ?: PersonId.ofNumber(number), null)
+    }
+
+    fun voicemail() {
+        // The sample's voicemail is only words: nothing is called.
+        if (origin == DataOrigin.Sample) {
+            emit(PageEvent.Say(R.string.everyday_keypad_no_voicemail))
             return
         }
         viewModelScope.launch {
@@ -208,9 +300,5 @@ internal class KeypadViewModel(
                 PageEvent.External(ExternalRequest.AddToContact(number))
             },
         )
-    }
-
-    private fun say(message: String?) {
-        if (message != null) emit(PageEvent.Say(R.string.everyday_text, message))
     }
 }

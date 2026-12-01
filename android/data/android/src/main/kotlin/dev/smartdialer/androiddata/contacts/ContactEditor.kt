@@ -1,4 +1,4 @@
-// Adding and editing contacts is the contacts app's job; this only opens it.
+// Opens the contacts app, for the fields this app does not edit itself (see AndroidContactManager).
 
 package dev.smartdialer.androiddata.contacts
 

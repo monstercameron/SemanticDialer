@@ -75,6 +75,32 @@ interface NumberListRepository {
 
     /** Removes a list. False when there is no such list. */
     suspend fun delete(id: ImportedListId): Boolean
+
+    /**
+     * Everything the enabled lists say about a [number] the user asks about, where [home] is how
+     * numbers are written where the SIM is from. Nothing leaves the phone.
+     */
+    suspend fun lookUp(number: PhoneNumber, home: DiallingPlan?): NumberLookupResult = NumberLookupResult.Unavailable
+}
+
+/** The answer when the user looks a number up. */
+sealed interface NumberLookupResult {
+    /**
+     * [names] are the different names the caller-name lists give the number, the closest match
+     * first; more than one means the lists do not agree on who it is. [spam] is set when a spam
+     * list has it, and [doNotCall] when a do-not-call registry has the whole number.
+     */
+    data class Listed(val names: List<ListedName>, val spam: ListMatch? = null, val doNotCall: ListMatch? = null) :
+        NumberLookupResult
+
+    /** No enabled list has it. */
+    data object NotListed : NumberLookupResult
+
+    /** An emergency number, a short code or not a number: no list may match it. */
+    data object NotLookable : NumberLookupResult
+
+    /** The lists cannot be read, so nothing is known. */
+    data object Unavailable : NumberLookupResult
 }
 
 /** The list a number was found in. */
@@ -114,6 +140,21 @@ private val closestFirst = compareBy<ListCandidate> { it.key.isPrefix }
     .thenByDescending { it.key.value.length }
     .thenByDescending { it.match.importedAt }
     .thenByDescending { it.match.list.value }
+
+/** What a look-up of a number says, given every entry [found] for it. */
+fun numberLookup(found: List<ListCandidate>): NumberLookupResult {
+    val ordered = found.sortedWith(closestFirst)
+    val spam = ordered.firstOrNull { it.kind == NumberListKind.Spam }?.match
+    val names = ordered.filter { it.kind == NumberListKind.CallerNames }
+        .mapNotNull { candidate -> candidate.match.label?.let { ListedName(it, candidate.match) } }
+        .distinctBy { it.name.trim().lowercase() }
+    val doNotCall = ordered.firstOrNull { it.kind == NumberListKind.DoNotCall && !it.key.isPrefix }?.match
+    return if (names.isEmpty() && spam == null && doNotCall == null) {
+        NumberLookupResult.NotListed
+    } else {
+        NumberLookupResult.Listed(names, spam, doNotCall)
+    }
+}
 
 /**
  * What to say about a caller found in the lists. Lists say nothing about a contact, or about someone

@@ -7,8 +7,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
@@ -31,6 +35,9 @@ import dev.smartdialer.feature.calls.LocalLiveCallSupport
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
 import dev.smartdialer.theme
+
+/** How much of the screen a video call's pictures take. */
+private const val VIDEO_SHARE = 0.4f
 
 /** The screen for real calls. It shows over the lock screen and closes when no call is left. */
 class CallActivity : ComponentActivity() {
@@ -74,18 +81,27 @@ class CallActivity : ComponentActivity() {
                 }
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
                     CompositionLocalProvider(LocalLiveCallSupport provides shown.support) {
-                        LiveCallScreen(
-                            gateway,
-                            appGraph.time,
-                            answerStyle = look.answerStyle,
-                            inCallLayout = look.inCallLayout,
-                            spam = shown.support.support.spam,
-                            insets = Modifier.safeDrawingPadding(),
-                            onAddCall = ::addCall,
-                            defaultReplies = stringArrayResource(
-                                dev.smartdialer.feature.settings.R.array.settings_default_replies,
-                            ).toList(),
-                        )
+                        val video = rememberVideoCall(calls)
+                        Column {
+                            // A video call's pictures stand above the call controls.
+                            if (video != null) {
+                                CallVideo(video, Modifier.fillMaxWidth().weight(VIDEO_SHARE).statusBarsPadding())
+                            }
+                            Box(Modifier.weight(1f - VIDEO_SHARE)) {
+                                LiveCallScreen(
+                                    gateway,
+                                    appGraph.time,
+                                    answerStyle = look.answerStyle,
+                                    inCallLayout = look.inCallLayout,
+                                    spam = shown.support.support.spam,
+                                    insets = Modifier.safeDrawingPadding(),
+                                    onAddCall = ::addCall,
+                                    defaultReplies = stringArrayResource(
+                                        dev.smartdialer.feature.settings.R.array.settings_default_replies,
+                                    ).toList(),
+                                )
+                            }
+                        }
                     }
                 }
             }

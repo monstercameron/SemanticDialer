@@ -1,4 +1,5 @@
-// Adding and editing contacts and writing texts belong to other apps; this only opens them.
+// Writing texts, importing a file of contacts and editing the fields this app does not edit belong
+// to other apps; this only opens them.
 
 package dev.smartdialer.feature.everyday
 
@@ -39,7 +40,16 @@ internal fun intentFor(request: ExternalRequest): Intent = when (request) {
     // Built from parts, so that # in a number is not read as the start of a fragment.
     is ExternalRequest.SendText ->
         Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", request.number.raw, null))
+
+    is ExternalRequest.ImportContacts -> Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(Uri.parse(request.document), VCARD_TYPE)
+        // The contacts app may read the one file the user picked.
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
 }
+
+/** The type of a file of contacts. */
+internal const val VCARD_TYPE = "text/x-vcard"
 
 /** [ExternalApps] on a phone. [context] is the activity's. */
 internal class AndroidExternalApps(private val context: Context) : ExternalApps {

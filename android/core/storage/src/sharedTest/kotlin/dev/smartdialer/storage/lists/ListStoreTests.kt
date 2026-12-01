@@ -9,6 +9,7 @@ import dev.smartdialer.domain.lists.ListImportRequest
 import dev.smartdialer.domain.lists.ListImportResult
 import dev.smartdialer.domain.lists.ListTarget
 import dev.smartdialer.domain.lists.ListedCaller
+import dev.smartdialer.domain.lists.NumberLookupResult
 import dev.smartdialer.domain.rules.ContactStatus
 import dev.smartdialer.domain.rules.DiallingPlan
 import dev.smartdialer.model.FileRef
@@ -118,6 +119,8 @@ abstract class ListStoreTests {
 
         suspend fun isSpam(number: String) = identify(number).spam != null
 
+        suspend fun lookUp(number: String) = lists.lookUp(PhoneNumber(number), DiallingPlan.NorthAmerica)
+
         suspend fun all() = lists.lists().first()
     }
 
@@ -183,6 +186,56 @@ abstract class ListStoreTests {
         listOf("911", "112", "999", "+911", "+1911", "72727", "*4155550112", "", "unknown").forEach {
             assertEquals(it, ListedCaller.Nothing, rig.identify(it))
         }
+    }
+
+    @Test
+    fun aNumberOnlyTheListsKnowCanBeLookedUp() = runTest {
+        val rig = newRig().open()
+        val names = rig.imported("4155550112,Ann\n", NumberListKind.CallerNames, "names.csv")
+        rig.imported("4155550113\n", name = "spam.csv")
+
+        val listed = rig.lookUp("(415) 555-0112") as NumberLookupResult.Listed
+        assertEquals(listOf("Ann"), listed.names.map { it.name })
+        assertEquals("names.csv", listed.names.single().source.sourceName)
+        assertNull(listed.spam)
+        val spam = rig.lookUp("4155550113") as NumberLookupResult.Listed
+        assertTrue(spam.names.isEmpty())
+        assertEquals("spam.csv", spam.spam?.sourceName)
+
+        assertEquals(NumberLookupResult.NotListed, rig.lookUp("4155550199"))
+        listOf("911", "112", "72727", "unknown").forEach {
+            assertEquals(it, NumberLookupResult.NotLookable, rig.lookUp(it))
+        }
+        rig.lists.setEnabled(names.id, false)
+        assertEquals(NumberLookupResult.NotListed, rig.lookUp("4155550112"))
+    }
+
+    @Test
+    fun aLookUpSaysWhenARegistryHasTheWholeNumber() = runTest {
+        val rig = newRig().open()
+        rig.imported("4155550112\n+1212*\n", NumberListKind.DoNotCall, "registry.csv")
+
+        val listed = rig.lookUp("4155550112") as NumberLookupResult.Listed
+
+        assertEquals("registry.csv", listed.doNotCall?.sourceName)
+        assertNull(listed.spam)
+        assertTrue(listed.names.isEmpty())
+        // The start of a number says nothing about its registration.
+        assertEquals(NumberLookupResult.NotListed, rig.lookUp("2125550100"))
+    }
+
+    @Test
+    fun aLookUpGivesEveryNameTheListsDisagreeOn() = runTest {
+        val rig = newRig().open()
+        rig.imported("4155550112,Ann\n+1415555*,Exchange\n", NumberListKind.CallerNames, "first.csv")
+        rig.time.advanceBy(Duration.ofDays(1))
+        rig.imported("4155550112,Bob\n+1415*,ann\n", NumberListKind.CallerNames, "second.csv")
+
+        val listed = rig.lookUp("4155550112") as NumberLookupResult.Listed
+
+        // Whole numbers first, the newest list before the older; one name is given once.
+        assertEquals(listOf("Bob", "Ann", "Exchange"), listed.names.map { it.name })
+        assertEquals(listOf(false, false, true), listed.names.map { it.source.byPrefix })
     }
 
     @Test

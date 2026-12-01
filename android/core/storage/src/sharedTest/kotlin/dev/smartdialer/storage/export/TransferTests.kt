@@ -852,7 +852,7 @@ abstract class TransferTests : DatabaseTest() {
                 "line" to "call id at speaker text correction",
                 "recording" to "id call startedAt duration audio complete consent saved",
                 "message" to "id party receivedAt duration origin unread transcript audio call consent",
-                "person" to "person note sim region mode tone pattern ringThroughSilent",
+                "person" to "person note sim region mode tone pattern ringThroughSilent screening speedDial",
                 "portrait" to "person type layout seedColor preset media letterStyle nameAtBottom matchColors " +
                     "keepDuringCall fullScreen",
                 "place" to "id name kind region center radius neverRecord tag",

@@ -148,6 +148,8 @@ class SimulatedTelecom(
 
     override suspend fun place(number: PhoneNumber, sim: SimId?): PlaceResult = router.place(number, sim)
 
+    override fun mayBeEmergency(number: PhoneNumber): Boolean = router.mayBeEmergency(number)
+
     override suspend fun callVoicemail(sim: SimId?): VoicemailResult {
         blocker?.let { return VoicemailResult.NotAllowed(it) }
         val number = voicemailNumber ?: return VoicemailResult.NotSetUp(settingsOpened = true)

@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Voicemail
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -45,10 +46,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import dev.smartdialer.model.SPEED_DIAL_KEYS
 import dev.smartdialer.ui.a11y.orSnap
 import dev.smartdialer.ui.a11y.rememberAnimationsRemoved
 import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.ActionStyle
+import dev.smartdialer.ui.format.isolate
 
 /** A key and the letters printed under it. Both are the same in every language. */
 internal data class DialKey(val digit: Char, val letters: String)
@@ -91,16 +94,44 @@ internal fun Dialed(typed: String, height: Dp, onDelete: () -> Unit, modifier: M
     }
 }
 
+/** What holding the keys 1 to 9 does before a number has been started. */
+internal class DialShortcuts(
+    val voicemail: () -> Unit,
+    val speedDial: (Int) -> Unit,
+    /** Who each assigned speed dial key calls, in words. */
+    val assigned: Map<Int, String> = emptyMap(),
+)
+
+/** What holding one key does, and what a screen reader calls it. */
+private class Hold(val label: String, val act: () -> Unit)
+
+@Composable
+private fun holdOf(digit: Char, shortcuts: DialShortcuts?, onType: (Char) -> Unit): Hold? {
+    if (digit == '0') return Hold(stringResource(R.string.everyday_keypad_type_plus)) { onType('+') }
+    if (shortcuts == null) return null
+    if (digit == '1') {
+        return Hold(stringResource(R.string.everyday_keypad_call_voicemail), shortcuts.voicemail)
+    }
+    val key = digit.digitToIntOrNull()?.takeIf { it in SPEED_DIAL_KEYS } ?: return null
+    val who = shortcuts.assigned[key]
+    val label = if (who == null) {
+        stringResource(R.string.everyday_speed_set, key)
+    } else {
+        stringResource(R.string.everyday_call_action, isolate(who))
+    }
+    return Hold(label) { shortcuts.speedDial(key) }
+}
+
 /** The twelve keys, laid out left to right in every language, as on every phone. */
 @Composable
-internal fun Keys(sizes: DialSizes, onType: (Char) -> Unit, onVoicemail: (() -> Unit)?) {
+internal fun Keys(sizes: DialSizes, onType: (Char) -> Unit, shortcuts: DialShortcuts?) {
     val still = rememberAnimationsRemoved()
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Column(verticalArrangement = Arrangement.spacedBy(sizes.gap)) {
             DialKeys.chunked(3).forEach { row ->
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { key ->
-                        val hold = onVoicemail.takeIf { key.digit == '1' }
+                        val hold = holdOf(key.digit, shortcuts, onType)
                         Key(key, sizes.key, still, onType, hold, Modifier.weight(1f).fillMaxHeight())
                     }
                 }
@@ -109,14 +140,17 @@ internal fun Keys(sizes: DialSizes, onType: (Char) -> Unit, onVoicemail: (() -> 
     }
 }
 
-/** A round key that turns squarer while pressed. Holding 0 types a plus; holding 1 calls voicemail. */
+/**
+ * A round key that turns squarer while pressed. Holding 0 types a plus, holding 1 calls voicemail
+ * and holding 2 to 9 is speed dial.
+ */
 @Composable
 private fun Key(
     key: DialKey,
     height: Dp,
     still: Boolean,
     onType: (Char) -> Unit,
-    onVoicemail: (() -> Unit)?,
+    hold: Hold?,
     modifier: Modifier = Modifier,
 ) {
     val interactions = remember { MutableInteractionSource() }
@@ -128,12 +162,6 @@ private fun Key(
     )
     val colors = MaterialTheme.colorScheme
     val tall = height >= lettersFrom
-    val plus = key.digit == '0'
-    val holdLabel = when {
-        plus -> stringResource(R.string.everyday_keypad_type_plus)
-        onVoicemail != null -> stringResource(R.string.everyday_keypad_call_voicemail)
-        else -> null
-    }
     Column(
         modifier
             .heightIn(min = height)
@@ -143,8 +171,8 @@ private fun Key(
                 interactionSource = interactions,
                 indication = ripple(),
                 role = Role.Button,
-                onLongClickLabel = holdLabel,
-                onLongClick = if (plus) ({ onType('+') }) else onVoicemail,
+                onLongClickLabel = hold?.label,
+                onLongClick = hold?.act,
                 onClick = { onType(key.digit) },
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -179,8 +207,12 @@ private fun Key(
 }
 
 @Composable
-internal fun CallButton(sizes: DialSizes, enabled: Boolean, onClick: () -> Unit) {
+internal fun CallButton(sizes: DialSizes, enabled: Boolean, onClick: () -> Unit, onSpeedDial: () -> Unit) {
     Box(Modifier.fillMaxWidth().padding(top = sizes.callGap), contentAlignment = Alignment.Center) {
+        // Beside the call button, so that the keypad grows no taller.
+        IconButton(onClick = onSpeedDial, modifier = Modifier.align(Alignment.CenterStart)) {
+            Icon(Icons.Rounded.Speed, contentDescription = stringResource(R.string.everyday_speed_title))
+        }
         ActionButton(
             text = stringResource(R.string.everyday_call),
             onClick = onClick,
