@@ -7,6 +7,7 @@ import dev.smartdialer.domain.assistant.AssistantArchive
 import dev.smartdialer.domain.assistant.AssistantHistory
 import dev.smartdialer.domain.assistant.AssistantMode
 import dev.smartdialer.domain.assistant.AssistantReport
+import dev.smartdialer.domain.assistant.CallOwnership
 import dev.smartdialer.domain.assistant.GreetingRecordings
 import dev.smartdialer.domain.assistant.HeardContents
 import dev.smartdialer.domain.assistant.HeardEntry
@@ -29,6 +30,20 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flow
 import java.time.Duration
+
+/** Keeps at once that a call is the assistant's, unless told otherwise. */
+class FakeCallOwnership : CallOwnership {
+    /** What keeping a call does. */
+    var keeping: suspend (CallId) -> Boolean = { true }
+
+    /** Every call asked for, oldest first. */
+    val asked = mutableListOf<CallId>()
+
+    override suspend fun keep(call: CallId): Boolean {
+        asked += call
+        return keeping(call)
+    }
+}
 
 /** Remembers whether the user is being rung. */
 class FakeUserAlert : UserAlert {

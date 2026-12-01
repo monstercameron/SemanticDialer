@@ -6,7 +6,7 @@ import java.time.YearMonth
 /** Whose consent a region requires to record a call. [Mixed] means disputed. */
 enum class ConsentRule { One, All, Mixed, Unknown }
 
-/** What the app does about recording: no notice, a spoken notice first, or no recording. */
+/** What the app does about recording: no notice, a spoken notice first, or no recording. Strictest last. */
 enum class ConsentAction { Quiet, Announce, Off }
 
 /** One entry of the recording rules table. Information only, not legal advice. */

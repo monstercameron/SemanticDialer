@@ -458,8 +458,9 @@ internal class AppGraph(private val app: Application) {
                 changed = { if (lazyRecording.isInitialized()) recording.recording.refresh() },
             ),
             CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
-            // Its mark is a file, which a ringing call must not wait for.
+            // Its mark is a file, which the main thread must not wait for.
             reading = dispatchers.io,
+            writing = dispatchers.io,
         )
     }
 

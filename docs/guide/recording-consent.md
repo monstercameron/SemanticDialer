@@ -76,11 +76,13 @@ emergency number. It keeps no sound
 2. Recording choices, location or a contact's set region unreadable: off.
 3. A saved place marked "never record": off.
 4. Any side in Australia or its external territories: off. No setting changes this.
-5. Otherwise the strictest rule among all sides picks your choice:
+5. Otherwise every side brings your choice for its rule, and the strictest of those wins: off, then
+   a notice, then recording without one. A region you treat as stricter also keeps the choice for its
+   listed rule.
 
-| Strictest side | Default | Other choice |
+| A side's rule | Default | Other choice |
 |---|---|---|
-| Every side one-party | Record without notice | Notice, or off |
+| One-party (silence only if every side is) | Record without notice | Notice, or off |
 | Rule unknown | Notice, then record | Off |
 | Everyone must consent, or disputed | Notice, then record | Off |
 

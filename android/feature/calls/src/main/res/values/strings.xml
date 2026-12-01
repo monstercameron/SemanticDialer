@@ -136,9 +136,10 @@
     <string name="calls_recording_stopped_early">Stopped before the notice finished</string>
     <string name="calls_recording_failed_detail">The notice did not finish. Nothing was recorded.</string>
     <string name="calls_recording_rules_description">Why? Open recording rules</string>
-    <string name="calls_recording_why_unknown">One side’s rule is not known</string>
-    <string name="calls_recording_why_everyone">At least one side needs everyone’s consent</string>
-    <string name="calls_recording_why_one_party">Every side looks one-party</string>
+    <string name="calls_recording_why_unknown">One side’s rule is not known, and your choice is not to record</string>
+    <string name="calls_recording_why_everyone">At least one side needs everyone’s consent, and your choice is not to record</string>
+    <string name="calls_recording_why_one_party">Every side looks one-party, and your choice is not to record</string>
+    <string name="calls_recording_why_some_one_party">One side looks one-party, and your choice for that is not to record</string>
     <string name="calls_recording_why_emergency">Emergency calls and callbacks are never recorded</string>
     <string name="calls_recording_why_unreadable">The saved recording rules could not be read</string>
     <!-- %1$s is the name of a saved place. -->

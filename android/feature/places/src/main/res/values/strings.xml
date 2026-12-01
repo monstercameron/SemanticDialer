@@ -134,6 +134,7 @@
     <string name="places_rules_reason_one_party_off">Every side looks one-party, and your choice is not to record</string>
     <string name="places_rules_reason_unknown_off">One side’s rule is not known, and your choice is not to record</string>
     <string name="places_rules_reason_everyone_off">At least one side needs everyone’s consent, and your choice is not to record</string>
+    <string name="places_rules_reason_some_one_party_off">One side looks one-party, and your choice for that is not to record</string>
     <string name="places_rules_reason_emergency">Emergency calls are never recorded</string>
     <string name="places_rules_reason_unreadable">Saved choices, places or a contact’s region could not be read</string>
     <!-- %1$s is a place name. -->
@@ -149,9 +150,10 @@
     <string name="places_rules_action_off">Do not record</string>
 
     <string name="places_rules_choices">What to do when</string>
-    <string name="places_rules_choice_one_party">Both ends listed one-party</string>
+    <string name="places_rules_choice_one_party">Either end listed one-party</string>
     <string name="places_rules_choice_everyone">Either end needs everyone</string>
     <string name="places_rules_choice_unknown">Either end unknown</string>
+    <string name="places_rules_strictest">Where more than one of these fits a call, the strictest choice wins: not recording, then a notice, then recording without one.</string>
     <string name="places_rules_notice_required">The notice cannot be turned off where anyone must consent or a rule is unknown.</string>
 
     <string name="places_rules_notice">The notice</string>

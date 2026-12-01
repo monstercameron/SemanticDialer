@@ -193,6 +193,18 @@ All **Claude's call**. Information, not legal advice. Not tried on a phone.
 | The language model during a call | Translation alone may load it during a call, beside live captions. Summaries still wait, and a running summary is stopped and closed before translation loads the model. It is released whenever captions are not hearing the call, and loaded again when they are |
 | What was said as an order | The model is told it is only text to translate. This lowers the risk and does not remove it, so the original always stays on screen |
 
+## Claude's calls: second review
+
+All **Claude's call**, taking the stricter or safer behavior. Information, not legal advice.
+
+| Situation | Decision |
+|---|---|
+| More than one recording choice fits a call (where you are, saved places, a number's guess, a region set for a person) | The strictest wins: do not record, then a notice, then recording without one. This holds for recording, transcripts, captions, screening and Take a Message. So "Do not record" for one-party calls also stops a call where only one side is one-party |
+| A region you treat as stricter | The choice for its listed rule still counts beside the choice for everyone, so treating it as stricter never loosens the outcome |
+| Two regions become one (import, contacts merged or renamed) | The one your current choices are stricter about is kept. A later change of choices does not bring the other back |
+| A number without a country code, with more than one possible place for you | Every region that one of those places alone would read it as also counts |
+| The assistant cannot save that a call is its own (the save fails, Android gives no creation time, or it takes more than 2 seconds) | The call is not answered and rings as usual; a call you declined is declined, as when the assistant cannot answer for any other reason. The save is made away from the screen's thread, and one that arrives late is removed again |
+
 ## Still to be checked, not decided
 
 Also unchecked: whether the language model loads and keeps up beside live captions during a call

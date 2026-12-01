@@ -166,7 +166,8 @@ internal class AssistantHub(private val parts: AssistantParts) {
 
     private val assistant: CallAssistant = CallAssistant(
         AssistantPorts(
-            telecom = MarkingPhone(parts.phone, ::answering),
+            telecom = parts.phone,
+            ownership = parts.stranded::mark,
             recorder = parts.recording.controller,
             voice = parts.voice(),
             speechToText = parts.recording.speech,
@@ -250,11 +251,6 @@ internal class AssistantHub(private val parts: AssistantParts) {
         coordinator.start()
         main.launch { assistant.state.collect { if (it?.isOver == true) parts.stranded.released() } }
         main.launch { quietly("repair messages") { archive.recover(parts.recording::storedSound) } }
-    }
-
-    /** A call is about to be answered. One the assistant does not have is the user taking over. */
-    private fun answering(call: CallId) {
-        if (assistant.owns(call)) parts.stranded.mark(call)
     }
 
     /** The calls are gone: nothing may go on ringing. */

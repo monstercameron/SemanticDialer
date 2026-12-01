@@ -148,6 +148,8 @@ internal fun reasonText(reason: ConsentReason): String = when (reason) {
 
     ConsentReason.SomeoneNeedsEveryone -> stringResource(R.string.calls_recording_why_everyone)
 
+    ConsentReason.SomeoneOneParty -> stringResource(R.string.calls_recording_why_some_one_party)
+
     ConsentReason.EmergencyCall -> stringResource(R.string.calls_recording_why_emergency)
 
     ConsentReason.Unreadable -> stringResource(R.string.calls_recording_why_unreadable)

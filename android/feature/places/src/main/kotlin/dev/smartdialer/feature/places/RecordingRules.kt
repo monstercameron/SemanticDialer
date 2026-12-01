@@ -87,6 +87,7 @@ internal fun RecordingRules(
                 ActionSelect(situation, situation.chosenIn(state.choices)) { actions.choose(situation, it) }
             }
         }
+        Footnote(stringResource(R.string.places_rules_strictest))
         Footnote(stringResource(R.string.places_rules_notice_required))
 
         Notice(state, actions.previewSpeech)

@@ -107,6 +107,21 @@ class RecordingRulesViewModelTest {
     }
 
     @Test
+    fun theExplanationNamesTheChoiceThatStopsRecording() = runTest(main.dispatcher) {
+        seed()
+        data.personPrefs.update(ada) { it.copy(region = RegionCode("ZZ")) }
+        val model = model()
+        assertEquals(ConsentAction.Announce, model.now.action)
+        model.choose(Situation.Unknown, ConsentAction.Off)
+        assertEquals(ConsentAction.Off, model.now.action)
+        assertEquals(ConsentReason.SomeoneUnknown, model.now.reason)
+        model.choose(Situation.Unknown, ConsentAction.Announce)
+        model.choose(Situation.OneParty, ConsentAction.Off)
+        assertEquals(ConsentAction.Off, model.now.action)
+        assertEquals(ConsentReason.SomeoneOneParty, model.now.reason)
+    }
+
+    @Test
     fun australiaIsAlwaysOffWhateverIsChosen() = runTest(main.dispatcher) {
         seed("+61 2 5550 0100")
         val model = model()

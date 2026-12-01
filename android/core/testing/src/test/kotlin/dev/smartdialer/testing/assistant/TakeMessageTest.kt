@@ -32,11 +32,14 @@ import dev.smartdialer.model.RuleAction
 import dev.smartdialer.model.Speaker
 import dev.smartdialer.model.VoiceId
 import dev.smartdialer.testing.recording.ONE_PARTY_NUMBER
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 import java.time.Duration
 import dev.smartdialer.domain.telecom.CallAction as Action
 
@@ -360,6 +363,76 @@ class TakeMessageTest {
             assertEquals(AssistantOutcome.NotStarted(NotStartedReason.AnswerFailed), untilOver())
             assertEquals(listOf(Action.Answer, Action.Reject), phone.actionsOn(CALL))
             assertQuiet()
+        }
+    }
+
+    @Test
+    fun `a call that cannot be kept as the assistant's is never answered`() {
+        val failures = listOf<suspend (CallId) -> Boolean>(
+            { false },
+            { error("The mark cannot be written.") },
+            { throw IOException("The disk is gone.") },
+            { awaitCancellation() },
+        )
+        for (failure in failures) {
+            everyWiring {
+                ownership.keeping = failure
+                takeMessage(MessageTrigger.Missed)
+                assertEquals(AssistantOutcome.NotStarted(NotStartedReason.AnswerFailed), untilOver())
+                assertTrue(phone.sent.isEmpty())
+                assertEquals(CallState.Ringing, phone.call(CALL)?.state)
+                assertNothingKept()
+                assertQuiet()
+            }
+        }
+    }
+
+    @Test
+    fun `the wait for the mark is bounded, and a declined call is then declined`() = everyWiring {
+        ownership.keeping = { awaitCancellation() }
+        takeMessage()
+        advance(limits.marking.toMillis() - 100)
+        assertEquals(AssistantPhase.Answering, phase)
+        assertTrue(phone.sent.isEmpty())
+        assertFalse(phone.muted)
+        advance(100)
+        assertEquals(AssistantOutcome.NotStarted(NotStartedReason.AnswerFailed), outcome)
+        assertEquals(listOf<Action>(Action.Reject), phone.actionsOn(CALL))
+        assertQuiet()
+    }
+
+    @Test
+    fun `the call is answered only once it is kept`() = everyWiring {
+        val written = CompletableDeferred<Boolean>()
+        ownership.keeping = { written.await() }
+        takeMessage(MessageTrigger.Missed)
+        advance(1_000)
+        assertEquals(listOf(CALL), ownership.asked)
+        assertTrue(phone.sent.isEmpty())
+        written.complete(true)
+        run()
+        assertEquals(listOf<Action>(Action.Answer), phone.actionsOn(CALL))
+        assertTrue(phone.muted)
+    }
+
+    @Test
+    fun `what happens to the call while it is being kept comes first`() {
+        fun duringTheWait(expected: AssistantOutcome, actions: List<Action>, change: AssistantRig.() -> Unit) =
+            everyWiring {
+                val written = CompletableDeferred<Boolean>()
+                ownership.keeping = { written.await() }
+                takeMessage(MessageTrigger.Missed)
+                change()
+                run()
+                written.complete(true)
+                assertEquals(expected, untilOver())
+                assertEquals(actions, phone.actionsOn(CALL))
+                assertQuiet()
+            }
+        duringTheWait(AssistantOutcome.TakenOver, listOf(Action.Answer)) { assistant.takeOver(CALL) }
+        duringTheWait(AssistantOutcome.CallerLeft, emptyList()) { phone.remove(CALL) }
+        duringTheWait(AssistantOutcome.NotStarted(NotStartedReason.Emergency), emptyList()) {
+            phone.change(CALL) { it.copy(emergencyCallback = true) }
         }
     }
 

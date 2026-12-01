@@ -1,7 +1,6 @@
 package dev.smartdialer.domain.export
 
 import dev.smartdialer.domain.recording.ConsentInput
-import dev.smartdialer.domain.recording.ConsentReason
 import dev.smartdialer.domain.recording.LocationConsentPolicy
 import dev.smartdialer.domain.recording.Reading
 import dev.smartdialer.domain.recording.RecordingRegions
@@ -110,10 +109,17 @@ class MergeRulesTest {
     fun theKeptRegionRulesACallAsBothTogetherWould() {
         val regions = RecordingRegions.all.map { it.code } + RegionCode("AU-NSW") + RegionCode("US-ZZ")
         val stricter = setOf(RegionCode("US-OR"))
-        val settings = RecordingRuleSettings(unknown = ConsentAction.Off, stricterRegions = stricter)
+        // Every choice there is, since which region restricts more depends on them.
+        val choices = listOf(ConsentAction.Quiet, ConsentAction.Announce, ConsentAction.Off).flatMap { one ->
+            listOf(ConsentAction.Announce, ConsentAction.Off).flatMap { everyone ->
+                listOf(ConsentAction.Announce, ConsentAction.Off).map { unknown ->
+                    RecordingRuleSettings(one, everyone, unknown, stricter)
+                }
+            }
+        }
         val caller = Party.Known(PhoneNumber("2125550100"))
         val here = Whereabouts(listOf(Place(PlaceId("home"), "Home", region = RegionCode("US-NY"))))
-        fun decide(set: List<RegionCode?>) = LocationConsentPolicy().evaluate(
+        fun decide(set: List<RegionCode?>, settings: RecordingRuleSettings) = LocationConsentPolicy().evaluate(
             ConsentInput(
                 others = set.map { RemoteParty(caller, Reading.Value(it)) },
                 whereabouts = Reading.Value(here),
@@ -123,16 +129,17 @@ class MergeRulesTest {
             ),
         )
 
-        regions.forEach { first ->
-            regions.forEach { second ->
-                val ada = PersonId("ada")
-                val kept = mergePrefs(PersonPrefs(ada, region = first), PersonPrefs(ada, region = second), stricter)
-                val both = decide(listOf(first, second))
-                val one = decide(listOf(kept.region))
-                assertEquals("$first, $second", both.action, one.action)
-                // Where recording is off for a region, the level shown no longer matters.
-                if (both.reason !is ConsentReason.RecordingOffRegion) {
-                    assertEquals("$first, $second", both.level, one.level)
+        for (settings in choices) {
+            regions.forEach { first ->
+                regions.forEach { second ->
+                    val ada = PersonId("ada")
+                    val kept = mergePrefs(PersonPrefs(ada, region = first), PersonPrefs(ada, region = second), settings)
+                    val both = decide(listOf(first, second), settings)
+                    val one = decide(listOf(kept.region), settings)
+                    val context = "$first, $second, $settings"
+                    assertEquals(context, both.action, one.action)
+                    // Where recording is off, the level shown no longer matters.
+                    if (both.action != ConsentAction.Off) assertEquals(context, both.level, one.level)
                 }
             }
         }

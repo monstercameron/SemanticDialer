@@ -103,9 +103,20 @@ fun interface GreetingRecordings {
     fun read(file: FileRef): Flow<CallAudioChunk>
 }
 
+/** Keeps, where it outlasts the process, which call the assistant is about to answer. */
+fun interface CallOwnership {
+    /**
+     * True only once a later process is certain to know the call as the assistant's. The call is not
+     * answered otherwise. The assistant limits the wait, so this must give way to cancellation.
+     */
+    suspend fun keep(call: CallId): Boolean
+}
+
 /** Everything the assistant works with. */
 class AssistantPorts(
     val telecom: TelecomGateway,
+    /** Asked before the assistant answers. */
+    val ownership: CallOwnership,
     /** The same controller the app uses for recording. The app reports each call's conditions. */
     val recorder: RecordingController,
     val voice: Voice,

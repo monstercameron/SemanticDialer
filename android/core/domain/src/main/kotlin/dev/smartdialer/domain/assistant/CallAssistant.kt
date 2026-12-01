@@ -23,7 +23,8 @@
  *    message can be taken. While `owns(call)`, every Answer, unmute and Hang up control (screen,
  *    notification, lock screen, headset) goes to `takeOver` or `hangUp`.
  * 6. Pages draw `state`. NotStarted(Paused) explains why; the call goes on ringing.
- * 7. Ports. AssistantAbilities: the feature switch, proven speech into and capture from this call,
+ * 7. Ports. CallOwnership: true only once the call is on disk as the assistant's, written off the
+ *    main thread; otherwise the call is not answered and goes on ringing. AssistantAbilities: the feature switch, proven speech into and capture from this call,
  *    imported voice and live transcription models; anything unproven is a blocker. AssistantArchive:
  *    an encrypted VoiceMessage with `grant.consent`, unfinished until finished. AssistantHistory:
  *    the call log entry. UserAlert: quiet-answer hand-back where it works, otherwise our own

@@ -112,6 +112,7 @@
     <string name="places_rules_reason_one_party_off">Todas las partes parecen de consentimiento de una sola parte, y tu elección es no grabar</string>
     <string name="places_rules_reason_unknown_off">La norma de una de las partes no se conoce, y tu elección es no grabar</string>
     <string name="places_rules_reason_everyone_off">Al menos una parte necesita el consentimiento de todos, y tu elección es no grabar</string>
+    <string name="places_rules_reason_some_one_party_off">Una parte parece de consentimiento de una sola parte, y tu elección para ese caso es no grabar</string>
     <string name="places_rules_reason_emergency">Las llamadas de emergencia nunca se graban</string>
     <string name="places_rules_reason_unreadable">No se pudieron leer las opciones guardadas, los lugares o la región de un contacto</string>
     <string name="places_rules_reason_place">La grabación está desactivada en %1$s</string>
@@ -124,9 +125,10 @@
     <string name="places_rules_action_off">No grabar</string>
 
     <string name="places_rules_choices">Qué hacer cuando</string>
-    <string name="places_rules_choice_one_party">Ambos extremos de una sola parte</string>
+    <string name="places_rules_choice_one_party">Cualquiera de los extremos es de una sola parte</string>
     <string name="places_rules_choice_everyone">Cualquiera de los extremos necesita el consentimiento de todos</string>
     <string name="places_rules_choice_unknown">Cualquiera de los extremos es desconocido</string>
+    <string name="places_rules_strictest">Si a una llamada le corresponde más de una de estas opciones, gana la más estricta: no grabar, después dar un aviso y después grabar sin aviso.</string>
     <string name="places_rules_notice_required">El aviso no se puede desactivar donde alguien debe dar su consentimiento o donde una norma es desconocida.</string>
 
     <string name="places_rules_notice">El aviso</string>

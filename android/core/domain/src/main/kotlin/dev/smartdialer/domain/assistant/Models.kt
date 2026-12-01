@@ -254,6 +254,8 @@ data class AssistantLimits(
     /** How long a call rings before a message is taken. */
     val missedAfter: Duration = Duration.ofSeconds(25),
     val preparing: Duration = Duration.ofSeconds(5),
+    /** How long keeping that the call is the assistant's may take. After that the phone rings. */
+    val marking: Duration = Duration.ofSeconds(2),
     val answering: Duration = Duration.ofSeconds(10),
     /** The greeting and the notice together. */
     val notice: Duration = Duration.ofSeconds(90),

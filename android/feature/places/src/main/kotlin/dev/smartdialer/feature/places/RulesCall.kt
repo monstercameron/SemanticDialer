@@ -123,6 +123,9 @@ private fun reasonText(call: CallPreview): String {
             if (off) R.string.places_rules_reason_everyone_off else R.string.places_rules_reason_everyone,
         )
 
+        // Only ever a reason for not recording.
+        ConsentReason.SomeoneOneParty -> stringResource(R.string.places_rules_reason_some_one_party_off)
+
         ConsentReason.EmergencyCall -> stringResource(R.string.places_rules_reason_emergency)
 
         ConsentReason.Unreadable -> stringResource(R.string.places_rules_reason_unreadable)

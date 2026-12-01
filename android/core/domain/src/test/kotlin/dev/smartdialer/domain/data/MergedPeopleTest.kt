@@ -6,6 +6,7 @@ import dev.smartdialer.model.PersonNumber
 import dev.smartdialer.model.PersonPrefs
 import dev.smartdialer.model.PersonScreening
 import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.model.RecordingRuleSettings
 import dev.smartdialer.model.RegionCode
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -48,7 +49,7 @@ class MergedPeopleTest {
                 PersonPrefs(PersonId("a"), region = RegionCode("FR")),
                 PersonPrefs(PersonId("b"), region = oregon),
             ),
-            madeStricter = setOf(oregon),
+            choices = RecordingRuleSettings(stricterRegions = setOf(oregon)),
         )
         assertEquals(oregon, marked.region)
     }

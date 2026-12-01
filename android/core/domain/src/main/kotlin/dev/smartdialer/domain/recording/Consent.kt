@@ -71,6 +71,9 @@ sealed interface ConsentReason {
 
     data object SomeoneNeedsEveryone : ConsentReason
 
+    /** Not every side is one-party, and "do not record" was chosen for the one-party ones. */
+    data object SomeoneOneParty : ConsentReason
+
     data object EmergencyCall : ConsentReason
 
     /** Settings, places or a contact's region could not be read. */

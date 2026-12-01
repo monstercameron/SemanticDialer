@@ -21,9 +21,14 @@ import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
 import dev.smartdialer.model.PhoneCall
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.Duration
 import kotlin.coroutines.CoroutineContext
@@ -44,23 +49,22 @@ private val END_LIMIT: Duration = Duration.ofSeconds(10)
 internal interface OwnedCallMarker {
     fun read(): Long?
 
-    /** Must be on disk when this returns. */
-    fun write(createdAt: Long)
+    /** True only when it is on disk as this returns. Slow: never called on the main thread. */
+    fun write(createdAt: Long): Boolean
 
+    /** Slow, like [write]. */
     fun clear()
 }
 
 /** [OwnedCallMarker] in a preference file of its own. */
 internal class PreferenceOwnedCallMarker(context: Context) : OwnedCallMarker {
-    // Opened when first used, which for reading is off the main thread.
+    // Opened when first used, which is off the main thread.
     private val saved by lazy { context.getSharedPreferences("assistant_owned_call", Context.MODE_PRIVATE) }
 
     override fun read(): Long? = if (saved.contains(KEY)) saved.getLong(KEY, 0) else null
 
-    // Committed at once: the process may end at any moment after this.
-    override fun write(createdAt: Long) {
-        saved.edit().putLong(KEY, createdAt).commit()
-    }
+    // Committed, not applied: the process may end at any moment after this.
+    override fun write(createdAt: Long): Boolean = saved.edit().putLong(KEY, createdAt).commit()
 
     override fun clear() {
         saved.edit().remove(KEY).commit()
@@ -68,15 +72,6 @@ internal class PreferenceOwnedCallMarker(context: Context) : OwnedCallMarker {
 
     private companion object {
         const val KEY = "created_at"
-    }
-}
-
-/** The phone as the assistant is given it: [mark] is told before a call is answered. */
-internal class MarkingPhone(private val phone: TelecomGateway, private val mark: (CallId) -> Unit) :
-    TelecomGateway by phone {
-    override fun send(id: CallId, action: CallAction): ActionResult {
-        if (action == CallAction.Answer) mark(id)
-        return phone.send(id, action)
     }
 }
 
@@ -105,7 +100,12 @@ internal class StrandedCalls(
     private val log: (String) -> Unit = { Log.w(TAG, it) },
     /** Where the mark is read: off the main thread, since a ringing call must not wait for a file. */
     private val reading: CoroutineContext = EmptyCoroutineContext,
+    /** Where the mark is written and cleared: off the main thread. */
+    private val writing: CoroutineContext = EmptyCoroutineContext,
 ) : AssistantControls {
+    /** Held for each change to the mark, so that changes are made in the order asked for. */
+    private val changes = Mutex()
+
     /** What an earlier process left behind, once read and until it has been dealt with. */
     private var left: Long? = null
 
@@ -146,18 +146,26 @@ internal class StrandedCalls(
         }
     }
 
-    /** The assistant is about to answer [call]. */
-    fun mark(call: CallId) {
+    /**
+     * The assistant is about to answer [call]. True only once the mark is on disk; otherwise the
+     * call must not be answered. The wait can be given up, and [released] then removes a mark that
+     * still arrives.
+     */
+    suspend fun mark(call: CallId): Boolean {
+        // Without a creation time, which Android may give as zero, a mark would name no call.
+        val created = attempt { world.createdAt(call) }?.takeIf { it > 0 } ?: return false
         left = null
         known = true
-        val created = world.createdAt(call) ?: return
-        attempt { marker.write(created) }
+        // A wait on an earlier process's mark must not go on to clear this one.
+        grace?.cancel()
+        grace = null
+        return change { marker.write(created) }.await() == true
     }
 
     /** The assistant has let its call go. */
     fun released() {
         // Before the mark has been read, it may be one that still has to be dealt with.
-        if (known && held == null && left == null) attempt { marker.clear() }
+        if (known && held == null && left == null) change { marker.clear() }
     }
 
     private fun follow(calls: List<PhoneCall>) {
@@ -245,7 +253,12 @@ internal class StrandedCalls(
         left = null
         grace?.cancel()
         grace = null
-        attempt { marker.clear() }
+        change { marker.clear() }
+    }
+
+    /** One change to the mark, made after those asked for before it. Null if it failed. */
+    private fun <T> change(action: () -> T): Deferred<T?> = scope.async(start = CoroutineStart.UNDISPATCHED) {
+        changes.withLock { withContext(writing) { attempt(action) } }
     }
 
     override fun onAnswer(call: CallId): Boolean {
@@ -274,7 +287,7 @@ internal class StrandedCalls(
     @Suppress("TooGenericExceptionCaught")
     private fun <T> attempt(action: () -> T): T? = try {
         action()
-    } catch (e: RuntimeException) {
+    } catch (e: Exception) {
         log("Looking after a call of an earlier process failed in part: ${e.javaClass.simpleName}")
         null
     }

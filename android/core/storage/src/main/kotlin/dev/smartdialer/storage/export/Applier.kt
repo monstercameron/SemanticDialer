@@ -20,7 +20,6 @@ import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.Party
 import dev.smartdialer.model.PersonPrefs
 import dev.smartdialer.model.RecordingRuleSettings
-import dev.smartdialer.model.RegionCode
 import dev.smartdialer.storage.db.Order
 import dev.smartdialer.storage.db.SavedConsent
 import dev.smartdialer.storage.db.SavedMessage
@@ -49,8 +48,8 @@ internal class Applier(
     private val people = contacts
     private val index = contacts?.let(::ContactIndex)
 
-    /** The regions that the recording choices, as they will be after this, treat as needing everyone. */
-    private lateinit var stricter: Set<RegionCode>
+    /** The recording choices as they will be after this, which say which of two regions is stricter. */
+    private lateinit var rules: RecordingRuleSettings
 
     /** [file] with its people given to the contacts here. */
     private lateinit var bundle: Bundle
@@ -64,8 +63,8 @@ internal class Applier(
 
     fun apply(): ImportReport {
         val filesBefore = ownedFiles()
-        stricter = stricterRegions()
-        val rehomed = file.rehomed(people, stricter)
+        rules = rulesAfter()
+        val rehomed = file.rehomed(people, rules)
         bundle = rehomed.bundle
         if (mode == ImportMode.Replace) clear()
         // A recording or message cannot be stored before its consent record.
@@ -87,11 +86,11 @@ internal class Applier(
     }
 
     /** Read before anything changes, as merging looks at this phone's choices too. */
-    private fun stricterRegions(): Set<RegionCode> {
-        val imported = file.settings.mapNotNull { it.value as? RecordingRuleSettings }
-            .flatMap { it.stricterRegions }
+    private fun rulesAfter(): RecordingRuleSettings {
+        val imported = file.settings.firstNotNullOfOrNull { it.value as? RecordingRuleSettings }
         val local = source.settings.recordingRules.readable()?.takeIf { mode == ImportMode.Merge }
-        return imported.toSet() + local?.stricterRegions.orEmpty()
+        if (local != null && imported != null) return mergeRecordingRules(local, imported)
+        return local ?: imported ?: RecordingRuleSettings()
     }
 
     /** The files that something saved refers to. */
@@ -182,7 +181,7 @@ internal class Applier(
                 speedDial = entry.speedDial.filterKeys { holders.getOrPut(it) { entry.person } == entry.person },
             )
             val local = choices.prefs.find(choices.personKey(imported.person))
-            val next = if (local == null) imported else mergePrefs(local, imported, stricter)
+            val next = if (local == null) imported else mergePrefs(local, imported, rules)
             // Someone with only defaults has no row, so nothing is saved for them.
             val changed = next != (local ?: PersonPrefs(imported.person))
             if (changed) choices.savePrefs(next)
@@ -204,7 +203,7 @@ internal class Applier(
                 choices.places.put(imported, mapOf("position" to position++))
                 count(ExportCategory.Places, true)
             } else {
-                val next = mergePlace(local, imported, stricter)
+                val next = mergePlace(local, imported, rules)
                 if (next != local) choices.places.put(next)
                 count(ExportCategory.Places, next != local)
             }

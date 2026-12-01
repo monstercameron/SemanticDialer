@@ -68,6 +68,7 @@ class AssistantRig(
 ) {
     val time = TestTimeSource(test.testScheduler, start = FakeConnectedAt)
     val phone = AssistantFakePhone()
+    val ownership = FakeCallOwnership()
     val voice = FakeAssistantVoice()
 
     /** What the assistant says. */
@@ -116,6 +117,7 @@ class AssistantRig(
 
     val ports = AssistantPorts(
         telecom = phone,
+        ownership = ownership,
         recorder = recorder,
         voice = voice,
         speechToText = transcriber,

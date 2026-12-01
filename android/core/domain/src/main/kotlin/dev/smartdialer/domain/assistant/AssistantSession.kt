@@ -334,6 +334,11 @@ internal class AssistantSession(
 
     private suspend fun answer(): Boolean {
         phase(AssistantPhase.Answering)
+        // First: a process that ends during the call must leave behind whose it was.
+        val kept = keepOwnership()
+        // The call may have changed during the wait.
+        stillOn()
+        if (!kept) return false
         mutedBefore = ports.telecom.audio.value.muted
         answerSent = true
         if (ports.telecom.send(call, CallAction.Answer) != ActionResult.Requested) {
@@ -353,6 +358,15 @@ internal class AssistantSession(
         currentCoroutineContext().ensureActive()
         if (!quiet) throw Broken(AssistantFailure.CannotMute)
         return true
+    }
+
+    private suspend fun keepOwnership(): Boolean = try {
+        withTimeoutOrNull(limits.marking.toMillis()) { ports.ownership.keep(call) } == true
+    } catch (_: CancellationException) {
+        currentCoroutineContext().ensureActive()
+        false
+    } catch (_: Exception) {
+        false
     }
 
     private fun mute(): Boolean {

@@ -23,6 +23,7 @@ import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.Place
 import dev.smartdialer.model.PlaceId
 import dev.smartdialer.model.RecordingRuleSettings
+import dev.smartdialer.model.RegionCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -455,6 +456,24 @@ class NoticeRecordingControllerTest {
                 val blocked = state() as RecordingState.Blocked
                 assertEquals(reason, blocked.decision.reason::class)
                 assertTrue(injector.playbacks[0].cancelled)
+                assertNothingRecorded()
+            }
+        }
+    }
+
+    // The number needs everyone's consent and the contact's region is unknown: the stricter choice wins.
+    @Test
+    fun doNotRecordForOneSideStopsRecordingAndCaptions() {
+        for (keeping in listOf(true, false)) {
+            rig {
+                val base = callConditions(settings = RecordingRuleSettings(unknown = ConsentAction.Off))
+                val other = base.consent.others.single().copy(setRegion = Reading.Value(RegionCode("ZZ")))
+                controller.update(call, base.copy(consent = base.consent.copy(others = listOf(other))))
+                controller.start(call, keeping = keeping)
+                run()
+                val blocked = state() as RecordingState.Blocked
+                assertEquals(ConsentReason.SomeoneUnknown, blocked.decision.reason)
+                assertTrue(injector.playbacks.isEmpty())
                 assertNothingRecorded()
             }
         }

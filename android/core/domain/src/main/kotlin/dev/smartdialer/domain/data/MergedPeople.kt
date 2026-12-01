@@ -10,7 +10,7 @@ import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonPrefs
 import dev.smartdialer.model.PersonScreening
 import dev.smartdialer.model.Portrait
-import dev.smartdialer.model.RegionCode
+import dev.smartdialer.model.RecordingRuleSettings
 import kotlinx.coroutines.flow.first
 
 private val screeningStrictness = listOf(PersonScreening.Never, PersonScreening.Ring, PersonScreening.Automatic)
@@ -20,15 +20,15 @@ private val screeningStrictness = listOf(PersonScreening.Never, PersonScreening.
  * one. They combine as in a merging import: the first one's choice stays, and the region stricter for
  * recording wins. Here every note is kept too, and the screening choice that does less wins.
  *
- * @param madeStricter the regions the recording choices treat as needing everyone's consent
+ * @param choices the recording choices that decide which of two regions is stricter
  */
 fun combinedChoices(
     merged: PersonId,
     all: List<PersonPrefs>,
-    madeStricter: Set<RegionCode> = emptySet(),
+    choices: RecordingRuleSettings = RecordingRuleSettings(),
 ): PersonPrefs = all
     .map { it.copy(person = merged) }
-    .reduce { first, next -> mergePrefs(first, next, madeStricter) }
+    .reduce { first, next -> mergePrefs(first, next, choices) }
     .copy(
         note = all.map { it.note }.filter { it.isNotBlank() }.distinct().joinToString("\n"),
         screening = all.mapNotNull { it.screening }.minByOrNull(screeningStrictness::indexOf),
@@ -43,7 +43,7 @@ suspend fun Repositories.followMerge(former: List<PersonId>, merged: PersonId) {
     val ids = (former + merged).distinct()
     val choices = ids.map { personPrefs.prefs(it).first() }
     if (choices.any { it != PersonPrefs(it.person) }) {
-        val combined = combinedChoices(merged, choices, settings.recordingRules.value.value.stricterRegions)
+        val combined = combinedChoices(merged, choices, settings.recordingRules.value.value)
         // The new id is written first, so that nothing is lost should clearing the old ones fail.
         personPrefs.update(merged) { combined }
         ids.filter { it != merged }.forEach { old -> personPrefs.update(old) { PersonPrefs(old) } }
@@ -82,9 +82,9 @@ private suspend fun Repositories.move(
     pictures: Map<PersonId, Portrait>,
 ) {
     if (own != null) {
-        val stricter = settings.recordingRules.value.value.stricterRegions
+        val rules = settings.recordingRules.value.value
         val both = listOf(personPrefs.prefs(now).first(), own).filter { it != PersonPrefs(it.person) }
-        val combined = combinedChoices(now, both, stricter)
+        val combined = combinedChoices(now, both, rules)
         // The new id is written first, so that nothing is lost should clearing the old one fail.
         personPrefs.update(now) { combined }
         personPrefs.update(former) { PersonPrefs(former) }

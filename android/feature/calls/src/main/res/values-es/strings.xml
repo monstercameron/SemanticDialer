@@ -135,9 +135,10 @@
     <string name="calls_recording_stopped_early">Detenida antes de que terminara el aviso</string>
     <string name="calls_recording_failed_detail">El aviso no se completó. No se grabó nada.</string>
     <string name="calls_recording_rules_description">¿Por qué? Abrir las normas de grabación</string>
-    <string name="calls_recording_why_unknown">No se conoce la norma de una de las partes</string>
-    <string name="calls_recording_why_everyone">Al menos una parte necesita el consentimiento de todos</string>
-    <string name="calls_recording_why_one_party">Todas las partes parecen regirse por el consentimiento de una sola parte</string>
+    <string name="calls_recording_why_unknown">No se conoce la norma de una de las partes, y tu elección es no grabar</string>
+    <string name="calls_recording_why_everyone">Al menos una parte necesita el consentimiento de todos, y tu elección es no grabar</string>
+    <string name="calls_recording_why_one_party">Todas las partes parecen regirse por el consentimiento de una sola parte, y tu elección es no grabar</string>
+    <string name="calls_recording_why_some_one_party">Una parte parece regirse por el consentimiento de una sola parte, y tu elección para ese caso es no grabar</string>
     <string name="calls_recording_why_emergency">Las llamadas de emergencia y sus devoluciones nunca se graban</string>
     <string name="calls_recording_why_unreadable">No se pudieron leer las normas de grabación guardadas</string>
     <!-- %1$s es el nombre de un lugar guardado. -->

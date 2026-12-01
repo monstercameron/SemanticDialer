@@ -156,6 +156,7 @@ private class Kept(val rig: AssistantRig, private val test: TestScope) {
     /** The rig's parts, with the app's own archive, history and alert. */
     private val ports = AssistantPorts(
         telecom = rigged.telecom,
+        ownership = rigged.ownership,
         recorder = rigged.recorder,
         voice = rigged.voice,
         speechToText = rigged.speechToText,

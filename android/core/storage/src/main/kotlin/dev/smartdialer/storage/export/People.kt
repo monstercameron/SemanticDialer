@@ -19,8 +19,8 @@ import dev.smartdialer.model.Party
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonPrefs
 import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.model.RecordingRuleSettings
 import dev.smartdialer.model.RecordingSettings
-import dev.smartdialer.model.RegionCode
 import dev.smartdialer.storage.db.Layout
 import dev.smartdialer.storage.db.childOrNull
 import dev.smartdialer.storage.db.choice
@@ -109,9 +109,9 @@ internal class Rehomed(
  * recording region, which only restricts, also goes to everyone they may be. Where no contact here
  * has their number, the choices go to the number too, so that they hold for calls with it.
  *
- * @param madeStricter the regions the resulting recording choices treat as needing everyone
+ * @param rules the resulting recording choices, which say which of two regions is stricter
  */
-internal fun Bundle.rehomed(contacts: List<Contact>?, madeStricter: Set<RegionCode>): Rehomed {
+internal fun Bundle.rehomed(contacts: List<Contact>?, rules: RecordingRuleSettings): Rehomed {
     val identities = identities.associateBy { it.person }
     val chosen = chosenPeople()
     val index = contacts?.let(::ContactIndex)
@@ -160,7 +160,7 @@ internal fun Bundle.rehomed(contacts: List<Contact>?, madeStricter: Set<RegionCo
         own + numbered + restricted
     }
     val combinedPrefs = placed.groupBy { it.person }
-        .map { (_, same) -> same.reduce { first, next -> mergePrefs(first, next, madeStricter) } }
+        .map { (_, same) -> same.reduce { first, next -> mergePrefs(first, next, rules) } }
 
     val placeable = portraits.filterNot { it.person in withheld }
     val movedPortraits = placeable.sortedByDescending { it.person.isContactKey }
