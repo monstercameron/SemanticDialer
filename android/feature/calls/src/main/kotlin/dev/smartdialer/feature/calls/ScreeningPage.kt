@@ -17,8 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CallEnd
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.RingVolume
 import androidx.compose.material.icons.rounded.SupportAgent
@@ -42,22 +40,22 @@ import dev.smartdialer.ui.components.Banner
 import dev.smartdialer.ui.components.BannerKind
 import dev.smartdialer.ui.components.LoadingShape
 import dev.smartdialer.ui.components.TranscriptBubble
-import dev.smartdialer.ui.data.ConsentAction
-import dev.smartdialer.ui.data.ConsentRule
 import dev.smartdialer.ui.data.LocalAppState
+import dev.smartdialer.ui.data.RECORDING_NOTICE
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
 
 private val REPLIES = listOf("Who is this?", "Is it urgent?", "I’ll call you back", "Please leave a message")
 
 /** Where the screening conversation stands under the recording rules. */
-private enum class Screen { WaitingForYes, Recording, Refused }
+private enum class Screen { Paused, Telling, Recording, Refused }
 
 /**
  * The assistant talks to the caller while you read along, either screening the call or taking a
- * message. Both follow the recording rules: where everyone must consent, or a rule is unknown,
- * nothing is kept before a clear yes. Without one, screening lets the phone ring and a message call
- * is ended.
+ * message. Both follow the recording rules: the opening line says the call is about to be recorded,
+ * and recording starts after it if the caller is still there. Where the rule is not to record,
+ * screening lets the phone ring and a message call is ended. A phone that cannot speak into calls
+ * pauses both.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -67,34 +65,23 @@ internal fun ScreeningPage(navigator: Navigator, modifier: Modifier = Modifier) 
     val caller = session.assisted
     val message = session.takingMessage
     val task = if (message) "Taking a message" else "Screening"
-    val recording = Recording(app, session, caller)
-    val needsYes = recording.allowed &&
-        (recording.decision.level != ConsentRule.One || recording.action == ConsentAction.Ask)
+    val recording = Recording(app, session, caller, assistant = true)
     val stage = when {
+        !app.places.canSpeakNotice -> Screen.Paused
         !recording.allowed -> Screen.Refused
         recording.consented -> Screen.Recording
-        recording.state.answer == ConsentAnswer.Declined -> Screen.Refused
-        needsYes -> Screen.WaitingForYes
-        else -> Screen.Recording
+        else -> Screen.Telling
     }
-
-    // Where no yes is needed, the opening line is the notice.
-    LaunchedEffect(caller, recording.allowed, needsYes, recording.action, recording.state.answer) {
-        if (recording.allowed && !needsYes && !recording.consented && recording.state.answer == null) {
-            val notice = if (message) "Notice given before taking a message" else "Notice given while screening"
-            recording.answer(ConsentAnswer.Told, notice, atSeconds = 1)
-        }
-    }
+    NoticeEffect(recording)
 
     val opening = when {
         message && !recording.allowed -> "Hi, I can’t take your call."
-        message && needsYes ->
-            "Hi, I can’t take your call. May I record and transcribe a message? Please say yes or no."
-        message -> "Hi, I can’t take your call. Your message is recorded and transcribed. Please say it now."
+        message -> "Hi, I can’t take your call. $RECORDING_NOTICE"
         !recording.allowed -> "Hi, this call is being screened. I won’t record it."
-        needsYes -> "Hi, this call is being screened. May I record and transcribe it? Please say yes or no."
-        else -> "Hi, this call is being screened, recorded and transcribed. Who’s calling, and why?"
+        else -> "Hi, this call is being screened. $RECORDING_NOTICE"
     }
+    // Asked only once recording has started, so the answer is part of it.
+    val invitation = if (message) "Please say your message now." else "Who’s calling, and why?"
     val theirLine =
         if (caller == UNKNOWN_CALLER) "I’m outside with a delivery, where should I leave it?"
         else "No rush. Ring me when you get a minute."
@@ -134,7 +121,11 @@ internal fun ScreeningPage(navigator: Navigator, modifier: Modifier = Modifier) 
                     val muted = MaterialTheme.colorScheme.onSurfaceVariant
                     Icon(Icons.Rounded.SupportAgent, contentDescription = null, Modifier.size(16.dp), tint = muted)
                     Text(
-                        if (stage == Screen.Recording) "$task · 0:14 · Recording" else "$task · 0:14",
+                        when {
+                            stage == Screen.Paused -> "$task · Paused"
+                            stage == Screen.Recording && recording.recording -> "$task · 0:14 · Recording"
+                            else -> "$task · 0:14"
+                        },
                         style = MaterialTheme.typography.bodyMedium, color = muted,
                     )
                 }
@@ -146,31 +137,28 @@ internal fun ScreeningPage(navigator: Navigator, modifier: Modifier = Modifier) 
         val scroll = rememberScrollState()
         LaunchedEffect(session.screeningReplies.size, stage, scroll.maxValue) { scroll.animateScrollTo(scroll.maxValue) }
         Column(area.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            TranscriptBubble(opening, fromMe = true, modifier = Modifier.fillMaxWidth())
+            if (stage != Screen.Paused) {
+                TranscriptBubble(opening, fromMe = true, modifier = Modifier.fillMaxWidth())
+            }
             when (stage) {
-                Screen.WaitingForYes -> {
-                    ConsentStatus(
-                        "Not recording yet", "Waiting for a clear yes. Nothing is saved.", size,
-                        icon = Icons.Rounded.MicOff,
+                Screen.Paused -> {
+                    Banner(
+                        "This phone cannot speak into calls, so $task is paused. Nothing is said or recorded.",
+                        Icons.Rounded.MicOff, kind = BannerKind.Warning,
                     )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ActionButton(
-                            "No clear yes", recording::decline, Modifier.weight(1f), icon = Icons.Rounded.Close,
-                        )
-                        ActionButton(
-                            "They agreed",
-                            {
-                                recording.answer(
-                                    ConsentAnswer.Agreed, "Asked while screening; they agreed", atSeconds = 6,
-                                )
-                            },
-                            Modifier.weight(1f), icon = Icons.Rounded.Check, style = ActionStyle.Filled,
-                        )
-                    }
-                    Listening("Listening for a yes")
+                    RingNormallyButton(ringNormally)
                 }
 
+                Screen.Telling -> ConsentStatus(
+                    if (recording.telling) "Telling them" else "Not recording",
+                    "Nothing is saved. Recording starts after the notice if they stay on the line.", size,
+                    icon = Icons.Rounded.MicOff,
+                )
+
                 Screen.Recording -> {
+                    if (recording.state.told) {
+                        TranscriptBubble(invitation, fromMe = true, modifier = Modifier.fillMaxWidth())
+                    }
                     TranscriptBubble(theirLine, fromMe = false, modifier = Modifier.fillMaxWidth())
                     session.screeningReplies.forEach {
                         TranscriptBubble(it, fromMe = true, modifier = Modifier.fillMaxWidth())
@@ -179,25 +167,17 @@ internal fun ScreeningPage(navigator: Navigator, modifier: Modifier = Modifier) 
                 }
 
                 Screen.Refused -> {
-                    val refusal = when {
-                        message -> "I can’t record a message. Please send a text or call back. Goodbye."
-                        recording.allowed -> "I won’t record this call."
-                        else -> null
-                    }
-                    if (refusal != null) {
-                        TranscriptBubble(refusal, fromMe = true, modifier = Modifier.fillMaxWidth())
-                    }
-                    val reason = if (recording.allowed) "No clear yes." else "${recording.decision.why}."
-                    val outcome =
-                        if (message) "Nothing is recorded. Only that this call came and was declined is kept."
-                        else "Not recording or transcribing. Screening stops and the phone rings normally."
-                    Banner("$reason $outcome", Icons.Rounded.MicOff, kind = BannerKind.Warning)
-                    if (!message) {
-                        ActionButton(
-                            "Ring normally", ringNormally, Modifier.fillMaxWidth(),
-                            icon = Icons.Rounded.RingVolume, style = ActionStyle.Filled, size = ActionSize.Medium,
+                    if (message) {
+                        TranscriptBubble(
+                            "I can’t record a message. Please send a text or call back. Goodbye.",
+                            fromMe = true, modifier = Modifier.fillMaxWidth(),
                         )
                     }
+                    val outcome =
+                        if (message) "Nothing is recorded. Only that this call came is kept."
+                        else "Not recording or transcribing. Screening stops and the phone rings normally."
+                    Banner("${recording.decision.why}. $outcome", Icons.Rounded.MicOff, kind = BannerKind.Warning)
+                    if (!message) RingNormallyButton(ringNormally)
                 }
             }
         }
@@ -270,6 +250,14 @@ internal fun ScreeningPage(navigator: Navigator, modifier: Modifier = Modifier) 
             }
         }
     }
+}
+
+@Composable
+private fun RingNormallyButton(onClick: () -> Unit) {
+    ActionButton(
+        "Ring normally", onClick, Modifier.fillMaxWidth(),
+        icon = Icons.Rounded.RingVolume, style = ActionStyle.Filled, size = ActionSize.Medium,
+    )
 }
 
 @Composable

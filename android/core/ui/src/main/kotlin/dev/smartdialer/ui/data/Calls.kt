@@ -26,8 +26,11 @@ class CallRecord(
     val placeId: String?,
     consent: String,
     tags: List<String> = emptyList(),
+    /** The record keeps its own copy: Android trims old entries from its call log. */
+    val number: String = SampleData.numberOf(name),
+    /** The summary as first made, for "restore original". */
+    val originalSummary: List<String> = summary,
 ) {
-    private val originalSummary = summary
     val summary = mutableStateListOf<String>().apply { addAll(summary) }
     val steps = mutableStateListOf<NextStep>().apply { addAll(steps.map { NextStep(it) }) }
     var note by mutableStateOf("")
@@ -61,7 +64,7 @@ class CallStore {
     private fun me(at: Int, text: String) = TranscriptLine(at, true, text)
     private fun them(at: Int, text: String) = TranscriptLine(at, false, text)
 
-    val calls: List<CallRecord> = listOf(
+    private val records = mutableStateListOf(
         CallRecord(
             "ada", "Ada Okafor", "Today, 2:14 PM", 252,
             listOf("Thursday meeting moved to 3:30 PM", "Room is booked until 3:00", "Ada wants printed copies of the draft"),
@@ -78,7 +81,7 @@ class CallStore {
                 them(179, "I’ll send the address tonight with a photo of the door."), me(226, "Thanks, Ada. See you Thursday."),
                 them(241, "See you then."),
             ),
-            "office", "Asked; they agreed at 0:06", listOf("Work"),
+            "office", "Notice given; they stayed on the line at 0:06", listOf("Work"),
         ),
         CallRecord(
             "hana", "Hana Sato", "Fri, 10:20 AM", 767,
@@ -91,7 +94,7 @@ class CallStore {
                 them(338, "Same. Can you compare the passes?"), them(520, "And send me your passport expiry date."),
                 me(745, "Will do. Talk soon."),
             ),
-            "home", "Asked; they agreed at 0:11", listOf("Trip planning"),
+            "home", "Notice given; they stayed on the line at 0:11", listOf("Trip planning"),
         ),
         CallRecord(
             "delivery", "(707) 555-0190", "Thu, 4:02 PM", 65,
@@ -101,10 +104,20 @@ class CallStore {
                 them(19, "There’s a side door with a covered step."), me(33, "That’s perfect, thank you."),
                 them(52, "Done. It’s behind the planter."),
             ),
-            "home", "Notice given at 0:01",
+            "home", "Notice given; they stayed on the line at 0:01",
         ),
     )
 
+    val calls: List<CallRecord> get() = records
+    /** Notes written during or after a call for people who have no call record. */
+    val looseNotes = mutableStateMapOf<String, String>()
+
     fun byId(id: String): CallRecord = calls.firstOrNull { it.id == id } ?: calls.first()
     fun forName(name: String): CallRecord? = calls.firstOrNull { it.name == name }
+
+    /** Puts a saved record in place of the one with the same id. */
+    fun restore(record: CallRecord) {
+        val index = records.indexOfFirst { it.id == record.id }
+        if (index >= 0) records[index] = record else records.add(record)
+    }
 }

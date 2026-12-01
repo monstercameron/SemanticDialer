@@ -29,11 +29,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -56,7 +54,6 @@ import dev.smartdialer.ui.data.SampleData
 import dev.smartdialer.ui.data.VoiceMessage
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
-import java.util.WeakHashMap
 
 private val filters = listOf("All", "Taken here", "Screened", "Voicemail")
 
@@ -77,15 +74,10 @@ private fun originOf(message: VoiceMessage): String {
     return "$time · $origin"
 }
 
-// The shared state has no message store, so deletions are remembered here, in memory only.
-private val deletedByState = WeakHashMap<AppState, SnapshotStateList<String>>()
-
-private val AppState.deletedMessages: SnapshotStateList<String>
-    get() = deletedByState.getOrPut(this) { mutableStateListOf() }
-
+/** The sample messages that have not been deleted. */
 private val AppState.messages: List<VoiceMessage>
     get() {
-        val deleted = deletedMessages
+        val deleted = people.deletedMessages
         return SampleData.messages.filter { it.name !in deleted }
     }
 
@@ -184,7 +176,7 @@ internal fun MessagePage(navigator: Navigator, modifier: Modifier = Modifier) {
             if (message != null) {
                 IconButton(
                     onClick = {
-                        state.deletedMessages.add(message.name)
+                        state.people.deletedMessages.add(message.name)
                         navigator.back()
                     },
                 ) { Icon(Icons.Rounded.Delete, contentDescription = "Delete") }

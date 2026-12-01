@@ -26,16 +26,46 @@ class ConsentTest {
     }
 
     @Test
-    fun disputedCountsAsEveryoneAndUnknownAsks() {
+    fun disputedCountsAsEveryoneAndUnknownGivesANotice() {
         assertEquals(ConsentRule.All, at("US-MI").evaluate("x", "(503) 555-0107").level)
-        assertEquals(ConsentAction.Ask, at("nowhere").evaluate("x", "(503) 555-0107").action)
+        assertEquals(ConsentAction.Announce, at("US-MI").evaluate("x", "(503) 555-0107").action)
+        assertEquals(ConsentAction.Announce, at("nowhere").evaluate("x", "(503) 555-0107").action)
+    }
+
+    @Test
+    fun thereIsNoManualWayToAsk() {
+        assertEquals(
+            listOf(ConsentAction.Quiet, ConsentAction.Announce, ConsentAction.Off),
+            ConsentAction.entries.toList(),
+        )
+    }
+
+    @Test
+    fun doNotRecordStaysAvailable() {
+        val store = at("US-TX").apply { everyone = ConsentAction.Off; unknown = ConsentAction.Off }
+        assertEquals(ConsentAction.Off, store.evaluate("x", "(415) 555-0112").action)
+        assertEquals(ConsentAction.Off, store.evaluate("x", "555").action)
     }
 
     @Test
     fun strictCallsNeverRecordSilently() {
         val store = at("US-TX").apply { everyone = ConsentAction.Quiet; unknown = ConsentAction.Quiet }
-        assertEquals(ConsentAction.Ask, store.evaluate("x", "(415) 555-0112").action)
-        assertEquals(ConsentAction.Ask, store.evaluate("x", "555").action)
+        assertEquals(ConsentAction.Announce, store.evaluate("x", "(415) 555-0112").action)
+        assertEquals(ConsentAction.Announce, store.evaluate("x", "555").action)
+    }
+
+    @Test
+    fun aPhoneThatCannotSpeakTheNoticeDoesNotRecordWhereOneIsNeeded() {
+        val store = at("US-TX").apply { canSpeakNotice = false }
+        listOf("(415) 555-0112", "555").forEach { number ->
+            val decision = store.evaluate("x", number)
+            assertEquals(ConsentAction.Off, decision.action)
+            assertEquals(CANNOT_SPEAK_NOTICE, decision.why)
+        }
+        // Where every side is one-party, only a chosen notice depends on speaking.
+        assertEquals(ConsentAction.Quiet, store.evaluate("x", "(503) 555-0107").action)
+        store.oneParty = ConsentAction.Announce
+        assertEquals(ConsentAction.Off, store.evaluate("x", "(503) 555-0107").action)
     }
 
     @Test

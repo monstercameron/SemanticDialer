@@ -2,8 +2,8 @@ import { useContext, useRef, useState } from 'react'
 import { cardFor, Portrait, PortraitContext } from '../portraits.jsx'
 import { effective, SoundContext, summaryOf } from '../sound.js'
 import { Avatar, Banner, Bubbles, Button, Icon, IconButton, Loading, Row, Section } from '../ui.jsx'
-import { callFor, CALLS, clock, speaker, useCall } from '../calls.js'
-import { usePlaces } from '../consent.js'
+import { callFor, clock, speaker, useCall } from '../calls.js'
+import { NOTICE, usePlaces } from '../consent.js'
 import { CallerPlace, ConsentCard, useRecording } from '../whereabouts.jsx'
 import { NextSteps, Note } from './notes.jsx'
 
@@ -118,34 +118,74 @@ export function IncomingCard({ go, opts }) {
 }
 
 const SCREEN_REPLIES = ['Who is this?', 'Is it urgent?', 'I’ll call you back', 'Please leave a message']
+const SCREENED = '(707) 555-0190'
 
+// The assistant's opening gives the recording notice; recording starts after it if they stay.
 export function Screening({ go }) {
-  const [lines, setLines] = useState([
-    { who: 'me', text: 'Hi, this call is being screened and transcribed. Who’s calling, and why?' },
+  const { setPerson } = useContext(PortraitContext)
+  const rec = useRecording(SCREENED, { assistant: true })
+  const [replies, setReplies] = useState([])
+  const paused = rec.settings.canSpeak === false
+  const refused = !paused && !rec.allowed
+  const started = rec.consented
+  const opening = refused
+    ? 'Hi, this call is being screened. I won’t record it.'
+    : `Hi, this call is being screened. ${NOTICE}`
+  const lines = [
+    { who: 'me', text: 'Who’s calling, and why?' },
     { who: 'them', text: 'I’m outside with a delivery, where should I leave it?' },
-  ])
+    ...replies.map((text) => ({ who: 'me', text })),
+  ]
+  const leave = (page) => () => { setPerson(SCREENED); go(page) }
+  const hangUp = () => { rec.end(); leave('ended')() }
+  const ring = <Button icon="ring_volume" kind="filled" onClick={leave('incoming')}>Ring normally</Button>
   return (
     <div className="call-screen">
       <header className="screen-head">
-        <Avatar name="(707) 555-0190" />
+        <Avatar name={SCREENED} />
         <div>
-          <b>(707) 555-0190</b>
-          <span><Icon name="support_agent" size={16} /> Screening · 0:14</span>
+          <b>{SCREENED}</b>
+          <span>
+            <Icon name="support_agent" size={16} /> Screening · {paused ? 'Paused' : rec.recording ? '0:14 · Recording' : '0:14'}
+          </span>
         </div>
       </header>
       <div className="content">
-        <Bubbles lines={lines} />
-        <Loading label="Listening" />
+        {!paused && <Bubbles lines={[{ who: 'me', text: opening }]} />}
+        {paused && (
+          <>
+            <Banner icon="mic_off" kind="warn">This phone cannot speak into calls, so screening is paused. Nothing is said or recorded.</Banner>
+            {ring}
+          </>
+        )}
+        {refused && (
+          <>
+            <Banner icon="mic_off" kind="warn">{rec.decision.why}. Not recording or transcribing. Screening stops and the phone rings normally.</Banner>
+            {ring}
+          </>
+        )}
+        {rec.allowed && !started && (
+          <div className="consent" role="status">
+            <Icon name="mic_off" />
+            <span><b>{rec.telling ? 'Telling them' : 'Not recording'}</b>Nothing is saved. Recording starts after the notice if they stay on the line.</span>
+          </div>
+        )}
+        {started && (
+          <>
+            <Bubbles lines={lines} />
+            <Loading label="Listening" />
+          </>
+        )}
       </div>
       <div className="chips wrap">
-        {SCREEN_REPLIES.map((reply) => (
-          <button key={reply} type="button" className="chip" onClick={() => setLines([...lines, { who: 'me', text: reply }])}>{reply}</button>
+        {started && SCREEN_REPLIES.map((reply) => (
+          <button key={reply} type="button" className="chip" onClick={() => setReplies([...replies, reply])}>{reply}</button>
         ))}
         <button type="button" className="chip" onClick={() => go('blocking')}>Report spam</button>
       </div>
       <div className="tap-answer">
-        <Button icon="call_end" kind="end" onClick={() => go('ended')}>Hang up</Button>
-        <Button icon="call" kind="call" onClick={() => go('incall')}>Answer</Button>
+        <Button icon="call_end" kind="end" onClick={hangUp}>Hang up</Button>
+        <Button icon="call" kind="call" onClick={leave('incall')}>Answer</Button>
       </div>
     </div>
   )
@@ -177,21 +217,15 @@ export function InCall({ go, opts }) {
   const [on, setOn] = useState({})
   const flip = (key) => setOn({ ...on, [key]: !on[key] })
   const rec = useRecording(person)
-  const hasNotes = CALLS.some((c) => c.name === person)
-  const onRecord = (record) => { if (hasNotes) notes.change({ record }) }
-  const blocked = rec.decision.action === 'off' || !rec.consented
-  const asking = !rec.consented && rec.decision.action !== 'off' && rec.state.answer !== 'declined'
-  const end = () => {
-    if (rec.decision.action === 'quiet' && rec.recording) onRecord(rec.snapshot('Recorded with no notice (both ends listed one-party)'))
-    rec.end()
-    go('ended')
-  }
+  // While the notice is spoken the card is taller, so the rest makes room.
+  const asking = rec.telling
+  const end = () => { rec.end(); go('ended') }
   return (
     <>
     {card.during && <Portrait card={card} className="backdrop" />}
     <div className={asking ? 'call-screen asking' : 'call-screen'}>
       <CallHeader name={person} status="02:41 · SIM 1" />
-      <ConsentCard rec={rec} onRecord={onRecord} go={go} />
+      <ConsentCard rec={rec} go={go} />
       {rec.recording && (
         <button type="button" className="live-peek" onClick={() => go('transcript')}>
           <Icon name="notes" />
@@ -203,7 +237,7 @@ export function InCall({ go, opts }) {
         <Toggle icon="dialpad" label="Keypad" onClick={() => go('incall-keypad')} />
         <Toggle icon={on.mute ? 'mic_off' : 'mic'} label="Mute" on={on.mute} onClick={() => flip('mute')} />
         <Toggle icon="volume_up" label="Speaker" on={on.speaker} onClick={() => flip('speaker')} />
-        <Toggle icon="radio_button_checked" label="Record" on={rec.recording} disabled={blocked} onClick={() => rec.update({ stopped: rec.recording })} />
+        <Toggle icon="radio_button_checked" label="Record" on={rec.recording} disabled={!rec.allowed} onClick={() => rec.setStopped(!rec.state.stopped)} />
         <Toggle icon="pause" label="Hold" on={on.hold} onClick={() => flip('hold')} />
         <Toggle icon="add_call" label="Add call" onClick={() => go('multi')} />
         <Toggle icon="keyboard" label="Type to speak" onClick={() => go('transcript')} />
@@ -265,7 +299,10 @@ export function Transcript({ go }) {
         <IconButton icon="arrow_back" label="Back to call" onClick={() => go('incall')} />
         <div>
           <b>{call.name}</b>
-          <span>{rec.recording ? <><i className="dot" /> Recording · 03:20</> : 'Not recording'}</span>
+          <span>
+            {rec.recording ? <><i className="dot" /> Recording · 03:20</>
+              : rec.telling ? 'Telling them · not recording yet' : 'Not recording'}
+          </span>
         </div>
         <IconButton icon="call_end" label="End call" className="end" onClick={end} />
       </header>
@@ -274,7 +311,9 @@ export function Transcript({ go }) {
           ? <Bubbles lines={lines.map((l) => ({ ...l, label: `${speaker(call, l.who)} · ${clock(l.at)}` }))} />
           : (
             <>
-              <Banner icon="mic_off">No transcript while recording is off.</Banner>
+              <Banner icon="mic_off">
+                {rec.telling ? 'The transcript starts after the recording notice.' : 'No transcript while recording is off.'}
+              </Banner>
               <Button icon="arrow_back" onClick={() => go('incall')}>Check recording on the call screen</Button>
               <Bubbles lines={added} />
             </>

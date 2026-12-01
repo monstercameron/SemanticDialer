@@ -32,15 +32,11 @@
 .consent b { font-size: 14px; }
 .consent.on { background: var(--md-error-container); color: var(--md-on-error-container); }
 .consent.on > i { width: 10px; height: 10px; flex: none; border-radius: 50%; background: currentColor; }
-.consent.ask { flex-direction: column; align-items: stretch; gap: 6px; background: var(--md-warn-container); color: var(--md-on-warn-container); }
-.consent.ask > div:first-child { display: flex; align-items: center; gap: 12px; }
-.consent.ask p { margin: 0; font-size: 12px; line-height: 16px; }
-.consent.ask .actions-row { margin: 0; }
-.phone .consent.ask .actions-row .button { min-height: 44px; border-radius: 22px; }
+.consent.telling { background: var(--md-warn-container); color: var(--md-on-warn-container); }
+.consent em { font-style: normal; }
 .phone .consent .why { width: 32px; height: 32px; flex: none; border-radius: 16px; display: grid; place-items: center; color: inherit; }
-.phone .consent .chip { border-color: var(--md-outline); }
 
-/* While consent is pending, make room: smaller caller picture and controls. */
+/* While the notice is spoken, make room: smaller caller picture and controls. */
 .call-screen.asking .caller .avatar { width: 72px !important; height: 72px !important; font-size: 28px !important; margin-top: 4px; }
 .call-screen.asking .control > span { height: 48px; }
 .call-screen.asking .controls { gap: 6px 8px; }
@@ -61,8 +57,7 @@
 @container pane (max-height: 560px) {
   .caller .caller-place { font-size: 12px; line-height: 16px; }
   .consent { padding: 4px 12px; }
-  .consent.ask p { display: none; }
-  .phone .consent.ask .actions-row .button { min-height: 36px; }
+  .consent.telling em { display: none; }
   .call-screen.asking .caller .avatar { width: 48px !important; height: 48px !important; font-size: 20px !important; }
   .call-screen.asking .control > span { height: 36px; }
   .phone .call-screen.asking > .button.wide { min-height: 44px; }

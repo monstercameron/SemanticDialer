@@ -10,7 +10,7 @@ const sample = (placeName, outcome, at) =>
 export const CALLS = [
   {
     id: 'ada', name: 'Ada Okafor', when: 'Today, 2:14 PM', seconds: 252,
-    tags: ['Work'], record: sample('Office', 'Asked; they agreed', 6),
+    tags: ['Work'], record: sample('Office', 'Notice given; they stayed on the line', 6),
     summary: ['Thursday meeting moved to 3:30 PM', 'Room is booked until 3:00', 'Ada wants printed copies of the draft'],
     steps: ['Bring printouts on Thursday', 'Ada sends the address tonight', 'Confirm the projector with the front desk'],
     lines: [
@@ -33,7 +33,7 @@ export const CALLS = [
   },
   {
     id: 'hana', name: 'Hana Sato', when: 'Fri, 10:20 AM', seconds: 767,
-    tags: ['Personal', 'Trip planning'], record: sample('Home', 'Asked; they agreed', 11),
+    tags: ['Personal', 'Trip planning'], record: sample('Home', 'Notice given; they stayed on the line', 11),
     summary: ['Trip dates are May 4 to May 11', 'Shared budget of about 1,800 each', 'Train preferred over flying for the middle leg'],
     steps: ['Hana books the first two nights', 'Compare train passes', 'Send passport expiry date'],
     lines: [
@@ -50,7 +50,7 @@ export const CALLS = [
   },
   {
     id: 'delivery', name: '(707) 555-0190', when: 'Thu, 4:02 PM', seconds: 65,
-    tags: ['Personal'], record: sample('Home', 'Notice given', 1),
+    tags: ['Personal'], record: sample('Home', 'Notice given; they stayed on the line', 1),
     summary: ['Package left at the side door'],
     steps: ['Bring the package inside'],
     lines: [

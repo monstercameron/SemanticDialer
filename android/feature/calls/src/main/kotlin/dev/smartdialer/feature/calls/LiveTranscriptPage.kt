@@ -63,6 +63,7 @@ internal fun LiveTranscriptPage(navigator: Navigator, modifier: Modifier = Modif
     val session = rememberCallSession()
     val name = app.person
     val recording = Recording(app, session, name)
+    NoticeEffect(recording)
     val record = app.calls.forName(name)
     var draft by rememberSaveable(name) { mutableStateOf("") }
     val typed = if (session.spokenFor == name) session.spoken.toList() else emptyList()
@@ -101,7 +102,11 @@ internal fun LiveTranscriptPage(navigator: Navigator, modifier: Modifier = Modif
                         Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.error, CircleShape))
                     }
                     Text(
-                        if (recording.recording) "Recording · 03:20" else "Not recording",
+                        when {
+                            recording.recording -> "Recording · 03:20"
+                            recording.telling -> "Telling them · not recording yet"
+                            else -> "Not recording"
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -136,7 +141,11 @@ internal fun LiveTranscriptPage(navigator: Navigator, modifier: Modifier = Modif
                     }
                 }
             } else {
-                Banner("No transcript while recording is off.", Icons.Rounded.MicOff)
+                Banner(
+                    if (recording.telling) "The transcript starts after the recording notice."
+                    else "No transcript while recording is off.",
+                    Icons.Rounded.MicOff,
+                )
                 ActionButton(
                     "Check recording on the call screen", { navigator.returnToCall() },
                     icon = Icons.AutoMirrored.Rounded.ArrowBack,

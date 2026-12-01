@@ -40,7 +40,7 @@ export const groups = [
     pages: [
       page('places', 'Places and tags', Places, '1', 'F123', 'Saved places that tag your calls.', 'Which places and tags do you want?'),
       page('place', 'Place editor', PlaceEditor, '1', 'F123 F124', 'Name, region, tag, size and a never-record switch.', 'Should a place also change ringing or screening?'),
-      page('compliance', 'Recording rules', Compliance, '3', 'F124', 'What recording is allowed to do, by where each end of the call is.', 'Is “ask, record after a yes” the right default?'),
+      page('compliance', 'Recording rules', Compliance, '3', 'F124', 'What recording is allowed to do, by where each end of the call is.', 'Is the wording of the recording notice right?'),
     ],
   },
   {

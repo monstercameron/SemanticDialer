@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import dev.smartdialer.ui.data.AppState
 import dev.smartdialer.ui.data.Contact
 import dev.smartdialer.ui.data.LocalAppState
+import dev.smartdialer.ui.data.PeopleStore
 import dev.smartdialer.ui.data.RecentCall
 import dev.smartdialer.ui.data.SampleData
 import java.util.WeakHashMap
@@ -19,9 +20,12 @@ internal const val SpamName = "Likely spam"
 internal const val SampleNotePerson = "Ada Okafor"
 internal const val SampleNote = "Prefers afternoons"
 
-/** What the everyday pages change and AppState has no field for. It lives as long as its AppState. */
+/**
+ * What the everyday pages change. The fields held here are passing choices that last while the
+ * app runs; what is kept goes to [PeopleStore].
+ */
 @Stable
-internal class EverydayStore {
+internal class EverydayStore(private val people: PeopleStore) {
     /** The assistant banner stays away until the app starts again. */
     var bannerDismissed by mutableStateOf(false)
     var typeFilter by mutableIntStateOf(0)
@@ -29,27 +33,24 @@ internal class EverydayStore {
     var dialed by mutableStateOf("")
     var query by mutableStateOf("")
 
-    private val favorites = mutableStateMapOf<String, Boolean>()
-    private val editedNotes = mutableStateMapOf<String, String>()
-    val sims = mutableStateMapOf<String, Int>()
-    private val deletedHistory = mutableStateMapOf<String, Boolean>()
+    val sims get() = people.sims
 
-    fun isFavorite(contact: Contact): Boolean = favorites[contact.name] ?: contact.favorite
+    fun isFavorite(contact: Contact): Boolean = people.favorites[contact.name] ?: contact.favorite
     fun setFavorite(name: String, favorite: Boolean) {
-        favorites[name] = favorite
+        people.favorites[name] = favorite
     }
 
-    fun noteFor(name: String): String = editedNotes[name] ?: if (name == SampleNotePerson) SampleNote else ""
-    fun isNoteEdited(name: String): Boolean = name in editedNotes
+    fun noteFor(name: String): String = people.notes[name] ?: if (name == SampleNotePerson) SampleNote else ""
+    fun isNoteEdited(name: String): Boolean = name in people.notes
     fun setNote(name: String, text: String) {
-        editedNotes[name] = text
+        people.notes[name] = text
     }
 
-    fun simFor(name: String): Int = sims[name] ?: 1
+    fun simFor(name: String): Int = people.sims[name] ?: 1
 
-    fun hasHistory(name: String): Boolean = deletedHistory[name] != true
+    fun hasHistory(name: String): Boolean = people.deletedHistory[name] != true
     fun deleteHistory(name: String) {
-        deletedHistory[name] = true
+        people.deletedHistory[name] = true
     }
 
     fun recents(): List<RecentCall> = SampleData.recents.filter { hasHistory(it.name) }
@@ -60,7 +61,7 @@ private val stores = WeakHashMap<AppState, EverydayStore>()
 @Composable
 internal fun rememberEverydayStore(): EverydayStore {
     val app = LocalAppState.current
-    return remember(app) { stores.getOrPut(app) { EverydayStore() } }
+    return remember(app) { stores.getOrPut(app) { EverydayStore(app.people) } }
 }
 
 internal fun contactNamed(name: String): Contact? = SampleData.contacts.firstOrNull { it.name == name }

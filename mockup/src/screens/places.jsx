@@ -1,7 +1,7 @@
 import { useContext, useState } from 'react'
-import { Banner, Button, ButtonGroup, Chip, Icon, Row, Section, SwitchRow, TopBar } from '../ui.jsx'
+import { Banner, Button, Chip, Icon, Row, Section, SwitchRow, TopBar } from '../ui.jsx'
 import {
-  actionsFor, evaluate, LEVELS, PLACE_ICONS, regionName, REGIONS, RULES, themFor, usePlaces,
+  actionsFor, evaluate, LEVELS, NOTICE, PLACE_ICONS, regionName, REGIONS, RULES, themFor, usePlaces,
 } from '../consent.js'
 import { PortraitContext } from '../portraits.jsx'
 import { contacts } from '../data.js'
@@ -178,15 +178,20 @@ export function Compliance({ go }) {
           {LEVELS.map(([level, title]) => (
             <label key={level} className="select-row">
               <span>{title}</span>
-              <select value={settings.rules[level]} onChange={(e) => setRule(level, e.target.value)}>
+              <select
+                value={actionsFor(level).some(([id]) => id === settings.rules[level]) ? settings.rules[level] : 'announce'}
+                onChange={(e) => setRule(level, e.target.value)}
+              >
                 {actionsFor(level).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
               </select>
             </label>
           ))}
         </Section>
-        <h2 className="label">Who gives the notice</h2>
-        <ButtonGroup label="Who gives the notice" choices={[['me', 'I say it myself'], ['phone', 'Phone speaks it']]} value={settings.rules.speaker} onChange={(v) => setRule('speaker', v)} />
-        {settings.rules.speaker === 'phone' && <Banner icon="science">Speaking into a call has not been proven on your phones yet.</Banner>}
+        <Section title="The notice">
+          <Row icon="campaign" title={`“${NOTICE}”`} sub="The app says this. Recording starts after it if they stay on the line." />
+          <SwitchRow title="Preview a phone that cannot speak it" checked={settings.canSpeak === false} onChange={(cannot) => change({ canSpeak: !cannot })} />
+        </Section>
+        <Banner icon="science">Speaking into a call has not been proven on your phones yet, so this preview only acts it out. On a phone that cannot, calls that need the notice are not recorded, and screening and Take a Message pause.</Banner>
         <Section title="Regions">
           <div className="search-bar flat">
             <Icon name="search" />

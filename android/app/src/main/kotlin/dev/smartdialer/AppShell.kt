@@ -81,7 +81,7 @@ fun AppShell(navigator: Navigator) {
     // The portrait fills the whole window, behind the system bars, and is always dark.
     val fullBleed = navigator.current == Page.IncomingPortrait
     val appState = LocalAppState.current
-    val darkTheme = appState.theme.isDark()
+    val darkTheme = appState.shownTheme.isDark()
     SystemBarIcons(dark = fullBleed || darkTheme)
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -270,7 +270,7 @@ private fun Panes(
 
 /** Status and navigation bar icons: light on a dark theme, dark on a light one. */
 @Composable
-private fun SystemBarIcons(dark: Boolean) {
+internal fun SystemBarIcons(dark: Boolean) {
     val window = LocalActivity.current?.window ?: return
     val view = LocalView.current
     SideEffect {

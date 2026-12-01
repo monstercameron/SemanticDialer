@@ -1,9 +1,9 @@
 // Place and consent pieces that sit inside call, contact and notes screens.
-import { useState } from 'react'
-import { Button, Icon, Row, Section } from './ui.jsx'
-import { evaluate, regionName, themFor, usePlaces } from './consent.js'
+import { useEffect, useState } from 'react'
+import { Icon, Row, Section } from './ui.jsx'
+import { evaluate, NOTICE, regionName, themFor, usePlaces } from './consent.js'
 import { RegionSelect } from './screens/places.jsx'
-import { clock } from './calls.js'
+import { callFor, CALLS, clock, useCall } from './calls.js'
 import { contacts } from './data.js'
 
 const numberOf = (name) => contacts.find((c) => c.name === name)?.number ?? name
@@ -27,92 +27,90 @@ export function CallerPlace({ name }) {
   )
 }
 
-// What recording is allowed to do on this call, and the buttons that record consent.
-export function useRecording(name) {
+// How long the mockup takes to act out the notice.
+const NOTICE_PREVIEW_MS = 4000
+
+// What recording may do on this call, and whether the notice has been given. The assistant's
+// opening is the notice, even where none would otherwise be needed.
+export function useRecording(name, { assistant = false } = {}) {
   const { settings, live, setLive } = usePlaces()
+  const { change } = useCall(callFor(name).id)
   const them = themFor(settings, name, numberOf(name))
   const decision = evaluate(settings, them.region)
-  // Moving, or learning the other region differs, means consent has to be sought again.
+  // Moving, or learning the other region differs, means the notice has to be given again.
   const key = [name, settings.here, them.region, decision.action].join('|')
   const state = live[key] ?? {}
-  const consented = decision.action === 'quiet' || state.answer === 'agreed' || state.answer === 'told'
-  const recording = decision.action !== 'off' && consented && !state.stopped
-  const update = (patch) => setLive(key, { ...state, ...patch })
-  // Ending clears consent and remembers whether anything was recorded.
+  // The assistant has to speak to the caller, so it cannot work on a phone that can't.
+  const allowed = decision.action !== 'off' && !(assistant && settings.canSpeak === false)
+  const needsNotice = assistant || decision.action === 'announce'
+  const consented = allowed && (Boolean(state.told) || !needsNotice)
+  const recording = consented && !state.stopped
+  const telling = allowed && needsNotice && !state.told && !state.stopped
+  // Stopping during the notice cancels it; resuming then starts it over.
+  const setStopped = (stopped) => setLive(key, { ...state, stopped })
+  // Writes what happened to the sample call, if this person has one.
+  const note = (outcome, at) => {
+    if (!CALLS.some((c) => c.name === name)) return
+    change({
+      record: {
+        placeName: settings.tagging ? decision.here?.name ?? '' : '',
+        you: decision.sides[0].region,
+        them: decision.sides[1].region,
+        theirSource: them.source,
+        level: decision.level,
+        outcome,
+        at,
+      },
+    })
+  }
+  // The mockup speaks nothing: a short wait stands in for the notice. Leaving the call cancels it.
+  useEffect(() => {
+    if (!telling) return undefined
+    const timer = setTimeout(() => {
+      setLive(key, { ...state, told: true })
+      const given = assistant ? 'Notice given while screening' : 'Notice given'
+      note(`${given}; they stayed on the line`, assistant ? 6 : 161)
+    }, NOTICE_PREVIEW_MS)
+    return () => clearTimeout(timer)
+  }, [key, telling])
+  // Ending forgets the notice and remembers whether anything was recorded.
   const end = () => {
+    if (recording && !state.told) note('Recorded with no notice (both ends listed one-party)', 161)
     setLive(key, undefined)
-    setLive('ended', { name, recorded: decision.action !== 'off' && consented })
+    setLive('ended', { name, recorded: consented })
   }
-  const snapshot = (outcome) => ({
-    placeName: settings.tagging ? decision.here?.name ?? '' : '',
-    you: decision.sides[0].region,
-    them: decision.sides[1].region,
-    theirSource: them.source,
-    level: decision.level,
-    outcome,
-    at: 161,
-  })
-  return { settings, decision, them, state, consented, recording, update, snapshot, end }
+  return { settings, decision, them, state, allowed, consented, recording, telling, setStopped, end }
 }
 
-const SCRIPTS = {
-  ask: 'I’d like to record this call. Is that okay?',
-  announce: 'Just so you know, I’m recording this call.',
-}
-
-export function ConsentCard({ rec, onRecord, go }) {
-  const { decision, state, consented, recording, update, settings } = rec
-  const { action, why } = decision
-  const answer = (value, outcome) => {
-    update({ answer: value, stopped: false })
-    onRecord(rec.snapshot(outcome))
-  }
+// What recording is doing on this call. There is nothing to tap: the app gives the notice itself.
+export function ConsentCard({ rec, go }) {
+  const { decision, state, allowed, consented, recording, telling } = rec
   const rules = (
     <button type="button" className="why" onClick={() => go('compliance')} aria-label="Why? Open recording rules">
       <Icon name="info" size={18} />
     </button>
   )
-  if (action === 'off') {
-    return <div className="consent off"><Icon name="mic_off" /><span><b>Not recording</b>{why}</span>{rules}</div>
+  if (!allowed) {
+    return <div className="consent off" role="status"><Icon name="mic_off" /><span><b>Not recording</b>{decision.why}</span>{rules}</div>
   }
-  if (state.answer === 'declined') {
+  if (telling) {
     return (
-      <div className="consent off">
-        <Icon name="mic_off" /><span><b>They declined</b>Not recording</span>
-        <button type="button" className="chip" onClick={() => update({ answer: undefined })}>Ask again</button>
-      </div>
-    )
-  }
-  if (consented) {
-    const detail = action === 'quiet' ? 'no notice set for this call'
-      : state.answer === 'agreed' ? 'they agreed' : 'notice given'
-    return (
-      <div className={recording ? 'consent on' : 'consent off'}>
-        {recording ? <i /> : <Icon name="pause_circle" />}
-        <span><b>{recording ? 'Recording' : 'Recording stopped'}</b>{detail}</span>{rules}
-      </div>
-    )
-  }
-  const byPhone = settings.rules.speaker === 'phone'
-  return (
-    <div className="consent ask" role="group" aria-label="Recording consent">
-      <div>
+      <div className="consent telling" role="status">
         <Icon name="campaign" />
-        <span><b>{byPhone ? 'The phone would say' : 'Say this first'}</b>“{SCRIPTS[action]}”</span>{rules}
+        <span><b>Telling them</b><em>“{NOTICE}”</em>Not recording yet.</span>{rules}
       </div>
-      <p>{why}. Not recording yet.</p>
-      <div className="actions-row">
-        {action === 'ask' ? (
-          <>
-            <Button icon="close" onClick={() => update({ answer: 'declined' })}>They declined</Button>
-            <Button icon="check" kind="filled" onClick={() => answer('agreed', byPhone ? 'Asked by the phone; they agreed' : 'Asked; they agreed')}>They agreed</Button>
-          </>
-        ) : (
-          <Button icon="check" kind="filled" onClick={() => answer('told', byPhone ? 'Notice played by the phone' : 'Notice given')}>
-            {byPhone ? 'Play notice and record' : 'I told them'}
-          </Button>
-        )}
-      </div>
+    )
+  }
+  if (!consented) {
+    return <div className="consent off" role="status"><Icon name="mic_off" /><span><b>Not recording</b>Stopped before the notice finished</span>{rules}</div>
+  }
+  return (
+    <div className={recording ? 'consent on' : 'consent off'} role="status">
+      {recording ? <i /> : <Icon name="pause_circle" />}
+      <span>
+        <b>{recording ? 'Recording' : 'Recording stopped'}</b>
+        {state.told ? 'notice given; they stayed on the line' : 'no notice set for this call'}
+      </span>{rules}
     </div>
   )
 }
@@ -178,7 +176,7 @@ export function WhereAndConsent({ call, change }) {
           </>
         ) : <Row icon="help" title="No consent record" />}
       </Section>
-      <p className="footnote">A record of what you tapped, not proof of consent or legal advice.</p>
+      <p className="footnote">A record of what the app did, not proof of consent or legal advice.</p>
     </section>
   )
 }

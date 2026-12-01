@@ -121,7 +121,7 @@ internal fun AfterCallPage(navigator: Navigator, modifier: Modifier = Modifier) 
                             Modifier.padding(bottom = 16.dp),
                         )
                         SegmentedGroup(title = "Your notes") {
-                            NoteArea(session.looseNotes[name].orEmpty()) { session.looseNotes[name] = it }
+                            NoteArea(app.calls.looseNotes[name].orEmpty()) { app.calls.looseNotes[name] = it }
                         }
                         Actions { DoneButton(done, Modifier.weight(1f)) }
                     }

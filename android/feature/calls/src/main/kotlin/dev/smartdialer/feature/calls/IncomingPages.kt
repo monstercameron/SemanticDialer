@@ -104,15 +104,15 @@ internal fun IncomingPage(navigator: Navigator, modifier: Modifier = Modifier) {
     CallSurface(modifier) {
         CallLayout(
             caller = { size ->
-                CallerLine("Incoming call · SIM 1")
-                CallerName(UNKNOWN_CALLER, size)
-                CallerLine("Not in your contacts · Caller verified by carrier")
-                CallerPlaceLine(UNKNOWN_CALLER)
-                Spacer(Modifier.height(if (size.short) 8.dp else 16.dp))
-                Avatar(UNKNOWN_CALLER, size = size.avatar(168.dp), shaped = true)
+                UnknownCaller(
+                    size,
+                    status = "Incoming call · SIM 1",
+                    name = UNKNOWN_CALLER,
+                    detail = "Not in your contacts · Caller verified by carrier",
+                ) { CallerPlaceLine(UNKNOWN_CALLER) }
             },
             controls = {},
-            pinned = { size -> AnswerControls(navigator, UNKNOWN_CALLER, size) },
+            pinned = { size -> PreviewAnswerControls(navigator, UNKNOWN_CALLER, size) },
         )
     }
 }
@@ -187,11 +187,29 @@ internal fun IncomingPortraitPage(navigator: Navigator, modifier: Modifier = Mod
                         CallerPlaceLine(name, onArtwork = true)
                     },
                     controls = {},
-                    pinned = { size -> AnswerControls(navigator, name, size) },
+                    pinned = { size -> PreviewAnswerControls(navigator, name, size) },
                 )
             }
         }
     }
+}
+
+/** A caller without a portrait: what is known about them, above a large shaped picture. */
+@Composable
+internal fun UnknownCaller(
+    size: CallSize,
+    status: String,
+    name: String,
+    detail: String?,
+    avatarName: String = name,
+    place: @Composable () -> Unit,
+) {
+    CallerLine(status)
+    CallerName(name, size)
+    if (detail != null) CallerLine(detail)
+    place()
+    Spacer(Modifier.height(if (size.short) 8.dp else 16.dp))
+    Avatar(avatarName, size = size.avatar(168.dp), shaped = true)
 }
 
 /** A dark pill that keeps text readable over any artwork. */
@@ -219,6 +237,12 @@ private fun CallerPlaceLine(name: String, onArtwork: Boolean = false) {
     }
     val here = places.here?.takeIf { places.tagging }
     val text = if (here == null) theirs else "$theirs · you’re at ${here.name}"
+    CallerPlaceText(text, onArtwork)
+}
+
+/** One line about where the call is from, with a pin. */
+@Composable
+internal fun CallerPlaceText(text: String, onArtwork: Boolean = false) {
     val line: @Composable () -> Unit = {
         Row(
             Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -236,8 +260,9 @@ private fun CallerPlaceLine(name: String, onArtwork: Boolean = false) {
     }
 }
 
+/** The ringing controls on sample data: every button leads to the page it would open. */
 @Composable
-private fun AnswerControls(navigator: Navigator, name: String, size: CallSize) {
+private fun PreviewAnswerControls(navigator: Navigator, name: String, size: CallSize) {
     val app = LocalAppState.current
     val session = rememberCallSession()
     val answer = {
@@ -249,52 +274,72 @@ private fun AnswerControls(navigator: Navigator, name: String, size: CallSize) {
         session.end(name, recorded = false)
         navigator.open(Page.AfterCall)
     }
+    AnswerControls(
+        app.answerStyle, size,
+        onAnswer = answer,
+        onDecline = decline,
+        onScreen = {
+            session.assist(name, takeMessage = false)
+            navigator.open(Page.Screening)
+        },
+        onTakeMessage = {
+            session.assist(name, takeMessage = true)
+            navigator.open(Page.Screening)
+        },
+        onReply = decline,
+    ) { RingPreview(name) }
+}
+
+/** Screen, Take message and Reply above the answer control. [above] sits on top of them. */
+@Composable
+internal fun AnswerControls(
+    style: AnswerStyle,
+    size: CallSize,
+    onAnswer: () -> Unit,
+    onDecline: () -> Unit,
+    onScreen: () -> Unit,
+    onTakeMessage: () -> Unit,
+    onReply: () -> Unit,
+    above: @Composable () -> Unit,
+) {
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(if (size.short) 4.dp else 12.dp),
     ) {
-        RingPreview(name)
+        above()
         // Icons are left out where three buttons side by side have no room for icon and label.
         val column = if (size.wide) min((size.width - 56.dp) / 2, 420.dp) else min(size.width - 32.dp, 480.dp)
         val roomy = (column - 16.dp) / 3 >= 168.dp
         val extraSize = if (size.short) ActionSize.Small else ActionSize.Medium
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ActionButton(
-                "Screen",
-                {
-                    session.assist(name, takeMessage = false)
-                    navigator.open(Page.Screening)
-                },
-                Modifier.weight(1f), icon = Icons.Rounded.SupportAgent.takeIf { roomy }, size = extraSize,
+                "Screen", onScreen, Modifier.weight(1f),
+                icon = Icons.Rounded.SupportAgent.takeIf { roomy }, size = extraSize,
             )
             ActionButton(
-                "Take message",
-                {
-                    session.assist(name, takeMessage = true)
-                    navigator.open(Page.Screening)
-                },
-                Modifier.weight(1f), icon = Icons.Rounded.Voicemail.takeIf { roomy }, size = extraSize,
+                "Take message", onTakeMessage, Modifier.weight(1f),
+                icon = Icons.Rounded.Voicemail.takeIf { roomy }, size = extraSize,
             )
             ActionButton(
-                "Reply", decline, Modifier.weight(1f),
+                "Reply", onReply, Modifier.weight(1f),
                 icon = Icons.AutoMirrored.Rounded.Chat.takeIf { roomy }, size = extraSize,
             )
         }
-        if (app.answerStyle == AnswerStyle.Tap) {
+        if (style == AnswerStyle.Tap) {
             val buttonSize = if (size.short) ActionSize.Medium else ActionSize.Large
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionButton(
-                    "Decline", decline, Modifier.weight(1f),
+                    "Decline", onDecline, Modifier.weight(1f),
                     icon = Icons.Rounded.CallEnd, style = ActionStyle.End, size = buttonSize,
                 )
                 ActionButton(
-                    "Answer", answer, Modifier.weight(1f),
+                    "Answer", onAnswer, Modifier.weight(1f),
                     icon = Icons.Rounded.Call, style = ActionStyle.Call, size = buttonSize,
                 )
             }
         } else {
-            SwipeToAnswer(onAnswer = answer, onDecline = decline, short = size.short)
+            SwipeToAnswer(onAnswer = onAnswer, onDecline = onDecline, short = size.short)
         }
     }
 }

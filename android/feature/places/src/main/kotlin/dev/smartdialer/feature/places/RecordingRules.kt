@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.Rule
 import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.Balance
+import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Groups
@@ -45,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import dev.smartdialer.designsystem.LocalCallColors
 import dev.smartdialer.ui.components.Banner
 import dev.smartdialer.ui.components.BannerKind
-import dev.smartdialer.ui.components.ConnectedChoice
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SearchField
 import dev.smartdialer.ui.components.SegmentedGroup
@@ -54,6 +54,7 @@ import dev.smartdialer.ui.data.ConsentAction
 import dev.smartdialer.ui.data.ConsentRule
 import dev.smartdialer.ui.data.LocalAppState
 import dev.smartdialer.ui.data.PlaceStore
+import dev.smartdialer.ui.data.RECORDING_NOTICE
 import dev.smartdialer.ui.data.Region
 import dev.smartdialer.ui.data.Regions
 import dev.smartdialer.ui.data.Side
@@ -64,9 +65,8 @@ private const val NOT_ADVICE = "Information, not legal advice. Check current law
 
 // Recording without telling anyone is only ever offered when every side is listed one-party.
 // Disputed counts as everyone, so it falls under the cautious list too.
-private val onePartyActions =
-    listOf(ConsentAction.Quiet, ConsentAction.Announce, ConsentAction.Ask, ConsentAction.Off)
-private val cautiousActions = listOf(ConsentAction.Ask, ConsentAction.Announce, ConsentAction.Off)
+private val onePartyActions = listOf(ConsentAction.Quiet, ConsentAction.Announce, ConsentAction.Off)
+private val cautiousActions = listOf(ConsentAction.Announce, ConsentAction.Off)
 
 @Composable
 internal fun RecordingRules(navigator: Navigator, modifier: Modifier = Modifier) {
@@ -90,20 +90,25 @@ internal fun RecordingRules(navigator: Navigator, modifier: Modifier = Modifier)
             ActionSelect("Either end unknown", store.unknown, cautiousActions) { store.unknown = it }
         }
 
-        SectionLabel("Who gives the notice")
-        ConnectedChoice(
-            choices = listOf(false to "I say it myself", true to "Phone speaks it"),
-            selected = store.deviceSpeaksNotice,
-            onSelect = { store.deviceSpeaksNotice = it },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (store.deviceSpeaksNotice) {
-            Banner(
-                text = "Speaking into a call has not been proven on your phones yet.",
-                icon = Icons.Outlined.Science,
-                modifier = Modifier.fillMaxWidth(),
+        SegmentedGroup(title = "The notice") {
+            ListRow(
+                "“$RECORDING_NOTICE”",
+                supporting = "The app says this. Recording starts after it if they stay on the line.",
+                icon = Icons.Outlined.Campaign,
+            )
+            SwitchRow(
+                title = "Preview a phone that cannot speak it",
+                checked = !store.canSpeakNotice,
+                onCheckedChange = { store.canSpeakNotice = !it },
             )
         }
+        Banner(
+            text = "Speaking into a call has not been proven on your phones yet, so this preview only acts it " +
+                "out. On a phone that cannot, calls that need the notice are not recorded, and screening and " +
+                "Take a Message pause.",
+            icon = Icons.Outlined.Science,
+            modifier = Modifier.fillMaxWidth(),
+        )
 
         val wanted = query.trim()
         val found = Regions.all.filter { it.name.contains(wanted, ignoreCase = true) }
@@ -155,7 +160,7 @@ private fun ActionSelect(
     onSelect: (ConsentAction) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    val current = if (chosen in allowed) chosen else ConsentAction.Ask
+    val current = if (chosen in allowed) chosen else ConsentAction.Announce
 
     Box(Modifier.fillMaxWidth()) {
         ListRow(

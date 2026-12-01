@@ -9,6 +9,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Dialpad
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Headset
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicOff
@@ -47,6 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,6 +64,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -88,13 +92,68 @@ internal fun Navigator.returnToCall() {
     if (entries.getOrNull(entries.lastIndex - 1) == Page.InCall) back() else open(Page.InCall)
 }
 
-private class Control(
+internal class Control(
     val icon: ImageVector,
     val label: String,
     val checked: Boolean = false,
     val enabled: Boolean = true,
+    /** Read out by screen readers in place of on or off. */
+    val state: String? = null,
     val onClick: () -> Unit,
 )
+
+/** How the in-call controls stand right now. */
+@Immutable
+internal data class ControlStates(
+    val muted: Boolean,
+    val speaker: Boolean,
+    val held: Boolean,
+    val holdEnabled: Boolean = true,
+    val recording: Boolean = false,
+    val recordEnabled: Boolean = true,
+    val noteOpen: Boolean = false,
+)
+
+/**
+ * The eight in-call controls, in their designed order. A control given no action is drawn as
+ * designed, but calls [notYet].
+ */
+internal fun inCallControls(
+    states: ControlStates,
+    onKeypad: () -> Unit,
+    onMute: () -> Unit,
+    onSpeaker: () -> Unit,
+    onHold: () -> Unit,
+    onRecord: (() -> Unit)? = null,
+    onAddCall: (() -> Unit)? = null,
+    onTypeToSpeak: (() -> Unit)? = null,
+    onNote: (() -> Unit)? = null,
+    notYet: () -> Unit = {},
+): List<Control> {
+    fun optional(
+        icon: ImageVector,
+        label: String,
+        action: (() -> Unit)?,
+        checked: Boolean = false,
+        enabled: Boolean = true,
+    ) = Control(icon, label, checked, enabled, if (action == null) NOT_ENABLED else null, action ?: notYet)
+    return listOf(
+        Control(Icons.Rounded.Dialpad, "Keypad", onClick = onKeypad),
+        Control(
+            if (states.muted) Icons.Rounded.MicOff else Icons.Rounded.Mic, "Mute", states.muted,
+            onClick = onMute,
+        ),
+        Control(Icons.AutoMirrored.Rounded.VolumeUp, "Speaker", states.speaker, onClick = onSpeaker),
+        optional(
+            Icons.Rounded.RadioButtonChecked, "Record", onRecord,
+            checked = states.recording, enabled = states.recordEnabled,
+        ),
+        Control(Icons.Rounded.Pause, "Hold", states.held, states.holdEnabled, onClick = onHold),
+        optional(Icons.Rounded.AddIcCall, "Add call", onAddCall),
+        optional(Icons.Rounded.Keyboard, "Type to speak", onTypeToSpeak),
+        optional(Icons.AutoMirrored.Rounded.StickyNote2, "Note", onNote, checked = states.noteOpen),
+    )
+}
 
 /** The main call screen. A portrait that stays during calls shows faintly behind it. */
 @Composable
@@ -103,7 +162,8 @@ internal fun InCallPage(navigator: Navigator, modifier: Modifier = Modifier) {
     val name = app.person
     val card = app.portraits.cardFor(name).takeIf { it.keepDuringCall && !isBareNumber(name) }
     val seed = SeedColor.entries.firstOrNull { card?.matchColors == true && it.argb == card.seed }
-    val theme = if (seed == null) app.theme else app.theme.copy(source = ColorSource.Seed, seed = seed, secondSeed = seed)
+    val base = app.shownTheme
+    val theme = if (seed == null) base else base.copy(source = ColorSource.Seed, seed = seed, secondSeed = seed)
     SmartDialerTheme(theme) {
         val surface = MaterialTheme.colorScheme.surfaceContainer
         CallSurface(modifier, color = if (card != null) surface else Color.Transparent) {
@@ -126,38 +186,41 @@ private fun InCallContent(navigator: Navigator, name: String) {
     val recording = Recording(app, session, name)
     val record = app.calls.forName(name)
     val speakerOn = session.output == AudioOutput.Speaker
+    NoticeEffect(recording)
 
-    val controls = listOf(
-        Control(Icons.Rounded.Dialpad, "Keypad") { navigator.open(Page.InCallKeypad) },
-        Control(if (session.muted) Icons.Rounded.MicOff else Icons.Rounded.Mic, "Mute", session.muted) {
-            session.muted = !session.muted
-        },
-        Control(Icons.AutoMirrored.Rounded.VolumeUp, "Speaker", speakerOn) {
-            session.output = if (speakerOn) AudioOutput.Phone else AudioOutput.Speaker
-        },
-        Control(
-            Icons.Rounded.RadioButtonChecked, "Record", recording.recording,
-            enabled = recording.allowed && recording.consented,
-        ) { recording.setStopped(recording.recording) },
-        Control(Icons.Rounded.Pause, "Hold", session.held) { session.held = !session.held },
-        Control(Icons.Rounded.AddIcCall, "Add call") { navigator.open(Page.TwoCalls) },
-        Control(Icons.Rounded.Keyboard, "Type to speak") { navigator.open(Page.LiveTranscript) },
-        Control(Icons.AutoMirrored.Rounded.StickyNote2, "Note", session.noteOpen) {
-            session.noteOpen = !session.noteOpen
-        },
+    val controls = inCallControls(
+        ControlStates(
+            muted = session.muted,
+            speaker = speakerOn,
+            held = session.held,
+            recording = recording.recording,
+            recordEnabled = recording.allowed,
+            noteOpen = session.noteOpen,
+        ),
+        onKeypad = { navigator.open(Page.InCallKeypad) },
+        onMute = { session.muted = !session.muted },
+        onSpeaker = { session.output = if (speakerOn) AudioOutput.Phone else AudioOutput.Speaker },
+        onHold = { session.held = !session.held },
+        // Also cancels the notice while it is being spoken.
+        onRecord = { recording.setStopped(!recording.state.stopped) },
+        onAddCall = { navigator.open(Page.TwoCalls) },
+        onTypeToSpeak = { navigator.open(Page.LiveTranscript) },
+        onNote = { session.noteOpen = !session.noteOpen },
     )
 
-    CallLayout(
-        caller = { size ->
-            CallerLine("02:41 · SIM 1")
-            CallerName(name, size)
-            Spacer(Modifier.height(if (size.tight) 4.dp else 16.dp))
-            Avatar(name, size = size.avatar(140.dp, asking = recording.asking), shaped = true)
+    OngoingCall(
+        status = "02:41 · SIM 1",
+        name = name,
+        controls = controls,
+        layout = app.inCallLayout,
+        onEnd = {
+            recording.end()
+            navigator.open(Page.AfterCall)
         },
-        controls = { size ->
+        asking = recording.telling,
+        above = { size ->
             ConsentCard(
                 recording,
-                speaksNotice = app.places.deviceSpeaksNotice,
                 size = size,
                 onRules = { navigator.open(Page.RecordingRules) },
             )
@@ -168,20 +231,53 @@ private fun InCallContent(navigator: Navigator, name: String) {
                 }
                 LivePeek(latest ?: "Live transcript") { navigator.open(Page.LiveTranscript) }
             }
-            ControlGrid(controls, app.inCallLayout, size)
+        },
+        below = {
             if (session.noteOpen) {
-                // People without a sample record keep their note for this run only.
+                // The note goes on the call record, or is kept by name when there is none.
                 NoteField(
-                    value = record?.note ?: session.looseNotes[name].orEmpty(),
-                    onValueChange = { if (record != null) record.note = it else session.looseNotes[name] = it },
+                    value = record?.note ?: app.calls.looseNotes[name].orEmpty(),
+                    onValueChange = { if (record != null) record.note = it else app.calls.looseNotes[name] = it },
                 )
             }
         },
+    )
+}
+
+/**
+ * One call in progress: who it is, the control grid and End call. [above] and [below] surround the
+ * grid; [pinnedAbove] sits on top of End call and never scrolls away.
+ */
+@Composable
+internal fun OngoingCall(
+    status: String,
+    name: String,
+    controls: List<Control>,
+    layout: InCallLayout,
+    onEnd: () -> Unit,
+    modifier: Modifier = Modifier,
+    avatarName: String = name,
+    asking: Boolean = false,
+    above: @Composable ColumnScope.(CallSize) -> Unit = {},
+    below: @Composable ColumnScope.(CallSize) -> Unit = {},
+    pinnedAbove: @Composable ColumnScope.(CallSize) -> Unit = {},
+) {
+    CallLayout(
+        modifier = modifier,
+        caller = { size ->
+            CallerLine(status)
+            CallerName(name, size)
+            Spacer(Modifier.height(if (size.tight) 4.dp else 16.dp))
+            Avatar(avatarName, size = size.avatar(140.dp, asking = asking), shaped = true)
+        },
+        controls = { size ->
+            above(size)
+            ControlGrid(controls, layout, size)
+            below(size)
+        },
         pinned = { size ->
-            EndCallButton(size) {
-                recording.end()
-                navigator.open(Page.AfterCall)
-            }
+            pinnedAbove(size)
+            EndCallButton(size, onEnd)
         },
     )
 }
@@ -228,9 +324,11 @@ private fun ControlGrid(controls: List<Control>, layout: InCallLayout, size: Cal
         controls.chunked(if (pills) 2 else 4).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { control ->
+                    val state = control.state
+                    val described = if (state == null) Modifier else Modifier.semantics { stateDescription = state }
                     ToggleControl(
                         control.icon, control.label, control.checked, control.onClick,
-                        Modifier.weight(1f), horizontal = pills, enabled = control.enabled,
+                        described.weight(1f), horizontal = pills, enabled = control.enabled,
                     )
                 }
             }
@@ -254,6 +352,9 @@ private fun NoteField(value: String, onValueChange: (String) -> Unit) {
 
 private val TONE_KEYS = listOf("123", "456", "789", "*0#")
 
+/** How many sent tones the keypad heading shows. */
+internal const val TONES_SHOWN = 18
+
 /** Send tones and pick where the sound goes. */
 @Composable
 internal fun InCallKeypadPage(navigator: Navigator, modifier: Modifier = Modifier) {
@@ -261,45 +362,70 @@ internal fun InCallKeypadPage(navigator: Navigator, modifier: Modifier = Modifie
     val session = rememberCallSession()
     val name = app.person
     val recording = Recording(app, session, name)
+    NoticeEffect(recording)
     CallSurface(modifier) {
-        CallLayout(
-            placement = CallerPlacement.Top,
-            caller = { size ->
-                CallerLine("02:58")
-                CallerName(session.tones.takeLast(18).ifEmpty { name }, size)
+        CallKeypad(
+            status = "02:58",
+            title = session.tones.takeLast(TONES_SHOWN).ifEmpty { name },
+            onKey = { session.tones += it },
+            routes = AudioOutput.entries.map {
+                AudioRoute(it.kind, it.label, it.detail, selected = session.output == it)
             },
-            controls = { size ->
-                Column(verticalArrangement = Arrangement.spacedBy(if (size.short) 4.dp else 8.dp)) {
-                    TONE_KEYS.forEach { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            row.forEach { key ->
-                                ToneKey(key.toString(), size, Modifier.weight(1f)) { session.tones += key }
-                            }
-                        }
-                    }
-                }
-            },
-            extra = { AudioOutputs(session) },
-            pinned = { size ->
-                val buttonSize = if (size.short) ActionSize.Medium else ActionSize.Large
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ActionButton(
-                        "Hide", { navigator.returnToCall() }, Modifier.weight(1f),
-                        icon = Icons.Rounded.ExpandMore, size = buttonSize,
-                    )
-                    ActionButton(
-                        "End call",
-                        {
-                            recording.end()
-                            navigator.open(Page.AfterCall)
-                        },
-                        Modifier.weight(1f),
-                        icon = Icons.Rounded.CallEnd, style = ActionStyle.End, size = buttonSize,
-                    )
-                }
+            onRoute = { kind -> session.output = AudioOutput.entries.first { it.kind == kind } },
+            onHide = { navigator.returnToCall() },
+            onEnd = {
+                recording.end()
+                navigator.open(Page.AfterCall)
             },
         )
     }
+}
+
+/** The in-call keypad: tone keys, the audio outputs, Hide and End call. */
+@Composable
+internal fun CallKeypad(
+    status: String,
+    title: String,
+    onKey: (Char) -> Unit,
+    routes: List<AudioRoute>,
+    onRoute: (RouteKind) -> Unit,
+    onHide: () -> Unit,
+    onEnd: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    CallLayout(
+        modifier = modifier,
+        placement = CallerPlacement.Top,
+        caller = { size ->
+            CallerLine(status)
+            CallerName(title, size)
+        },
+        controls = { size ->
+            Column(verticalArrangement = Arrangement.spacedBy(if (size.short) 4.dp else 8.dp)) {
+                TONE_KEYS.forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { key ->
+                            ToneKey(key.toString(), size, Modifier.weight(1f)) { onKey(key) }
+                        }
+                    }
+                }
+            }
+        },
+        extra = { if (routes.isNotEmpty()) AudioOutputs(routes, onRoute) },
+        pinned = { size ->
+            val buttonSize = if (size.short) ActionSize.Medium else ActionSize.Large
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ActionButton(
+                    "Hide", onHide, Modifier.weight(1f),
+                    icon = Icons.Rounded.ExpandMore, size = buttonSize,
+                )
+                ActionButton(
+                    "End call", onEnd, Modifier.weight(1f),
+                    icon = Icons.Rounded.CallEnd, style = ActionStyle.End, size = buttonSize,
+                )
+            }
+        },
+    )
 }
 
 @Composable
@@ -327,7 +453,7 @@ private fun ToneKey(key: String, size: CallSize, modifier: Modifier, onClick: ()
 }
 
 @Composable
-private fun AudioOutputs(session: CallSession) {
+private fun AudioOutputs(routes: List<AudioRoute>, onRoute: (RouteKind) -> Unit) {
     Surface(
         Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -340,26 +466,26 @@ private fun AudioOutputs(session: CallSession) {
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
             )
-            AudioOutput.entries.forEach { output ->
-                val selected = session.output == output
+            routes.forEach { route ->
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .selectable(selected, role = Role.RadioButton) { session.output = output }
+                        .selectable(route.selected, role = Role.RadioButton) { onRoute(route.kind) }
                         .heightIn(min = 48.dp)
                         .padding(horizontal = 20.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val icon = when (output) {
-                        AudioOutput.Phone -> Icons.Rounded.PhoneInTalk
-                        AudioOutput.Speaker -> Icons.AutoMirrored.Rounded.VolumeUp
-                        AudioOutput.Car -> Icons.Rounded.Bluetooth
+                    val icon = when (route.kind) {
+                        RouteKind.Phone -> Icons.Rounded.PhoneInTalk
+                        RouteKind.Wired -> Icons.Rounded.Headset
+                        RouteKind.Speaker -> Icons.AutoMirrored.Rounded.VolumeUp
+                        RouteKind.Bluetooth -> Icons.Rounded.Bluetooth
                     }
                     Icon(icon, contentDescription = null)
                     Column(Modifier.weight(1f)) {
-                        Text(output.label, style = MaterialTheme.typography.bodyLarge)
-                        output.detail?.let {
+                        Text(route.label, style = MaterialTheme.typography.bodyLarge)
+                        route.detail?.let {
                             Text(
                                 it,
                                 style = MaterialTheme.typography.bodySmall,
@@ -367,7 +493,7 @@ private fun AudioOutputs(session: CallSession) {
                             )
                         }
                     }
-                    if (selected) Icon(Icons.Rounded.Check, contentDescription = null)
+                    if (route.selected) Icon(Icons.Rounded.Check, contentDescription = null)
                 }
             }
         }
@@ -388,62 +514,106 @@ internal fun TwoCallsPage(navigator: Navigator, modifier: Modifier = Modifier) {
     val recording = Recording(app, session, first)
 
     CallSurface(modifier) {
-        CallLayout(
-            caller = { size ->
-                when {
-                    merged -> CallerLine("00:12")
-                    swapped -> CallerLine("03:41")
-                    else -> Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        LoadingShape(size = 24.dp)
-                        CallerLine("Calling…")
-                    }
-                }
-                val title = if (merged) "Conference call" else active
-                CallerName(title, size)
-                Spacer(Modifier.height(if (size.tight) 4.dp else 16.dp))
-                Avatar(title, size = size.avatar(140.dp), shaped = true)
+        TwoCalls(
+            status = when {
+                merged -> "00:12"
+                swapped -> "03:41"
+                else -> "Calling…"
             },
-            controls = { size ->
-                SegmentedGroup(title = if (merged) "In this call" else "On hold") {
-                    val listed = if (merged) listOf(first, second) else listOf(waiting)
-                    listed.forEach { person ->
-                        ListRow(
-                            person,
-                            supporting = when {
-                                merged -> "Connected"
-                                person == first -> "On hold · 03:41"
-                                else -> "On hold"
-                            },
-                            leading = { Avatar(person) },
-                        )
-                    }
+            dialing = !merged && !swapped,
+            title = if (merged) "Conference call" else active,
+            groupTitle = if (merged) "In this call" else "On hold",
+            listed = (if (merged) listOf(first, second) else listOf(waiting)).map { person ->
+                val status = when {
+                    merged -> "Connected"
+                    person == first -> "On hold · 03:41"
+                    else -> "On hold"
                 }
-                val buttonSize = if (size.short) ActionSize.Small else ActionSize.Medium
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ActionButton(
-                        "Swap", { swapped = !swapped }, Modifier.weight(1f),
-                        icon = Icons.Rounded.SwapCalls, size = buttonSize, enabled = !merged,
-                    )
-                    ActionButton(
-                        if (merged) "Split" else "Merge", { merged = !merged }, Modifier.weight(1f),
-                        icon = if (merged) Icons.AutoMirrored.Rounded.CallSplit else Icons.AutoMirrored.Rounded.CallMerge,
-                        style = ActionStyle.Filled, size = buttonSize,
-                    )
-                    ActionButton(
-                        "Keypad", { navigator.open(Page.InCallKeypad) }, Modifier.weight(1f),
-                        icon = Icons.Rounded.Dialpad, size = buttonSize,
-                    )
-                }
+                ListedCall(person, status)
             },
-            pinned = { size ->
-                EndCallButton(size) {
-                    recording.end()
-                    navigator.open(Page.AfterCall)
-                }
+            merged = merged,
+            swapEnabled = !merged,
+            onSwap = { swapped = !swapped },
+            onMerge = { merged = !merged },
+            onKeypad = { navigator.open(Page.InCallKeypad) },
+            onEnd = {
+                recording.end()
+                navigator.open(Page.AfterCall)
             },
         )
+    }
+}
+
+/**
+ * More than one call: the one in front, the others listed, then Swap, Merge (Split once [merged]),
+ * Keypad and End call.
+ */
+@Composable
+internal fun TwoCalls(
+    status: String,
+    dialing: Boolean,
+    title: String,
+    groupTitle: String,
+    listed: List<ListedCall>,
+    merged: Boolean,
+    swapEnabled: Boolean,
+    onSwap: () -> Unit,
+    onMerge: () -> Unit,
+    onKeypad: () -> Unit,
+    onEnd: () -> Unit,
+    modifier: Modifier = Modifier,
+    avatarName: String = title,
+    mergeEnabled: Boolean = true,
+    below: @Composable ColumnScope.(CallSize) -> Unit = {},
+) {
+    CallLayout(
+        modifier = modifier,
+        caller = { size ->
+            if (dialing) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LoadingShape(size = 24.dp)
+                    CallerLine(status)
+                }
+            } else {
+                CallerLine(status)
+            }
+            CallerName(title, size)
+            Spacer(Modifier.height(if (size.tight) 4.dp else 16.dp))
+            Avatar(avatarName, size = size.avatar(140.dp), shaped = true)
+        },
+        controls = { size ->
+            CallList(groupTitle, listed)
+            val buttonSize = if (size.short) ActionSize.Small else ActionSize.Medium
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ActionButton(
+                    "Swap", onSwap, Modifier.weight(1f),
+                    icon = Icons.Rounded.SwapCalls, size = buttonSize, enabled = swapEnabled,
+                )
+                ActionButton(
+                    if (merged) "Split" else "Merge", onMerge, Modifier.weight(1f),
+                    icon = if (merged) Icons.AutoMirrored.Rounded.CallSplit else Icons.AutoMirrored.Rounded.CallMerge,
+                    style = ActionStyle.Filled, size = buttonSize, enabled = mergeEnabled,
+                )
+                ActionButton(
+                    "Keypad", onKeypad, Modifier.weight(1f),
+                    icon = Icons.Rounded.Dialpad, size = buttonSize,
+                )
+            }
+            below(size)
+        },
+        pinned = { size -> EndCallButton(size, onEnd) },
+    )
+}
+
+/** A titled list of calls. */
+@Composable
+internal fun CallList(title: String, calls: List<ListedCall>) {
+    SegmentedGroup(title = title) {
+        calls.forEach { call ->
+            ListRow(call.name, supporting = call.status, leading = { Avatar(call.avatarName) })
+        }
     }
 }

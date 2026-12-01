@@ -481,7 +481,7 @@ private fun WhereAndConsentSection(call: CallRecord, ui: CallNotesState) {
                 ListRow("No consent record", icon = Icons.AutoMirrored.Rounded.Help)
             }
         }
-        Footnote("A record of what you tapped, not proof of consent or legal advice.")
+        Footnote("A record of what the app did, not proof of consent or legal advice.")
     }
 }
 

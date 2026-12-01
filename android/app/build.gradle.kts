@@ -23,6 +23,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:storage"))
     implementation(project(":core:ui"))
     implementation(project(":feature:everyday"))
     implementation(project(":feature:calls"))

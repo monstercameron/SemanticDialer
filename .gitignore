@@ -31,6 +31,7 @@ keystore.properties
 .env.*
 
 # Speech and summary models (large; import them yourself)
+/models/
 *.onnx
 *.gguf
 *.litertlm
@@ -38,6 +39,7 @@ keystore.properties
 
 # Local tool settings, logs and system files
 .claude/settings.local.json
+.claude/worktrees/
 *.log
 Thumbs.db
 desktop.ini

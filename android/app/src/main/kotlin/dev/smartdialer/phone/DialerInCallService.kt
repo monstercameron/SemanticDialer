@@ -25,7 +25,7 @@ class DialerInCallService : InCallService() {
     // Deprecated from Android 14, but it also covers Android 13, the oldest this app supports.
     @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
     override fun onCallAudioStateChanged(audioState: CallAudioState) {
-        LiveCalls.audio = audioState
+        LiveCalls.heard(audioState)
     }
 
     override fun onUnbind(intent: Intent?): Boolean {

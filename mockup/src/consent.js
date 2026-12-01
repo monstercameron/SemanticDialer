@@ -20,13 +20,17 @@ export const LEVELS = [
 const ACTION_NAMES = {
   quiet: 'Record, no notice',
   announce: 'Give a notice, then record',
-  ask: 'Ask, record after a yes',
   off: 'Do not record',
 }
 
+// What the app says before recording. Staying on the line afterwards is not a spoken yes.
+export const NOTICE = 'This call is about to be recorded. If you don’t agree, please hang up now.'
+const CANNOT_SPEAK = 'This phone cannot speak the recording notice into a call'
+
+
 // Recording without telling anyone is only ever offered when both ends are listed one-party.
 export const actionsFor = (level) =>
-  (level === 'one' ? ['quiet', 'announce', 'ask', 'off'] : ['ask', 'announce', 'off'])
+  (level === 'one' ? ['quiet', 'announce', 'off'] : ['announce', 'off'])
     .map((id) => [id, ACTION_NAMES[id]])
 
 const place = (id, name, icon, region, tag, extra) =>
@@ -43,7 +47,9 @@ export const PLACES_DEFAULTS = {
     place('seattle', 'Seattle trip', 'flight', 'US-WA', 'Travel'),
     place('berlin', 'Berlin', 'travel_explore', 'DE', 'Travel'),
   ],
-  rules: { one: 'quiet', all: 'ask', unknown: 'ask', speaker: 'me' },
+  rules: { one: 'quiet', all: 'announce', unknown: 'announce' },
+  // What the phone can do, not a choice. Unproven on real phones; the mockup acts as if it can.
+  canSpeak: true,
   strict: {},
   contactRegion: {},
 }
@@ -95,7 +101,11 @@ export function evaluate(settings, themRegion) {
   const level = needsAll ? 'all' : sides.some((s) => s.rule === 'unknown') ? 'unknown' : 'one'
   if (here?.noRecord) return { level, sides, here, action: 'off', why: `Recording is off at ${here.name}` }
   const chosen = settings.rules[level]
-  const action = actionsFor(level).some(([id]) => id === chosen) ? chosen : 'ask'
+  const action = actionsFor(level).some(([id]) => id === chosen) ? chosen : 'announce'
+  // A notice that cannot be spoken cannot be given, so recording that needs it stays off.
+  if (action === 'announce' && settings.canSpeak === false) {
+    return { level, sides, here, action: 'off', why: CANNOT_SPEAK }
+  }
   const why = {
     one: 'Both ends are listed as one-party',
     all: 'At least one end is treated as needing everyone’s consent',

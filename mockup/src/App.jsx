@@ -9,7 +9,7 @@ import { PortraitContext, usePortraitStore } from './portraits.jsx'
 import { CallsContext } from './calls.js'
 import { PLACES_DEFAULTS, PlacesContext } from './consent.js'
 
-const NEW_CALL_PAGES = ['home', 'keypad', 'history', 'incoming', 'incoming-card']
+const NEW_CALL_PAGES = ['home', 'keypad', 'history', 'incoming', 'incoming-card', 'screening']
 
 const DEFAULTS = {
   theme: 'dark', seed: SEEDS[0][0], seed2: SEEDS[3][0], style: 'tonal', answer: 'swipe', favorites: 'row', incall: 'four',
@@ -76,7 +76,7 @@ export default function App() {
   const [sound, setSound] = useStored('mockup-sound', SOUND_DEFAULTS)
   const [callEdits, setCallEdits] = useStored('mockup-calls', {})
   const [places, setPlaces] = useStored('mockup-places', PLACES_DEFAULTS)
-  // Consent given on the current call. It is never saved between sessions.
+  // Whether the notice was given on the current call. It is never saved between sessions.
   const [live, setLiveState] = useState({})
   const ringtones = useRingtoneFiles()
   const player = usePlayer()
@@ -98,7 +98,7 @@ export default function App() {
   const href = (id) => (mode === 'compare' ? `#compare/${id}` : `#${id}`)
   const go = (id) => { window.location.hash = href(id) }
   const { stop } = player
-  // A new call has to ask for consent again.
+  // A new call has to give the notice again.
   useEffect(() => {
     if (NEW_CALL_PAGES.includes(route.id)) setLiveState((state) => ({ ended: state.ended }))
   }, [route.id])

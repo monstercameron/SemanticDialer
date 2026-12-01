@@ -44,7 +44,10 @@ internal data class CallSize(val width: Dp, val height: Dp) {
             top = if (short) 4.dp else 8.dp, bottom = if (short) 4.dp else 12.dp,
         )
 
-    /** The caller picture shrinks on small pages so that every control stays visible. */
+    /**
+     * The caller picture shrinks on small pages so that every control stays visible, and further
+     * while [asking], which is while the recording notice is being spoken.
+     */
     fun avatar(base: Dp, asking: Boolean = false): Dp = when {
         asking && tight -> 48.dp
         asking -> 72.dp

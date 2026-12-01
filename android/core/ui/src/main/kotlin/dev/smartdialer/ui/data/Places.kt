@@ -17,9 +17,14 @@ data class Region(val code: String, val name: String, val rule: ConsentRule, val
 enum class ConsentAction(val label: String) {
     Quiet("Record without a notice"),
     Announce("Give a notice, then record"),
-    Ask("Ask, and record only after a yes"),
     Off("Do not record"),
 }
+
+/** What the app says before recording. Staying on the line afterwards is not a spoken yes. */
+const val RECORDING_NOTICE = "This call is about to be recorded. If you don’t agree, please hang up now."
+
+/** Why recording pauses on a phone that cannot give the notice. */
+const val CANNOT_SPEAK_NOTICE = "This phone cannot speak the recording notice into a call"
 
 @Immutable
 data class Place(val id: String, val name: String, val kind: String, val regionCode: String, val radiusMeters: Int = 200, val noRecord: Boolean = false, val tag: String = "")
@@ -60,9 +65,10 @@ class PlaceStore {
         Place("berlin", "Berlin", "travel", "DE"),
     )
     var oneParty by mutableStateOf(ConsentAction.Quiet)
-    var everyone by mutableStateOf(ConsentAction.Ask)
-    var unknown by mutableStateOf(ConsentAction.Ask)
-    var deviceSpeaksNotice by mutableStateOf(false)
+    var everyone by mutableStateOf(ConsentAction.Announce)
+    var unknown by mutableStateOf(ConsentAction.Announce)
+    /** What the phone can do, not a choice. Unproven on real phones; the preview acts as if it can. */
+    var canSpeakNotice by mutableStateOf(true)
     /** Regions the user wants treated as "everyone must consent". */
     val stricter = mutableStateMapOf<String, Boolean>()
     /** A region set on a contact. It can only make the rule stricter. */
@@ -98,7 +104,11 @@ class PlaceStore {
             else -> everyone to "At least one side needs everyone’s consent"
         }
         // Silent recording is only ever allowed when every side is one-party.
-        val safe = if (level != ConsentRule.One && action == ConsentAction.Quiet) ConsentAction.Ask else action
+        val safe = if (level != ConsentRule.One && action == ConsentAction.Quiet) ConsentAction.Announce else action
+        // A notice that cannot be spoken cannot be given, so recording that needs it stays off.
+        if (safe == ConsentAction.Announce && !canSpeakNotice) {
+            return Consent(level, sides, place, ConsentAction.Off, CANNOT_SPEAK_NOTICE)
+        }
         return Consent(level, sides, place, safe, why)
     }
 }

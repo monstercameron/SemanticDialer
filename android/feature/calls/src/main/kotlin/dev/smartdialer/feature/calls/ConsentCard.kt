@@ -12,12 +12,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Campaign
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.PauseCircle
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,56 +26,52 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.smartdialer.designsystem.LocalCallColors
-import dev.smartdialer.ui.components.ActionButton
-import dev.smartdialer.ui.components.ActionStyle
-import dev.smartdialer.ui.data.ConsentAction
+import dev.smartdialer.ui.data.RECORDING_NOTICE
 
-private fun script(action: ConsentAction) =
-    if (action == ConsentAction.Announce) "Just so you know, I’m recording this call."
-    else "I’d like to record this call. Is that okay?"
-
-/** What recording is doing on this call, with the buttons that note consent. */
+/** What recording is doing on this call. There is nothing to tap: the app gives the notice itself. */
 @Composable
 internal fun ConsentCard(
     recording: Recording,
-    speaksNotice: Boolean,
     size: CallSize,
     onRules: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val state = recording.state
     when {
         !recording.allowed -> ConsentStatus(
             "Not recording", recording.decision.why, size, modifier, icon = Icons.Rounded.MicOff,
         ) { RulesButton(onRules) }
 
-        state.answer == ConsentAnswer.Declined && !recording.consented -> ConsentStatus(
-            "They declined", "Not recording", size, modifier, icon = Icons.Rounded.MicOff,
-        ) { AssistChip(onClick = recording::askAgain, label = { Text("Ask again") }) }
+        recording.telling -> {
+            val warn = LocalCallColors.current
+            ConsentStatus(
+                "Telling them",
+                if (size.tight) "Recording starts after the notice." else "“$RECORDING_NOTICE” Not recording yet.",
+                size, modifier, icon = Icons.Rounded.Campaign,
+                color = warn.warnContainer, contentColor = warn.onWarnContainer,
+            ) { RulesButton(onRules) }
+        }
 
-        recording.consented -> {
-            val detail = when {
-                recording.action == ConsentAction.Quiet -> "no notice set for this call"
-                state.answer == ConsentAnswer.Agreed -> "they agreed"
-                else -> "notice given"
-            }
+        !recording.consented -> ConsentStatus(
+            "Not recording", "Stopped before the notice finished", size, modifier, icon = Icons.Rounded.MicOff,
+        ) { RulesButton(onRules) }
+
+        else -> {
             val on = recording.recording
             ConsentStatus(
-                if (on) "Recording" else "Recording stopped", detail, size, modifier,
+                if (on) "Recording" else "Recording stopped",
+                if (recording.state.told) "notice given; they stayed on the line" else "no notice set for this call",
+                size, modifier,
                 icon = if (on) null else Icons.Rounded.PauseCircle,
                 color = if (on) colors.errorContainer else colors.surfaceBright,
                 contentColor = if (on) colors.onErrorContainer else colors.onSurface,
             ) { RulesButton(onRules) }
         }
-
-        else -> ConsentQuestion(recording, speaksNotice, size, onRules, modifier)
     }
 }
 
@@ -122,74 +115,4 @@ internal fun ConsentStatus(
 @Composable
 private fun RulesButton(onClick: () -> Unit) {
     IconButton(onClick) { Icon(Icons.Rounded.Info, contentDescription = "Why? Open recording rules") }
-}
-
-@Composable
-private fun ConsentQuestion(
-    recording: Recording,
-    speaksNotice: Boolean,
-    size: CallSize,
-    onRules: () -> Unit,
-    modifier: Modifier,
-) {
-    val warn = LocalCallColors.current
-    val ask = recording.action != ConsentAction.Announce
-    Surface(
-        modifier.fillMaxWidth().semantics { contentDescription = "Recording consent" },
-        shape = RoundedCornerShape(20.dp),
-        color = warn.warnContainer,
-        contentColor = warn.onWarnContainer,
-    ) {
-        Column(
-            Modifier.padding(horizontal = 14.dp, vertical = if (size.tight) 4.dp else 10.dp),
-            verticalArrangement = Arrangement.spacedBy(if (size.tight) 2.dp else 6.dp),
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Rounded.Campaign, contentDescription = null)
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        if (speaksNotice) "The phone would say" else "Say this first",
-                        style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
-                    )
-                    Text("“${script(recording.action)}”", style = MaterialTheme.typography.bodySmall)
-                }
-                RulesButton(onRules)
-            }
-            if (!size.tight) {
-                Text("${recording.decision.why}. Not recording yet.", style = MaterialTheme.typography.bodySmall)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (ask) {
-                    ActionButton(
-                        "They declined", recording::decline, Modifier.weight(1f),
-                        icon = Icons.Rounded.Close,
-                    )
-                    ActionButton(
-                        "They agreed",
-                        {
-                            recording.answer(
-                                ConsentAnswer.Agreed,
-                                if (speaksNotice) "Asked by the phone; they agreed" else "Asked; they agreed",
-                            )
-                        },
-                        Modifier.weight(1f), icon = Icons.Rounded.Check, style = ActionStyle.Filled,
-                    )
-                } else {
-                    ActionButton(
-                        if (speaksNotice) "Play notice and record" else "I told them",
-                        {
-                            recording.answer(
-                                ConsentAnswer.Told,
-                                if (speaksNotice) "Notice played by the phone" else "Notice given",
-                            )
-                        },
-                        Modifier.weight(1f), icon = Icons.Rounded.Check, style = ActionStyle.Filled,
-                    )
-                }
-            }
-        }
-    }
 }

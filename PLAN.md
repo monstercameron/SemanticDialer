@@ -21,6 +21,8 @@ Pixel's call features as the hardware allows, running on the device where practi
 - When a phone cannot do something (no call audio, no speech into calls, or Shizuku not running),
   the affected features pause, say why and how to fix it, and offer ordinary actions instead. No
   loudspeaker workaround for now; it may be tested later without depending on it.
+- Recording that needs consent is announced by the app itself, and staying on the line afterwards is
+  taken as acceptance (see [DECISIONS.md](DECISIONS.md)). Nobody taps "agreed" or "declined".
 
 ## Order of work
 
@@ -120,8 +122,8 @@ Features: F079-F083, F124. Needs call capture from phase 0.
 - [ ] On-device transcription, then summaries, with models imported as files.
 - [ ] A visible recording indicator and a consent notice.
 - [ ] Recording rules by location (F124), shipped together with recording, never after it:
-      apply the strictest of both ends, treat disputed and unknown cautiously, and start recording
-      only after the chosen notice or consent step.
+      apply the strictest of both ends, treat disputed and unknown cautiously, and where a notice is
+      needed or chosen, start recording only after it.
 - [ ] Verify every entry in `mockup/src/regions.js` against current law, ideally with legal review.
       The sources are summaries, many several years old, and several countries are unconfirmed.
 - [ ] Add a complete area-code dataset, and treat the number only as a guess (mobile numbers move).
@@ -130,16 +132,23 @@ Features: F079-F083, F124. Needs call capture from phase 0.
       guess stays cautious.
 - [ ] Mockup: change the contact override to match; it currently replaces the guess.
 - [ ] Mockup: stop notes typed during a call with an unlisted sample contact saving to Ada's call.
-- [ ] Decide how the notice reaches the caller; speaking into the call depends on phase 0.
-- [ ] Screening and Take a Message follow the same recording rules (decided). The opening line says
-      the call is being recorded; where everyone must consent, or the rule is unknown, ask for a yes
-      before saving any audio or transcript.
-- [ ] Hearing the yes means processing a reply before consent exists. Plan to handle it in memory
-      only and discard it, and verify that this is acceptable.
-- [ ] Refusal (decided), with no clear yes counted as a refusal. Screening says it will not record,
-      then rings the phone normally. Take a Message says it cannot take a recorded message, asks the
-      caller to text or call back, and ends the call. Keep only that a call came in and recording
-      was declined.
+- [ ] Consent rule (decided): where any side needs everyone's consent, or a rule is unknown, the app
+      speaks a notice such as "This call is about to be recorded. If you don't agree, please hang up
+      now." Save no audio or transcript until it has finished and the other party is still on the
+      line. If the call ends during the notice, record and keep nothing. The notice cannot be turned
+      off there; "Do not record" is the only other choice.
+- [ ] The consent record says the notice was given, when, and that they stayed on the line. It never
+      says they agreed.
+- [ ] Speak the notice into the call (depends on phase 0). Confirm that it played to the end, was not
+      cut off by hold or a playback failure, and that the call is still active before recording. On a
+      phone that cannot do this, keep that recording off and say why.
+- [ ] Screening and Take a Message follow the same rule (decided). The assistant's opening gives the
+      notice; recording and transcript start after it if the caller stays. Neither asks for a yes.
+- [ ] Where the rule is "Do not record" (decided): screening says it will not record, then rings the
+      phone normally. Take a Message says it cannot record a message, asks the caller to text or call
+      back, and ends the call. Keep only that a call came in.
+- [ ] Check, ideally with legal review, whether staying on the line after a notice is enough in each
+      region. Not checked; this is information, not legal advice.
 - [ ] Call notes page: editable summary, next steps, typed and timed notes, highlights, and a
       searchable transcript that plays from any line (designed in the mockup).
 

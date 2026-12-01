@@ -1,5 +1,7 @@
 package dev.smartdialer.phone
 
+import android.os.Handler
+import android.os.Looper
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.TelecomManager
@@ -17,6 +19,30 @@ internal class LiveCall(val call: Call) {
     var state by mutableStateOf(call.details.state)
         private set
 
+    /** The conference this call is part of, if any. */
+    var parent by mutableStateOf<Call?>(call.parent)
+        private set
+
+    /** The calls inside this one, when it is a conference. */
+    var children by mutableStateOf<List<Call>>(call.children.toList())
+        private set
+
+    /** The calls Android says this one can be merged with. */
+    var conferenceable by mutableStateOf<List<Call>>(call.conferenceableCalls.toList())
+        private set
+
+    /** The keypad keys pressed during this call. */
+    var typed by mutableStateOf("")
+        private set
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val tones = ToneSender(
+        play = { call.playDtmfTone(it) },
+        stop = { call.stopDtmfTone() },
+        schedule = { task, delay -> handler.postDelayed(task, delay) },
+        cancel = { handler.removeCallbacks(it) },
+    )
+
     private val callback = object : Call.Callback() {
         override fun onStateChanged(call: Call, state: Int) {
             this@LiveCall.state = state
@@ -27,18 +53,44 @@ internal class LiveCall(val call: Call) {
             this@LiveCall.details = details
             state = details.state
         }
+
+        override fun onParentChanged(call: Call, parent: Call?) {
+            this@LiveCall.parent = parent
+        }
+
+        override fun onChildrenChanged(call: Call, children: List<Call>) {
+            this@LiveCall.children = children.toList()
+        }
+
+        override fun onConferenceableCallsChanged(call: Call, conferenceableCalls: List<Call>) {
+            conferenceable = conferenceableCalls.toList()
+        }
     }
 
     fun watch() = call.registerCallback(callback)
 
-    fun forget() = call.unregisterCallback(callback)
+    fun forget() {
+        tones.finish()
+        call.unregisterCallback(callback)
+    }
 
-    /** The other party's number, or why there is none. */
+    fun sendTone(key: Char) {
+        typed += key
+        tones.send(key)
+    }
+
+    /** The other party's number, or null when it is withheld or unknown. */
+    val number: String?
+        get() = details.handle?.schemeSpecificPart?.takeIf {
+            details.handlePresentation == TelecomManager.PRESENTATION_ALLOWED && it.isNotBlank()
+        }
+
+    /** What to call the other end: the number, or why there is none. */
     val caller: String
-        get() {
-            val number = details.handle?.schemeSpecificPart
-            val shown = details.handlePresentation == TelecomManager.PRESENTATION_ALLOWED
-            return if (shown && !number.isNullOrBlank()) number else "Hidden number"
+        get() = if (children.isNotEmpty() || details.hasProperty(Call.Details.PROPERTY_CONFERENCE)) {
+            "Conference call"
+        } else {
+            number ?: HIDDEN_NUMBER
         }
 }
 
@@ -46,16 +98,25 @@ internal class LiveCall(val call: Call) {
 internal object LiveCalls {
     val calls = mutableStateListOf<LiveCall>()
     var audio by mutableStateOf<CallAudioState?>(null)
+        private set
     var service: DialerInCallService? = null
+
+    /** The last audio output other than the speaker, which the Speaker button goes back to. */
+    private var routeBeforeSpeaker: Int? = null
+
+    /** Calls that stand on their own. The members of a conference are reached through it. */
+    val separate: List<LiveCall>
+        get() = calls.filter { member -> member.parent == null || calls.none { it.call == member.parent } }
 
     /** The call that needs attention first. */
     val front: LiveCall?
-        get() = firstIn(Call.STATE_RINGING)
-            ?: firstIn(Call.STATE_DIALING, Call.STATE_CONNECTING, Call.STATE_SELECT_PHONE_ACCOUNT)
-            ?: firstIn(Call.STATE_ACTIVE)
-            ?: calls.firstOrNull()
+        get() {
+            val shown = separate.ifEmpty { calls }
+            return frontIndex(shown.map { it.state })?.let { shown[it] }
+        }
 
-    private fun firstIn(vararg states: Int) = calls.firstOrNull { it.state in states }
+    fun membersOf(conference: LiveCall): List<LiveCall> =
+        conference.children.mapNotNull { child -> calls.firstOrNull { it.call == child } }
 
     fun add(call: Call) {
         calls.add(LiveCall(call).also { it.watch() })
@@ -68,10 +129,29 @@ internal object LiveCalls {
         }
     }
 
+    // CallAudioState and setAudioRoute are deprecated from Android 14, but they also cover Android 13.
+    @Suppress("DEPRECATION")
+    fun heard(state: CallAudioState) {
+        if (state.route != CallAudioState.ROUTE_SPEAKER) routeBeforeSpeaker = state.route
+        audio = state
+    }
+
+    @Suppress("DEPRECATION")
+    fun setRoute(route: Int) {
+        service?.setAudioRoute(route)
+    }
+
+    @Suppress("DEPRECATION")
+    fun toggleSpeaker() {
+        val now = audio
+        setRoute(speakerToggle(now?.route, routeBeforeSpeaker, now?.supportedRouteMask ?: 0))
+    }
+
     fun clear() {
         calls.forEach { it.forget() }
         calls.clear()
         audio = null
+        routeBeforeSpeaker = null
         service = null
     }
 }

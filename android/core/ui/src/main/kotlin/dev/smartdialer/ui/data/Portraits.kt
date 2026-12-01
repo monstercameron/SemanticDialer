@@ -47,6 +47,12 @@ class PortraitStore {
 
     fun cardFor(name: String): PortraitCard = saved[name] ?: defaultFor(name)
     fun isCustom(name: String): Boolean = name in saved
+    /** The portraits the user chose. */
+    val custom: List<PortraitCard> get() = saved.values.sortedBy { it.name }
     fun save(card: PortraitCard) { saved[card.name] = card }
+    fun restore(cards: List<PortraitCard>) {
+        saved.clear()
+        cards.forEach(::save)
+    }
     fun reset(name: String) { saved.remove(name) }
 }

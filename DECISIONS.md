@@ -12,8 +12,20 @@ Rows marked **You** are your own choices. Everything else is **Claude's call**: 
 - No internet permission. Backup and moving phones by one encrypted file, recordings included
   by default.
 - Recording follows rules by location. A contact's region can only make them stricter.
-  Screening and Take a Message follow the same rules. No clear yes counts as no.
-- Unavailable features pause and explain. No loudspeaker workaround.
+- Consent is not noted by hand. Where any side needs everyone's consent, or a rule is unknown, the
+  app itself says the call is about to be recorded ("This call is about to be recorded. If you don't
+  agree, please hang up now."). Recording starts only after that notice has finished and the other
+  person is still on the line; you count staying on as accepting. A call that ends during the notice
+  leaves nothing recorded. The record says the notice was given, when, and that they stayed. It
+  never says they said yes.
+- "Notice, then record" is the default for everyone-consent and unknown, and "Do not record" is the
+  other choice. The notice cannot be turned off there. Recording without a notice is possible only
+  where every side is one-party. (Information, not legal advice.)
+- Screening and Take a Message follow the same rules: the assistant's opening gives the notice, and
+  recording and transcript start after it if the caller stays. They refuse to record only where the
+  rule is "Do not record".
+- Unavailable features pause and explain. No loudspeaker workaround. So on a phone that cannot speak
+  the notice into a call, recording that needs it stays off and the app says why.
 
 ## Claude's calls: everyday screens
 
@@ -40,7 +52,7 @@ Rows marked **You** are your own choices. Everything else is **Claude's call**: 
 | Melody editor | Draw or tap | Keep both |
 | Places | Which places | None preloaded; you add your own |
 | Place editor | Change ringing or screening | No; only the never-record switch for now |
-| Recording rules | Default | Ask, record after a yes, for everyone-consent and unknown. One-party follows your recording settings |
+| Recording rules | One-party default | Follows your recording settings |
 
 ## Claude's calls: during calls
 
@@ -50,6 +62,7 @@ Rows marked **You** are your own choices. Everything else is **Claude's call**: 
 | Incoming with portrait | Extra buttons for contacts | Show them, so every incoming call works the same |
 | Screening | Reply buttons | The four drawn, plus Report spam |
 | In call | Layout | Four across, all eight controls visible |
+| In call | Stopping during the notice | The Record button cancels it; pressing again starts the notice over |
 | Keypad and audio | Split sheets | Keep one |
 | Live transcript | Open automatically | Only when tapped |
 | Two calls | Anything missing | Nothing for now |
@@ -69,7 +82,7 @@ Rows marked **You** are your own choices. Everything else is **Claude's call**: 
 | Blocking | Reorder rules | Yes |
 | Rule editor | More conditions | As drawn; a place condition can come later |
 | Screening settings | Unknown callers | Start with "Ask me"; switch to automatic after you trust it |
-| Take a message | Greetings | One for everyone and an optional one for contacts |
+| Take a message | Greetings | One for everyone and an optional one for contacts. The recording notice is added to yours, never replaced by it |
 | Recording settings | Turn off the notice | Never where everyone must consent or the rule is unknown |
 | Offline data | Manual import | Yes; no updater app |
 | Gestures | Which | Flip to silence and pocket protection; no lift-to-lower |
@@ -82,15 +95,35 @@ Rows marked **You** are your own choices. Everything else is **Claude's call**: 
 |---|---|
 | Spoken language | English first; models can be swapped (assumed, please correct if wrong) |
 | Speech models to try first | Moonshine (live), Parakeet (after the call), Kokoro (voice), Gemma 4 E2B (summaries) |
-| Consent notice | You say it yourself until speech into calls is proven |
 | Recording retention | Keep until you delete. The mockup's 30-day default goes |
 | Import | Ask each time, with merge preselected over replace |
 | Phone order | OnePlus 15, then Fold 8, then RedMagic 12 Pro |
 | Oldest Android supported | Android 13, where the call-audio features begin |
 | Watch | Not known. Decide when watch support is reached |
 
+## Storage
+
+All **Claude's call**.
+
+| Topic | Decision |
+|---|---|
+| Tools | Only what Android provides: SQLite, SharedPreferences, org.json and the Keystore. Built-in SQLite was chosen to avoid new downloads (no Room, DataStore or SQLCipher) |
+| Where | App-private storage only. Android backup stays off; no new permissions |
+| Private content | Notes, transcripts and fixes, summaries, next steps, consent records, contact names, numbers, places, per-person choices, blocking rules, blocked numbers and deletions go in the database, each item encrypted with AES-GCM under a key that cannot leave the Keystore. Only the kind of item is readable |
+| Other settings | Theme, layouts, toggles, the screening script and greeting texts are plain preferences |
+| Search | Text is decrypted and searched in memory. No plaintext index or copy, and none in logs |
+| Sample data | Everything saved so far is invented and lives in `sample-data.db`. Real data gets its own file; deleting this one wipes the samples |
+| Call records | A saved record keeps its own number, name, time and length, because Android trims old call log entries |
+| Unreadable values | Never changed or removed. The app says so, shows the default, and writes a later change to a new row |
+| Upgrades | Tables are changed or added to, never dropped. A damaged database file is left in place |
+| Lost key | If the Keystore key is lost, the private content cannot be read. Restoring it needs the export file, which does not exist yet |
+| Not saved | Current page, filters, search text, typed digits, simulated call state and statuses, and the dismissed Home banner |
+| To settle before real recording | If a saved recording rule, place or region cannot be read, its default may be looser than your choice. Recording must then stay off |
+
 ## Still to be checked, not decided
 
-Whether each phone allows call capture and speech into calls, the recording law entries, and what
-Android Auto and Wear OS give a third-party dialer. (The CMF color style is now confirmed to work
-in the Android app.)
+Whether each phone allows call capture and speech into calls, whether the app can tell that the
+notice played to the end with the other person still there, the recording law entries (including
+whether staying on the line after a notice is enough in each region; not checked), and what Android
+Auto and Wear OS give a third-party dialer. (The CMF color style is now confirmed to work in the
+Android app.)

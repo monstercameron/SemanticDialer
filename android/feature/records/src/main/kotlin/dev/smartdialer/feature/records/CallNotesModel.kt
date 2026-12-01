@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import dev.smartdialer.ui.data.CallRecord
 import dev.smartdialer.ui.data.PlaceStore
 import dev.smartdialer.ui.data.Regions
-import dev.smartdialer.ui.data.SampleData
 import dev.smartdialer.ui.data.TimedNote
 import dev.smartdialer.ui.data.clock
 
@@ -128,7 +127,7 @@ internal fun consentParts(consent: String): Pair<String, String?> {
 /** Both sides' regions. The other side is only a guess from the number. */
 internal fun regionLines(call: CallRecord, places: PlaceStore): Pair<String, String> {
     val you = Regions.name(places.byId(call.placeId)?.regionCode)
-    val guess = Regions.guessFromNumber(SampleData.numberOf(call.name))
+    val guess = Regions.guessFromNumber(call.number)
     val them = Regions.name(guess) + if (guess != null) " (guess from number)" else ""
     return "You: $you" to "Them: $them"
 }
