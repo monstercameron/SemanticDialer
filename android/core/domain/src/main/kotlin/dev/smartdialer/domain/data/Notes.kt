@@ -1,5 +1,6 @@
 package dev.smartdialer.domain.data
 
+import dev.smartdialer.model.CallEntry
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallNotes
 import dev.smartdialer.model.LineId
@@ -12,6 +13,7 @@ import dev.smartdialer.model.TimedNote
 import dev.smartdialer.model.TranscriptLine
 import kotlinx.coroutines.flow.Flow
 import java.time.Duration
+import java.time.Instant
 
 /** One small change to a call's notes. [applyTo] says exactly what each does. */
 sealed interface NotesEdit {
@@ -118,8 +120,13 @@ private fun CallNotes.changeStep(id: StepId, change: (NextStep) -> NextStep): Ca
     takeIf { nextSteps.any { it.id == id } }
         ?.copy(nextSteps = nextSteps.map { if (it.id == id) change(it) else it })
 
-/** Which calls' notes to list. */
-data class NotesFilter(val person: PersonId? = null)
+/** Which calls' notes to list. Every part that is set must hold. */
+data class NotesFilter(
+    /** Notes of calls with this [person][personId]. */
+    val person: PersonId? = null,
+    /** Notes of calls that began at this moment or later. */
+    val since: Instant? = null,
+)
 
 /** A part of a call's record that a search can look in. */
 enum class SearchField { Name, Summary, NextStep, Note, TimedNote, Transcript, Tag, Place }
@@ -182,6 +189,13 @@ interface CallNotesRepository {
 
     /** The matching calls' notes, the most recent call first. */
     fun list(filter: NotesFilter = NotesFilter(), limit: Int): Flow<List<CallNotes>>
+
+    /**
+     * The saved copy of the call of every record that [linkRecords] could match with one of
+     * [calls]: those under one of their ids, and those dated within their [linkSpans]. Nothing
+     * about other calls is read, so a list asks for what it shows and no more.
+     */
+    fun savedFor(calls: List<CallEntry>): Flow<Map<CallId, SavedCall>>
 
     /** Starts empty notes for a call. Notes that already exist are left as they are. */
     suspend fun create(id: CallId, call: SavedCall)

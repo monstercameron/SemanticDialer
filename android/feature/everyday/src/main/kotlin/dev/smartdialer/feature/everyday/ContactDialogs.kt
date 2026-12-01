@@ -145,8 +145,9 @@ private fun MergeDialog(name: String, model: ContactViewModel, onDismiss: () -> 
                     label = { Text(search) },
                     singleLine = true,
                 )
+                val matching = remember(others, query) { others.filter { it.matchesText(query) } }
                 LazyColumn {
-                    items(others.filter { it.matchesText(query) }) { contact ->
+                    items(matching, key = { it.id.value }) { contact ->
                         DialogRow(
                             contact.name,
                             onClick = { chosen = contact },

@@ -5,7 +5,6 @@ import dev.smartdialer.storage.db.ChoiceTables
 import dev.smartdialer.storage.db.Core
 import dev.smartdialer.storage.db.RealSettings
 import dev.smartdialer.storage.db.RecordTables
-import dev.smartdialer.storage.db.SearchIndex
 
 /**
  * The parts of the real database that export and import work on. Only the user's real data has one,
@@ -16,7 +15,6 @@ internal class TransferSource(
     val settings: RealSettings,
     val choices: ChoiceTables,
     val records: RecordTables,
-    val index: SearchIndex,
 ) {
     /**
      * The areas with something unreadable that the user has not acknowledged. Call inside a

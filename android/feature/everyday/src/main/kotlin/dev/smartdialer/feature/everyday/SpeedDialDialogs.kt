@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -60,7 +61,7 @@ internal fun SpeedDialList(assigned: Map<Int, String>, onPick: (Int) -> Unit, on
         title = { Text(stringResource(R.string.everyday_speed_title)) },
         text = {
             LazyColumn {
-                items(SPEED_DIAL_KEYS.toList()) { key ->
+                items(SPEED_DIAL_KEYS.toList(), key = { it }) { key ->
                     DialogRow(
                         stringResource(R.string.everyday_speed_key, key),
                         onClick = { onPick(key) },
@@ -102,7 +103,9 @@ internal fun SpeedDialPicker(
                     singleLine = true,
                 )
                 LazyColumn {
-                    items(shown) { (contact, number) ->
+                    // A contact may hold one number twice, so the place in the list is part of the key.
+                    itemsIndexed(shown, key = { index, (contact, _) -> "${contact.id.value}#$index" }) { _, row ->
+                        val (contact, number) = row
                         DialogRow(
                             contact.name,
                             onClick = { onChoose(contact.id, number) },

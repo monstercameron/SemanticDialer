@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -26,23 +27,27 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.smartdialer.feature.records.R
+import dev.smartdialer.feature.records.common.RowFormats
 import dev.smartdialer.feature.records.common.label
-import dev.smartdialer.feature.records.common.rememberNow
 import dev.smartdialer.feature.records.common.segmentShape
 import dev.smartdialer.ui.components.Avatar
-import dev.smartdialer.ui.format.rememberCallTimeFormat
-import dev.smartdialer.ui.format.rememberDurationFormat
-import dev.smartdialer.ui.format.rememberPhoneNumberFormat
 
 /** One message of the list: who, when, how long, and the start of what was said. */
 @Composable
-internal fun MessageRow(item: MessageItem, index: Int, count: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun MessageRow(
+    item: MessageItem,
+    index: Int,
+    count: Int,
+    formats: RowFormats,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val message = item.message
     val unread = stringResource(R.string.records_messages_unread_state)
     val open = stringResource(R.string.records_messages_open_action)
-    val day = rememberCallTimeFormat().day(message.receivedAt, rememberNow())
-    val durations = rememberDurationFormat()
+    val day = remember(message.receivedAt, formats) { formats.times.day(message.receivedAt, formats.now) }
+    val durations = formats.durations
     val meta = stringResource(R.string.records_meta_pair, day, durations.clock(message.duration))
     val spokenMeta = stringResource(R.string.records_meta_pair, day, durations.spoken(message.duration))
     Surface(
@@ -60,7 +65,7 @@ internal fun MessageRow(item: MessageItem, index: Int, count: Int, modifier: Mod
                 Avatar(item.who.avatarName)
                 Column(Modifier.weight(1f)) {
                     Text(
-                        item.who.label(rememberPhoneNumberFormat()),
+                        item.who.label(formats.numbers),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = if (message.unread) FontWeight.ExtraBold else null,
                     )

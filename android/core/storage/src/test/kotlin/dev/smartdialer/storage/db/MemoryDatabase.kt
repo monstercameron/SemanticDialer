@@ -80,7 +80,16 @@ internal class MemoryDisk {
         private fun matches(table: MemoryTable, row: Map<String, Any?>, where: Map<String, Any?>) =
             where.all { (column, wanted) ->
                 check(table.columns.any { it.name == column }) { "No column $column." }
-                same(row[column], wanted)
+                val stored = row[column]
+                when (wanted) {
+                    is Within -> stored is Long && wanted.spans.any { stored in it }
+
+                    is Before ->
+                        stored is Long &&
+                            (stored < wanted.value || (stored == wanted.value && (row["id"] as Long) < wanted.id))
+
+                    else -> same(stored, wanted)
+                }
             }
 
         private fun check(name: String, table: MemoryTable, row: Map<String, Any?>) {

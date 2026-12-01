@@ -165,8 +165,9 @@ By hand, with constructor parameters.
 
 - The database has versioned migrations (`core/storage` `db/Schema.kt`). A released version is never
   edited.
-- Search uses an index held in memory, built from the sealed rows. How it performs with thousands of
-  calls has not been measured.
+- Search keeps no index: it opens the sealed rows a page at a time and keeps only what it finds. How
+  long that takes on a phone with thousands of calls has not been measured
+  ([performance](performance.md)).
 - A recording cannot be stored without a consent record.
 - Unreadable rows are kept. Choices that protect someone are never replaced by looser defaults.
 - Android backup and device transfer are excluded. Moving data uses the

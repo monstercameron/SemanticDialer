@@ -10,12 +10,12 @@ import dev.smartdialer.domain.data.CallFilter
 import dev.smartdialer.domain.data.CallPage
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.data.HistoryEnd
-import dev.smartdialer.domain.data.NotesFilter
 import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.data.linkRecords
 import dev.smartdialer.domain.data.personId
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.domain.telecom.TelecomGateway
+import dev.smartdialer.model.CallEntry
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.Person
 import dev.smartdialer.model.PersonId
@@ -34,8 +34,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /** How many calls are read at a time. */
 internal const val CALL_PAGE_SIZE = 200
@@ -48,6 +51,8 @@ internal class HomeViewModel(
     private val features: FeatureRegistry,
     private val time: TimeSource,
     private val spam: StateFlow<Set<PhoneNumber>> = MutableStateFlow(emptySet()),
+    /** Where the rows are put together; the page gives a background one. */
+    private val compute: CoroutineContext = EmptyCoroutineContext,
 ) : PageViewModel() {
     private val caller = Caller(data.origin, telecom)
     private val retry = Retry()
@@ -111,17 +116,9 @@ internal class HomeViewModel(
             val (asked, page) = load.value
             val list = page.calls
             val ids = list.mapNotNull { it.party.personId }.toSet()
-            // The calls that were recorded, by the ids the history has for them.
-            val recorded = combine(
-                data.recordings.recordings(asked.limit).orElse(emptyList()),
-                data.notes.list(NotesFilter(), asked.limit).orElse(emptyList()),
-            ) { recordings, notes ->
-                val links = linkRecords(list, notes.associate { it.id to it.call })
-                recordings.map { links[it.call] ?: it.call }.toSet()
-            }
             val details = combine(
                 data.contacts.people(ids).orElse(emptyMap()),
-                recorded,
+                recorded(list),
                 data.messages.messages(limit = asked.limit).orElse(emptyList()),
                 data.personPrefs.changed().orElse(emptyMap()),
                 spam,
@@ -142,7 +139,21 @@ internal class HomeViewModel(
                 Listed(Load.Ready(shown), asked.limit.takeIf { page.end == HistoryEnd.More }, page.end)
             }
         }
-    }
+    }.flowOn(compute)
+
+    /**
+     * Which of [calls] were recorded, by the ids the history has for them. Only the records that
+     * may be about these calls are read, and only their recordings.
+     */
+    private fun recorded(calls: List<CallEntry>): Flow<Set<CallId>> = data.notes.savedFor(calls)
+        .orElse(emptyMap())
+        .map { saved -> linkRecords(calls, saved) }
+        .distinctUntilChanged()
+        .flatMapLatest { links ->
+            data.recordings.forCalls(links.keys + calls.map { it.id }).orElse(emptyList()).map { found ->
+                found.map { links[it.call] ?: it.call }.toSet()
+            }
+        }
 
     private val favorites: Flow<List<Favorite>> = combine(
         data.contacts.favorites().orElse(emptyList()),

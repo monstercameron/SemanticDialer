@@ -27,6 +27,7 @@ import dev.smartdialer.domain.data.defaultPortrait
 import dev.smartdialer.model.AppearanceSettings
 import dev.smartdialer.model.BackupSettings
 import dev.smartdialer.model.BlockingConfig
+import dev.smartdialer.model.CallEntry
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallNotes
 import dev.smartdialer.model.ConsentAction
@@ -74,6 +75,8 @@ internal object UnavailableNotes : CallNotesRepository {
 
     override fun list(filter: NotesFilter, limit: Int): Flow<List<CallNotes>> = flowOf(emptyList())
 
+    override fun savedFor(calls: List<CallEntry>): Flow<Map<CallId, SavedCall>> = flowOf(emptyMap())
+
     override suspend fun create(id: CallId, call: SavedCall) = unavailable("call notes")
 
     // No call has notes, so no edit can be made.
@@ -103,6 +106,8 @@ internal object UnavailableRecordings : RecordingRepository {
     override fun recordings(limit: Int): Flow<List<Recording>> = flowOf(emptyList())
 
     override fun forCall(call: CallId): Flow<List<Recording>> = flowOf(emptyList())
+
+    override fun forCalls(calls: Set<CallId>): Flow<List<Recording>> = flowOf(emptyList())
 
     override suspend fun delete(id: RecordingId) = Unit
 }

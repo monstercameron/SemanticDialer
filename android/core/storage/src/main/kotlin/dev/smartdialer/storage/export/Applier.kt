@@ -15,7 +15,6 @@ import dev.smartdialer.domain.export.mergeMessage
 import dev.smartdialer.domain.export.mergePlace
 import dev.smartdialer.domain.export.mergePrefs
 import dev.smartdialer.domain.export.mergeRecordingRules
-import dev.smartdialer.model.CallId
 import dev.smartdialer.model.Contact
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.Party
@@ -65,7 +64,6 @@ internal class Applier(
 
     fun apply(): ImportReport {
         val filesBefore = ownedFiles()
-        val callsBefore = writtenCalls()
         stricter = stricterRegions()
         val rehomed = file.rehomed(people, stricter)
         bundle = rehomed.bundle
@@ -84,8 +82,6 @@ internal class Applier(
         val filesAfter = ownedFiles()
         (filesBefore - filesAfter).forEach(core::deleteLater)
         added.filter { it in filesAfter }.forEach(core::keepFile)
-        (callsBefore + writtenCalls()).forEach(source.index::changed)
-        source.index.peopleChanged()
         count(ExportCategory.Portraits, false, rehomed.combined)
         return ImportReport(saved, kept, rehomed.unplaced, rehomed.contactsUnread)
     }
@@ -111,9 +107,6 @@ internal class Applier(
                 greetings
             ).toSet()
     }
-
-    private fun writtenCalls(): Set<CallId> =
-        (records.notes.list().map { it.id } + records.lines.list().map { it.call }).toSet()
 
     /**
      * Takes away what the file is to stand in place of. A file made without audio or without words

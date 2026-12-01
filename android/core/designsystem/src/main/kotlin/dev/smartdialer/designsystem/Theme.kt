@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 
 /** The call and warning colors that go with the current theme. Provided by [SmartDialerTheme]. */
@@ -29,9 +30,14 @@ fun ThemeSettings.isDark(): Boolean = when (mode) {
 fun SmartDialerTheme(settings: ThemeSettings = ThemeSettings(), content: @Composable () -> Unit) {
     val dark = settings.isDark()
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
     val key = schemeKey(settings.style, settings.seed, settings.secondSeed, dark)
+    // Kept: a new but equal scheme or motion would redraw everything inside the theme.
     val colors = when (settings.source) {
-        ColorSource.Wallpaper -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        ColorSource.Wallpaper -> remember(context, configuration, dark) {
+            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
+
         ColorSource.Seed -> remember(key) { generatedScheme(key, dark) }
     }
     // With wallpaper colors there is no seed, so the custom colors use the default one.
@@ -42,7 +48,9 @@ fun SmartDialerTheme(settings: ThemeSettings = ThemeSettings(), content: @Compos
     }
     val custom = remember(customKey) { callColors(customKey) }
 
+    val motion = remember { MotionScheme.expressive() }
+
     CompositionLocalProvider(LocalCallColors provides custom) {
-        MaterialExpressiveTheme(colorScheme = colors, motionScheme = MotionScheme.expressive(), content = content)
+        MaterialExpressiveTheme(colorScheme = colors, motionScheme = motion, content = content)
     }
 }

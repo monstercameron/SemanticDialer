@@ -19,6 +19,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +40,7 @@ import dev.smartdialer.ui.nav.LocalFeatures
 import dev.smartdialer.ui.nav.LocalRepositories
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
+import kotlinx.coroutines.Dispatchers
 
 /** The entry of Contacts: it reads what the app hands to pages. */
 @Composable
@@ -46,7 +48,7 @@ internal fun ContactsPage(navigator: Navigator, modifier: Modifier = Modifier) {
     val data = LocalRepositories.current
     val features = LocalFeatures.current
     val model = viewModel(key = "everyday:contacts:${data.origin}") {
-        ContactsViewModel(data.origin, data.contacts, features, data::followMerge)
+        ContactsViewModel(data.origin, data.contacts, features, data::followMerge, Dispatchers.Default)
     }
     val state by model.state.collectAsStateWithLifecycle()
     PageEffects(model, navigator)
@@ -104,7 +106,7 @@ private fun DuplicatesDialog(found: List<List<Contact>>?, onMerge: (List<Contact
                 } else if (found.isEmpty()) {
                     item { Text(stringResource(R.string.everyday_book_no_duplicates)) }
                 }
-                items(found.orEmpty()) { same ->
+                items(found.orEmpty(), key = { group -> group.joinToString { it.id.value } }) { same ->
                     DialogRow(
                         same.joinToString { it.name },
                         onClick = { chosen = same },
@@ -170,8 +172,8 @@ private fun ContactsScreen(
     modifier: Modifier = Modifier,
 ) {
     val locale = LocalConfiguration.current.locales[0]
+    LaunchedEffect(model, locale) { model.orderBy(locale) }
     val loaded = state.contacts
-    val sections = remember(loaded, locale) { letterSections(loaded.valueOr(emptyList()), locale) }
     val favorite = stringResource(R.string.everyday_favorite_description)
 
     TopBarPage(
@@ -215,7 +217,7 @@ private fun ContactsScreen(
                 item(key = "none") { MessageRow(stringResource(R.string.everyday_contacts_none)) }
             }
         }
-        sections.forEach { section ->
+        state.sections.forEach { section ->
             segmentedItems(
                 items = section.contacts,
                 key = { "contact:${it.id.value}" },

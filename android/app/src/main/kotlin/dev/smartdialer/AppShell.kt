@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -85,7 +86,6 @@ internal fun AppShell(navigator: Navigator, graph: AppGraph, theme: ThemeSetting
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     // The portrait fills the whole window, behind the system bars, and is always dark.
     val fullBleed = navigator.current == Page.IncomingPortrait
-    val appState = LocalAppState.current
     val darkTheme = theme.isDark()
     SystemBarIcons(dark = fullBleed || darkTheme)
     val preview = navigator.route.origin == DataOrigin.Sample
@@ -98,7 +98,8 @@ internal fun AppShell(navigator: Navigator, graph: AppGraph, theme: ThemeSetting
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val windowWidth = maxWidth
             val windowHeight = maxHeight
-            val hasNotes = preview && appState.endedCallId != null
+            // The sample state is asked for in a preview only: making it reads from disk.
+            val hasNotes = preview && LocalAppState.current.endedCallId != null
             fun layoutOf(page: Page) = layoutFor(page, windowWidth.value, windowHeight.value, hasNotes)
             fun panesFor(page: Page) = layoutOf(page).panes
 
@@ -127,7 +128,9 @@ internal fun AppShell(navigator: Navigator, graph: AppGraph, theme: ThemeSetting
             val density = LocalDensity.current
             val direction = LocalLayoutDirection.current
             val bars = WindowInsets.systemBars.union(WindowInsets.displayCutout)
-            val keyboardOpen = WindowInsets.ime.getBottom(density) > 0
+            // Only whether it is up: reading the inset itself would redraw the page at each frame.
+            val keyboard = WindowInsets.ime
+            val keyboardOpen by remember(keyboard, density) { derivedStateOf { keyboard.getBottom(density) > 0 } }
             // Where the review tools go: in the rail, beside a short page (height is scarce
             // there), over the full-bleed page, or in a slim strip under any other page.
             val sideTools = tools.any && !layout.rail && layout.short && !fullBleed
@@ -279,8 +282,10 @@ private fun Panes(
                 val scheme = MaterialTheme.colorScheme
                 val color = if (role == PaneRole.Detail) scheme.surfaceContainerLow else scheme.surfaceContainer
                 // Top bars and other surfaces inside the pane take the pane's own color.
+                // Kept, as a scheme that is merely a new copy would redraw everything under it.
+                val paneScheme = remember(scheme, color) { scheme.copy(surface = color, background = color) }
                 MaterialExpressiveTheme(
-                    colorScheme = scheme.copy(surface = color, background = color),
+                    colorScheme = paneScheme,
                     motionScheme = MaterialTheme.motionScheme,
                     shapes = MaterialTheme.shapes,
                     typography = MaterialTheme.typography,

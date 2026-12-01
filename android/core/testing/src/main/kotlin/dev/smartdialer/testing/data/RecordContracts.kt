@@ -327,6 +327,28 @@ class NotesContract(harness: suspend TestScope.() -> NotesHarness) : Contract<No
             h.notes.delete(CallId("middle"))
             expectEquals(listOf("old"), ids(NotesFilter(ada)))
         }
+        case("gives the saved calls that may be about a page of the history, and notes since a moment") { h ->
+            fun call(minute: Long) = SavedCall(adaParty, time(minute), seconds(60))
+            suspend fun notes(id: String, minute: Long) = h.notes.create(CallId(id), call(minute))
+            // Under the call's own id, however it is dated; just before and soon after it; and apart.
+            notes("log", 500)
+            notes("live", 101)
+            notes("other", 200)
+            notes("long-before", 50)
+            fun entry(id: String, minute: Long, kind: CallKind = CallKind.Incoming) =
+                CallEntry(CallId(id), adaParty, kind, time(minute), seconds(60))
+            val page = listOf(entry("second", 200), entry("log", 100), entry("first", 100))
+
+            expectEquals(
+                mapOf(CallId("log") to call(500), CallId("live") to call(101), CallId("other") to call(200)),
+                h.notes.savedFor(page).first(),
+            )
+            expectEquals(emptyMap<CallId, SavedCall>(), h.notes.savedFor(emptyList()).first())
+            expectEquals(
+                listOf("log", "other"),
+                h.notes.list(NotesFilter(since = time(200)), 10).first().map { it.id.value },
+            )
+        }
         case("searches notes and corrected transcripts") { h ->
             val newer = CallId("newer")
             h.notes.create(id, saved(1))
@@ -373,6 +395,9 @@ class RecordingContract(harness: suspend TestScope.() -> RecordingHarness) : Con
             expectEquals(listOf(second, other, first), h.recordings.recordings(10).first())
             expectEquals(listOf(second), h.recordings.recordings(1).first())
             expectEquals(listOf(first, second), h.recordings.forCall(first.call).first())
+            expectEquals(listOf(first, other, second), h.recordings.forCalls(setOf(first.call, other.call)).first())
+            expectEquals(listOf(other), h.recordings.forCalls(setOf(other.call, CallId("none"))).first())
+            expectEquals(emptyList<Recording>(), h.recordings.forCalls(emptySet()).first())
             expectUpdate(h.recordings.forCall(first.call), { it == listOf(second) }) { h.recordings.delete(first.id) }
         }
     }

@@ -1,4 +1,86 @@
-# Performance review (static)
+# Performance
+
+## Data and screen work, 2026-12-01 (later the same day)
+
+Done and checked on the computer only. No device or emulator was used, and **nothing here is a
+timing**. The static review further down is older than this and than the real-data modules: its
+file references to `AppState` screens, and its items on a missing release build and benchmark
+module, no longer describe the code.
+
+### Measured on the computer
+
+2,000 calls, each with notes, one recording and five transcript lines; the database kept in memory
+that the storage tests use. "Queries" are calls to `Database.select`.
+
+| Operation | Before | After |
+|-----------|--------|-------|
+| Records behind a page of 200 calls (notes and recordings) | 602 queries, 1,000 rows | 5 queries, 600 rows |
+| Recordings read for one person's history | all 2,000: 4,001 queries, 6,000 rows | the page's 200: 2 queries, 400 rows |
+| Search that has to look at everything: most rows from one query | 10,000 | 50 |
+| Same search: queries / rows read | 2 / 12,000 | 2,081 / 12,000 |
+| JVM heap still held after that search (about, one run) | 3,970 KiB, grows with the data | 212 KiB |
+
+Both sides were measured with the same temporary test, the "before" one on commit `74f38b1`.
+`ScaleTest` (storage) and `HistoryReadsTest` (everyday, 3,000 calls) keep the query counts, page
+sizes and read bounds as unit tests. Query plans were checked with the computer's SQLite 3.49
+against a copy of the schema; Android 13 ships an older SQLite.
+
+### What changed
+
+- **History reads.** Home and a person's history ask `CallNotesRepository.savedFor` and
+  `RecordingRepository.forCalls` for the calls of the page. Notes are found by item, or by the
+  spans of time in which a live record of a listed call can be dated. Consent records for a list
+  of recordings, messages or notes are read together, not once or twice for each row. `item IN`
+  is asked without `live`, which SQLite would otherwise answer by walking every live row.
+- **One visible difference.** While a person's history has older calls still to read, records
+  older than the oldest listed call (a recording whose call Android dropped) appear when the list
+  reaches them, no longer at its foot from the start. With all calls read, or the log unreadable,
+  everything shows as before.
+- **Search.** The in-memory index of opened text is gone. Each search reads 50 calls' notes, and
+  at most 200 transcript lines or person notes, at a time, opens them off the main thread, keeps
+  only hits and stops at the result limit or when cancelled. Nothing is cached or written, and no
+  text is logged. The 150 ms typing pause stays; Recordings now reads nothing until it has passed.
+- **The cost of that.** Every search opens rows again, where the old one opened them once per
+  process. A word found nowhere opens every note and line, with one query for each call whose
+  notes do not match. This is the main thing to time on a phone.
+- **Main thread.** History, Home and contact rows are put together and sorted on a background
+  dispatcher. The sample preview's storage (preferences file, sample database) is made only when a
+  preview is shown, not at every start. The setup question reads permissions, role and
+  preferences off the main thread. The daily cleanup is scheduled off the main thread.
+- **Start.** Clearing stale call notifications and taking up waiting recording work run after the
+  first frame.
+- **Compose.** Lists of recordings, messages, history and favorites make their formatters once for
+  the list. Before, each recording or message row watched the clock setting and kept its own
+  clock, and each such row and each favorite asked the phone for its country. Search excerpts are
+  remembered.
+  Dialog lists have keys. Row models are `@Immutable`; `android/compose-stability.conf` declares
+  the model and time types unchanging for `feature:everyday` and `feature:records`. Reading the
+  keyboard inset, copying a pane's color scheme and making the theme no longer redraw whole pages
+  (§2.1, §2.2 below).
+
+### Still to measure on a device
+
+- Search: first result and no-result times with 1,000 and 5,000 calls with long transcripts, on
+  the slowest phone. If too slow, options are larger pages, one cursor for all lines of a page, or
+  a bounded in-memory cache; never a stored plaintext index.
+- Whether writes during a live call wait noticeably while a search runs.
+- Query plans and times on the phone's SQLite, and the history with real call logs.
+- Cold start to first frame and to ready content with the benchmark module; StrictMode in debug to
+  find main-thread disk or provider access that reading the code missed.
+- Recomposition counts while the keyboard opens and while lists scroll; frame times.
+- That the first-frame deferral runs, that the setup questions still appear as before, and that
+  wallpaper colors still follow a change of wallpaper.
+
+### Not changed
+
+- Call screens, ringing, recording consent and captions belong to other work. The cold ringing
+  path's preference read (critic review, Performance row) is still there.
+- Recording upkeep after start and the daily job still read every recording, off the main thread.
+- The Recordings page still reads up to 500 calls' notes, and a person's history reads all their
+  messages.
+- `AndroidCallLogRepository.places()` reads the log rows of every tagged call.
+
+# Earlier static review
 
 Date: 2026-12-01, about 04:00. Scope: `android/`. No build, device, emulator or profiler was used.
 Other agents were editing code during the review, so line numbers may drift. `PlainSettings.kt`

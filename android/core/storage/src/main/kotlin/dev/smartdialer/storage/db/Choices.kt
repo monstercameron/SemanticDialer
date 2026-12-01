@@ -71,7 +71,7 @@ internal class ChoiceTables(private val core: Core) {
 internal class RealPersonPrefsRepository(
     private val core: Core,
     private val tables: ChoiceTables,
-    private val index: SearchIndex,
+    private val text: TextSearch,
 ) : PersonPrefsRepository {
     private fun now(id: PersonId) = tables.prefs.find(tables.personKey(id)) ?: PersonPrefs(id)
 
@@ -84,10 +84,9 @@ internal class RealPersonPrefsRepository(
         val next = change(now(id))
         require(next.person == id) { "A change must keep the person." }
         tables.savePrefs(next)
-        index.peopleChanged()
     }
 
-    override suspend fun searchNotes(text: String, limit: Int): List<PersonPrefs> = index.searchPeople(text, limit)
+    override suspend fun searchNotes(text: String, limit: Int): List<PersonPrefs> = this.text.people(text, limit)
 }
 
 internal class RealPortraitRepository(private val core: Core, private val tables: ChoiceTables) : PortraitRepository {
@@ -140,7 +139,6 @@ internal class RealSoundRepository(
     private val tables: ChoiceTables,
     private val records: RecordTables,
     private val settings: RealSettings,
-    private val index: SearchIndex,
     private val builtIn: SoundCatalog,
 ) : SoundRepository,
     ToneWriter {
@@ -171,7 +169,6 @@ internal class RealSoundRepository(
             }
             tables.prefs.list().filter { it.sound.pattern == id }
                 .forEach { tables.savePrefs(it.copy(sound = it.sound.copy(pattern = null))) }
-            index.peopleChanged()
         }
     }
 
@@ -201,7 +198,6 @@ internal class RealSoundRepository(
             settings.ring.changeIfReadable { if (it.tone == id) it.copy(tone = RingSettings().tone) else it }
             tables.prefs.list().filter { it.sound.tone == id }
                 .forEach { tables.savePrefs(it.copy(sound = it.sound.copy(tone = null))) }
-            index.peopleChanged()
         }
         core.removeFiles()
     }

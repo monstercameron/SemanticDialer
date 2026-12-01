@@ -33,19 +33,17 @@ import dev.smartdialer.feature.records.common.OnPageHidden
 import dev.smartdialer.feature.records.common.PageOptions
 import dev.smartdialer.feature.records.common.ReadableList
 import dev.smartdialer.feature.records.common.RecordsTabs
+import dev.smartdialer.feature.records.common.RowFormats
 import dev.smartdialer.feature.records.common.SampleLabel
 import dev.smartdialer.feature.records.common.StatusLine
 import dev.smartdialer.feature.records.common.UndoBar
 import dev.smartdialer.feature.records.common.noticeText
-import dev.smartdialer.feature.records.common.rememberNow
+import dev.smartdialer.feature.records.common.rememberRowFormats
 import dev.smartdialer.feature.records.common.segmentGap
 import dev.smartdialer.ui.components.DialerTopBar
 import dev.smartdialer.ui.components.FilterChipRow
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SegmentedGroup
-import dev.smartdialer.ui.format.rememberCallTimeFormat
-import dev.smartdialer.ui.format.rememberDurationFormat
-import dev.smartdialer.ui.format.rememberPhoneNumberFormat
 import dev.smartdialer.ui.nav.Destination
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
@@ -74,6 +72,7 @@ internal fun MessagesScreen(
                 )
             }
         }
+        val formats = rememberRowFormats()
         ReadableList(Modifier.weight(1f)) {
             item(key = "tabs") { RecordsTabs(Page.Messages, navigator) }
             item(key = "filters") {
@@ -90,7 +89,7 @@ internal fun MessagesScreen(
                     FeatureNotice(FeatureId.TakeMessage, state.capability, Page.Messages, navigator, options)
                 }
             }
-            messageItems(state, viewModel, navigator)
+            messageItems(state, viewModel, navigator, formats)
             item(key = "voicemail") {
                 SegmentedGroup(title = stringResource(R.string.records_voicemail_section)) {
                     ListRow(
@@ -112,7 +111,12 @@ internal fun MessagesScreen(
     }
 }
 
-private fun LazyListScope.messageItems(state: MessagesState, viewModel: MessagesViewModel, navigator: Navigator) {
+private fun LazyListScope.messageItems(
+    state: MessagesState,
+    viewModel: MessagesViewModel,
+    navigator: Navigator,
+    formats: RowFormats,
+) {
     when (val load = state.load) {
         Load.Loading -> item(key = "loading") { LoadingRow() }
 
@@ -133,6 +137,7 @@ private fun LazyListScope.messageItems(state: MessagesState, viewModel: Messages
                     item,
                     index,
                     items.size,
+                    formats,
                     Modifier.segmentGap(index, items.size),
                 ) { navigator.open(Destination.Message(item.message.id)) }
             }

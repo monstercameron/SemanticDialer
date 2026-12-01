@@ -13,12 +13,15 @@ import dev.smartdialer.domain.data.HistoryEnd
 import dev.smartdialer.domain.data.MessageFilter
 import dev.smartdialer.domain.data.NotesFilter
 import dev.smartdialer.domain.data.Repositories
+import dev.smartdialer.domain.data.linkSpans
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.domain.telecom.TelecomGateway
+import dev.smartdialer.model.CallNotes
 import dev.smartdialer.model.Person
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonPrefs
 import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.model.Recording
 import dev.smartdialer.model.SimId
 import dev.smartdialer.ui.nav.Destination
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,9 +32,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.Instant
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 @Immutable
 internal data class HistoryState(
@@ -59,6 +65,8 @@ internal class HistoryViewModel(
     features: FeatureRegistry,
     private val time: TimeSource,
     spam: StateFlow<Set<PhoneNumber>> = MutableStateFlow(emptySet()),
+    /** Where the rows are put together; the page gives a background one. */
+    private val compute: CoroutineContext = EmptyCoroutineContext,
 ) : PageViewModel() {
     private val origin = data.origin
     private val caller = Caller(origin, telecom)
@@ -90,26 +98,54 @@ internal class HistoryViewModel(
         if (own.tagging) saved.associate { it.id to it.name } else emptyMap()
     }
 
-    /** The records, and how far the calls among them reach. */
-    private data class Read(val records: PersonRecords, val moreAfter: Int?, val end: HistoryEnd)
+    /** The records, the list they make, and how far the calls among them reach. */
+    private data class Read(
+        val records: PersonRecords,
+        val moreAfter: Int?,
+        val end: HistoryEnd,
+        val sections: List<HistorySection> = emptyList(),
+    )
+
+    /** What was saved about the calls of one page of the history. */
+    private data class Saved(val notes: List<CallNotes>, val recordings: List<Recording>)
+
+    /**
+     * The person's records as far back as [page] reaches, and the recordings of those and of its
+     * calls. While older calls are still to be read, so are their records. When there are none, or
+     * they cannot be read, every record is shown, as it may be all there is of a call.
+     */
+    private fun savedAlong(person: PersonId, page: CallPage): Flow<Saved> {
+        val reach = if (page.end == HistoryEnd.More) page.calls.lastOrNull() else null
+        val since = reach?.let { linkSpans(listOf(it)).firstOrNull()?.start ?: it.startedAt }
+        return data.notes.list(NotesFilter(person, since), Int.MAX_VALUE)
+            .orElse(emptyList())
+            .flatMapLatest { notes ->
+                val ids = (page.calls.map { it.id } + notes.map { it.id }).toSet()
+                data.recordings.forCalls(ids).orElse(emptyList()).map { Saved(notes, it) }
+            }
+    }
 
     private val records: Flow<Load<Read>> = retry.load {
         if (id == null) {
             flowOf(Read(PersonRecords(), null, HistoryEnd.Complete))
         } else {
+            val paged = calls.flatMapLatest { (most, page) ->
+                savedAlong(id, page).map { saved -> Triple(most, page, saved) }
+            }
             combine(
-                calls,
-                data.notes.list(NotesFilter(person = id), Int.MAX_VALUE).orElse(emptyList()),
-                data.recordings.recordings(Int.MAX_VALUE).orElse(emptyList()),
+                paged,
                 data.messages.messages(MessageFilter(person = id), Int.MAX_VALUE).orElse(emptyList()),
                 places,
-            ) { (most, page), notes, recordings, messages, names ->
+                clock.now,
+            ) { (most, page, saved), messages, names, now ->
+                val known = PersonRecords(page.calls, saved.notes, saved.recordings, messages, names)
                 Read(
-                    PersonRecords(page.calls, notes, recordings, messages, names),
+                    known,
                     most.takeIf { page.end == HistoryEnd.More },
                     page.end,
+                    historySections(historyRows(known, time.zone()), now, time.zone()),
                 )
-            }
+            }.flowOn(compute)
         }
     }
 
@@ -132,12 +168,8 @@ internal class HistoryViewModel(
             sim = who.prefs?.sim,
             sections = when (load) {
                 Load.Loading -> Load.Loading
-
                 Load.Failed -> Load.Failed
-
-                is Load.Ready -> Load.Ready(
-                    historySections(historyRows(load.value.records, time.zone()), now, time.zone()),
-                )
+                is Load.Ready -> Load.Ready(load.value.sections)
             },
             hasCalls = ready?.records?.calls?.isNotEmpty() == true,
             moreAfter = ready?.moreAfter,

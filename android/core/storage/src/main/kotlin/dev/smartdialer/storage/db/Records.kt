@@ -12,9 +12,11 @@ import dev.smartdialer.domain.data.SearchHit
 import dev.smartdialer.domain.data.TranscriptProof
 import dev.smartdialer.domain.data.TranscriptRepository
 import dev.smartdialer.domain.data.applyTo
+import dev.smartdialer.domain.data.linkSpans
 import dev.smartdialer.domain.data.personId
 import dev.smartdialer.domain.data.requireFor
 import dev.smartdialer.domain.recording.RecordingGrant
+import dev.smartdialer.model.CallEntry
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallNotes
 import dev.smartdialer.model.ConsentRecord
@@ -35,6 +37,9 @@ import java.time.Instant
 
 private val newestFirst = listOf(Order("time", descending = true), Order("id", descending = true))
 private val oldestFirst = listOf(Order("time"), Order("id"))
+
+/** The most spans of time one query asks about; SQLite limits how long a condition may be. */
+internal const val SPANS_AT_ONCE = 100
 
 private fun originCode(origin: MessageOrigin): Long = when (origin) {
     MessageOrigin.TakenHere -> 1
@@ -110,9 +115,85 @@ internal class RecordTables(private val core: Core) {
 
     private fun consentAt(row: Long, id: String, call: CallId): ConsentRecord? =
         core.db.select(Tables.CONSENT, mapOf("id" to row)).singleOrNull()
-            ?.let(consents::read)
+            ?.let { consents.read(it) }
             ?.takeIf { it.id == id && it.call == call }
             ?.record
+
+    /** A consent row as read, and whether it is still in use. */
+    private class ConsentRow(val live: Boolean, val saved: SavedConsent)
+
+    /** The readable consent rows named by the `consent_id` of any of [rows], read together. */
+    private fun consentRows(rows: List<Record>): Map<Long, ConsentRow> =
+        rows.mapNotNull { it.longOrNull("consent_id") }.distinct().chunked(ONE_OF)
+            .flatMap { core.db.select(Tables.CONSENT, mapOf("id" to it)) }
+            .mapNotNull { row -> consents.read(row)?.let { row.id to ConsentRow(row.long("live") == 1L, it) } }
+            .toMap()
+
+    private fun ConsentRow?.of(id: String, call: CallId): ConsentRow? =
+        this?.takeIf { it.saved.id == id && it.saved.call == call }
+
+    /**
+     * The recordings in [rows] that can be read, with their consent records: what the table's own
+     * check does, with one read of the consent records instead of two for each row.
+     */
+    fun recordingsIn(rows: List<Record>): List<Recording> {
+        val consented = consentRows(rows)
+        return rows.mapNotNull { row ->
+            val saved = recordings.read(row) { saved, stored ->
+                belongsTo(stored, saved.call)
+                requireNotNull(consented[stored.long("consent_id")].of(saved.consentId, saved.call)) {
+                    "No consent record."
+                }
+            } ?: return@mapNotNull null
+            consented.getValue(row.long("consent_id")).takeIf { it.live }?.let { saved.with(it.saved.record) }
+        }
+    }
+
+    /** The messages in [rows] that can be read, checked as [recordingsIn] checks recordings. */
+    fun messagesIn(rows: List<Record>): List<VoiceMessage> {
+        val consented = consentRows(rows)
+        return rows.mapNotNull { row ->
+            val saved = messages.read(row) { saved, stored ->
+                val id = saved.consentId
+                if (id != null) {
+                    val call = requireNotNull(saved.message.call) { "No call." }
+                    requireNotNull(consented[stored.long("consent_id")].of(id, call)) { "No consent record." }
+                }
+            } ?: return@mapNotNull null
+            if (saved.consentId == null) return@mapNotNull saved.message
+            consented.getValue(row.long("consent_id")).takeIf { it.live }
+                ?.let { saved.message.copy(consent = it.saved.record) }
+        }
+    }
+
+    /** [list] with each call's consent records, in the order they were given, read together. */
+    fun withConsent(list: List<CallNotes>): List<CallNotes> {
+        val byCall = list.map { callKey(it.id) }.chunked(ONE_OF)
+            .flatMap { consents.list(mapOf("call_key" to it)) }
+            .groupBy { it.call }
+        return list.map { notes ->
+            val records = byCall[notes.id].orEmpty().map { it.record }
+            notes.copy(consent = records.sortedBy { it.at })
+        }
+    }
+
+    /** The saved calls of the records that may be about one of [calls]. */
+    fun savedFor(calls: List<CallEntry>): Map<CallId, SavedCall> {
+        // Asked without "live", which SQLite would search instead of the items, through every row.
+        val own = calls.map { callKey(it.id) }.chunked(ONE_OF)
+            .flatMap { core.db.select(Tables.NOTES, mapOf("item" to it), order = emptyList()) }
+            .filter { it.long("live") == 1L }
+        val near = linkSpans(calls)
+            .map { it.start.toEpochMilli()..it.endInclusive.toEpochMilli() }
+            .chunked(SPANS_AT_ONCE)
+            .flatMap {
+                val where = mapOf("time" to Within(it), "live" to 1L)
+                core.db.select(Tables.NOTES, where, listOf(Order("time")))
+            }
+        return (own + near).distinctBy { it.id }
+            .mapNotNull { notes.read(it) }
+            .associate { it.id to it.call }
+    }
 
     fun consentById(id: String): ConsentRecord? = consents.find(cipher.hash("consent", id))?.record
 
@@ -182,28 +263,33 @@ internal class RecordTables(private val core: Core) {
 internal class RealNotesRepository(
     private val core: Core,
     private val tables: RecordTables,
-    private val index: SearchIndex,
+    private val text: TextSearch,
 ) : CallNotesRepository {
     private val saved get() = tables.notes
 
-    private fun withConsent(notes: CallNotes) = notes.copy(consent = tables.consentFor(notes.id))
-
     override fun notes(id: CallId): Flow<CallNotes?> = core.watch(Tables.NOTES, Tables.CONSENT) {
-        saved.find(tables.callKey(id))?.let(::withConsent)
+        saved.find(tables.callKey(id))?.let { it.copy(consent = tables.consentFor(it.id)) }
     }
 
     override fun list(filter: NotesFilter, limit: Int): Flow<List<CallNotes>> =
         core.watch(Tables.NOTES, Tables.CONSENT) {
-            val where = filter.person?.let { mapOf("person_key" to tables.personKey(it)) }.orEmpty()
-            saved.list(where, newestFirst, limit).map(::withConsent)
+            val where = buildMap<String, Any?> {
+                filter.person?.let { put("person_key", tables.personKey(it)) }
+                filter.since?.let { put("time", Within(listOf(it.toEpochMilli()..Long.MAX_VALUE))) }
+            }
+            saved.collect(where, newestFirst, limit) { rows ->
+                tables.withConsent(rows.mapNotNull { saved.read(it) })
+            }
         }
+
+    override fun savedFor(calls: List<CallEntry>): Flow<Map<CallId, SavedCall>> =
+        core.watch(Tables.NOTES) { tables.savedFor(calls) }
 
     override suspend fun create(id: CallId, call: SavedCall) = core.write {
         val key = tables.callKey(id)
         if (saved.find(key) == null) {
             val notes = CallNotes(id, call)
             saved.put(notes, tables.notesColumns(notes))
-            index.changed(id)
         }
     }
 
@@ -211,7 +297,6 @@ internal class RealNotesRepository(
         val next = saved.find(tables.callKey(id))?.let { edit.applyTo(it) }
         if (next != null) {
             saved.put(next, tables.notesColumns(next))
-            index.changed(id)
         }
         next != null
     }
@@ -219,18 +304,14 @@ internal class RealNotesRepository(
     override suspend fun delete(id: CallId) = core.write {
         saved.erase(mapOf("item" to tables.callKey(id)))
         tables.forgetConsentIfUnused(id)
-        index.changed(id)
     }
 
     override suspend fun search(text: String, limit: Int, fields: List<SearchField>): List<SearchHit> =
-        index.search(text, limit, fields)
+        this.text.calls(text, limit, fields)
 }
 
-internal class RealTranscriptRepository(
-    private val core: Core,
-    private val tables: RecordTables,
-    private val index: SearchIndex,
-) : TranscriptRepository {
+internal class RealTranscriptRepository(private val core: Core, private val tables: RecordTables) :
+    TranscriptRepository {
     private val saved get() = tables.lines
 
     private fun of(call: CallId) = mapOf("call_key" to tables.callKey(call))
@@ -253,11 +334,9 @@ internal class RealTranscriptRepository(
             val undoConsent = live?.let { tables.consentUndo(call) }
             if (live != null) tables.saveConsent(call, live.grant.consent)
             val undoWords = block()
-            index.changed(call)
             Unit to {
                 undoWords()
                 undoConsent?.invoke()
-                index.changed(call)
             }
         }
     }
@@ -307,7 +386,6 @@ internal class RealTranscriptRepository(
         val old = saved.find(tables.lineKey(id, line))?.line
         if (old != null) {
             save(id, old.copy(correction = text.takeIf { it != old.text }))
-            index.changed(id)
         }
         old != null
     }
@@ -315,13 +393,11 @@ internal class RealTranscriptRepository(
     override suspend fun restore(id: CallId) = core.write {
         saved.list(of(id)).filter { it.line.correction != null }
             .forEach { save(id, it.line.copy(correction = null)) }
-        index.changed(id)
     }
 
     override suspend fun delete(id: CallId) = core.write {
         saved.erase(of(id))
         tables.forgetConsentIfUnused(id)
-        index.changed(id)
     }
 }
 
@@ -330,17 +406,20 @@ internal class RealRecordingRepository(private val core: Core, private val table
     RecordingWriter {
     private val saved get() = tables.recordings
 
-    private fun model(recording: SavedRecording): Recording? =
-        tables.consentById(recording.consentId)?.let(recording::with)
-
-    private fun watchList(block: () -> List<SavedRecording>): Flow<List<Recording>> =
-        core.watch(Tables.RECORDING, Tables.CONSENT) { block().mapNotNull(::model) }
+    private fun watchList(block: () -> List<Recording>): Flow<List<Recording>> =
+        core.watch(Tables.RECORDING, Tables.CONSENT, block = block)
 
     override fun recordings(limit: Int): Flow<List<Recording>> =
-        watchList { saved.list(order = newestFirst, limit = limit) }
+        watchList { saved.collect(order = newestFirst, limit = limit, open = tables::recordingsIn) }
 
-    override fun forCall(call: CallId): Flow<List<Recording>> =
-        watchList { saved.list(mapOf("call_key" to tables.callKey(call)), oldestFirst) }
+    private fun of(keys: Any): List<Recording> =
+        saved.collect(mapOf("call_key" to keys), oldestFirst, open = tables::recordingsIn)
+
+    override fun forCall(call: CallId): Flow<List<Recording>> = watchList { of(tables.callKey(call)) }
+
+    override fun forCalls(calls: Set<CallId>): Flow<List<Recording>> = watchList {
+        calls.map(tables::callKey).chunked(ONE_OF).flatMap(::of).sortedBy { it.startedAt }
+    }
 
     override suspend fun delete(id: RecordingId) {
         core.write {
@@ -447,7 +526,7 @@ internal class RealMessageRepository(private val core: Core, private val tables:
                 if (filter.origins.isNotEmpty()) put("origin", filter.origins.map(::originCode))
                 filter.person?.let { put("person_key", tables.personKey(it)) }
             }
-            saved.list(where, newestFirst, limit).mapNotNull(::model)
+            saved.collect(where, newestFirst, limit, tables::messagesIn)
         }
 
     override fun message(id: MessageId): Flow<VoiceMessage?> = core.watch(Tables.MESSAGE, Tables.CONSENT) {

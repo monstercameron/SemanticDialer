@@ -2,6 +2,7 @@
 
 package dev.smartdialer.feature.everyday
 
+import androidx.compose.runtime.Immutable
 import dev.smartdialer.domain.data.ContactRepository
 import dev.smartdialer.domain.data.personId
 import dev.smartdialer.model.NumberKind
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /** The other end of a call, as far as it is known. All parts are null for a hidden number. */
+@Immutable
 internal data class Who(
     val id: PersonId? = null,
     val name: String? = null,

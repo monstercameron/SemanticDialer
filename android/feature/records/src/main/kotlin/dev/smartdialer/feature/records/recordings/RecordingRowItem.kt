@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -20,13 +21,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.smartdialer.feature.records.R
 import dev.smartdialer.feature.records.common.Found
+import dev.smartdialer.feature.records.common.RowFormats
 import dev.smartdialer.feature.records.common.label
-import dev.smartdialer.feature.records.common.rememberNow
 import dev.smartdialer.feature.records.common.segmentShape
 import dev.smartdialer.ui.components.Avatar
-import dev.smartdialer.ui.format.rememberCallTimeFormat
-import dev.smartdialer.ui.format.rememberDurationFormat
-import dev.smartdialer.ui.format.rememberPhoneNumberFormat
 
 /** The part of a long text around the first match, so the match stays in view. */
 internal data class Snippet(val text: String, val cut: Boolean)
@@ -50,13 +48,14 @@ internal fun RecordingRowItem(
     query: String,
     index: Int,
     count: Int,
+    formats: RowFormats,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val open = stringResource(R.string.records_recordings_open_action)
-    val time = rememberCallTimeFormat().dayAndTime(row.startedAt, rememberNow())
-    val durations = rememberDurationFormat()
+    val time = remember(row.startedAt, formats) { formats.times.dayAndTime(row.startedAt, formats.now) }
+    val durations = formats.durations
 
     @Composable
     fun meta(length: String): String {
@@ -82,7 +81,7 @@ internal fun RecordingRowItem(
         ) {
             Avatar(row.who.avatarName)
             Column(Modifier.weight(1f)) {
-                Text(row.who.label(rememberPhoneNumberFormat()), style = MaterialTheme.typography.titleMedium)
+                Text(row.who.label(formats.numbers), style = MaterialTheme.typography.titleMedium)
                 Text(
                     shownMeta,
                     Modifier.semantics { contentDescription = spokenMeta },
@@ -91,7 +90,9 @@ internal fun RecordingRowItem(
                 )
                 val line = row.line
                 if (!line.isNullOrEmpty()) {
-                    val part = if (row.matched) snippet(line, query) else Snippet(line, cut = false)
+                    val part = remember(line, query, row.matched) {
+                        if (row.matched) snippet(line, query) else Snippet(line, cut = false)
+                    }
                     Found(
                         if (part.cut) stringResource(R.string.records_recordings_snippet_cut, part.text) else part.text,
                         if (row.matched) query else "",

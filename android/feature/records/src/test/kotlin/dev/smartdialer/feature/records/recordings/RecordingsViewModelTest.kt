@@ -1,6 +1,9 @@
 package dev.smartdialer.feature.records.recordings
 
 import dev.smartdialer.domain.capability.CapabilityState
+import dev.smartdialer.domain.data.CallNotesRepository
+import dev.smartdialer.domain.data.RecordingRepository
+import dev.smartdialer.domain.data.SearchField
 import dev.smartdialer.feature.records.MainDispatcherRule
 import dev.smartdialer.feature.records.addCall
 import dev.smartdialer.feature.records.common.valueOrNull
@@ -29,8 +32,9 @@ class RecordingsViewModelTest {
     private val data = FakeRepositories()
     private val tagging = MutableStateFlow(true)
 
-    private fun TestScope.model(): RecordingsViewModel {
-        val calls = RecordedCalls(data.recordings, data.notes, data.callLog)
+    private fun TestScope.model(
+        calls: RecordedCalls = RecordedCalls(data.recordings, data.notes, data.callLog),
+    ): RecordingsViewModel {
         val model = RecordingsViewModel(calls, tagging, flowOf(CapabilityState.Available))
         backgroundScope.launch { model.state.collect {} }
         runCurrent()
@@ -72,6 +76,33 @@ class RecordingsViewModelTest {
         assertEquals("The parcel is behind the planter", model.rows[0].line)
         assertEquals(true, model.rows[0].matched)
         assertEquals("planter", model.state.value.query)
+    }
+
+    @Test
+    fun nothingIsReadForTextThatIsStillBeingTyped() = runTest(main.dispatcher) {
+        var lists = 0
+        val searched = mutableListOf<String>()
+        val recordings = object : RecordingRepository by data.recordings {
+            override fun recordings(limit: Int) = data.recordings.recordings(limit).also { lists++ }
+        }
+        val notes = object : CallNotesRepository by data.notes {
+            override suspend fun search(text: String, limit: Int, fields: List<SearchField>) =
+                data.notes.search(text, limit, fields).also { searched.add(text) }
+        }
+        val model = model(RecordedCalls(recordings, notes, data.callLog))
+        lists = 0
+
+        listOf("p", "pa", "par").forEach {
+            model.search(it)
+            advanceTimeBy(SEARCH_PAUSE_MILLIS / 2)
+            runCurrent()
+        }
+        assertEquals(0, lists)
+        advanceTimeBy(SEARCH_PAUSE_MILLIS)
+        runCurrent()
+
+        assertEquals(1, lists)
+        assertEquals(listOf("par"), searched)
     }
 
     @Test

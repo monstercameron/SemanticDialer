@@ -24,6 +24,11 @@ android {
     }
 }
 
+// Types from modules without Compose that never change once made (see the file).
+composeCompiler {
+    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("compose-stability.conf"))
+}
+
 // The same versions of device-test-only libraries as app/build.gradle.kts, which explains them.
 configurations.configureEach {
     if (name.contains("AndroidTest")) {

@@ -23,6 +23,7 @@ import dev.smartdialer.domain.data.SoundRepository
 import dev.smartdialer.domain.data.TranscriptProof
 import dev.smartdialer.domain.data.TranscriptRepository
 import dev.smartdialer.model.BlockingConfig
+import dev.smartdialer.model.CallEntry
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.LineId
@@ -143,6 +144,8 @@ internal class DeferredRepositories(
 
         override fun list(filter: NotesFilter, limit: Int) = later { notes.list(filter, limit) }
 
+        override fun savedFor(calls: List<CallEntry>) = later { notes.savedFor(calls) }
+
         override suspend fun create(id: CallId, call: SavedCall) = saved().notes.create(id, call)
 
         override suspend fun apply(id: CallId, edit: NotesEdit) = saved().notes.apply(id, edit)
@@ -174,6 +177,8 @@ internal class DeferredRepositories(
         override fun recordings(limit: Int) = later { recordings.recordings(limit) }
 
         override fun forCall(call: CallId) = later { recordings.forCall(call) }
+
+        override fun forCalls(calls: Set<CallId>) = later { recordings.forCalls(calls) }
 
         override suspend fun delete(id: RecordingId) = saved().recordings.delete(id)
     }

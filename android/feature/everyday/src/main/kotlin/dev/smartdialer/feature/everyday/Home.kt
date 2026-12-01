@@ -30,6 +30,7 @@ import dev.smartdialer.ui.nav.LocalTelecom
 import dev.smartdialer.ui.nav.LocalTimeSource
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
+import kotlinx.coroutines.Dispatchers
 
 /** The entry of Home: it reads what the app hands to pages. */
 @Composable
@@ -40,7 +41,7 @@ internal fun HomePage(navigator: Navigator, modifier: Modifier = Modifier) {
     val time = LocalTimeSource.current
     val spam = LocalSpamNumbers.current
     val model = viewModel(key = "everyday:home:${data.origin}") {
-        HomeViewModel(data, telecom, features, time, spam)
+        HomeViewModel(data, telecom, features, time, spam, Dispatchers.Default)
     }
     val state by model.state.collectAsStateWithLifecycle()
     PageEffects(model, navigator, onResume = model::resumed)

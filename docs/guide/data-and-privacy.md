@@ -50,7 +50,8 @@ Unencrypted files rely on Android's own protection of app storage.
   ([Schema.kt](../../android/core/storage/src/main/kotlin/dev/smartdialer/storage/db/Schema.kt)).
 - **Audio**: each file is encrypted, with a second Keystore key
   ([EncryptedMediaStore.kt](../../android/platform/audio/src/main/kotlin/dev/smartdialer/platform/audio/store/EncryptedMediaStore.kt)).
-- **Search** over notes and transcripts uses an index held in memory only.
+- **Search** over notes and transcripts opens them in memory a few at a time and keeps only the
+  results. No index or readable copy is kept or written.
 
 ## When saved data cannot be read
 

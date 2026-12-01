@@ -57,18 +57,17 @@ class RealStorage private constructor(
     private val settings = RealSettings(core)
     private val choiceTables = ChoiceTables(core)
     private val recordTables = RecordTables(core)
-    private val index = SearchIndex(core, { recordTables.notes }, { recordTables.lines }, { choiceTables.prefs })
+    private val search = TextSearch(core, recordTables.notes, recordTables.lines, choiceTables.prefs)
 
-    private val notes = RealNotesRepository(core, recordTables, index)
-    private val transcripts = RealTranscriptRepository(core, recordTables, index)
+    private val notes = RealNotesRepository(core, recordTables, search)
+    private val transcripts = RealTranscriptRepository(core, recordTables)
     private val recordings = RealRecordingRepository(core, recordTables)
     private val messages = RealMessageRepository(core, recordTables)
-    private val personPrefs = RealPersonPrefsRepository(core, choiceTables, index)
+    private val personPrefs = RealPersonPrefsRepository(core, choiceTables, search)
     private val rules = RealRuleRepository(core, choiceTables, parts.importing, parts.time)
     private val places = RealPlaceRepository(core, choiceTables, settings)
     private val portraits = RealPortraitRepository(core, choiceTables)
-    private val sounds =
-        RealSoundRepository(core, choiceTables, recordTables, settings, index, parts.builtInSounds)
+    private val sounds = RealSoundRepository(core, choiceTables, recordTables, settings, parts.builtInSounds)
 
     val recordingWriter: RecordingWriter = recordings
     val messageWriter: MessageWriter = messages
@@ -97,11 +96,8 @@ class RealStorage private constructor(
         settings = settings.stores,
     )
 
-    /** Builds the search index ahead of the first search. */
-    suspend fun warmSearch() = index.warm()
-
     /** What export and import work on. */
-    internal fun transferSource() = TransferSource(core, settings, choiceTables, recordTables, index)
+    internal fun transferSource() = TransferSource(core, settings, choiceTables, recordTables)
 
     override fun close() = database.close()
 

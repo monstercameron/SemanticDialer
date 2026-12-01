@@ -30,7 +30,9 @@ import dev.smartdialer.ui.components.ActionSize
 import dev.smartdialer.ui.components.ActionStyle
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SegmentedGroup
+import dev.smartdialer.ui.format.DurationFormat
 import dev.smartdialer.ui.format.isolate
+import dev.smartdialer.ui.format.rememberDurationFormat
 import dev.smartdialer.ui.format.rememberPhoneNumberFormat
 import dev.smartdialer.ui.nav.Destination
 import dev.smartdialer.ui.nav.LocalFeatures
@@ -40,6 +42,7 @@ import dev.smartdialer.ui.nav.LocalTelecom
 import dev.smartdialer.ui.nav.LocalTimeSource
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
+import kotlinx.coroutines.Dispatchers
 
 /** The entry of one person's call history: it reads what the app hands to pages. */
 @Composable
@@ -52,7 +55,7 @@ internal fun HistoryPage(navigator: Navigator, modifier: Modifier = Modifier) {
     val spam = LocalSpamNumbers.current
     val person = (route.destination as? Destination.History)?.person
     val model = viewModel(key = "everyday:history:${route.key}") {
-        HistoryViewModel(person, data, telecom, features, time, spam)
+        HistoryViewModel(person, data, telecom, features, time, spam, Dispatchers.Default)
     }
     val state by model.state.collectAsStateWithLifecycle()
     PageEffects(model, navigator, onResume = model::resumed)
@@ -68,6 +71,7 @@ private fun HistoryScreen(
     modifier: Modifier = Modifier,
 ) {
     val numbers = rememberPhoneNumberFormat()
+    val lengths = rememberDurationFormat()
     val person = state.person
     val name = person.shownName(numbers)
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -106,7 +110,7 @@ private fun HistoryScreen(
                 AccessNotice(FeatureId.Calls, state.calls, navigator, Destination.of(Page.Home))
             }
         }
-        historyList(state, model, navigator, times)
+        historyList(state, model, navigator, times, lengths)
         if (state.hasCalls) {
             item(key = "delete") {
                 SegmentedGroup {
@@ -167,6 +171,7 @@ private fun LazyListScope.historyList(
     model: HistoryViewModel,
     navigator: Navigator,
     times: Times,
+    lengths: DurationFormat,
 ) {
     when (val sections = state.sections) {
         Load.Loading -> item(key = "loading") { LoadingRow() }
@@ -181,7 +186,7 @@ private fun LazyListScope.historyList(
                     headingKey = "day:${section.day}",
                     heading = { stringResource(section.day.title) },
                 ) { row, segment ->
-                    SegmentBox(segment) { HistoryRowView(row, navigator, times) }
+                    SegmentBox(segment) { HistoryRowView(row, navigator, times, lengths) }
                 }
             }
             val failed = state.olderEnd == HistoryEnd.Failed

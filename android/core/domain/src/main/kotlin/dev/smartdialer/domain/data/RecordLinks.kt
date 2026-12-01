@@ -10,6 +10,7 @@ import dev.smartdialer.model.CallKind
 import dev.smartdialer.model.Party
 import dev.smartdialer.model.SavedCall
 import java.time.Duration
+import java.time.Instant
 
 /** The log dates a call from its start, which may be a little after the record's own clock. */
 private val CLOCKS_APART: Duration = Duration.ofSeconds(5)
@@ -31,7 +32,7 @@ private val NEVER_CONNECTED = setOf(CallKind.Missed, CallKind.Rejected, CallKind
 fun linkRecords(calls: List<CallEntry>, saved: Map<CallId, SavedCall>): Map<CallId, CallId> {
     val listed = calls.map { it.id }.toSet()
     val byNumberEnd = calls
-        .filterNot { it.kind in NEVER_CONNECTED && it.duration.isZero }
+        .filter(::couldHaveRecords)
         .groupBy { numberEnd(it.party) }
     return saved.mapNotNull { (id, record) ->
         if (id in listed) return@mapNotNull id to id
@@ -45,6 +46,27 @@ fun linkRecords(calls: List<CallEntry>, saved: Map<CallId, SavedCall>): Map<Call
         found?.let { id to it.id }
     }.toMap()
 }
+
+/**
+ * The times a record of one of [calls] may be dated at when it is not saved under the call's own
+ * id. Spans that touch are joined; they are given oldest first.
+ */
+fun linkSpans(calls: List<CallEntry>): List<ClosedRange<Instant>> {
+    val spans = mutableListOf<ClosedRange<Instant>>()
+    calls.filter(::couldHaveRecords).map { it.startedAt }.sorted().forEach { start ->
+        val from = start.minus(CLOCKS_APART)
+        val to = start.plus(LONGEST_BEFORE_CONNECTING)
+        val last = spans.lastOrNull()
+        if (last != null && from <= last.endInclusive) {
+            spans[spans.lastIndex] = last.start..maxOf(to, last.endInclusive)
+        } else {
+            spans.add(from..to)
+        }
+    }
+    return spans
+}
+
+private fun couldHaveRecords(call: CallEntry) = !(call.kind in NEVER_CONNECTED && call.duration.isZero)
 
 private fun digits(party: Party): String? = (party as? Party.Known)?.number?.normalized()?.raw
 

@@ -23,7 +23,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class SampleRouteBridgeTest {
     private val app = AppState()
-    private val bridge = SampleRouteBridge(app)
+    private val bridge = SampleRouteBridge { app }
 
     @Test
     fun theIdsAreThoseTheSampleRepositoriesKnow() = runTest {
@@ -55,8 +55,8 @@ class SampleRouteBridgeTest {
         Page.entries.forEach { page ->
             val read = bridge.destination(page, Sample)
             val fresh = AppState()
-            SampleRouteBridge(fresh).apply(read, Sample)
-            assertEquals(read, SampleRouteBridge(fresh).destination(page, Sample))
+            SampleRouteBridge { fresh }.apply(read, Sample)
+            assertEquals(read, SampleRouteBridge { fresh }.destination(page, Sample))
         }
     }
 

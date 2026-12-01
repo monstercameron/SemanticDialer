@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -76,7 +77,7 @@ internal const val ACTION_OPEN_BLOCKING = "dev.smartdialer.action.OPEN_BLOCKING"
 
 /** Keeps the back stack while the window turns, folds or resizes. */
 class ShellViewModel(application: Application) : AndroidViewModel(application) {
-    private val bridge = SampleRouteBridge(application.appGraph.storage.state)
+    private val bridge = SampleRouteBridge { application.appGraph.storage.state }
 
     /** The app starts on the user's own data; sample pages are previews opened from there. */
     val navigator = Navigator(homeOrigin = DataOrigin.Real, bridge = bridge)
@@ -108,15 +109,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // A process that ended during a call may have left its notifications behind.
-        if (LiveCalls.calls.isEmpty()) clearCallNotifications(this)
         // A recreated activity keeps where the user is; only a fresh start reads the intent.
         if (savedInstanceState == null) follow(intent)
         graph.realData.start()
-        // Takes up whatever recordings still wait to be written down.
-        graph.recording.start()
         setContent {
-            val state = storage.state
+            AfterFirstFrame {
+                // A process that ended during a call may have left its notifications behind.
+                if (LiveCalls.calls.isEmpty()) clearCallNotifications(this@MainActivity)
+                // Takes up whatever recordings still wait to be written down.
+                graph.recording.start()
+            }
+            // The sample state reads from disk when made, so nothing asks for it outside a preview.
+            val sampleState = remember { LocalAppState providesComputed { storage.state } }
             val callAudio = remember { setupExtras(graph) }
             val hearing = remember { AndroidHearingPhone(applicationContext) }
             val lookups = remember { NumberLookups(graph::lookUpNumber) }
@@ -127,9 +131,9 @@ class MainActivity : ComponentActivity() {
             val opened by graph.realData.state.collectAsState()
             val appearance by graph.realData.repositories.settings.appearance.value.collectAsState()
             val preview = model.navigator.route.origin == DataOrigin.Sample
-            val theme = if (preview) state.shownTheme else appearance.theme()
+            val theme = if (preview) storage.state.shownTheme else appearance.theme()
             CompositionLocalProvider(
-                LocalAppState provides state,
+                sampleState,
                 LocalNumberLookups provides lookups,
                 LocalFeatures provides graph.features,
                 LocalTimeSource provides graph.time,
@@ -214,8 +218,8 @@ class MainActivity : ComponentActivity() {
         graph.deviceChanged()
         // So may a contact's name, which can change its id.
         graph.followRenamedContacts()
-        val dialing = isDial(intent) || model.navigator.current == Page.Keypad
-        setup.offer(busy = dialing || LiveCalls.calls.isNotEmpty())
+        // Asked again when the answer is in, as a call may have come meanwhile.
+        setup.offer { isDial(intent) || model.navigator.current == Page.Keypad || LiveCalls.calls.isNotEmpty() }
     }
 
     private fun isDial(intent: Intent) = isDialRequest(intent.action, intent.data?.scheme)
@@ -241,7 +245,7 @@ class MainActivity : ComponentActivity() {
                 BuildConfig.DEBUG,
                 page = { intent.getStringExtra(EXTRA_PAGE) },
                 dark = { if (intent.hasExtra(EXTRA_DARK)) intent.getBooleanExtra(EXTRA_DARK, false) else null },
-            )?.let { storage.whenReady { apply(it) } }
+            )?.takeIf { it.page != null || it.dark != null }?.let { storage.whenReady { apply(it) } }
         }
     }
 
@@ -267,6 +271,17 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val EXTRA_PAGE = "page"
         const val EXTRA_DARK = "dark"
+    }
+}
+
+/** Runs [work] once, after the first frame has been drawn, so that it does not hold that frame up. */
+@Composable
+private fun AfterFirstFrame(work: () -> Unit) {
+    LaunchedEffect(Unit) {
+        // The first call returns as the first frame begins, the second once it has been drawn.
+        withFrameNanos {}
+        withFrameNanos {}
+        work()
     }
 }
 

@@ -131,6 +131,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -157,7 +158,8 @@ class SmartDialerApp :
 
     override fun onCreate() {
         super.onCreate()
-        scheduleRetention(this)
+        // Asking Android's scheduler waits for another process, which no screen needs to do.
+        Dispatchers.IO.asExecutor().execute { scheduleRetention(this) }
     }
 }
 

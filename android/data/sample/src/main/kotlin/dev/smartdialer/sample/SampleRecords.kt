@@ -10,9 +10,11 @@ import dev.smartdialer.domain.data.SearchHit
 import dev.smartdialer.domain.data.TranscriptProof
 import dev.smartdialer.domain.data.TranscriptRepository
 import dev.smartdialer.domain.data.applyTo
+import dev.smartdialer.domain.data.linkSpans
 import dev.smartdialer.domain.data.personId
 import dev.smartdialer.domain.data.requireFor
 import dev.smartdialer.domain.data.searchCall
+import dev.smartdialer.model.CallEntry
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallNotes
 import dev.smartdialer.model.FileRef
@@ -142,7 +144,18 @@ internal class SampleNotes(
     override fun notes(id: CallId): Flow<CallNotes?> = context.watch { current(id) }
 
     override fun list(filter: NotesFilter, limit: Int): Flow<List<CallNotes>> = context.watch {
-        all().filter { filter.person == null || it.call.party.personId == filter.person }.take(limit)
+        all()
+            .filter { filter.person == null || it.call.party.personId == filter.person }
+            .filter { notes -> filter.since?.let { notes.call.startedAt >= it } != false }
+            .take(limit)
+    }
+
+    override fun savedFor(calls: List<CallEntry>): Flow<Map<CallId, SavedCall>> = context.watch {
+        val ids = calls.map { it.id }.toSet()
+        val spans = linkSpans(calls)
+        all()
+            .filter { notes -> notes.id in ids || spans.any { notes.call.startedAt in it } }
+            .associate { it.id to it.call }
     }
 
     override suspend fun create(id: CallId, call: SavedCall) = context.write {
@@ -240,8 +253,10 @@ internal class SampleRecordings(private val context: SampleContext, private val 
     override fun recordings(limit: Int): Flow<List<Recording>> =
         context.watch { all().sortedByDescending { it.startedAt }.take(limit) }
 
-    override fun forCall(call: CallId): Flow<List<Recording>> =
-        context.watch { all().filter { it.call == call }.sortedBy { it.startedAt } }
+    override fun forCall(call: CallId): Flow<List<Recording>> = forCalls(setOf(call))
+
+    override fun forCalls(calls: Set<CallId>): Flow<List<Recording>> =
+        context.watch { all().filter { it.call in calls }.sortedBy { it.startedAt } }
 
     override suspend fun delete(id: RecordingId) = context.write {
         added.remove(id)

@@ -14,7 +14,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.runningFold
@@ -50,14 +52,18 @@ internal class RecordingsViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     private val read = combine(query, limit, tagging.distinctUntilChanged(), ::Asked).flatMapLatest { asked ->
         retry.load {
-            val listed = calls.list(asked.limit, asked.tagging)
             if (asked.query.isEmpty()) {
-                listed
+                calls.list(asked.limit, asked.tagging)
             } else {
-                // The list is watched too, so that a change made meanwhile searches again.
-                listed.mapLatest {
+                flow {
+                    // Text typed on gives up this search before anything is read for it.
                     delay(SEARCH_PAUSE_MILLIS)
-                    calls.search(asked.query, asked.limit, asked.tagging, it)
+                    // The list is watched too, so that a change made meanwhile searches again.
+                    emitAll(
+                        calls.list(asked.limit, asked.tagging).mapLatest {
+                            calls.search(asked.query, asked.limit, asked.tagging, it)
+                        },
+                    )
                 }
             }
         }.map { asked to it }

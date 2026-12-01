@@ -20,7 +20,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.lifecycleScope
 import dev.smartdialer.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // Asking, once each, for what the phone app needs and Android has not already given it.
 
@@ -64,37 +69,49 @@ internal class PhoneSetup(private val activity: ComponentActivity) {
     private val request =
         activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
     private val asked by lazy { activity.getSharedPreferences("phone_setup", Context.MODE_PRIVATE) }
+    private var looking: Job? = null
 
-    /** Asks the next question, unless [busy]. */
-    fun offer(busy: Boolean) {
+    /**
+     * Asks the next question, unless [busy]. What decides it is read off the main thread, as it
+     * comes from disk and from other processes; [busy] is asked on the main thread after that.
+     */
+    fun offer(busy: () -> Boolean) {
+        looking?.cancel()
+        looking = activity.lifecycleScope.launch {
+            val (now, missing) = withContext(Dispatchers.IO) { look() }
+            when (setupStep(now.copy(busy = busy()))) {
+                SetupStep.AskPermissions -> {
+                    asked.edit().putBoolean(ASKED_PERMISSIONS, true).apply()
+                    request.launch(missing.toTypedArray())
+                }
+
+                SetupStep.ExplainFullScreen -> explaining = true
+
+                null -> Unit
+            }
+        }
+    }
+
+    /** The situation as far as the phone knows it, and the permissions that are missing. Blocks. */
+    private fun look(): Pair<SetupSituation, List<String>> {
         val missing = NEEDED.filter { activity.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         val telecom = activity.getSystemService(TelecomManager::class.java)
         val notifications = activity.getSystemService(NotificationManager::class.java)
-        val step = setupStep(
-            SetupSituation(
-                defaultDialer = telecom?.defaultDialerPackage == activity.packageName,
-                busy = busy,
-                permissionsMissing = missing.isNotEmpty(),
-                askedPermissions = asked.getBoolean(ASKED_PERMISSIONS, false),
-                fullScreenAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
-                    notifications.canUseFullScreenIntent(),
-                explainedFullScreen = asked.getBoolean(EXPLAINED_FULL_SCREEN, false),
-            ),
+        val now = SetupSituation(
+            defaultDialer = telecom?.defaultDialerPackage == activity.packageName,
+            busy = false,
+            permissionsMissing = missing.isNotEmpty(),
+            askedPermissions = asked.getBoolean(ASKED_PERMISSIONS, false),
+            fullScreenAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+                notifications.canUseFullScreenIntent(),
+            explainedFullScreen = asked.getBoolean(EXPLAINED_FULL_SCREEN, false),
         )
-        when (step) {
-            SetupStep.AskPermissions -> {
-                asked.edit().putBoolean(ASKED_PERMISSIONS, true).apply()
-                request.launch(missing.toTypedArray())
-            }
-
-            SetupStep.ExplainFullScreen -> explaining = true
-
-            null -> Unit
-        }
+        return now to missing
     }
 
     /** Takes a question off the screen without counting it as answered. */
     fun stepAside() {
+        looking?.cancel()
         explaining = false
     }
 

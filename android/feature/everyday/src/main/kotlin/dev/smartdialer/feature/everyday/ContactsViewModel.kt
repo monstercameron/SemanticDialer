@@ -22,16 +22,21 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.text.Collator
 import java.text.Normalizer
 import java.util.Locale
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 @Immutable
 internal data class ContactsState(
     val contacts: Load<List<Contact>> = Load.Loading,
     val access: CapabilityState = CapabilityState.Paused(PauseReason.Unknown),
+    /** The contacts as the list shows them, in the order of the page's language. */
+    val sections: List<LetterSection> = emptyList(),
 )
 
 /** The list of contacts, and what is done to all of them. */
@@ -42,6 +47,8 @@ internal class ContactsViewModel(
     features: FeatureRegistry,
     /** Moves what the app keeps about people to the contact they were merged into. */
     follow: suspend (former: List<PersonId>, merged: PersonId) -> Unit = { _, _ -> },
+    /** Where the names are sorted; the page gives a background one. */
+    compute: CoroutineContext = EmptyCoroutineContext,
 ) : PageViewModel() {
     private val retry = Retry()
 
@@ -50,11 +57,18 @@ internal class ContactsViewModel(
 
     val changes = ContactChanges(viewModelScope, manager, follow) { emit(PageEvent.Say(it)) }
 
-    val state: StateFlow<ContactsState> = combine(
+    /** The language that orders the names: the phone's, until the page says which it uses. */
+    private val language = MutableStateFlow(Locale.getDefault())
+
+    private val book: Flow<Pair<Load<List<Contact>>, List<LetterSection>>> = combine(
         retry.load { contacts.contacts() },
+        language,
+    ) { load, locale -> load to letterSections(load.valueOr(emptyList()), locale) }.flowOn(compute)
+
+    val state: StateFlow<ContactsState> = combine(
+        book,
         features.access(origin, FeatureId.Recents),
-        ::ContactsState,
-    ).asState(ContactsState())
+    ) { (load, sections), access -> ContactsState(load, access, sections) }.asState(ContactsState())
 
     private val merging = MutableStateFlow(false)
 
@@ -71,6 +85,11 @@ internal class ContactsViewModel(
     }
 
     fun retry() = retry.again()
+
+    /** Orders the names as the language of [locale] does. */
+    fun orderBy(locale: Locale) {
+        language.value = locale
+    }
 
     /** Opens the editor for a new contact, or the contacts app where this app cannot write one. */
     fun newContact() {
@@ -139,6 +158,7 @@ internal class ContactsViewModel(
 }
 
 /** The contacts that start with one letter. */
+@Immutable
 internal data class LetterSection(val letter: String, val contacts: List<Contact>)
 
 /** The first letter of [name] as an index heading, without its accent; `#` for anything else. */

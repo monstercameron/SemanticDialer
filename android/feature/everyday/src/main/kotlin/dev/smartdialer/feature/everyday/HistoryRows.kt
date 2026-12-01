@@ -2,6 +2,7 @@
 
 package dev.smartdialer.feature.everyday
 
+import androidx.compose.runtime.Immutable
 import dev.smartdialer.domain.data.linkRecords
 import dev.smartdialer.model.CallEntry
 import dev.smartdialer.model.CallId
@@ -15,8 +16,10 @@ import java.time.Instant
 import java.time.ZoneId
 
 /** A recording of a call, as a history row tells of it. */
+@Immutable
 internal data class RecordingNote(val call: CallId, val length: Duration, val summary: Boolean)
 
+@Immutable
 internal sealed interface HistoryRow {
     val key: String
     val at: Instant
@@ -50,6 +53,7 @@ internal sealed interface HistoryRow {
     }
 }
 
+@Immutable
 internal data class HistorySection(val day: DayGroup, val rows: List<HistoryRow>)
 
 /** What is known about one person's calls. [places] names the places to tag rows with. */

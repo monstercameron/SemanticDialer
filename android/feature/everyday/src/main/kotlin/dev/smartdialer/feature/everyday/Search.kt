@@ -1,5 +1,6 @@
 package dev.smartdialer.feature.everyday
 
+import android.content.res.Resources
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,6 +13,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -29,6 +31,7 @@ import dev.smartdialer.ui.components.Avatar
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SegmentedGroup
 import dev.smartdialer.ui.format.CountOf
+import dev.smartdialer.ui.format.DurationFormat
 import dev.smartdialer.ui.format.PhoneNumberFormat
 import dev.smartdialer.ui.format.countText
 import dev.smartdialer.ui.format.rememberDurationFormat
@@ -165,9 +168,12 @@ private fun LazyListScope.textResults(
                 heading = { stringResource(R.string.everyday_search_in_text) },
             ) { match, segment ->
                 val name = match.who.shownName(numbers)
-                val found = when (match) {
-                    is TextMatch.InContactNote -> where.contactNote(match.text, state.wanted)
-                    is TextMatch.InCall -> where.call(match.hit, state.wanted)
+                // A note or a line of a transcript can be long: it is cut down once, not at every draw.
+                val found = remember(match, state.wanted, where) {
+                    when (match) {
+                        is TextMatch.InContactNote -> where.contactNote(match.text, state.wanted)
+                        is TextMatch.InCall -> where.call(match.hit, state.wanted)
+                    }
                 }
                 SegmentRow(
                     title = name,
@@ -200,6 +206,10 @@ private fun rememberWhere(times: Times): Where {
     val resources = LocalResources.current
     val lengths = rememberDurationFormat()
 
+    return remember(resources, lengths, times) { where(resources, lengths, times) }
+}
+
+private fun where(resources: Resources, lengths: DurationFormat, times: Times): Where {
     fun match(place: String, text: String, query: String) =
         resources.getString(R.string.everyday_search_match, place, excerpt(text, query))
 

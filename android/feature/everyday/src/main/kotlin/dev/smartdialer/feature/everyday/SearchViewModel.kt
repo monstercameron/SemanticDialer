@@ -36,7 +36,10 @@ import java.time.Instant
 /** The most results of one kind. */
 private const val SEARCH_LIMIT = 100
 
-/** Typing pauses this long before notes and transcripts are searched, as that reads all of them. */
+/**
+ * Typing pauses this long before notes and transcripts are searched, as that reads and opens them
+ * page by page. Typing on cancels a search that has begun.
+ */
 internal const val SEARCH_PAUSE_MILLIS = 150L
 
 /** Where in a call's record text is looked for, in the order the first match is chosen. */
@@ -44,6 +47,7 @@ private val searchedFields =
     listOf(SearchField.Note, SearchField.TimedNote, SearchField.Summary, SearchField.Transcript)
 
 /** One place where the search text appears in notes or transcripts. */
+@Immutable
 internal sealed interface TextMatch {
     val who: Who
     val key: String

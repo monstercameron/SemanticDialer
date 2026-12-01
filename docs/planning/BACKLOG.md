@@ -55,8 +55,9 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
       open entry, once (`ConsentTests`). Transcript corrections need no proof, by decision
       (DECISIONS.md).
 - [x] Retention runs when the app starts, after calls and daily in a platform job.
-- [ ] Portrait file deletion (recheck), and search keeps all text in memory. Left to the search and
-      memory work.
+- [ ] Portrait file deletion (recheck).
+- [x] Search no longer keeps all text in memory: it reads and opens a page at a time.
+- [ ] Time that search on a phone with thousands of calls ([performance](performance.md)).
 
 ## Build and engine follow-ups
 

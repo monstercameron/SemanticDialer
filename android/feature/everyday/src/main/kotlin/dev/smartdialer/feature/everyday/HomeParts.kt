@@ -39,6 +39,7 @@ import dev.smartdialer.domain.capability.PauseReason
 import dev.smartdialer.model.FavoritesLayout
 import dev.smartdialer.ui.a11y.announceChanges
 import dev.smartdialer.ui.components.Avatar
+import dev.smartdialer.ui.format.PhoneNumberFormat
 import dev.smartdialer.ui.format.isolate
 import dev.smartdialer.ui.format.rememberPhoneNumberFormat
 import dev.smartdialer.ui.nav.Navigator
@@ -132,9 +133,11 @@ internal fun AssistantBanner(
 
 @Composable
 internal fun Favorites(favorites: List<Favorite>, layout: FavoritesLayout, onCall: (Favorite) -> Unit) {
+    // Made once for all of them: it asks the phone which country it is in.
+    val numbers = rememberPhoneNumberFormat()
     when (layout) {
         FavoritesLayout.Row -> LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            items(favorites, key = { it.who.id?.value.orEmpty() }) { FavoriteButton(it, 62.dp, onCall) }
+            items(favorites, key = { it.who.id?.value.orEmpty() }) { FavoriteButton(it, numbers, 62.dp, onCall) }
         }
 
         FavoritesLayout.Grid -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -142,7 +145,7 @@ internal fun Favorites(favorites: List<Favorite>, layout: FavoritesLayout, onCal
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     row.forEach { favorite ->
                         Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                            FavoriteButton(favorite, 76.dp, onCall)
+                            FavoriteButton(favorite, numbers, 76.dp, onCall)
                         }
                     }
                     repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -153,8 +156,8 @@ internal fun Favorites(favorites: List<Favorite>, layout: FavoritesLayout, onCal
 }
 
 @Composable
-private fun FavoriteButton(favorite: Favorite, size: Dp, onCall: (Favorite) -> Unit) {
-    val name = favorite.who.shownName(rememberPhoneNumberFormat())
+private fun FavoriteButton(favorite: Favorite, numbers: PhoneNumberFormat, size: Dp, onCall: (Favorite) -> Unit) {
+    val name = favorite.who.shownName(numbers)
     Column(
         Modifier
             .clickable(

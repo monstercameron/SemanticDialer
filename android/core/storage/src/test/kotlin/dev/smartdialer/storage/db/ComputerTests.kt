@@ -70,6 +70,33 @@ class SqlTextTest {
     }
 
     @Test
+    fun spansOfTimeAndPagesAreWrittenSoThatAnIndexCanBeSearched() {
+        val spans = SqlText.select(
+            "notes",
+            mapOf("time" to Within(listOf(1L..2L, 5L..9L)), "live" to 1L),
+            listOf(Order("time")),
+            limit = null,
+            offset = 0,
+        )
+
+        assertEquals(
+            "SELECT * FROM notes WHERE time BETWEEN ? AND ? AND (time BETWEEN ? AND ? OR time BETWEEN ? AND ?) " +
+                "AND live = ? ORDER BY time ASC",
+            spans.sql,
+        )
+        assertEquals(listOf<Any?>(1L, 9L, 1L, 2L, 5L, 9L, 1L), spans.args)
+        val one = SqlText.select("line", mapOf("id" to Within(listOf(3L..4L))), emptyList(), 7, 0)
+        assertEquals("SELECT * FROM line WHERE id BETWEEN ? AND ? LIMIT 7 OFFSET 0", one.sql)
+        assertEquals(
+            "SELECT * FROM line WHERE 0",
+            SqlText.select("line", mapOf("id" to Within(emptyList())), emptyList(), null, 0).sql,
+        )
+        val next = SqlText.select("notes", mapOf("time" to Before(8, 3)), emptyList(), null, 0)
+        assertEquals("SELECT * FROM notes WHERE time <= ? AND (time < ? OR id < ?)", next.sql)
+        assertEquals(listOf<Any?>(8L, 8L, 3L), next.args)
+    }
+
+    @Test
     fun valuesAreAlwaysBound() {
         val select = SqlText.select(
             "message",

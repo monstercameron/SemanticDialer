@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -99,7 +100,7 @@ private fun NotesPane(
         // In short panes the player scrolls away so the text has room. The keyboard also makes the
         // pane shorter; the layout is held while it is up so the field being typed in stays put.
         val tall = maxHeight >= 560.dp
-        val keyboardUp = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        val keyboardUp = isKeyboardUp()
         val held = remember { booleanArrayOf(tall) }
         if (!keyboardUp) held[0] = tall
         val sticky = held[0]
@@ -193,4 +194,13 @@ private fun RemovalBar(page: NotesPage) {
         ),
         page.editor::undo,
     )
+}
+
+/** Whether the keyboard is up. It changes only then, not at each frame of the keyboard's movement. */
+@Composable
+private fun isKeyboardUp(): Boolean {
+    val keyboard = WindowInsets.ime
+    val density = LocalDensity.current
+    val up by remember(keyboard, density) { derivedStateOf { keyboard.getBottom(density) > 0 } }
+    return up
 }

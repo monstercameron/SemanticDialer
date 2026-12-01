@@ -28,6 +28,9 @@ internal class Problems(private val log: (String) -> Unit) {
 
 private const val PAGE = 200
 
+/** The most values one condition lists, well within what SQLite binds in a statement. */
+internal const val ONE_OF = 500
+
 /**
  * The items of one table, one live row each. A row that cannot be opened or understood is never
  * changed or removed by a later write: the item goes into a new row and the old one is only marked
@@ -49,13 +52,16 @@ internal class Table<T : Any>(
 ) {
     private fun context(item: ByteArray) = name.toByteArray() + 0 + item
 
-    /** The item in [row], or null, noting the problem, when it cannot be read. */
-    fun read(row: Record): T? = try {
+    /**
+     * The item in [row], or null, noting the problem, when it cannot be read. [fits] replaces the
+     * table's own check for a caller that read what the check needs for many rows at once.
+     */
+    fun read(row: Record, fits: (T, Record) -> Unit = check): T? = try {
         val item = row.blob("item")
         val body = row.blob("body")
         val value = layout.read(Codec.read(if (sealed) core.cipher.open(body, context(item)) else body))
         require(itemOf(value).contentEquals(item)) { "The row holds another item." }
-        check(value, row)
+        fits(value, row)
         value
     } catch (e: Exception) {
         core.problems.add(name, row.id, e)
@@ -86,18 +92,23 @@ internal class Table<T : Any>(
         where: Map<String, Any?> = emptyMap(),
         order: List<Order> = listOf(Order("id")),
         limit: Int = Int.MAX_VALUE,
-    ): List<T> {
-        val found = mutableListOf<T>()
+    ): List<T> = collect(where, order, limit) { rows -> rows.mapNotNull { read(it) } }
+
+    /** Like [list], with [open] turning a page of rows at a time into the results it can read. */
+    fun <R> collect(
+        where: Map<String, Any?> = emptyMap(),
+        order: List<Order> = listOf(Order("id")),
+        limit: Int = Int.MAX_VALUE,
+        open: (List<Record>) -> List<R>,
+    ): List<R> {
         val condition = where + ("live" to 1L)
-        if (limit == Int.MAX_VALUE) {
-            core.db.select(name, condition, order).forEach { row -> read(row)?.let(found::add) }
-            return found
-        }
+        if (limit == Int.MAX_VALUE) return open(core.db.select(name, condition, order))
+        val found = mutableListOf<R>()
         var offset = 0
         while (found.size < limit) {
             val size = minOf(limit - found.size, PAGE)
             val rows = core.db.select(name, condition, order, size, offset)
-            rows.forEach { row -> read(row)?.let(found::add) }
+            found.addAll(open(rows))
             if (rows.size < size) break
             offset += rows.size
         }

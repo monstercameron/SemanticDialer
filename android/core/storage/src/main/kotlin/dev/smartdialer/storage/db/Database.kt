@@ -40,6 +40,15 @@ internal data class Migration(val version: Int, val steps: List<SchemaStep>)
 
 internal data class Order(val column: String, val descending: Boolean = false)
 
+/** A condition value: the column lies in one of [spans], given lowest first and apart from each other. */
+internal data class Within(val spans: List<LongRange>)
+
+/**
+ * A condition value for reading a list that is ordered by the column and then `id`, both
+ * descending, a page at a time: the rows after the one with this [value] and [id].
+ */
+internal data class Before(val value: Long, val id: Long)
+
 /** One row. Values are Long, String, ByteArray or null. */
 internal class Record(private val values: Map<String, Any?>) {
     val id: Long get() = long("id")
@@ -55,8 +64,8 @@ internal class Record(private val values: Map<String, Any?>) {
 
 /**
  * The few things storage asks of SQLite. A condition holds when every column equals its value; a
- * null value means "is null" and a collection means "is one of". Calls block, so they are made off
- * the main thread.
+ * null value means "is null", a collection means "is one of", and [Within] and [Before] say what
+ * they do. Calls block, so they are made off the main thread.
  */
 internal interface Database : AutoCloseable {
     fun select(

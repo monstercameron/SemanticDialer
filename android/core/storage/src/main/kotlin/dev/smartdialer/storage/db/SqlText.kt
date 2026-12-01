@@ -40,6 +40,14 @@ internal object SqlText {
             when (value) {
                 null -> "$column IS NULL"
 
+                is Within -> within(column, value.spans, args)
+
+                // The first comparison is what lets an index start at the right place.
+                is Before -> {
+                    args.addAll(listOf(value.value, value.value, value.id))
+                    "$column <= ? AND ($column < ? OR id < ?)"
+                }
+
                 is Collection<*> -> if (value.isEmpty()) {
                     "0"
                 } else {
@@ -54,6 +62,19 @@ internal object SqlText {
             }
         }
         return Statement(" WHERE " + parts.joinToString(" AND "), args)
+    }
+
+    private fun within(column: String, spans: List<LongRange>, args: MutableList<Any?>): String {
+        if (spans.isEmpty()) return "0"
+        fun between(span: LongRange): String {
+            args.add(span.first)
+            args.add(span.last)
+            return "$column BETWEEN ? AND ?"
+        }
+        if (spans.size == 1) return between(spans.single())
+        // SQLite searches an index for the outer bounds, but not for a list of spans.
+        val outer = between(spans.first().first..spans.last().last)
+        return "$outer AND (${spans.joinToString(" OR ") { between(it) }})"
     }
 
     fun select(table: String, where: Map<String, Any?>, order: List<Order>, limit: Int?, offset: Int): Statement {

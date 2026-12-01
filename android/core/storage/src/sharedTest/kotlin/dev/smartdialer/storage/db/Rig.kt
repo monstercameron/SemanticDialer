@@ -70,10 +70,21 @@ internal class Rig(
     /** Runs after all of a transaction's work, last checks included, and before it is saved. */
     var beforeCommit: () -> Unit = {}
 
+    /** Told the table and the number of rows of each read storage makes. */
+    var onSelect: (table: String, rows: Int) -> Unit = { _, _ -> }
+
     private val opener = DatabaseOpener { migrations ->
         val inner = environment.opener.open(migrations)
         object : Database by inner {
             override fun <T> transaction(block: () -> T): T = inner.transaction { block().also { beforeCommit() } }
+
+            override fun select(
+                table: String,
+                where: Map<String, Any?>,
+                order: List<Order>,
+                limit: Int?,
+                offset: Int,
+            ): List<Record> = inner.select(table, where, order, limit, offset).also { onSelect(table, it.size) }
 
             override fun insert(table: String, values: Map<String, Any?>): Long =
                 inner.insert(table, values).also { onWrite(table) }

@@ -36,6 +36,7 @@ internal enum class HomeFilter(@param:StringRes val label: Int, val filter: Call
 internal enum class CallMark { None, Recorded, LeftMessage }
 
 /** One row of recent calls: a run of calls, worded by its newest. */
+@Immutable
 internal data class RecentRow(
     val id: CallId,
     val who: Who,
@@ -49,8 +50,10 @@ internal data class RecentRow(
     val sim: SimId? = null,
 )
 
+@Immutable
 internal data class DaySection(val day: DayGroup, val rows: List<RecentRow>)
 
+@Immutable
 internal data class Favorite(val who: Who, val sim: SimId? = null)
 
 @Immutable

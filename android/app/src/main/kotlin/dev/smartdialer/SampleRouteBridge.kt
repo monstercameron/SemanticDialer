@@ -24,7 +24,10 @@ private const val RULE_KEY = "rule-"
  * still read those. The ids are the ones the sample repositories give. AppState holds only sample
  * data, so routes of real data neither read nor write it. Delete this with AppState (wave 7).
  */
-internal class SampleRouteBridge(private val app: AppState) : RouteBridge {
+internal class SampleRouteBridge(state: () -> AppState) : RouteBridge {
+    /** Asked for by the first sample route only: making it reads from disk. */
+    private val app by lazy(state)
+
     override fun destination(page: Page, origin: DataOrigin): Destination {
         if (origin != DataOrigin.Sample) return Destination.of(page)
         return when (page) {

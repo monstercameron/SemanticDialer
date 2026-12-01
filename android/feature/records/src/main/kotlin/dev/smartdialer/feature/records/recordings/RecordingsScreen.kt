@@ -35,7 +35,9 @@ import dev.smartdialer.feature.records.common.LoadingRow
 import dev.smartdialer.feature.records.common.PageOptions
 import dev.smartdialer.feature.records.common.ReadableList
 import dev.smartdialer.feature.records.common.RecordsTabs
+import dev.smartdialer.feature.records.common.RowFormats
 import dev.smartdialer.feature.records.common.SampleLabel
+import dev.smartdialer.feature.records.common.rememberRowFormats
 import dev.smartdialer.feature.records.common.segmentGap
 import dev.smartdialer.ui.a11y.Announcement
 import dev.smartdialer.ui.components.DialerTopBar
@@ -76,6 +78,7 @@ internal fun RecordingsScreen(
             }
         }
         Announcement(found)
+        val formats = rememberRowFormats()
         ReadableList(Modifier.weight(1f)) {
             item(key = "tabs") { RecordsTabs(Page.Recordings, navigator) }
             item(key = "search") {
@@ -92,13 +95,18 @@ internal fun RecordingsScreen(
                     FeatureNotice(FeatureId.Recording, state.capability, Page.Recordings, navigator, options)
                 }
             }
-            results(state, viewModel, navigator)
+            results(state, viewModel, navigator, formats)
             item(key = "footnote") { Footnote(stringResource(R.string.records_recordings_footnote)) }
         }
     }
 }
 
-private fun LazyListScope.results(state: RecordingsState, viewModel: RecordingsViewModel, navigator: Navigator) {
+private fun LazyListScope.results(
+    state: RecordingsState,
+    viewModel: RecordingsViewModel,
+    navigator: Navigator,
+    formats: RowFormats,
+) {
     when (val load = state.load) {
         Load.Loading -> item(key = "loading") { LoadingRow() }
 
@@ -125,7 +133,7 @@ private fun LazyListScope.results(state: RecordingsState, viewModel: RecordingsV
                 }
             }
             itemsIndexed(rows, key = { _, row -> "call-" + row.call.value }) { index, row ->
-                RecordingRowItem(row, state.query, index, rows.size, Modifier.segmentGap(index, rows.size)) {
+                RecordingRowItem(row, state.query, index, rows.size, formats, Modifier.segmentGap(index, rows.size)) {
                     navigator.open(Destination.CallNotes(row.call))
                 }
             }

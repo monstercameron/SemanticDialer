@@ -303,7 +303,6 @@ abstract class SavingTests : DatabaseTest() {
         val first = CallId("first")
         val second = CallId("second")
         notes.create(first, savedCall(minute = 1))
-        rig.storage.warmSearch()
         assertTrue(notes.search("apple", 5).isEmpty())
 
         notes.apply(first, NotesEdit.SetNote("apple"))

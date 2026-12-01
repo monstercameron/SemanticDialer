@@ -84,6 +84,12 @@ interface RecordingRepository {
     /** The recordings of one call, oldest first. */
     fun forCall(call: CallId): Flow<List<Recording>>
 
+    /**
+     * The recordings of these calls, oldest first. A list asks this for the calls it shows, so
+     * that it does not read every recording there is.
+     */
+    fun forCalls(calls: Set<CallId>): Flow<List<Recording>>
+
     /** Removes a recording and its audio. */
     suspend fun delete(id: RecordingId)
 }
