@@ -51,6 +51,13 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
       includes `silero_vad.onnx`; LiteRT adds foreground-service permissions (review).
 - [ ] The app will need RECORD_AUDIO when audio features are wired.
 
+## Location wiring
+
+- [ ] Wire `CurrentPlace.find`, `ConsentInput.located` and `placeTag`; without `located` the
+      policy can loosen when the location is unknown.
+- [ ] Background location during a call needs "Allow all the time" unless an app screen or a
+      location foreground service is active; the in-call service does not count. Decide which.
+
 ## Third-party obligations
 
 - [ ] Show third-party notices: sherpa-onnx (Apache-2.0) and ONNX Runtime (MIT) ship no license
