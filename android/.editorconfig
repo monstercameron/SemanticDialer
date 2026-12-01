@@ -1,0 +1,21 @@
+# Editor and ktlint settings for the Android project.
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{kt,kts}]
+# IntelliJ's own formatting (kotlin.code.style=official), which the code already follows most closely.
+ktlint_code_style = intellij_idea
+max_line_length = 120
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true
+# Composable functions are named like types.
+ktlint_function_naming_ignore_when_annotated_with = Composable
+
+[*.{toml,json,yml,yaml}]
+indent_size = 2

@@ -12,8 +12,12 @@ android {
     }
 }
 
-// Only what Android itself provides: SQLite, SharedPreferences, org.json and the Keystore.
+// Storage uses only what Android itself provides: SQLite, SharedPreferences, org.json and the
+// Keystore. Coroutines move that work off the main thread.
 dependencies {
     api(project(":core:ui"))
+    implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(project(":core:testing"))
 }

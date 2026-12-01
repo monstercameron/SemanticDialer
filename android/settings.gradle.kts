@@ -13,5 +13,8 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "SmartDialer"
-include(":app", ":core:designsystem", ":core:storage", ":core:ui")
-include(":feature:everyday", ":feature:calls", ":feature:records", ":feature:portraits", ":feature:sound", ":feature:places", ":feature:settings")
+include(":app", ":benchmark")
+include(":core:model", ":core:domain", ":core:testing", ":core:designsystem", ":core:storage", ":core:ui")
+include(":data:sample")
+include(":feature:everyday", ":feature:calls", ":feature:records", ":feature:portraits")
+include(":feature:sound", ":feature:places", ":feature:settings")
