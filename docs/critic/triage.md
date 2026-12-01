@@ -15,7 +15,7 @@ had 47 findings. "Fixed" means code and computer tests; the next round judges it
 | C-005 | Video sound as ringtone, portrait as contact picture | Fixed (cacbc19); other portrait mockup gaps in progress |
 | C-022 | Recording rule explanations in other languages | In progress |
 | C-004 | Watch and car controls | Wired as far as the platform allows (05d4921); needs the owner's watch and car; a watch screen would need a companion app |
-| C-016 to C-021 | Installed-app tests and model assertions | In progress: tests being written |
+| C-016 to C-021 | Installed-app tests and model assertions | Tests written and compiled (112eb71, c83a1c1); a full run on the virtual phone is in progress |
 | C-024 | Documents match the code | Last |
 
-Found on the virtual phone after round 2 and being fixed: bottom bar showing only Home, calls wrongly treated as emergency callbacks, quiet-mode fallback ringing.
+Found on the virtual phone after round 2 and fixed: bottom bar showing only Home (05a46d9), calls wrongly held as emergency callbacks and a missed-call broadcast freeze (09d3c16), quiet-mode fallback ringing (4b12c1c; Android's per-app notification cooldown can still quiet repeat rings within a minute). Call-notes accessibility is in progress.
