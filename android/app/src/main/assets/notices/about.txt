@@ -13,6 +13,9 @@ License: Apache License 2.0, as recorded from the publisher's repository (https:
 Moonshine Voice (version 0.1.6)
 License: MIT License, read from its POM (https://opensource.org/licenses/MIT). The downloaded file holds no license text and no copyright line. The publisher's repository lists further code built into it, among it ONNX Runtime (MIT License), Eigen (Mozilla Public License 2.0) and KissFFT, under https://github.com/moonshine-ai/moonshine/tree/v0.1.6/core/third-party. Their texts are not in the downloaded file and are not shown here.
 
+Phone number data
+The table the recording rules use to guess a region from a number is taken from the metadata and offline geocoder of libphonenumber (Google), as built into an Android system image. License: Apache License 2.0, as recorded from that project; the data files hold no license text. The app's table is a rewritten selection of them.
+
 Models
 No model comes with the app. The models listed on the notices page are the ones the app accepts when you import them. Their names, licenses and credits are those recorded when they were downloaded for this app. The text of the Creative Commons Attribution 4.0 license is at https://creativecommons.org/licenses/by/4.0/ and is not included here.
 

@@ -155,6 +155,7 @@ Third-party material keeps its own license. This list is a summary, not a legal 
 |---|---|---|
 | `mockup/vendor/material-color-utilities/` | Apache-2.0 ([text](licenses/Apache-2.0.txt)) | Copied unchanged; see [REFERENCES.md](REFERENCES.md) |
 | Gradle wrapper | Apache-2.0 | Build tool only |
+| libphonenumber numbering data, in `data/numbering.json` and the table made from it | Apache-2.0 ([text](licenses/Apache-2.0.txt)) | A selection, taken from an Android system image |
 | AndroidX, Jetpack Compose, Kotlin libraries | Apache-2.0 | |
 | Shizuku API | MIT | Its notice is [in the app](android/app/src/main/res/raw/third_party_notices.txt). The Shizuku app is installed separately |
 | sherpa-onnx, with ONNX Runtime linked in | Apache-2.0, MIT | |

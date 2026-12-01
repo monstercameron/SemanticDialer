@@ -11,22 +11,20 @@ object RecordingRegions {
 
     fun byCode(code: RegionCode?): Region? = byCode[code]
 
-    private val areaCodes = mapOf(
-        "206" to "US-WA", "212" to "US-NY", "303" to "US-CO", "305" to "US-FL", "312" to "US-IL", "408" to "US-CA",
-        "415" to "US-CA", "503" to "US-OR", "510" to "US-CA", "512" to "US-TX", "617" to "US-MA", "628" to "US-CA",
-        "650" to "US-CA", "702" to "US-NV", "707" to "US-CA",
-    )
+    /** The state, province, territory or country of each assigned area code of calling code 1. */
+    internal val areaCodes: Map<String, String> by lazy {
+        areaCodesByRegion.flatMap { (region, codes) -> codes.trim().split(' ').map { it to region } }.toMap()
+    }
 
-    private val countryCodes = mapOf(
-        "33" to "FR", "34" to "ES", "39" to "IT", "44" to "GB", "49" to "DE", "52" to "MX", "61" to "AU",
-        "65" to "SG", "81" to "JP", "91" to "IN", "353" to "IE",
-    )
+    /** Calling codes that say enough by themselves. Those in [sharedPlanNumbers] do not. */
+    private val countryCodes =
+        mapOf("33" to "FR", "34" to "ES", "49" to "DE", "52" to "MX", "61" to "AU", "65" to "SG", "81" to "JP")
+
+    /** Italy's calling code. The 0 that starts a fixed number there is part of the number. */
+    private const val ITALY = "39"
 
     /** The members of the North American Numbering Plan, with the United States territories. */
-    private val northAmericanPlan = setOf(
-        "US", "AS", "GU", "MP", "PR", "VI", "CA", "AG", "AI", "BB", "BM", "BS", "DM", "DO", "GD", "JM", "KN", "KY",
-        "LC", "MS", "SX", "TC", "TT", "VC", "VG",
-    )
+    internal val northAmericanPlan: Set<String> by lazy { areaCodes.values.map { it.substringBefore('-') }.toSet() }
 
     /** Australia, and its external territories. */
     private val australianCodes = listOf("61", "672")
@@ -41,6 +39,17 @@ object RecordingRegions {
      * A guess from the country code, or from the area code of a North American number. Null when
      * neither is recognised. Mobile numbers move. Where a number can be read more than one way, the
      * stricter reading is taken.
+     *
+     * The guess is an entry of [all] where there is one: a state of the United States or a country,
+     * so a Canadian number is `CA`. Otherwise it is a country or territory without an entry, which
+     * counts as unknown: for example `JM` or `PR`, and `US` for an area code whose state the data
+     * does not name. An area code that is not in the data gets no guess.
+     *
+     * A British, Irish, Italian or Indian number is guessed only when it is a whole fixed or mobile
+     * number there, so unassigned numbers are not taken for theirs, nor are those of Guernsey,
+     * Jersey, the Isle of Man, San Marino and the Vatican. The numbering data is
+     * [areaCodesByRegion] and [sharedPlanNumbers]; tools/extract-numbering-data.py says where it is
+     * from.
      *
      * [yourRegions] is where the user is; a null entry is a part that is not known. A number without
      * a country code is read as North American only if every entry is in the North American Numbering
@@ -78,13 +87,35 @@ object RecordingRegions {
             else -> null
         }
         val digits = dialled.removePrefix(prefix.orEmpty()).filter { it != '+' }
-        if (prefix != null && !digits.startsWith("1")) {
-            return (countryCodes[digits.take(3)] ?: countryCodes[digits.take(2)])?.let(::RegionCode)
-        }
+        if (prefix != null && !digits.startsWith("1")) return fromCountryCode(digits)?.let(::entryFor)
         if (prefix == null && !inNorthAmerica) return null
         // Only a complete ten-digit number, with or without the leading 1, has an area code.
         val national = if (digits.length == 11 && digits.startsWith("1")) digits.drop(1) else digits
-        return if (national.length == 10) areaCodes[national.take(3)]?.let(::RegionCode) else null
+        return if (national.length == 10) fromAreaCode(national)?.let(::entryFor) else null
+    }
+
+    /** [national] is the ten digits after the calling code 1. */
+    private fun fromAreaCode(national: String): String? =
+        exchangeRegions.entries.firstOrNull { national.startsWith(it.key) }?.value ?: areaCodes[national.take(3)]
+
+    /** [digits] start with a calling code other than 1. */
+    private fun fromCountryCode(digits: String): String? {
+        for (length in listOf(3, 2)) {
+            val code = digits.take(length)
+            countryCodes[code]?.let { return it }
+            val plan = sharedPlanNumbers[code] ?: continue
+            val rest = digits.drop(length)
+            // A national trunk 0 is often written after the calling code, as in +44 (0) 20.
+            val national = if (code == ITALY) rest else rest.removePrefix("0")
+            return plan.firstOrNull { (_, numbers) -> numbers.matches(national) }?.first
+        }
+        return null
+    }
+
+    /** The entry of the rules table for [region], or its country where it has none of its own. */
+    private fun entryFor(region: String): RegionCode {
+        val own = RegionCode(region)
+        return if (own in byCode) own else RegionCode(region.substringBefore('-'))
     }
 
     private fun couldBeAustralian(dialled: String, inNorthAmerica: Boolean): Boolean {
