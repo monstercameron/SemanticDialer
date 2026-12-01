@@ -1,0 +1,2614 @@
+{
+ "apps": [
+  {
+   "id": "opendialer",
+   "name": "OpenDialer",
+   "vendor": "Alen Ajam (oxcened)",
+   "category": "foss",
+   "is_dialer": true,
+   "price": "free",
+   "license": "Apache-2.0",
+   "availability": "Android 7.0+ (API 24); GitHub releases",
+   "status": "active (last commit 2026-09-27; v0.3.4 release, Sept 2026)",
+   "sources": [
+    "https://github.com/oxcened/opendialer",
+    "https://github.com/oxcened/opendialer/releases",
+    "https://raw.githubusercontent.com/oxcened/opendialer/HEAD/feature/calls/src/main/res/values/strings.xml",
+    "https://raw.githubusercontent.com/oxcened/opendialer/HEAD/feature/inCall/src/main/res/values/strings.xml",
+    "https://raw.githubusercontent.com/oxcened/opendialer/HEAD/feature/settings/src/main/res/values/strings.xml",
+    "https://raw.githubusercontent.com/oxcened/opendialer/HEAD/app/src/main/AndroidManifest.xml"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://github.com/oxcened/opendialer"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/oxcened/opendialer/HEAD/feature/calls/src/main/res/values/strings.xml",
+     "note": "All/Missed/Voicemail/Contacts filters"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://github.com/oxcened/opendialer"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://github.com/oxcened/opendialer/tree/HEAD",
+     "note": "smart dial matcher classes in source"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/oxcened/opendialer/HEAD/feature/calls/src/main/res/values/strings.xml"
+    },
+    "F010": {
+     "m": "Y",
+     "src": "https://github.com/oxcened/opendialer/tree/HEAD",
+     "note": "call account picker in source"
+    },
+    "F011": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/oxcened/opendialer/HEAD/feature/inCall/src/main/res/values/strings.xml"
+    },
+    "F012": {
+     "m": "Y",
+     "src": "https://github.com/oxcened/opendialer"
+    },
+    "F013": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/oxcened/opendialer/HEAD/feature/inCall/src/main/res/values/strings.xml",
+     "note": "speaker control; audio route selector in source"
+    },
+    "F016": {
+     "m": "Y",
+     "src": "https://github.com/oxcened/opendialer"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/oxcened/opendialer/HEAD/feature/calls/src/main/res/values/strings.xml",
+     "note": "block/unblock caller"
+    },
+    "F090": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/oxcened/opendialer/HEAD/feature/voicemail/src/main/res/values/strings.xml",
+     "note": "needs carrier/device visual voicemail"
+    },
+    "F091": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/oxcened/opendialer/HEAD/feature/voicemail/src/main/java/dev/alenajam/opendialer/feature/voicemail/VoicemailScreen.kt",
+     "note": "only displays a transcription if the carrier/system supplies one"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://github.com/oxcened/opendialer"
+    },
+    "F110": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/oxcened/opendialer/HEAD/feature/settings/src/main/res/values/strings.xml",
+     "note": "light/dark/system theme only"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/oxcened/opendialer/HEAD/feature/settings/src/main/res/values/strings.xml"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://github.com/oxcened/opendialer/tree/HEAD",
+     "note": "about 11 translated locales"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Split/manage conference",
+     "description": "Manage conference sheet with split",
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/oxcened/opendialer/HEAD/feature/inCall/src/main/res/values/strings.xml"
+    },
+    {
+     "name": "GitHub update check",
+     "description": "Checks GitHub for new versions",
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/oxcened/opendialer/HEAD/feature/settings/src/main/res/values/strings.xml"
+    }
+   ]
+  },
+  {
+   "id": "fossify-phone",
+   "name": "Fossify Phone",
+   "vendor": "Fossify",
+   "category": "foss",
+   "is_dialer": true,
+   "price": "free",
+   "license": "GPL-3.0",
+   "availability": "Android; F-Droid, IzzyOnDroid, GitHub",
+   "status": "active (last commit 2026-11-23; latest release 1.11.1, Feb 2026)",
+   "sources": [
+    "https://github.com/FossifyOrg/Phone",
+    "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/app/src/main/res/values/strings.xml",
+    "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/app/src/main/AndroidManifest.xml",
+    "https://raw.githubusercontent.com/FossifyOrg/commons/HEAD/commons/src/main/res/values/strings.xml",
+    "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/CHANGELOG.md",
+    "https://apt.izzysoft.de/fdroid/index/apk/org.fossify.phone"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/app/src/main/res/values/strings.xml",
+     "note": "grouping; search in RecentsFragment source"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/app/src/main/kotlin/org/fossify/phone/activities/DialpadActivity.kt",
+     "note": "keypad letter-to-digit contact matching"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://github.com/FossifyOrg/Phone/tree/HEAD/app/src/main/kotlin/org/fossify/phone/fragments",
+     "note": "Favorites tab"
+    },
+    "F006": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F010": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/app/src/main/res/values/strings.xml",
+     "note": "can remember SIM per number"
+    },
+    "F011": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F012": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F013": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F019": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/app/src/main/res/values/strings.xml",
+     "note": "export and import call history"
+    },
+    "F032": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/app/src/main/res/values/strings.xml",
+     "note": "swipe to answer; can switch to taps"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/commons/HEAD/commons/src/main/res/values/strings.xml"
+    },
+    "F061": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/app/src/main/kotlin/org/fossify/phone/services/SimpleCallScreeningService.kt",
+     "note": "hidden numbers and non-contacts"
+    },
+    "F063": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/commons/HEAD/commons/src/main/res/values/strings.xml",
+     "note": "wildcard number patterns, e.g. +1*8888"
+    },
+    "F102": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/app/src/main/AndroidManifest.xml",
+     "note": "no INTERNET permission in app manifest"
+    },
+    "F103": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/fastlane/metadata/android/en-US/full_description.txt"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/fastlane/metadata/android/en-US/full_description.txt"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/app/src/main/res/layout/activity_settings.xml",
+     "note": "color customization"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/commons/HEAD/commons/src/main/res/values/strings.xml"
+    },
+    "F115": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/app/src/main/res/layout/activity_settings.xml",
+     "note": "font size setting only"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://github.com/FossifyOrg/Phone/tree/HEAD/app/src/main/res",
+     "note": "about 80 locales"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Hide dialpad numbers",
+     "description": "Option to hide dialpad numbers",
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/Phone/HEAD/app/src/main/res/values/strings.xml"
+    },
+    {
+     "name": "Blocklist import/export",
+     "description": "Export and import blocked numbers",
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/FossifyOrg/commons/HEAD/commons/src/main/res/values/strings.xml"
+    }
+   ]
+  },
+  {
+   "id": "seca-phone",
+   "name": "Seca Phone",
+   "vendor": "arditore",
+   "category": "foss",
+   "is_dialer": true,
+   "price": "free",
+   "license": "GPL-3.0-or-later",
+   "availability": "Android 12+; F-Droid, GitHub, Obtainium",
+   "status": "active, beta (0.1.0 beta 14, 2026-11-19; last commit 2026-11-21)",
+   "sources": [
+    "https://github.com/arditore/Seca",
+    "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/fastlane/metadata/android/en-US/full_description.txt",
+    "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/src/main/res/values/strings.xml",
+    "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/src/main/AndroidManifest.xml",
+    "https://f-droid.org/packages/com.seca.phone/"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/src/main/res/values/strings.xml"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/src/main/res/values/strings.xml",
+     "note": "filters by type/profile; search"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/src/main/res/values/strings.xml"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/fastlane/metadata/android/en-US/full_description.txt",
+     "note": "T9 search"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/src/main/res/values/strings.xml"
+    },
+    "F009": {
+     "m": "L",
+     "src": "https://github.com/arditore/Seca",
+     "note": "suite backup covers contacts; vCard import/export is in separate Seca Contacts app"
+    },
+    "F010": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/fastlane/metadata/android/en-US/full_description.txt",
+     "note": "remembered per contact"
+    },
+    "F011": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/fastlane/metadata/android/en-US/full_description.txt"
+    },
+    "F012": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/fastlane/metadata/android/en-US/full_description.txt"
+    },
+    "F013": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/fastlane/metadata/android/en-US/full_description.txt"
+    },
+    "F016": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/src/main/res/values/strings.xml"
+    },
+    "F019": {
+     "m": "Y",
+     "src": "https://github.com/arditore/Seca",
+     "note": "encrypted suite backup includes call history, optional schedule"
+    },
+    "F032": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/src/main/res/values/strings.xml",
+     "note": "optional swipe to answer/decline/hang up"
+    },
+    "F034": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/src/main/res/values/strings.xml",
+     "note": "swipe-to-act and proximity screen-off"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/src/main/res/values/strings.xml",
+     "note": "uses Android's shared blocked list"
+    },
+    "F061": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/src/main/res/values/strings.xml",
+     "note": "unknown callers can be silenced rather than blocked"
+    },
+    "F063": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/fastlane/metadata/android/en-US/full_description.txt",
+     "note": "built-in block of French telemarketing number ranges only"
+    },
+    "F065": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/src/main/res/values/strings.xml",
+     "note": "block a contact profile for a chosen duration"
+    },
+    "F101": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/fastlane/metadata/android/en-US/full_description.txt"
+    },
+    "F102": {
+     "m": "Y",
+     "src": "https://github.com/arditore/Seca",
+     "note": "no INTERNET permission"
+    },
+    "F103": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/fastlane/metadata/android/en-US/full_description.txt"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/fastlane/metadata/android/en-US/full_description.txt"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/src/main/res/values/strings.xml",
+     "note": "wallpaper colors, palettes"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/src/main/res/values/strings.xml"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://github.com/arditore/Seca",
+     "note": "8 languages"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Contact profiles",
+     "description": "Colored profiles shown on call screen; block a whole profile (needs Seca Contacts)",
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/src/main/res/values/strings.xml"
+    },
+    {
+     "name": "Wi-Fi/HD call indicator",
+     "description": "Shows Wi-Fi and HD calls",
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/arditore/Seca/HEAD/apps/phone/fastlane/metadata/android/en-US/full_description.txt"
+    },
+    {
+     "name": "Companion apps",
+     "description": "Contacts (duplicate merge) and Messages are separate apps",
+     "m": "Y",
+     "src": "https://github.com/arditore/Seca"
+    }
+   ]
+  },
+  {
+   "id": "secure-dialer",
+   "name": "Secure Dialer",
+   "vendor": "Secure-Phone-apps (MovStore)",
+   "category": "foss",
+   "is_dialer": true,
+   "price": "free",
+   "license": "GPL-3.0-or-later",
+   "availability": "Android API 24-36; GitHub releases/Obtainium (not on Play)",
+   "status": "active (v1.9.0, 2026-11-23; last commit 2026-11-30)",
+   "sources": [
+    "https://github.com/Secure-Phone-apps/Secure-Dialer",
+    "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml",
+    "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/AndroidManifest.xml",
+    "https://github.com/Secure-Phone-apps/Secure-Dialer/tree/HEAD/app/src/main/java/com/example"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://github.com/Secure-Phone-apps/Secure-Dialer"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml",
+     "note": "All/Missed/Dialed/Received/Blocked filters, search"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://github.com/Secure-Phone-apps/Secure-Dialer"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://github.com/Secure-Phone-apps/Secure-Dialer",
+     "note": "T9"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F006": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://github.com/Secure-Phone-apps/Secure-Dialer/tree/HEAD/app/src/main/java/com/example",
+     "note": "add contact dialog in source"
+    },
+    "F008": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml",
+     "note": "merge duplicate groups"
+    },
+    "F009": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml",
+     "note": "vCard import/export"
+    },
+    "F010": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F011": {
+     "m": "Y",
+     "src": "https://github.com/Secure-Phone-apps/Secure-Dialer"
+    },
+    "F012": {
+     "m": "Y",
+     "src": "https://github.com/Secure-Phone-apps/Secure-Dialer"
+    },
+    "F013": {
+     "m": "Y",
+     "src": "https://github.com/Secure-Phone-apps/Secure-Dialer/tree/HEAD/app/src/main/java/com/example",
+     "note": "Bluetooth device picker"
+    },
+    "F016": {
+     "m": "Y",
+     "src": "https://github.com/Secure-Phone-apps/Secure-Dialer",
+     "note": "hands off to SMS app"
+    },
+    "F017": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F018": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml",
+     "note": "call notes"
+    },
+    "F020": {
+     "m": "Y",
+     "src": "https://github.com/Secure-Phone-apps/Secure-Dialer",
+     "note": "WhatsApp / WhatsApp Business actions"
+    },
+    "F032": {
+     "m": "L",
+     "src": "https://github.com/Secure-Phone-apps/Secure-Dialer/tree/HEAD/app/src/main/java/com/example",
+     "note": "swipe actions setting seen in UI source"
+    },
+    "F033": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F034": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml",
+     "note": "pocket touch lock"
+    },
+    "F036": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F038": {
+     "m": "Y",
+     "src": "https://github.com/Secure-Phone-apps/Secure-Dialer",
+     "note": "floating pill overlay"
+    },
+    "F039": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F040": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml",
+     "note": "call log summary with total time"
+    },
+    "F057": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml",
+     "note": "user-supplied CSV or manual entries; no bundled data confirmed"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F061": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/java/com/example/util/BlockedNumberContractManager.kt",
+     "note": "unknown/private callers"
+    },
+    "F062": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/java/com/example/SecureCallScreeningService.kt",
+     "note": "blocks only numbers on the local lists"
+    },
+    "F063": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/java/com/example/util/BlockedNumberContractManager.kt",
+     "note": "'*' wildcard rules"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml",
+     "note": "records through mic/voice sources; two-way audio not verified"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml",
+     "note": "always-record toggle; same audio limits"
+    },
+    "F100": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml",
+     "note": "imported contacts can go to an app-private encrypted vault"
+    },
+    "F101": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F102": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/AndroidManifest.xml",
+     "note": "INTERNET permission removed"
+    },
+    "F103": {
+     "m": "Y",
+     "src": "https://github.com/Secure-Phone-apps/Secure-Dialer"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://github.com/Secure-Phone-apps/Secure-Dialer"
+    },
+    "F105": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml",
+     "note": "prefixes carrier CLIR code; carrier dependent"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml",
+     "note": "dynamic color, custom hex"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://github.com/Secure-Phone-apps/Secure-Dialer/tree/HEAD/app/src/main/res",
+     "note": "about 10 languages"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "USSD dialog",
+     "description": "In-app USSD handling",
+     "m": "Y",
+     "src": "https://github.com/Secure-Phone-apps/Secure-Dialer/tree/HEAD/app/src/main/java/com/example"
+    },
+    {
+     "name": "Recording vault",
+     "description": "Biometric lock and player for recordings",
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Secure-Phone-apps/Secure-Dialer/HEAD/app/src/main/res/values/strings.xml"
+    },
+    {
+     "name": "Encrypted backup/restore",
+     "description": "Backup of app data",
+     "m": "Y",
+     "src": "https://github.com/Secure-Phone-apps/Secure-Dialer/tree/HEAD/app/src/main/java/com/example"
+    }
+   ]
+  },
+  {
+   "id": "lineageos-dialer",
+   "name": "LineageOS Dialer (Phone)",
+   "vendor": "LineageOS (AOSP Dialer fork)",
+   "category": "foss",
+   "is_dialer": true,
+   "price": "free",
+   "license": "Apache-2.0",
+   "availability": "Preinstalled on LineageOS ROM devices",
+   "status": "active (lineage-24.0 branch, last commit 2026-11-15)",
+   "sources": [
+    "https://github.com/LineageOS/android_packages_apps_Dialer",
+    "https://raw.githubusercontent.com/LineageOS/android_packages_apps_Dialer/HEAD/java/com/android/dialer/app/res/values/cm_strings.xml",
+    "https://raw.githubusercontent.com/LineageOS/android_packages_apps_Dialer/HEAD/java/com/android/dialer/lookup/res/values/cm_strings.xml",
+    "https://raw.githubusercontent.com/LineageOS/android_packages_apps_Dialer/HEAD/java/com/android/dialer/callstats/res/values/cm_strings.xml",
+    "https://raw.githubusercontent.com/LineageOS/android_packages_apps_Dialer/HEAD/java/com/android/dialer/app/settings/DialerSettingsActivity.java",
+    "https://raw.githubusercontent.com/LineageOS/android_packages_apps_Dialer/HEAD/java/com/android/dialer/callrecord/res/xml/call_record_states.xml"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/LineageOS/android_packages_apps_Dialer/HEAD/java/com/android/dialer/app/calllog/CallLogFragment.java"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/LineageOS/android_packages_apps_Dialer/HEAD/java/com/android/dialer/app/calllog/CallLogFragment.java",
+     "note": "call type filters; date range and sort in statistics"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://github.com/LineageOS/android_packages_apps_Dialer/tree/HEAD/java/com/android/dialer",
+     "note": "dialpadview module"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://github.com/LineageOS/android_packages_apps_Dialer/tree/HEAD/java/com/android/dialer",
+     "note": "smartdial module"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://github.com/LineageOS/android_packages_apps_Dialer/tree/HEAD/java/com/android/dialer",
+     "note": "Favorites tab (speeddial module)"
+    },
+    "F010": {
+     "m": "Y",
+     "src": "https://github.com/LineageOS/android_packages_apps_Dialer/tree/HEAD/java/com/android/dialer",
+     "note": "preferred SIM module"
+    },
+    "F011": {
+     "m": "Y",
+     "src": "https://github.com/LineageOS/android_packages_apps_Dialer/tree/HEAD/java/com/android/incallui"
+    },
+    "F012": {
+     "m": "Y",
+     "src": "https://github.com/LineageOS/android_packages_apps_Dialer/tree/HEAD/java/com/android/incallui"
+    },
+    "F013": {
+     "m": "Y",
+     "src": "https://github.com/LineageOS/android_packages_apps_Dialer/tree/HEAD/java/com/android/incallui"
+    },
+    "F014": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/LineageOS/android_packages_apps_Dialer/HEAD/java/com/android/incallui/contactgrid/res/values/strings.xml",
+     "note": "carrier video calling"
+    },
+    "F016": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/LineageOS/android_packages_apps_Dialer/HEAD/java/com/android/dialer/app/settings/DialerSettingsActivity.java",
+     "note": "links to respond-via-SMS settings"
+    },
+    "F032": {
+     "m": "Y",
+     "src": "https://github.com/LineageOS/android_packages_apps_Dialer/tree/HEAD/java/com/android/incallui/answer",
+     "note": "swipe up to answer"
+    },
+    "F034": {
+     "m": "L",
+     "src": "https://github.com/LineageOS/android_packages_apps_Dialer/tree/HEAD/java/com/android/incallui/answerproximitysensor",
+     "note": "inferred from answer-screen proximity sensor module"
+    },
+    "F040": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/LineageOS/android_packages_apps_Dialer/HEAD/java/com/android/dialer/callstats/res/values/cm_strings.xml",
+     "note": "per-contact call statistics and durations"
+    },
+    "F050": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/LineageOS/android_packages_apps_Dialer/HEAD/java/com/android/dialer/lookup/res/values/cm_strings.xml",
+     "note": "reverse lookup via third-party web providers; regional, current function untested"
+    },
+    "F051": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/LineageOS/android_packages_apps_Dialer/HEAD/java/com/android/dialer/lookup/res/values/cm_strings.xml",
+     "note": "forward lookup of nearby places"
+    },
+    "F052": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/LineageOS/android_packages_apps_Dialer/HEAD/java/com/android/dialer/lookup/res/values/cm_strings.xml",
+     "note": "automatic for unknown incoming numbers; provider dependent"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/LineageOS/android_packages_apps_Dialer/HEAD/java/com/android/dialer/app/settings/DialerSettingsActivity.java",
+     "note": "system blocked numbers screen"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/LineageOS/android_packages_apps_Dialer/HEAD/java/com/android/incallui/call/CallRecorder.java",
+     "note": "only in countries on the allowed list"
+    },
+    "F090": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/LineageOS/android_packages_apps_Dialer/HEAD/java/com/android/dialer/voicemail/settings/res/xml/voicemail_settings.xml",
+     "note": "carrier dependent; includes PIN change"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://github.com/LineageOS/android_packages_apps_Dialer"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://github.com/LineageOS/android_packages_apps_Dialer/tree/HEAD/java/com/android/dialer/theme",
+     "note": "night resources"
+    },
+    "F115": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/LineageOS/android_packages_apps_Dialer/HEAD/java/com/android/incallui/incall/impl/res/values/strings.xml",
+     "note": "RTT; carrier dependent"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://github.com/LineageOS/android_packages_apps_Dialer/tree/HEAD/java/com/android",
+     "note": "many locales"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Assisted dialing",
+     "description": "Adds country code when travelling",
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/LineageOS/android_packages_apps_Dialer/HEAD/java/com/android/dialer/assisteddialing/ui/res/values/strings.xml"
+    },
+    {
+     "name": "Helplines",
+     "description": "Directory of helplines",
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/LineageOS/android_packages_apps_Dialer/HEAD/java/com/android/dialer/app/res/values/cm_strings.xml"
+    },
+    {
+     "name": "In-call DND and vibration options",
+     "description": "DND during calls; vibrate on answer/hang-up/each minute",
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/LineageOS/android_packages_apps_Dialer/HEAD/java/com/android/dialer/app/res/values/cm_strings.xml"
+    }
+   ]
+  },
+  {
+   "id": "novadial",
+   "name": "NovaDial",
+   "vendor": "dhilipmpms",
+   "category": "foss",
+   "is_dialer": true,
+   "price": "free",
+   "license": "GPL-3.0",
+   "availability": "Android; F-Droid and GitHub (Fossify Phone fork)",
+   "status": "active (v1.8.1, 2026-11-26; last commit 2026-11-28)",
+   "sources": [
+    "https://github.com/dhilipmpms/NovaDial",
+    "https://raw.githubusercontent.com/dhilipmpms/NovaDial/HEAD/app/src/main/res/values/strings.xml",
+    "https://raw.githubusercontent.com/dhilipmpms/NovaDial/HEAD/app/src/main/AndroidManifest.xml",
+    "https://github.com/dhilipmpms/NovaDial/releases"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://github.com/dhilipmpms/NovaDial"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://github.com/dhilipmpms/NovaDial",
+     "note": "improved grouping"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://github.com/dhilipmpms/NovaDial"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/dhilipmpms/NovaDial/HEAD/app/src/main/kotlin/com/novadial/phone/activities/DialpadActivity.kt",
+     "note": "keypad letter matching"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://github.com/dhilipmpms/NovaDial"
+    },
+    "F006": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/dhilipmpms/NovaDial/HEAD/app/src/main/kotlin/com/novadial/phone/activities/DialpadActivity.kt"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://github.com/dhilipmpms/NovaDial",
+     "note": "create/edit/delete with photos"
+    },
+    "F009": {
+     "m": "Y",
+     "src": "https://github.com/dhilipmpms/NovaDial",
+     "note": "VCF import/export"
+    },
+    "F010": {
+     "m": "Y",
+     "src": "https://github.com/dhilipmpms/NovaDial"
+    },
+    "F011": {
+     "m": "Y",
+     "src": "https://github.com/dhilipmpms/NovaDial/tree/HEAD/app/src/main/kotlin/com/novadial/phone",
+     "note": "inherited Fossify call screen; swap in strings"
+    },
+    "F012": {
+     "m": "Y",
+     "src": "https://github.com/dhilipmpms/NovaDial/tree/HEAD/app/src/main/kotlin/com/novadial/phone"
+    },
+    "F013": {
+     "m": "Y",
+     "src": "https://github.com/dhilipmpms/NovaDial/tree/HEAD/app/src/main/kotlin/com/novadial/phone"
+    },
+    "F019": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/dhilipmpms/NovaDial/HEAD/app/src/main/res/values/strings.xml",
+     "note": "export call history"
+    },
+    "F020": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/dhilipmpms/NovaDial/HEAD/app/src/main/kotlin/com/novadial/phone/helpers/SocialUtils.kt",
+     "note": "WhatsApp, Telegram, Signal, Viber actions"
+    },
+    "F031": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/dhilipmpms/NovaDial/HEAD/app/src/main/res/values/strings.xml",
+     "note": "custom call screen background image"
+    },
+    "F032": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/dhilipmpms/NovaDial/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F038": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/dhilipmpms/NovaDial/HEAD/app/src/main/kotlin/com/novadial/phone/services/FloatingButtonService.kt",
+     "note": "floating in-call button"
+    },
+    "F040": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/dhilipmpms/NovaDial/HEAD/app/src/main/res/values/strings.xml",
+     "note": "per-contact call counts and total duration"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/dhilipmpms/NovaDial/HEAD/app/src/main/kotlin/com/novadial/phone/activities/ManageBlockedNumbersActivity.kt"
+    },
+    "F061": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/dhilipmpms/NovaDial/HEAD/app/src/main/kotlin/com/novadial/phone/activities/ManageBlockedNumbersActivity.kt",
+     "note": "unknown and hidden"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://github.com/dhilipmpms/NovaDial",
+     "note": "needs Shizuku, Android 10+, and scrcpy-server; device dependent"
+    },
+    "F102": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/dhilipmpms/NovaDial/HEAD/app/src/main/AndroidManifest.xml",
+     "note": "no INTERNET permission; 'foss' build bundles scrcpy at build time"
+    },
+    "F103": {
+     "m": "Y",
+     "src": "https://github.com/dhilipmpms/NovaDial"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://github.com/dhilipmpms/NovaDial"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/dhilipmpms/NovaDial/HEAD/app/src/main/res/values/strings.xml",
+     "note": "dynamic colors, AMOLED black"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/dhilipmpms/NovaDial/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://github.com/dhilipmpms/NovaDial/tree/HEAD/app/src/main/res",
+     "note": "about 80 locales, mostly inherited"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "QR contact sharing",
+     "description": "Share contacts as QR code",
+     "m": "Y",
+     "src": "https://github.com/dhilipmpms/NovaDial"
+    },
+    {
+     "name": "Max ringtone volume",
+     "description": "Temporarily raises ring volume to maximum",
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/dhilipmpms/NovaDial/HEAD/app/src/main/res/values/strings.xml"
+    },
+    {
+     "name": "Recordings browser",
+     "description": "Play, share, delete recordings",
+     "m": "Y",
+     "src": "https://github.com/dhilipmpms/NovaDial"
+    }
+   ]
+  },
+  {
+   "id": "goodwy-right-dialer",
+   "name": "Right Dialer",
+   "vendor": "Goodwy",
+   "category": "foss",
+   "is_dialer": true,
+   "price": "freemium: free, some customization locked behind in-app Pro/support purchase (amount unconfirmed)",
+   "license": "GPL-3.0",
+   "availability": "Android; gplay, foss, RuStore and HMS build flavors",
+   "status": "active, slower (8.3.0, 2026-05-22; last commit 2026-06-20)",
+   "sources": [
+    "https://github.com/Goodwy/Dialer",
+    "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/res/values/strings.xml",
+    "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/res/layout/activity_settings.xml",
+    "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/kotlin/com/goodwy/dialer/activities/SettingsActivity.kt",
+    "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/kotlin/com/goodwy/dialer/activities/CallActivity.kt",
+    "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/build.gradle.kts"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/res/values/strings.xml",
+     "note": "grouped calls"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/kotlin/com/goodwy/dialer/helpers/DialpadT9.kt"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://github.com/Goodwy/Dialer/tree/HEAD/app/src/main/kotlin/com/goodwy/dialer/fragments",
+     "note": "Favorites fragment"
+    },
+    "F006": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F010": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/res/values/strings.xml",
+     "note": "remember SIM per number"
+    },
+    "F011": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F012": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F013": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F016": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/kotlin/com/goodwy/dialer/activities/CallActivity.kt",
+     "note": "reply with message"
+    },
+    "F017": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/kotlin/com/goodwy/dialer/activities/CallActivity.kt",
+     "note": "'Remind me' timer, 10/30/60 minutes"
+    },
+    "F018": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/kotlin/com/goodwy/dialer/activities/CallActivity.kt",
+     "note": "notes attached to a caller"
+    },
+    "F019": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/res/values/strings.xml",
+     "note": "export/import call history"
+    },
+    "F020": {
+     "m": "Y",
+     "src": "https://github.com/Goodwy/Dialer",
+     "note": "WhatsApp, Telegram, Signal, Viber, Threema"
+    },
+    "F030": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/kotlin/com/goodwy/dialer/activities/CallActivity.kt",
+     "note": "blurred caller-photo call screen background option"
+    },
+    "F031": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/kotlin/com/goodwy/dialer/helpers/Constants.kt",
+     "note": "background and answer-button styles; some Pro"
+    },
+    "F032": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/kotlin/com/goodwy/dialer/helpers/Constants.kt",
+     "note": "slider answer styles; some are Pro"
+    },
+    "F036": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/kotlin/com/goodwy/dialer/activities/SettingsActivity.kt",
+     "note": "flash for alerts"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/res/layout/activity_settings.xml",
+     "note": "manage blocked numbers"
+    },
+    "F061": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/kotlin/com/goodwy/dialer/services/SimpleCallScreeningService.kt",
+     "note": "unknown/hidden; reject, block or silence"
+    },
+    "F063": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Goodwy-Commons/HEAD/commons/src/main/res/values/strings.xml",
+     "note": "wildcard patterns"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://github.com/Goodwy/Dialer"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/kotlin/com/goodwy/dialer/activities/SettingsActivity.kt",
+     "note": "color customization; black theme and some options need Pro"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Goodwy-Commons/HEAD/commons/src/main/res/values/strings.xml"
+    },
+    "F115": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/res/layout/activity_settings.xml",
+     "note": "font size setting"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://github.com/Goodwy/Dialer/tree/HEAD/app/src/main/res",
+     "note": "about 56 locales"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "List swipe actions",
+     "description": "Configurable swipe on call/contact lists",
+     "m": "P",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/kotlin/com/goodwy/dialer/activities/SettingsActivity.kt"
+    },
+    {
+     "name": "Quick Settings tile",
+     "description": "Tile service declared",
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Goodwy/Dialer/HEAD/app/src/main/AndroidManifest.xml"
+    }
+   ]
+  },
+  {
+   "id": "koler",
+   "name": "Koler",
+   "vendor": "Chooloo",
+   "category": "foss",
+   "is_dialer": true,
+   "price": "free from F-Droid/GitHub; paid on Google Play ($0.99 as listed in US, secondary check)",
+   "license": "GPL-3.0",
+   "availability": "Android; F-Droid, Google Play, GitHub",
+   "status": "active again (v1.7.0, 2026-11-19, after previous release June 2023; last commit 2026-11-20)",
+   "sources": [
+    "https://github.com/Chooloo/koler",
+    "https://raw.githubusercontent.com/Chooloo/koler/HEAD/chooloolib/src/main/res/values/strings.xml",
+    "https://raw.githubusercontent.com/Chooloo/koler/HEAD/koler/src/main/AndroidManifest.xml",
+    "https://play.google.com/store/apps/details?id=com.chooloo.www.koler"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Chooloo/koler/HEAD/chooloolib/src/main/res/values/strings.xml"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Chooloo/koler/HEAD/chooloolib/src/main/res/values/strings.xml",
+     "note": "search and grouping"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Chooloo/koler/HEAD/chooloolib/src/main/res/values/strings.xml"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Chooloo/koler/HEAD/chooloolib/src/main/res/values/strings.xml"
+    },
+    "F010": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Chooloo/koler/HEAD/chooloolib/src/main/res/values/strings.xml"
+    },
+    "F011": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Chooloo/koler/HEAD/chooloolib/src/main/res/values/strings.xml"
+    },
+    "F012": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Chooloo/koler/HEAD/chooloolib/src/main/res/values/strings.xml"
+    },
+    "F013": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Chooloo/koler/HEAD/chooloolib/src/main/res/values/strings.xml"
+    },
+    "F020": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/Chooloo/koler/HEAD/chooloolib/src/main/java/com/chooloo/www/chooloolib/ui/common/ExternalActions.kt",
+     "note": "open chat in WhatsApp"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Chooloo/koler/HEAD/chooloolib/src/main/res/values/strings.xml",
+     "note": "opens system blocked numbers"
+    },
+    "F102": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Chooloo/koler/HEAD/koler/src/main/AndroidManifest.xml",
+     "note": "no INTERNET permission seen"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://github.com/Chooloo/koler"
+    },
+    "F110": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/Chooloo/koler/HEAD/chooloolib/src/main/res/values/strings.xml",
+     "note": "light/dark/system"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Chooloo/koler/HEAD/chooloolib/src/main/res/values/strings.xml"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://github.com/Chooloo/koler/tree/HEAD/chooloolib/src/main/res",
+     "note": "about 14 locales"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "fun-phone",
+   "name": "Fun Phone",
+   "vendor": "Santiago Moncada (Bookverse)",
+   "category": "foss",
+   "is_dialer": true,
+   "price": "free",
+   "license": "GPL-3.0-or-later",
+   "availability": "Google Play and GitHub community build; F-Droid planned early 2027",
+   "status": "active (3.21.5, 2026-12-01)",
+   "sources": [
+    "https://github.com/Moncada25/fun-phone",
+    "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/feature/settings/src/main/res/values/strings.xml",
+    "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/feature/dialer/src/main/res/values/strings.xml",
+    "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/core/ui/src/main/res/values/strings.xml",
+    "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/app/src/main/AndroidManifest.xml"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://github.com/Moncada25/fun-phone"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/feature/dialer/src/main/res/values/strings.xml",
+     "note": "search and filter history"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://github.com/Moncada25/fun-phone"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://github.com/Moncada25/fun-phone",
+     "note": "T9"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://github.com/Moncada25/fun-phone"
+    },
+    "F006": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/feature/dialer/src/main/res/values/strings.xml",
+     "note": "long-press speed dial"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://github.com/Moncada25/fun-phone/tree/HEAD/feature/contacts",
+     "note": "create/edit contact screens"
+    },
+    "F008": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/feature/settings/src/main/res/values/strings.xml"
+    },
+    "F009": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/feature/settings/src/main/res/values/strings.xml",
+     "note": "vCard and JSON import/export; encrypted full backup of app data"
+    },
+    "F010": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/core/ui/src/main/res/values/strings.xml",
+     "note": "SIM chooser, remember"
+    },
+    "F011": {
+     "m": "Y",
+     "src": "https://github.com/Moncada25/fun-phone"
+    },
+    "F012": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/core/ui/src/main/res/values/strings.xml"
+    },
+    "F013": {
+     "m": "Y",
+     "src": "https://github.com/Moncada25/fun-phone"
+    },
+    "F016": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/core/ui/src/main/res/values/strings.xml"
+    },
+    "F031": {
+     "m": "L",
+     "src": "https://github.com/Moncada25/fun-phone/tree/HEAD/app/src/main/java/com/bookverse/contacts",
+     "note": "custom incoming/in-call background selector classes"
+    },
+    "F032": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/feature/settings/src/main/res/values/strings.xml",
+     "note": "swipe or buttons"
+    },
+    "F055": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/feature/settings/src/main/res/values/strings.xml",
+     "note": "can block calls the carrier flags as failing verification; indicator display not confirmed"
+    },
+    "F056": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/feature/settings/src/main/res/values/strings.xml",
+     "note": "rule blocks numbers resembling your own"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/feature/settings/src/main/res/values/strings.xml"
+    },
+    "F061": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/feature/settings/src/main/res/values/strings.xml",
+     "note": "hidden; non-contacts (block or silence)"
+    },
+    "F065": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/feature/settings/src/main/res/values/strings.xml",
+     "note": "allow repeated callers / numbers you called"
+    },
+    "F101": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/feature/settings/src/main/res/values/strings.xml",
+     "note": "whole-app lock"
+    },
+    "F103": {
+     "m": "Y",
+     "src": "https://github.com/Moncada25/fun-phone"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://github.com/Moncada25/fun-phone"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://github.com/Moncada25/fun-phone",
+     "note": "three styles, accents, fonts"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/feature/settings/src/main/res/values/strings.xml"
+    },
+    "F112": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/app/src/main/AndroidManifest.xml",
+     "note": "favorites and recent calls widgets (plus non-call widgets)"
+    },
+    "F115": {
+     "m": "Y",
+     "src": "https://github.com/Moncada25/fun-phone",
+     "note": "text size, TalkBack-oriented labels"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://github.com/Moncada25/fun-phone",
+     "note": "EN, ES, DE, FR, PT"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Answer with volume key",
+     "description": "Volume up answers",
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/Moncada25/fun-phone/HEAD/feature/settings/src/main/res/values/strings.xml"
+    },
+    {
+     "name": "Contact recycle bin and tags",
+     "description": "Restore deleted contacts; tags",
+     "m": "Y",
+     "src": "https://github.com/Moncada25/fun-phone"
+    },
+    {
+     "name": "Unrelated bundled tools",
+     "description": "Notes, password vault, expenses, QR, games",
+     "m": "Y",
+     "src": "https://github.com/Moncada25/fun-phone"
+    }
+   ]
+  },
+  {
+   "id": "corta-spam",
+   "name": "Corta Spam",
+   "vendor": "Carlos Pinan (cpinan)",
+   "category": "foss",
+   "is_dialer": true,
+   "price": "free (donations)",
+   "license": "MIT",
+   "availability": "Android (default dialer role); iOS shell exists but blocking not working",
+   "status": "active (last commit 2026-10-15); no GitHub release feed entries seen",
+   "sources": [
+    "https://github.com/cpinan/Corta-Spam",
+    "https://raw.githubusercontent.com/cpinan/Corta-Spam/HEAD/androidApp/src/main/AndroidManifest.xml"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://github.com/cpinan/Corta-Spam"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://github.com/cpinan/Corta-Spam",
+     "note": "search, direction/outcome and date filters"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://github.com/cpinan/Corta-Spam"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://github.com/cpinan/Corta-Spam",
+     "note": "keypad field searches names and number digits; T9 not stated"
+    },
+    "F005": {
+     "m": "L",
+     "src": "https://github.com/cpinan/Corta-Spam",
+     "note": "shows phone's starred contacts"
+    },
+    "F013": {
+     "m": "L",
+     "src": "https://github.com/cpinan/Corta-Spam",
+     "note": "speaker toggle; DTMF pad"
+    },
+    "F040": {
+     "m": "L",
+     "src": "https://github.com/cpinan/Corta-Spam",
+     "note": "call timer and blocked-call statistics"
+    },
+    "F057": {
+     "m": "L",
+     "src": "https://github.com/cpinan/Corta-Spam",
+     "note": "bundled list is a small set of country-code prefixes"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://github.com/cpinan/Corta-Spam"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://github.com/cpinan/Corta-Spam"
+    },
+    "F063": {
+     "m": "Y",
+     "src": "https://github.com/cpinan/Corta-Spam",
+     "note": "prefix, suffix, wildcard, country"
+    },
+    "F065": {
+     "m": "Y",
+     "src": "https://github.com/cpinan/Corta-Spam",
+     "note": "quiet hours and repeat-caller rules"
+    },
+    "F073": {
+     "m": "L",
+     "src": "https://github.com/cpinan/Corta-Spam",
+     "note": "experimental; records blocked caller via microphone, 60 s cap; may capture nothing"
+    },
+    "F074": {
+     "m": "L",
+     "src": "https://github.com/cpinan/Corta-Spam",
+     "note": "experimental TTS or custom audio greeting, delivered acoustically via speaker"
+    },
+    "F102": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/cpinan/Corta-Spam/HEAD/androidApp/src/main/AndroidManifest.xml",
+     "note": "no INTERNET permission"
+    },
+    "F103": {
+     "m": "Y",
+     "src": "https://github.com/cpinan/Corta-Spam"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://github.com/cpinan/Corta-Spam"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://github.com/cpinan/Corta-Spam"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://github.com/cpinan/Corta-Spam",
+     "note": "EN, ES, PT-BR, HI"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Emergency callback exemption",
+     "description": "Lets all calls through for 30 min after an emergency call",
+     "m": "Y",
+     "src": "https://github.com/cpinan/Corta-Spam"
+    },
+    {
+     "name": "Rule backup",
+     "description": "JSON export/import of rules",
+     "m": "Y",
+     "src": "https://github.com/cpinan/Corta-Spam"
+    },
+    {
+     "name": "Hang up and block",
+     "description": "One-tap end call and block",
+     "m": "Y",
+     "src": "https://github.com/cpinan/Corta-Spam"
+    },
+    {
+     "name": "Auto-answer blocked calls",
+     "description": "Optional auto-responder answers blocked calls, plays greeting, hangs up",
+     "m": "L",
+     "src": "https://github.com/cpinan/Corta-Spam"
+    }
+   ]
+  },
+  {
+   "id": "spamblocker",
+   "name": "SpamBlocker",
+   "vendor": "aj3423 (published as 'atvari' on Play)",
+   "category": "foss",
+   "is_dialer": false,
+   "price": "free (donations)",
+   "license": "MIT",
+   "availability": "Android 10+",
+   "status": "active (v5.21, 2026-11-18)",
+   "sources": [
+    "https://github.com/aj3423/SpamBlocker",
+    "https://raw.githubusercontent.com/aj3423/SpamBlocker/HEAD/app/src/main/res/values/strings_1.xml",
+    "https://github.com/aj3423/SpamBlocker/tree/HEAD/app/src/main/res"
+   ],
+   "features": {
+    "F001": {
+     "m": "L",
+     "src": "https://github.com/aj3423/SpamBlocker",
+     "note": "log of screened calls/SMS, not a dialer call log"
+    },
+    "F055": {
+     "m": "L",
+     "src": "https://github.com/aj3423/SpamBlocker",
+     "note": "filters on failed STIR/SHAKEN; display indicator not confirmed"
+    },
+    "F057": {
+     "m": "Y",
+     "src": "https://github.com/aj3423/SpamBlocker",
+     "note": "downloadable spam databases"
+    },
+    "F059": {
+     "m": "Y",
+     "src": "https://github.com/aj3423/SpamBlocker",
+     "note": "manual or automatic reporting to configured APIs"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://github.com/aj3423/SpamBlocker"
+    },
+    "F061": {
+     "m": "Y",
+     "src": "https://github.com/aj3423/SpamBlocker",
+     "note": "contact-based rules and private numbers"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://github.com/aj3423/SpamBlocker",
+     "note": "spam database and online query"
+    },
+    "F063": {
+     "m": "Y",
+     "src": "https://github.com/aj3423/SpamBlocker",
+     "note": "number, geolocation and carrier rules"
+    },
+    "F064": {
+     "m": "Y",
+     "src": "https://github.com/aj3423/SpamBlocker",
+     "note": "regex, priorities, workflows"
+    },
+    "F065": {
+     "m": "Y",
+     "src": "https://github.com/aj3423/SpamBlocker",
+     "note": "off time, schedules, calendar, repeated calls"
+    },
+    "F066": {
+     "m": "Y",
+     "src": "https://github.com/aj3423/SpamBlocker",
+     "note": "takes over SMS notifications"
+    },
+    "F067": {
+     "m": "L",
+     "src": "https://github.com/aj3423/SpamBlocker",
+     "note": "FTC Do Not Call complaint data can be integrated"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://github.com/aj3423/SpamBlocker"
+    },
+    "F110": {
+     "m": "L",
+     "src": "https://github.com/aj3423/SpamBlocker/tree/HEAD/app/src/main/res",
+     "note": "theme setting; options not inspected"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://github.com/aj3423/SpamBlocker/tree/HEAD/app/src/main/res",
+     "note": "about 17 locales, AI-translated"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Online instant query",
+     "description": "Queries APIs such as PhoneBlock in real time",
+     "m": "Y",
+     "src": "https://github.com/aj3423/SpamBlocker"
+    },
+    {
+     "name": "Context allow rules",
+     "description": "Allow calls after app notifications, SMS alerts, recent app use",
+     "m": "Y",
+     "src": "https://github.com/aj3423/SpamBlocker"
+    },
+    {
+     "name": "Meeting mode",
+     "description": "Declines calls during online meetings",
+     "m": "Y",
+     "src": "https://github.com/aj3423/SpamBlocker"
+    },
+    {
+     "name": "Floating caller info window",
+     "description": "Shows allow reason, geolocation, carrier",
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/aj3423/SpamBlocker/HEAD/app/src/main/java/spam/blocker/ui/setting/quick/CallerID.kt"
+    },
+    {
+     "name": "Local AI SMS filter",
+     "description": "User-trained on-device SMS spam model",
+     "m": "Y",
+     "src": "https://github.com/aj3423/SpamBlocker"
+    },
+    {
+     "name": "Answer then hang up block mode",
+     "description": "Delay setting for hanging up",
+     "m": "Y",
+     "src": "https://github.com/aj3423/SpamBlocker/tree/HEAD/app/src/main/res"
+    },
+    {
+     "name": "Per-rule ringtones",
+     "description": "Different ringtones per allow reason",
+     "m": "Y",
+     "src": "https://github.com/aj3423/SpamBlocker/tree/HEAD/app/src/main/res"
+    },
+    {
+     "name": "Encrypted settings backup",
+     "description": "Backup/restore, optionally encrypted",
+     "m": "Y",
+     "src": "https://github.com/aj3423/SpamBlocker/tree/HEAD/app/src/main/res"
+    }
+   ]
+  },
+  {
+   "id": "shizucallrecorder",
+   "name": "ShizuCallRecorder",
+   "vendor": "kitsumed",
+   "category": "recorder",
+   "is_dialer": false,
+   "price": "free",
+   "license": "GPL-3.0-or-later (with section 7 additional terms)",
+   "availability": "Android 11+ with Shizuku; F-Droid, IzzyOnDroid, GitHub",
+   "status": "active (v2.0.0, 2026-10-24; last commit 2026-11-30)",
+   "sources": [
+    "https://github.com/kitsumed/ShizuCallRecorder",
+    "https://raw.githubusercontent.com/kitsumed/ShizuCallRecorder/HEAD/app/src/main/res/values/strings.xml",
+    "https://raw.githubusercontent.com/kitsumed/ShizuCallRecorder/HEAD/app/src/main/AndroidManifest.xml"
+   ],
+   "features": {
+    "F079": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/kitsumed/ShizuCallRecorder/HEAD/app/src/main/res/values/strings.xml",
+     "note": "overlay start/pause/resume; needs Shizuku"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://github.com/kitsumed/ShizuCallRecorder",
+     "note": "needs Shizuku; rules ignore anonymous or chosen contacts"
+    },
+    "F102": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/kitsumed/ShizuCallRecorder/HEAD/app/src/main/AndroidManifest.xml",
+     "note": "no INTERNET permission"
+    },
+    "F103": {
+     "m": "Y",
+     "src": "https://github.com/kitsumed/ShizuCallRecorder"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://github.com/kitsumed/ShizuCallRecorder"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/kitsumed/ShizuCallRecorder/HEAD/app/src/main/res/values/strings.xml",
+     "note": "theme mode, dynamic color"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/kitsumed/ShizuCallRecorder/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://github.com/kitsumed/ShizuCallRecorder#readme",
+     "note": "Weblate translations"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Dual-channel recording",
+     "description": "Uplink and downlink on separate stereo channels",
+     "m": "L",
+     "src": "https://github.com/kitsumed/ShizuCallRecorder"
+    },
+    {
+     "name": "VoIP recording",
+     "description": "Best effort, Android 14+",
+     "m": "L",
+     "src": "https://github.com/kitsumed/ShizuCallRecorder"
+    },
+    {
+     "name": "Recording overlay",
+     "description": "Floating recording controls (not general in-call controls)",
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/kitsumed/ShizuCallRecorder/HEAD/app/src/main/res/values/strings.xml"
+    }
+   ]
+  },
+  {
+   "id": "bcr",
+   "name": "Basic Call Recorder (BCR)",
+   "vendor": "chenxiaolong",
+   "category": "recorder",
+   "is_dialer": false,
+   "price": "free",
+   "license": "GPL-3.0",
+   "availability": "Android 9+; root (Magisk/KernelSU) or custom firmware only",
+   "status": "active (3.12, 2026-11-19)",
+   "sources": [
+    "https://github.com/chenxiaolong/BCR",
+    "https://raw.githubusercontent.com/chenxiaolong/BCR/HEAD/app/src/main/res/values/strings.xml"
+   ],
+   "features": {
+    "F079": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/chenxiaolong/BCR/HEAD/app/src/main/res/values/strings.xml",
+     "note": "paused-until-resumed rule allows manual start; root required"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://github.com/chenxiaolong/BCR",
+     "note": "root/system app required"
+    },
+    "F102": {
+     "m": "Y",
+     "src": "https://github.com/chenxiaolong/BCR",
+     "note": "no INTERNET permission"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://github.com/chenxiaolong/BCR"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://github.com/chenxiaolong/BCR/tree/HEAD/app/src/main/res",
+     "note": "about 24 locales"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Output formats",
+     "description": "Opus, AAC, FLAC, WAV, AMR",
+     "m": "Y",
+     "src": "https://github.com/chenxiaolong/BCR"
+    },
+    {
+     "name": "Retention and filename templates",
+     "description": "File retention and naming options (source classes)",
+     "m": "Y",
+     "src": "https://github.com/chenxiaolong/BCR/tree/HEAD/app/src/main/java"
+    },
+    {
+     "name": "Stereo uplink/downlink",
+     "description": "Known to work only on Pixel",
+     "m": "L",
+     "src": "https://github.com/chenxiaolong/BCR"
+    },
+    {
+     "name": "No recording announcement",
+     "description": "Does not play audio into the call",
+     "m": "Y",
+     "src": "https://github.com/chenxiaolong/BCR"
+    }
+   ]
+  },
+  {
+   "id": "cally",
+   "name": "cally (Pixel Call Recorder)",
+   "vendor": "LyoSU",
+   "category": "recorder",
+   "is_dialer": false,
+   "price": "free; transcription needs user's own cloud API key",
+   "license": "GPL-3.0",
+   "availability": "Pixel 6+ and other modern Android via Shizuku; UI in Ukrainian",
+   "status": "unclear: early project (v0.5.1, 2026-08-15; README calls it MVP v0.1.0)",
+   "sources": [
+    "https://github.com/LyoSU/cally",
+    "https://raw.githubusercontent.com/LyoSU/cally/HEAD/app/src/main/res/values/strings.xml",
+    "https://raw.githubusercontent.com/LyoSU/cally/HEAD/app/src/main/kotlin/dev/lyo/callrec/settings/AppSettings.kt",
+    "https://raw.githubusercontent.com/LyoSU/cally/HEAD/app/src/main/kotlin/dev/lyo/callrec/transcription/Transcriber.kt"
+   ],
+   "features": {
+    "F079": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/LyoSU/cally/HEAD/app/src/main/res/values/strings.xml",
+     "note": "needs Shizuku"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/LyoSU/cally/HEAD/app/src/main/kotlin/dev/lyo/callrec/settings/AppSettings.kt",
+     "note": "auto-record on by default; needs Shizuku"
+    },
+    "F082": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/LyoSU/cally/HEAD/app/src/main/kotlin/dev/lyo/callrec/transcription/Transcriber.kt",
+     "note": "cloud speech-to-text through user-configured OpenAI-compatible endpoint"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://github.com/LyoSU/cally"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Auto-cleanup",
+     "description": "Delete recordings by age or size",
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/LyoSU/cally/HEAD/app/src/main/kotlin/dev/lyo/callrec/settings/AppSettings.kt"
+    },
+    {
+     "name": "Dual-track recording",
+     "description": "Own voice and other party in separate tracks, device dependent",
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/LyoSU/cally/HEAD/app/src/main/res/values/strings.xml"
+    }
+   ]
+  },
+  {
+   "id": "jemrec",
+   "name": "JemRec",
+   "vendor": "jemcik",
+   "category": "recorder",
+   "is_dialer": false,
+   "price": "free (donations)",
+   "license": "Apache-2.0",
+   "availability": "Android 12+ unrooted (Wireless debugging self-pairing); F-Droid, GitHub",
+   "status": "active (1.13.3, 2026-11-30)",
+   "sources": [
+    "https://github.com/jemcik/JemRec",
+    "https://raw.githubusercontent.com/jemcik/JemRec/HEAD/app/src/main/AndroidManifest.xml",
+    "https://f-droid.org/packages/com.jemcik.jemrec/"
+   ],
+   "features": {
+    "F001": {
+     "m": "L",
+     "src": "https://github.com/jemcik/JemRec",
+     "note": "Calls tab shows call log beside recordings"
+    },
+    "F002": {
+     "m": "L",
+     "src": "https://github.com/jemcik/JemRec",
+     "note": "search and narrow the list"
+    },
+    "F035": {
+     "m": "L",
+     "src": "https://github.com/jemcik/JemRec",
+     "note": "answering machine answers after 5-30 s"
+    },
+    "F073": {
+     "m": "L",
+     "src": "https://github.com/jemcik/JemRec",
+     "note": "device dependent; README says tried on two phones"
+    },
+    "F074": {
+     "m": "L",
+     "src": "https://github.com/jemcik/JemRec",
+     "note": "user-recorded greeting; audibility depends on hardware"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://github.com/jemcik/JemRec",
+     "note": "'Ask first' mode; setup via Wireless debugging"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://github.com/jemcik/JemRec",
+     "note": "record all or by person rules"
+    },
+    "F103": {
+     "m": "Y",
+     "src": "https://github.com/jemcik/JemRec"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://github.com/jemcik/JemRec"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://github.com/jemcik/JemRec",
+     "note": "three looks, light/dark"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://github.com/jemcik/JemRec"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Messenger call recording",
+     "description": "WhatsApp, Telegram, Viber, Meet on Android 14+",
+     "m": "L",
+     "src": "https://github.com/jemcik/JemRec"
+    },
+    {
+     "name": "Silent/failed recording alerts",
+     "description": "Notifies if recording is silent or missed",
+     "m": "Y",
+     "src": "https://github.com/jemcik/JemRec"
+    },
+    {
+     "name": "Auto-delete",
+     "description": "Clear old or very short recordings",
+     "m": "Y",
+     "src": "https://github.com/jemcik/JemRec"
+    }
+   ]
+  },
+  {
+   "id": "rivo-phone",
+   "name": "Rivo (RivoPhone)",
+   "vendor": "Grinch_",
+   "category": "commercial",
+   "is_dialer": true,
+   "price": "free with in-app purchases (prices and paid features unconfirmed)",
+   "license": "proprietary",
+   "availability": "Google Play (stable); GitHub beta APKs. Repo holds no source",
+   "status": "active (beta build 2026-11-30)",
+   "sources": [
+    "https://github.com/user-grinch/RivoPhone",
+    "https://raw.githubusercontent.com/user-grinch/RivoPhone/HEAD/LICENSE",
+    "https://raw.githubusercontent.com/user-grinch/RivoPhone/HEAD/site/index.html",
+    "https://play.google.com/store/apps/details?id=com.grinch.rivo4"
+   ],
+   "features": {
+    "F003": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/user-grinch/RivoPhone/HEAD/site/index.html",
+     "note": "vendor site"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://github.com/user-grinch/RivoPhone",
+     "note": "T9; README claim"
+    },
+    "F006": {
+     "m": "Y",
+     "src": "https://github.com/user-grinch/RivoPhone",
+     "note": "README claim"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://github.com/user-grinch/RivoPhone",
+     "note": "README claim"
+    },
+    "F008": {
+     "m": "Y",
+     "src": "https://github.com/user-grinch/RivoPhone",
+     "note": "contact deduplication; README claim"
+    },
+    "F010": {
+     "m": "Y",
+     "src": "https://github.com/user-grinch/RivoPhone",
+     "note": "per-contact SIM; README claim"
+    },
+    "F011": {
+     "m": "Y",
+     "src": "https://github.com/user-grinch/RivoPhone",
+     "note": "hold; README claim"
+    },
+    "F013": {
+     "m": "Y",
+     "src": "https://github.com/user-grinch/RivoPhone",
+     "note": "README claim"
+    },
+    "F018": {
+     "m": "Y",
+     "src": "https://github.com/user-grinch/RivoPhone",
+     "note": "call notes; README claim"
+    },
+    "F020": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.grinch.rivo4",
+     "note": "WhatsApp, Telegram, Signal shortcuts; store description"
+    },
+    "F039": {
+     "m": "Y",
+     "src": "https://github.com/user-grinch/RivoPhone",
+     "note": "README claim"
+    },
+    "F040": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/user-grinch/RivoPhone/HEAD/site/index.html",
+     "note": "call analytics; vendor site"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://github.com/user-grinch/RivoPhone",
+     "note": "README claim"
+    },
+    "F062": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/user-grinch/RivoPhone/HEAD/site/index.html",
+     "note": "'automated spam blocking' marketing claim, mechanism unknown"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://github.com/user-grinch/RivoPhone",
+     "note": "needs separate Rivo Recorder beta APK and Wireless debugging; README claim"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://github.com/user-grinch/RivoPhone",
+     "note": "auto-record rules via companion app; README claim"
+    },
+    "F100": {
+     "m": "Y",
+     "src": "https://github.com/user-grinch/RivoPhone",
+     "note": "biometric private vault; README claim"
+    },
+    "F101": {
+     "m": "Y",
+     "src": "https://github.com/user-grinch/RivoPhone",
+     "note": "README claim"
+    },
+    "F103": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/user-grinch/RivoPhone/HEAD/site/index.html",
+     "note": "vendor site says no ads"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://github.com/user-grinch/RivoPhone",
+     "note": "Material You; README claim"
+    },
+    "F116": {
+     "m": "L",
+     "src": "https://github.com/user-grinch/RivoPhone#readme",
+     "note": "Crowdin localization badge; language count unknown"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Avatar shapes",
+     "description": "Configurable avatar shapes and dialpad layouts",
+     "m": "Y",
+     "src": "https://github.com/user-grinch/RivoPhone"
+    }
+   ]
+  },
+  {
+   "id": "emerald-dialer",
+   "name": "Emerald Dialer",
+   "vendor": "Henri Dellal",
+   "category": "foss",
+   "is_dialer": false,
+   "price": "free",
+   "license": "GPL-3.0-only",
+   "availability": "Android 5.0+; F-Droid. Dialer front-end: no InCallService seen, system app handles calls",
+   "status": "active (1.0.23, F-Droid 2026-03-09)",
+   "sources": [
+    "https://f-droid.org/en/packages/ru.henridellal.dialer/",
+    "https://github.com/HenriDellal/emerald-dialer",
+    "https://raw.githubusercontent.com/HenriDellal/emerald-dialer/HEAD/app/src/main/AndroidManifest.xml"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/ru.henridellal.dialer/",
+     "note": "call log"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/ru.henridellal.dialer/"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/ru.henridellal.dialer/",
+     "note": "T9, many languages"
+    },
+    "F006": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/ru.henridellal.dialer/"
+    },
+    "F010": {
+     "m": "L",
+     "src": "https://f-droid.org/en/packages/ru.henridellal.dialer/",
+     "note": "release notes show SIM labels in log; selection not confirmed"
+    },
+    "F102": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/HenriDellal/emerald-dialer/HEAD/app/src/main/AndroidManifest.xml",
+     "note": "no INTERNET permission"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/ru.henridellal.dialer/"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/ru.henridellal.dialer/",
+     "note": "light, dark, night, AMOLED"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/ru.henridellal.dialer/"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/ru.henridellal.dialer/"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "baresip",
+   "name": "baresip",
+   "vendor": "TutPro Inc.",
+   "category": "foss",
+   "is_dialer": true,
+   "price": "free",
+   "license": "BSD-3-Clause",
+   "availability": "Android 9+ (mobile calls/SMS need Android 10+); F-Droid, Play, GitHub",
+   "status": "active (94.3.2, 2026-11-28)",
+   "sources": [
+    "https://github.com/juha-h/baresip-studio",
+    "https://f-droid.org/en/packages/com.tutpro.baresip/",
+    "https://raw.githubusercontent.com/juha-h/baresip-studio/HEAD/app/src/main/res/values/strings.xml",
+    "https://raw.githubusercontent.com/juha-h/baresip-studio/HEAD/app/src/main/AndroidManifest.xml"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/juha-h/baresip-studio/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/juha-h/baresip-studio/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/juha-h/baresip-studio/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F009": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/juha-h/baresip-studio/HEAD/app/src/main/res/values/strings.xml",
+     "note": "contact import/export; app backup/restore"
+    },
+    "F011": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/juha-h/baresip-studio/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F012": {
+     "m": "Y",
+     "src": "https://github.com/juha-h/baresip-studio"
+    },
+    "F013": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/juha-h/baresip-studio/HEAD/app/src/main/AndroidManifest.xml",
+     "note": "Bluetooth/audio permissions declared"
+    },
+    "F014": {
+     "m": "L",
+     "src": "https://github.com/juha-h/baresip-studio",
+     "note": "only in sister app baresip+"
+    },
+    "F015": {
+     "m": "Y",
+     "src": "https://github.com/juha-h/baresip-studio"
+    },
+    "F021": {
+     "m": "Y",
+     "src": "https://github.com/juha-h/baresip-studio",
+     "note": "SIP and SMS messaging; no MMS sending"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/juha-h/baresip-studio/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F061": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/juha-h/baresip-studio/HEAD/app/src/main/res/values/strings.xml",
+     "note": "block strangers and hidden"
+    },
+    "F064": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/juha-h/baresip-studio/HEAD/app/src/main/res/values/strings.xml",
+     "note": "regex blocking rules"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/juha-h/baresip-studio/HEAD/app/src/main/res/values/strings.xml",
+     "note": "call recording; VoIP use verified only"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://github.com/juha-h/baresip-studio"
+    },
+    "F107": {
+     "m": "L",
+     "src": "https://github.com/juha-h/baresip-studio",
+     "note": "TLS/WSS and ZRTP/SRTP for VoIP only"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/juha-h/baresip-studio/HEAD/app/src/main/res/values/strings.xml",
+     "note": "dynamic colors"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/juha-h/baresip-studio/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://github.com/juha-h/baresip-studio",
+     "note": "Weblate translations"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Call transfer",
+     "description": "Blind and attended transfer (VoIP)",
+     "m": "Y",
+     "src": "https://github.com/juha-h/baresip-studio"
+    },
+    {
+     "name": "Voicemail indication",
+     "description": "SIP message-waiting indication",
+     "m": "Y",
+     "src": "https://github.com/juha-h/baresip-studio"
+    },
+    {
+     "name": "Multiple accounts and codecs",
+     "description": "Opus, G.722 etc.",
+     "m": "Y",
+     "src": "https://github.com/juha-h/baresip-studio"
+    }
+   ]
+  },
+  {
+   "id": "linphone",
+   "name": "Linphone",
+   "vendor": "Belledonne Communications",
+   "category": "foss",
+   "is_dialer": false,
+   "price": "free (GPL); paid proprietary license for closed-source reuse",
+   "license": "GPL-3.0 (dual licensed)",
+   "availability": "Android 9+; Play, F-Droid. SIP softphone, not the cellular phone app",
+   "status": "active (last commit 2026-11-30)",
+   "sources": [
+    "https://github.com/BelledonneCommunications/linphone-android",
+    "https://f-droid.org/en/packages/org.linphone/",
+    "https://raw.githubusercontent.com/BelledonneCommunications/linphone-android/HEAD/app/src/main/res/values/strings.xml",
+    "https://raw.githubusercontent.com/BelledonneCommunications/linphone-android/HEAD/app/src/main/AndroidManifest.xml"
+   ],
+   "features": {
+    "F009": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/BelledonneCommunications/linphone-android/HEAD/app/src/main/res/values/strings.xml",
+     "note": "CardDAV sync; LDAP directory lookup"
+    },
+    "F011": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/BelledonneCommunications/linphone-android/HEAD/app/src/main/res/values/strings.xml",
+     "note": "pause/resume"
+    },
+    "F012": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/org.linphone/"
+    },
+    "F014": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/org.linphone/"
+    },
+    "F015": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/org.linphone/"
+    },
+    "F021": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/org.linphone/",
+     "note": "IP chat, not SMS"
+    },
+    "F079": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/BelledonneCommunications/linphone-android/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F080": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/BelledonneCommunications/linphone-android/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F088": {
+     "m": "L",
+     "src": "https://raw.githubusercontent.com/BelledonneCommunications/linphone-android/HEAD/app/src/main/res/values/strings.xml",
+     "note": "software echo canceller"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://github.com/BelledonneCommunications/linphone-android"
+    },
+    "F107": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/org.linphone/",
+     "note": "encryption options"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/BelledonneCommunications/linphone-android/HEAD/app/src/main/res/values/strings.xml"
+    },
+    "F114": {
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/BelledonneCommunications/linphone-android/HEAD/app/src/main/AndroidManifest.xml",
+     "note": "Android Auto service declared"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://github.com/BelledonneCommunications/linphone-android",
+     "note": "Weblate translations"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Call transfer",
+     "description": "Transfer calls",
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/BelledonneCommunications/linphone-android/HEAD/app/src/main/res/values/strings.xml"
+    },
+    {
+     "name": "Meetings",
+     "description": "Audio/video meetings",
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/BelledonneCommunications/linphone-android/HEAD/app/src/main/res/values/strings.xml"
+    },
+    {
+     "name": "Local data encryption",
+     "description": "Encrypt all app files",
+     "m": "Y",
+     "src": "https://raw.githubusercontent.com/BelledonneCommunications/linphone-android/HEAD/app/src/main/res/values/strings.xml"
+    }
+   ]
+  },
+  {
+   "id": "yet-another-call-blocker",
+   "name": "Yet Another Call Blocker",
+   "vendor": "Xynngh",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "free",
+   "license": "AGPL-3.0-only",
+   "availability": "Android 4.0+; F-Droid",
+   "status": "unclear / apparently unmaintained (last F-Droid release 0.5.17 2021-11-18; last GitLab commit 2024-04-27)",
+   "sources": [
+    "https://f-droid.org/en/packages/dummydomain.yetanothercallblocker/",
+    "https://gitlab.com/xynngh/YetAnotherCallBlocker"
+   ],
+   "features": {
+    "F050": {
+     "m": "L",
+     "src": "https://f-droid.org/en/packages/dummydomain.yetanothercallblocker/",
+     "note": "notification with rating, review count and category (no names stated)"
+    },
+    "F052": {
+     "m": "L",
+     "src": "https://f-droid.org/en/packages/dummydomain.yetanothercallblocker/",
+     "note": "online reviews from third-party service"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/dummydomain.yetanothercallblocker/"
+    },
+    "F057": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/dummydomain.yetanothercallblocker/",
+     "note": "offline crowdsourced database with delta updates"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/dummydomain.yetanothercallblocker/"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/dummydomain.yetanothercallblocker/",
+     "note": "block by negative rating"
+    },
+    "F063": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/dummydomain.yetanothercallblocker/",
+     "note": "wildcard blacklist"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/dummydomain.yetanothercallblocker/"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "saracroche",
+   "name": "Saracroche",
+   "vendor": "Camille Bouvat",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "free",
+   "license": "GPL-3.0",
+   "availability": "Android 10+; France only; F-Droid/IzzyOnDroid; source on Codeberg",
+   "status": "active (F-Droid release dated 2026-11-13)",
+   "sources": [
+    "https://f-droid.org/en/packages/com.cbouvat.android.saracroche",
+    "https://apt.izzysoft.de/fdroid/index/apk/com.cbouvat.android.saracroche?repo=main"
+   ],
+   "features": {
+    "F052": {
+     "m": "L",
+     "src": "https://f-droid.org/en/packages/com.cbouvat.android.saracroche",
+     "note": "reverse directory on saracroche.org; France"
+    },
+    "F057": {
+     "m": "L",
+     "src": "https://f-droid.org/en/packages/com.cbouvat.android.saracroche",
+     "note": "France list, refreshed every 24 h"
+    },
+    "F059": {
+     "m": "L",
+     "src": "https://f-droid.org/en/packages/com.cbouvat.android.saracroche",
+     "note": "report a number"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/com.cbouvat.android.saracroche"
+    },
+    "F061": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/com.cbouvat.android.saracroche",
+     "note": "hidden numbers; contacts-only mode"
+    },
+    "F062": {
+     "m": "L",
+     "src": "https://f-droid.org/en/packages/com.cbouvat.android.saracroche",
+     "note": "France only"
+    },
+    "F063": {
+     "m": "L",
+     "src": "https://f-droid.org/en/packages/com.cbouvat.android.saracroche",
+     "note": "trailing wildcard ranges"
+    },
+    "F066": {
+     "m": "L",
+     "src": "https://f-droid.org/en/packages/com.cbouvat.android.saracroche",
+     "note": "hides SMS notifications from spam numbers"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/com.cbouvat.android.saracroche"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/com.cbouvat.android.saracroche",
+     "note": "FR, EN, DE, ES, IT"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Allow list and blocked log",
+     "description": "Personal allow lists and filtered call history",
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/com.cbouvat.android.saracroche"
+    }
+   ]
+  },
+  {
+   "id": "call-blocker-fdroid",
+   "name": "Call Blocker (com.callblocker)",
+   "vendor": "abelardodiaz",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "free",
+   "license": "GPL-3.0",
+   "availability": "Android 9+; F-Droid",
+   "status": "active (F-Droid release dated 2026-10-12)",
+   "sources": [
+    "https://f-droid.org/en/packages/com.callblocker/",
+    "https://gitlab.com/abelardodiaz/web26-050-call-blocker"
+   ],
+   "features": {
+    "F060": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/com.callblocker/"
+    },
+    "F063": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/com.callblocker/",
+     "note": "prefix blocking"
+    },
+    "F102": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/com.callblocker/",
+     "note": "no internet required"
+    },
+    "F103": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/com.callblocker/"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/com.callblocker/"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Encrypted backup",
+     "description": "Backup/restore with optional encryption",
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/com.callblocker/"
+    },
+    {
+     "name": "Blocked call history and dual SIM",
+     "description": "History of blocked calls; dual SIM support",
+     "m": "Y",
+     "src": "https://f-droid.org/en/packages/com.callblocker/"
+    }
+   ]
+  },
+  {
+   "id": "grapheneos-dialer",
+   "name": "GrapheneOS Dialer",
+   "vendor": "GrapheneOS",
+   "category": "foss",
+   "is_dialer": true,
+   "price": "free",
+   "license": "Apache-2.0",
+   "availability": "Preinstalled on GrapheneOS (Pixel devices)",
+   "status": "active (repo last commit 2026-09-11)",
+   "sources": [
+    "https://grapheneos.org/features",
+    "https://github.com/GrapheneOS/platform_packages_apps_Dialer"
+   ],
+   "features": {
+    "F079": {
+     "m": "Y",
+     "src": "https://grapheneos.org/features",
+     "note": "no regional restrictions or recording tone; legal duty on user"
+    },
+    "F104": {
+     "m": "Y",
+     "src": "https://github.com/GrapheneOS/platform_packages_apps_Dialer"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "ai-caller",
+   "name": "AiCaller (prototype)",
+   "vendor": "den72931-art",
+   "category": "foss",
+   "is_dialer": false,
+   "price": "free code; requires user's own LLM backend/API key",
+   "license": "no license file found (source visible; not verified as open source)",
+   "availability": "Android 10+; build from source only",
+   "status": "unclear: prototype (last commit 2026-10-14); all marks are README claims",
+   "sources": [
+    "https://github.com/den72931-art/ai-caller"
+   ],
+   "features": {
+    "F001": {
+     "m": "L",
+     "src": "https://github.com/den72931-art/ai-caller",
+     "note": "own log of screened calls"
+    },
+    "F035": {
+     "m": "L",
+     "src": "https://github.com/den72931-art/ai-caller",
+     "note": "auto-answers unknown or all callers"
+    },
+    "F062": {
+     "m": "L",
+     "src": "https://github.com/den72931-art/ai-caller",
+     "note": "silently rejects calls failing caller verification"
+    },
+    "F070": {
+     "m": "L",
+     "src": "https://github.com/den72931-art/ai-caller",
+     "note": "README claim; author warns call audio capture is unreliable"
+    },
+    "F072": {
+     "m": "L",
+     "src": "https://github.com/den72931-art/ai-caller",
+     "note": "transcript stored in call log; live view not stated"
+    },
+    "F074": {
+     "m": "L",
+     "src": "https://github.com/den72931-art/ai-caller",
+     "note": "configurable text greeting"
+    }
+   },
+   "extra_features": []
+  }
+ ],
+ "unconfirmed": [
+  "Rivo: no source published (LICENSE is proprietary); features are README/site/store claims. Which features need in-app purchase, and prices, not found.",
+  "Secure Dialer: verified from file names, strings and a few classes; actual two-way call recording, gesture features and 'hardware-backed' encryption claims not tested.",
+  "Right Dialer: full list of Pro-locked features and price not found; floating/pop-up call behaviour not verified; INTERNET permission may come from library manifests (F102 not marked).",
+  "LineageOS Dialer: whether reverse/forward lookup providers still work; no automatic call recording, visual voicemail greeting management or spam detection confirmed (spam classes look like stubs).",
+  "NovaDial and Fossify-derived forks: inherited features marked only where strings or source were seen; no auto-record in NovaDial found.",
+  "Koler: T9/contact search on keypad not present in the rewritten dialpad view model; swipe-to-answer not checked.",
+  "Fun Phone: STIR/SHAKEN indicator display not confirmed (blocking only).",
+  "No mature open-source Android AI call-answering or screening app found. CallShield-AI (github.com/jashwanthreddy21/CallShield-AI) looks like a hackathon demo and was excluded; ai-caller is a prototype.",
+  "Simple Dialer (SimpleMobileTools, predecessor of Fossify/Right Dialer): F-Droid page now 404, last commit 2024-06; discontinuation announcement not read, so no entry.",
+  "PhoneBlock Android app, SpamBlocker Extended fork and Jami not examined.",
+  "Last-activity dates come from GitHub commit/release Atom feeds (a commit may be automated, e.g. translations).",
+  "No apps were installed or tested."
+ ]
+}

@@ -1,0 +1,320 @@
+/* Phone theme: Material 3 Expressive.
+   Color roles (--md-*), spring easings and shapes are set by theme.js.
+   Sizes and corner radii follow AndroidX Compose Material 3 tokens. */
+.phone {
+  --surface: var(--md-surface-container);
+  --container: var(--md-surface-bright);
+  --container-high: var(--md-surface-container-highest);
+  --text: var(--md-on-surface);
+  --muted: var(--md-on-surface-variant);
+  --primary: var(--md-primary);
+  --on-primary: var(--md-on-primary);
+  --secondary: var(--md-secondary-container);
+  --on-secondary: var(--md-on-secondary-container);
+
+  /* Shape scale */
+  --xs: 4px; --sm: 8px; --md: 12px; --lg: 16px; --lg-inc: 20px; --xl: 28px; --xl-inc: 32px; --xxl: 48px;
+
+  /* Shape and size changes use the spatial spring; color uses the effects spring. */
+  --morph: border-radius var(--time-fast-spatial) var(--ease-fast-spatial),
+    background-color var(--time-effects) var(--ease-effects),
+    color var(--time-effects) var(--ease-effects);
+
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); color: var(--text);
+  border: 8px solid #050506; box-shadow: 0 0 0 2px #45474d; text-align: left;
+  font-family: 'Google Sans Flex Variable', system-ui, sans-serif;
+  font-size: 14px; line-height: 20px;
+}
+.phone h1, .phone h3, .clock, .keys b, .dialed { font-variation-settings: 'ROND' 100; }
+.status-bar { display: flex; justify-content: space-between; align-items: center; height: 38px; padding: 0 24px; font-size: 13px; font-weight: 600; flex: none; }
+.gesture-bar { height: 22px; display: grid; place-items: center; flex: none; }
+.gesture-bar i { width: 120px; height: 4px; border-radius: 4px; background: var(--text); opacity: 0.6; }
+.screen { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.content { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 20px; scrollbar-width: none; }
+.phone button { border: 0; background: none; }
+.phone input { background: var(--container-high); border: 0; border-radius: var(--xl); padding: 16px 20px; width: 100%; min-width: 0; font-size: 16px; }
+.phone input::placeholder { color: var(--muted); }
+.icon { line-height: 1; vertical-align: middle; user-select: none; }
+.good { color: var(--primary); }
+.bad { color: var(--md-error); }
+
+/* App bars */
+.top-bar { display: flex; align-items: center; gap: 4px; padding: 0 8px; min-height: 64px; flex: none; }
+.top-bar h1 { flex: 1; margin: 0 0 0 8px; font-size: 22px; line-height: 28px; font-weight: 500; }
+.top-actions { display: flex; }
+.top-bar.large { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: 'back . actions' 'title title title'; grid-template-rows: 64px 56px; min-height: 120px; }
+.top-bar.large > .icon-button { grid-area: back; }
+.top-bar.large .top-actions { grid-area: actions; }
+.top-bar.large h1 { grid-area: title; font-size: 36px; line-height: 44px; margin-left: 12px; }
+
+/* Icon buttons morph from round to square while pressed. */
+.phone .icon-button { width: 48px; height: 48px; flex: none; border-radius: 24px; display: grid; place-items: center; transition: var(--morph); }
+.phone .icon-button:hover { background: var(--container-high); }
+.phone .icon-button:active { border-radius: var(--md); }
+.phone .icon-button.end { background: var(--md-error); color: var(--md-on-error); }
+
+.search-bar { display: flex; align-items: center; min-height: 56px; background: var(--container); border-radius: var(--xl); padding: 4px; margin-bottom: 12px; flex: none; }
+.search-bar.flat { padding: 0 0 0 20px; gap: 8px; }
+.phone .search-field { flex: 1; text-align: left; color: var(--muted); font-size: 16px; padding: 12px 4px; }
+.phone .search-bar input { background: none; padding: 12px 4px; flex: 1; }
+
+/* Segmented lists */
+.section { margin-bottom: 16px; }
+.section h2, .label { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--primary); margin: 4px 8px 8px; }
+.label { margin-top: 20px; }
+.group { display: flex; flex-direction: column; gap: 2px; border-radius: var(--lg); overflow: hidden; }
+.group > * { background: var(--container); border-radius: var(--xs); }
+.phone .row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 72px; padding: 10px 16px; text-align: left; transition: var(--morph); }
+.phone .group > .row { background: var(--container); }
+.phone button.row:hover { background: var(--container-high); }
+.phone button.row:active { border-radius: var(--lg); }
+.row-icon { width: 24px; display: grid; place-items: center; color: var(--muted); flex: none; }
+.row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.row-title { font-size: 16px; line-height: 24px; font-weight: 500; }
+.row-sub { font-size: 14px; line-height: 20px; color: var(--muted); }
+.row-trailing { color: var(--muted); display: flex; align-items: center; }
+.row.danger, .row.danger .row-icon { color: var(--md-error); }
+
+/* Avatars use the dynamic color containers. */
+.avatar { border-radius: 50%; display: grid; place-items: center; flex: none; font-weight: 600; }
+.tone-0 { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+.tone-1 { background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); }
+.tone-2 { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+.tone-3 { background: var(--md-primary-fixed-dim); color: var(--md-on-primary-fixed); }
+.tone-4 { background: var(--md-tertiary-fixed-dim); color: var(--md-on-tertiary-fixed); }
+.tone-spam { background: var(--md-error-container); color: var(--md-on-error-container); }
+
+/* Expressive shapes on large avatars */
+.caller .avatar, .hero .avatar, .watch .avatar { border-radius: 0; clip-path: var(--shape-cookie); }
+.call-screen:has(.answer-area) .caller .avatar { animation: ringing 4s var(--ease-slow-spatial) infinite alternate; }
+@keyframes ringing {
+  0%, 20% { clip-path: var(--shape-cookie); }
+  45%, 60% { clip-path: var(--shape-sunny); }
+  85%, 100% { clip-path: var(--shape-clover); }
+}
+
+.fav-row { display: flex; gap: 16px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.fav-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.phone .fav { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; flex: none; padding: 0; }
+.fav .avatar { transition: var(--morph); }
+.fav:active .avatar { border-radius: var(--lg-inc); }
+.recent { display: flex; align-items: center; padding-right: 8px; }
+.recent .row { flex: 1; }
+.phone .recent .row:hover { background: none; }
+.recent.missed .row-title, .recent.blocked .row-title { color: var(--md-error); }
+
+/* Filter chips */
+.chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-bottom: 16px; flex: none; }
+.chips.wrap { flex-wrap: wrap; }
+.phone .chip { display: inline-flex; align-items: center; gap: 8px; height: 32px; border: 1px solid var(--md-outline-variant); border-radius: var(--sm); padding: 0 16px; white-space: nowrap; font-size: 14px; font-weight: 500; flex: none; transition: var(--morph); }
+.phone .chip.on { background: var(--secondary); color: var(--on-secondary); border-color: transparent; padding-left: 8px; }
+.phone .chip:active { border-radius: var(--lg); }
+
+/* Connected button group */
+.button-group { display: flex; gap: 2px; margin-bottom: 16px; flex: none; }
+.phone .button-group button { flex: 1 1 auto; height: 40px; padding: 0 10px; background: var(--secondary); color: var(--on-secondary); border-radius: var(--sm); font-weight: 500; white-space: nowrap; transition: var(--morph), flex-grow var(--time-fast-spatial) var(--ease-fast-spatial); }
+.phone .button-group button:first-child { border-top-left-radius: 20px; border-bottom-left-radius: 20px; }
+.phone .button-group button:last-child { border-top-right-radius: 20px; border-bottom-right-radius: 20px; }
+.phone .button-group button:active { border-radius: var(--xs); flex-grow: 1.4; }
+.phone .button-group button[aria-pressed='true'] { background: var(--md-secondary); color: var(--md-on-secondary); border-radius: 20px; }
+
+/* Flexible navigation bar */
+.nav-bar { display: flex; height: 64px; align-items: center; background: var(--md-surface-container-high); flex: none; }
+.phone .nav-bar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted); }
+.phone .nav-bar button.on { color: var(--md-secondary); font-weight: 700; }
+.nav-bar .pill { width: 56px; height: 32px; border-radius: 16px; display: grid; place-items: center; }
+.nav-bar .on .pill { background: var(--secondary); color: var(--on-secondary); animation: indicator var(--time-spatial) var(--ease-spatial); }
+@keyframes indicator { from { width: 32px; } to { width: 56px; } }
+
+/* Buttons: small 40, medium 56, large 96 */
+.phone .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 20px; background: var(--secondary); color: var(--on-secondary); font-size: 14px; font-weight: 600; transition: var(--morph); }
+.phone .button:active { border-radius: var(--sm); }
+.phone .button.filled { background: var(--primary); color: var(--on-primary); }
+.phone .button.call { background: var(--md-call); color: var(--md-on-call); }
+.phone .button.end { background: var(--md-error); color: var(--md-on-error); }
+.phone .actions-row .button, .phone .stack .button { min-height: 56px; border-radius: 28px; }
+.phone .actions-row .button:active, .phone .stack .button:active { border-radius: var(--md); }
+.phone .button.wide, .phone .tap-answer .button { min-height: 96px; border-radius: 48px; font-size: 24px; line-height: 32px; font-weight: 500; flex: none; }
+.phone .button.wide { width: 100%; }
+.phone .button.wide .icon, .phone .tap-answer .button .icon { font-size: 32px; }
+.phone .button.wide:active, .phone .tap-answer .button:active { border-radius: var(--lg); }
+.actions-row { display: flex; justify-content: center; gap: 8px; margin-bottom: 16px; }
+.actions-row > * { flex: 1; }
+.phone .actions-row .button { padding: 0 8px; }
+.stack { display: flex; flex-direction: column; gap: 8px; margin-top: 20px; }
+
+.phone .banner { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 16px; border-radius: var(--lg-inc); background: var(--secondary); color: var(--on-secondary); margin-bottom: 16px; line-height: 20px; }
+.phone .banner.warn { background: var(--md-warn-container); color: var(--md-on-warn-container); }
+
+/* Keypad */
+.keypad-screen { display: flex; flex-direction: column; }
+.matches { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; }
+.matches .row { background: var(--container); border-radius: var(--xs); }
+.matches .row:first-child { border-top-left-radius: var(--lg); border-top-right-radius: var(--lg); }
+.matches .row:last-child { border-bottom-left-radius: var(--lg); border-bottom-right-radius: var(--lg); }
+.dialed { display: flex; align-items: center; justify-content: center; min-height: 64px; font-size: 36px; line-height: 44px; position: relative; flex: none; }
+.dialed .icon-button { position: absolute; right: 0; }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; flex: none; }
+.phone .keys button { height: 64px; border-radius: 32px; background: var(--container); display: flex; flex-direction: column; align-items: center; justify-content: center; transition: var(--morph); }
+.phone .keys button:active { border-radius: var(--lg); background: var(--secondary); color: var(--on-secondary); }
+.keys b { font-size: 28px; font-weight: 500; line-height: 32px; }
+.keys small { font-size: 11px; line-height: 14px; font-weight: 500; letter-spacing: 0.1em; color: var(--muted); }
+.dial-actions { margin-top: 12px; display: flex; justify-content: center; }
+.phone .dial-actions .button { width: 66%; }
+
+.hero { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 0 20px; }
+.hero h3 { margin: 12px 0 2px; font-size: 32px; line-height: 40px; font-weight: 600; }
+.hero p { margin: 0; color: var(--muted); }
+.footnote { text-align: center; color: var(--muted); font-size: 12px; line-height: 16px; }
+.quote { margin: 0; padding: 20px; font-size: 16px; line-height: 24px; }
+
+/* Calling cards */
+.card-preview { height: 330px; border-radius: var(--xl); padding: 28px; color: #fff; }
+.card-preview h3, .call-screen.card .caller h3 { margin: 0; font-size: 72px; line-height: 1; }
+.art-0 { background: linear-gradient(160deg, #1e4f8f, #6c2e7d 60%, #d0705a); }
+.art-1 { background: radial-gradient(circle at 70% 25%, #f2b261, transparent 35%), linear-gradient(170deg, #12343b, #2d6a62 55%, #0d1d21); }
+.art-2 { background: linear-gradient(200deg, #7b1e3a, #2b1055); }
+.art-3 { background: repeating-linear-gradient(135deg, #25303b 0 26px, #33414f 26px 52px); }
+.font-0 h3 { font-stretch: 150%; font-weight: 800; text-transform: uppercase; }
+.font-1 h3 { font-weight: 900; font-stretch: 60%; }
+.font-2 h3 { font-weight: 200; }
+.swatches { display: flex; gap: 12px; margin-bottom: 4px; }
+.phone .swatches button { width: 56px; height: 56px; border-radius: 28px; transition: border-radius var(--time-fast-spatial) var(--ease-fast-spatial); }
+.phone .swatches button.art-0 { background: linear-gradient(160deg, #1e4f8f, #d0705a); }
+.phone .swatches button.art-1 { background: linear-gradient(170deg, #f2b261, #12343b); }
+.phone .swatches button.art-2 { background: linear-gradient(200deg, #7b1e3a, #2b1055); }
+.phone .swatches button.art-3 { background: repeating-linear-gradient(135deg, #25303b 0 8px, #4a5d70 8px 16px); }
+.phone .swatches button.on { border-radius: var(--lg); outline: 3px solid var(--primary); outline-offset: 2px; }
+.phone .swatches .add { background: var(--container-high); }
+.seeds { display: flex; gap: 12px; padding: 0 4px; }
+.phone .seeds button { width: 56px; height: 56px; border-radius: 28px; background: var(--seed); color: #fff; transition: border-radius var(--time-fast-spatial) var(--ease-fast-spatial); }
+.phone .seeds button[aria-pressed='true'] { border-radius: var(--lg); }
+
+/* Call screens */
+.call-screen { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 16px 12px; gap: 12px; }
+.call-screen.card { color: #fff; }
+.caller { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
+.caller h3 { margin: 0 0 4px; font-size: 36px; line-height: 44px; font-weight: 600; }
+.caller p { margin: 0; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.caller .avatar { margin-top: 16px; }
+.caller.compact { flex: none; padding: 8px 0; }
+.call-screen.card .caller { justify-content: flex-start; padding-top: 40px; }
+.call-screen.card .caller p { color: #e8eeee; }
+.answer-area { flex: none; }
+.swipe { display: flex; align-items: center; justify-content: space-between; height: 96px; border-radius: 48px; background: var(--container); color: var(--text); padding: 0 20px; position: relative; }
+.swipe-hint { display: flex; align-items: center; gap: 6px; font-weight: 500; }
+.swipe-hint.decline { color: var(--md-error); }
+.phone .swipe .knob { position: absolute; left: calc(50% - 48px); width: 96px; height: 80px; border-radius: 40px; background: var(--md-call); color: var(--md-on-call); touch-action: none; cursor: grab; transition: border-radius var(--time-fast-spatial) var(--ease-fast-spatial), transform var(--time-fast-effects) linear; }
+.phone .swipe .knob:active { border-radius: var(--xl); }
+.tap-answer { display: flex; gap: 8px; flex: none; }
+.phone .tap-answer .button { flex: 1; }
+
+.screen-head { display: flex; align-items: center; gap: 12px; }
+.screen-head > div { flex: 1; display: flex; flex-direction: column; }
+.screen-head b { font-size: 16px; line-height: 24px; }
+.screen-head span { color: var(--muted); }
+.call-screen > .content { padding: 4px 0; }
+.bubbles { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.bubble { margin: 0; max-width: 82%; padding: 12px 16px; border-radius: var(--lg-inc); font-size: 16px; line-height: 24px; }
+.bubble small { display: block; font-size: 11px; line-height: 16px; font-weight: 600; opacity: 0.75; }
+.bubble.them { background: var(--container); align-self: flex-start; border-bottom-left-radius: var(--xs); }
+.bubble.me { background: var(--md-primary-container); color: var(--md-on-primary-container); align-self: flex-end; border-bottom-right-radius: var(--xs); }
+.speak-bar { display: flex; gap: 8px; }
+.phone .speak-bar button { width: 56px; height: 56px; flex: none; border-radius: var(--lg); background: var(--primary); color: var(--on-primary); transition: var(--morph); }
+.phone .speak-bar button:active { border-radius: var(--xl); }
+
+.recording-pill { align-self: center; display: flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: var(--lg-inc); background: var(--md-error-container); color: var(--md-on-error-container); font-weight: 500; }
+.recording-pill i, .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--md-error); }
+.recording-pill i { background: currentColor; }
+.phone .live-peek { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 16px; border-radius: var(--xl); background: var(--container); text-align: left; }
+.live-peek span:not(.icon) { flex: 1; }
+
+/* In-call toggle buttons: round when off, square when on */
+.controls { display: grid; gap: 12px 8px; }
+.controls.four { grid-template-columns: repeat(4, 1fr); }
+.controls.two { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.phone .control { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; font-weight: 500; padding: 0; }
+.control > span { width: 100%; height: 64px; border-radius: 32px; background: var(--container); display: grid; place-items: center; transition: var(--morph); }
+.control.on > span { background: var(--primary); color: var(--on-primary); border-radius: var(--lg); }
+.control:active > span { border-radius: var(--md); }
+.phone .controls.two .control { flex-direction: row; gap: 12px; height: 56px; border-radius: 28px; background: var(--container); padding: 0 20px; font-size: 14px; transition: var(--morph); }
+.controls.two .control > span { width: auto; height: auto; background: none; }
+.phone .controls.two .control.on { background: var(--primary); color: var(--on-primary); border-radius: var(--lg); }
+.phone .controls.two .control:active { border-radius: var(--md); }
+.note-input { margin-bottom: 8px; flex: none; }
+.keys.tonal { margin-top: 4px; }
+.call-screen .keys button { height: 56px; }
+.sheet { flex: 1; min-height: 0; overflow-y: auto; background: var(--container); border-radius: var(--xl); padding: 8px 0; scrollbar-width: none; }
+.sheet h2 { font-size: 14px; line-height: 20px; color: var(--primary); margin: 8px 20px 4px; }
+.phone .sheet .row { min-height: 48px; padding-block: 4px; }
+
+.shade { flex: 1; overflow-y: auto; padding: 16px; background: linear-gradient(var(--md-surface-container-highest), var(--surface)); }
+.clock { font-size: 88px; line-height: 96px; font-weight: 400; margin: 20px 0; text-align: center; }
+.notification { background: var(--container); border-radius: var(--xs); margin-bottom: 2px; overflow: hidden; }
+.notification:first-of-type { border-top-left-radius: var(--xl); border-top-right-radius: var(--xl); }
+.notification:last-of-type { border-bottom-left-radius: var(--xl); border-bottom-right-radius: var(--xl); }
+.notification .actions-row { padding: 0 12px; margin-bottom: 12px; }
+.phone .notification .actions-row .button { min-height: 40px; border-radius: 20px; }
+
+.tabs { display: flex; border-bottom: 1px solid var(--md-outline-variant); margin-bottom: 16px; }
+.phone .tabs button { flex: 1; height: 48px; color: var(--muted); font-weight: 500; position: relative; }
+.phone .tabs button.on { color: var(--primary); font-weight: 700; }
+.tabs button.on::after { content: ''; position: absolute; bottom: 0; left: 28%; right: 28%; height: 3px; border-radius: 3px 3px 0 0; background: var(--primary); }
+.message p { margin: 0; padding: 0 16px 16px 72px; color: var(--muted); }
+.message.unread .row-title { font-weight: 800; }
+.message.unread p { color: var(--text); }
+.phone .group .message .row { background: none; }
+
+/* Audio player with wavy progress */
+.player { display: flex; align-items: center; gap: 12px; background: var(--container); border-radius: var(--xxl); padding: 12px 20px 12px 12px; margin-bottom: 16px; font-size: 12px; font-weight: 500; flex: none; }
+.phone .player button { width: 56px; height: 56px; flex: none; border-radius: 28px; background: var(--primary); color: var(--on-primary); transition: var(--morph); }
+.phone .player button:has(.icon):active { border-radius: var(--md); }
+.phone .player button[aria-label='Pause'] { border-radius: var(--lg); }
+.wavy { flex: 1; min-width: 0; height: 20px; }
+.wavy path { fill: none; stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.wavy .wave-line { stroke: var(--primary); }
+.wavy .track-line { stroke: var(--secondary); }
+.wavy .stop { fill: var(--primary); }
+.wavy.playing .wave-line { animation: flow 1s linear infinite; }
+@keyframes flow { to { transform: translateX(40px); } }
+
+/* Shape-morphing loading indicator */
+.loading { display: inline-grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 50%; background: var(--md-primary-container); }
+.loading i { width: 38px; height: 38px; background: var(--md-on-primary-container); clip-path: var(--shape-cookie); animation: morph 4.2s var(--ease-spatial) infinite; }
+.caller .loading { width: 24px; height: 24px; }
+.caller .loading i { width: 19px; height: 19px; }
+@keyframes morph {
+  0% { clip-path: var(--shape-cookie); transform: rotate(0deg); }
+  20% { clip-path: var(--shape-pentagon); transform: rotate(72deg); }
+  40% { clip-path: var(--shape-oval); transform: rotate(144deg); }
+  60% { clip-path: var(--shape-sunny); transform: rotate(216deg); }
+  80% { clip-path: var(--shape-clover); transform: rotate(288deg); }
+  100% { clip-path: var(--shape-cookie); transform: rotate(360deg); }
+}
+
+/* Switch */
+.switch { width: 52px; height: 32px; border-radius: 16px; border: 2px solid var(--md-outline); background: var(--md-surface-container-highest); position: relative; flex: none; transition: background-color var(--time-effects) var(--ease-effects); }
+.switch > span { position: absolute; top: 6px; left: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--md-outline); display: grid; place-items: center; transition: all var(--time-fast-spatial) var(--ease-fast-spatial); }
+.switch.on { background: var(--primary); border-color: var(--primary); }
+.switch.on > span { top: 2px; left: 22px; width: 24px; height: 24px; background: var(--on-primary); color: var(--md-on-primary-container); }
+.row:active .switch > span { top: 0; left: 0; width: 28px; height: 28px; }
+.row:active .switch.on > span { left: 20px; }
+
+/* Watch and car concepts */
+.watch { width: 240px; height: 240px; margin: 4px auto 20px; border-radius: 50%; background: #000; color: #fff; border: 8px solid #3b3d42; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.watch > span:not(.avatar) { font-size: 12px; color: #aaa; }
+.watch div { display: flex; gap: 8px; margin-top: 4px; }
+.phone .watch button { width: 48px; height: 48px; border-radius: 24px; background: #33353a; color: #fff; }
+.phone .watch button.end { background: var(--md-error); color: var(--md-on-error); }
+.phone .watch button.call { background: var(--md-call); color: var(--md-on-call); border-radius: var(--lg); }
+.car { border: 6px solid #33353a; border-radius: var(--xl); background: #0b0c0e; color: #fff; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.car > div { display: flex; gap: 12px; align-items: center; }
+.car > div > .button { flex: 1; }
+.phone .car .button { min-height: 56px; border-radius: 28px; }
+.car p { margin: 0; display: flex; flex-direction: column; }
+.car p span { color: #aaa; }
+
+@media (prefers-reduced-motion: reduce) {
+  .phone * { animation: none !important; transition: none !important; }
+}

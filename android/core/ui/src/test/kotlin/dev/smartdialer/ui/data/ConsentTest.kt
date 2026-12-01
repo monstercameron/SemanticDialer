@@ -1,0 +1,46 @@
+package dev.smartdialer.ui.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class ConsentTest {
+    private fun at(region: String) = PlaceStore().apply {
+        places.add(Place("test", "Test", "home", region))
+        hereId = "test"
+    }
+
+    @Test
+    fun oneStrictSideMakesTheCallStrict() {
+        assertEquals(ConsentRule.All, at("US-TX").evaluate("x", "(415) 555-0112").level)
+        assertEquals(ConsentRule.One, at("US-TX").evaluate("x", "(503) 555-0107").level)
+    }
+
+    @Test
+    fun aContactRegionCanOnlyTighten() {
+        val strictNumber = at("US-TX").apply { contactRegion["x"] = "US-OR" }
+        assertEquals(ConsentRule.All, strictNumber.evaluate("x", "(415) 555-0112").level)
+        val looseNumber = at("US-TX").apply { contactRegion["x"] = "US-CA" }
+        assertEquals(ConsentRule.All, looseNumber.evaluate("x", "(503) 555-0107").level)
+        val unknownNumber = at("US-TX").apply { contactRegion["x"] = "US-OR" }
+        assertEquals(ConsentRule.Unknown, unknownNumber.evaluate("x", "555").level)
+    }
+
+    @Test
+    fun disputedCountsAsEveryoneAndUnknownAsks() {
+        assertEquals(ConsentRule.All, at("US-MI").evaluate("x", "(503) 555-0107").level)
+        assertEquals(ConsentAction.Ask, at("nowhere").evaluate("x", "(503) 555-0107").action)
+    }
+
+    @Test
+    fun strictCallsNeverRecordSilently() {
+        val store = at("US-TX").apply { everyone = ConsentAction.Quiet; unknown = ConsentAction.Quiet }
+        assertEquals(ConsentAction.Ask, store.evaluate("x", "(415) 555-0112").action)
+        assertEquals(ConsentAction.Ask, store.evaluate("x", "555").action)
+    }
+
+    @Test
+    fun aNeverRecordPlaceWins() {
+        val store = PlaceStore().apply { hereId = "gym" }
+        assertEquals(ConsentAction.Off, store.evaluate("Mom").action)
+    }
+}

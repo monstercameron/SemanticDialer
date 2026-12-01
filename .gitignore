@@ -1,0 +1,44 @@
+# Android and Gradle
+build/
+.gradle/
+.kotlin/
+.cxx/
+captures/
+local.properties
+*.apk
+*.aab
+*.hprof
+
+# Android Studio
+.idea/
+*.iml
+
+# Mockup
+node_modules/
+mockup/dist/
+
+# Python
+__pycache__/
+*.pyc
+
+# Signing keys and secrets: never commit these
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties
+.env
+.env.*
+
+# Speech and summary models (large; import them yourself)
+*.onnx
+*.gguf
+*.litertlm
+*.tflite
+
+# Local tool settings, logs and system files
+.claude/settings.local.json
+*.log
+Thumbs.db
+desktop.ini
+.DS_Store

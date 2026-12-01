@@ -1,0 +1,39 @@
+id,priority,decided
+F001,Must-have,assumed basic
+F003,Must-have,assumed basic
+F004,Must-have,assumed basic
+F070,Must-have,question 1
+F072,Must-have,question 1
+F071,Must-have,question 2
+F073,Must-have,question 3
+F074,Must-have,question 3
+F075,Skip,question 4
+F076,Skip,question 5
+F086,Nice-to-have,question 6
+F079,Must-have,question 7
+F080,Must-have,question 7
+F081,Must-have,question 8
+F082,Must-have,question 8
+F083,Must-have,question 9
+F084,Skip,question 10
+F085,Nice-to-have,question 11
+F053,Must-have,question 12
+F062,Must-have,question 12
+F063,Must-have,question 13
+F065,Must-have,question 13
+F050,Nice-to-have,question 14
+F052,Nice-to-have,question 14
+F090,Nice-to-have,question 15
+F091,Nice-to-have,question 15
+F030,Must-have,question 16
+F018,Nice-to-have,question 17
+F033,Must-have,question 18
+F113,Must-have,question 19
+F114,Must-have,question 19
+F102,Must-have,question 20
+F031,Must-have,requested: photo / GIF / video portraits
+F120,Must-have,requested: custom ringtones
+F121,Must-have,requested: per-contact sound and silence
+F122,Must-have,requested: vibration melodies
+F123,Must-have,requested: location call tagging
+F124,Must-have,requested: location recording compliance

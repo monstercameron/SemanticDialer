@@ -1,0 +1,47 @@
+/* Typography portraits. Sizes use the portrait's own width and height, so one design fits every screen. */
+.type-art { container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--ink-ground); color: var(--ink-main); font-family: 'Google Sans Flex Variable', system-ui, sans-serif; font-variation-settings: 'ROND' 100; line-height: 0.82; user-select: none; text-transform: uppercase; }
+.type-art svg { display: block; width: 100%; flex: none; }
+.type-art text { font-size: 27px; font-family: inherit; fill: currentColor; }
+.type-art .ink-0 { color: var(--ink-main); }
+.type-art .ink-1 { color: var(--ink-deep); }
+.type-art .ink-2 { color: var(--ink-accent); }
+.type-art.weight-0 { font-weight: 800; font-stretch: 125%; }
+.type-art.weight-1 { font-weight: 900; font-stretch: 60%; }
+.type-art.weight-2 { font-weight: 200; font-stretch: 100%; }
+
+/* Two giant, overlapping initials */
+.type-initials span { font-size: min(92cqw, 52cqh); }
+.type-initials span:nth-child(2) { color: var(--ink-accent); margin-top: -0.16em; transform: translateX(16%); mix-blend-mode: screen; }
+.type-initials span:first-child:not(:only-child) { transform: translateX(-16%); }
+
+/* The first name repeated down the screen */
+.type-stack { justify-content: flex-start; }
+
+/* Each part of the name as wide as the screen */
+.type-poster { padding-inline: 2%; gap: 1cqh; }
+
+/* One word running up the screen */
+.type-vertical span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-size: min(78cqw, calc(108cqh / var(--letters))); }
+
+/* Rows whose width and weight breathe, using the variable font */
+.type-flow span { font-size: 19cqw; line-height: 0.92; white-space: nowrap; animation: flow-type 3.6s ease-in-out infinite alternate; }
+.type-flow span:nth-child(3n + 2) { color: var(--ink-accent); }
+.type-flow span:nth-child(3n) { color: var(--ink-deep); }
+@keyframes flow-type {
+  from { font-stretch: 40%; font-weight: 150; }
+  to { font-stretch: 140%; font-weight: 950; }
+}
+.type-art.paused span { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .type-flow span { animation-play-state: paused; } }
+
+/* On a call screen the artwork carries the name, so the label stays small. */
+.call-screen.card.typo .caller { justify-content: flex-start; padding-top: 20px; }
+.call-screen.card.typo .caller h3 { font-size: 28px; line-height: 36px; font-weight: 600; font-stretch: 100%; text-transform: none; }
+/* A backing behind the label keeps it readable over large letters. */
+.call-screen.card.typo .caller h3, .call-screen.card.typo .caller p { padding: 4px 16px; border-radius: 24px; background: rgb(0 0 0 / 0.6); }
+/* Letters behind an active call are dimmed further than a photo. */
+.screen > .portrait.type-art.backdrop::after { opacity: 0.85; }
+
+.type-choices { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
+.phone .type-choices button { position: relative; aspect-ratio: 3 / 5; border-radius: var(--md); overflow: hidden; transition: border-radius var(--time-fast-spatial) var(--ease-fast-spatial); }
+.phone .type-choices button[aria-pressed='true'] { border-radius: var(--xl); outline: 3px solid var(--primary); outline-offset: 2px; }

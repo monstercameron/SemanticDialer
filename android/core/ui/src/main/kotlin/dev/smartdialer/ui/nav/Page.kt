@@ -1,0 +1,46 @@
+package dev.smartdialer.ui.nav
+
+/** Which feature module draws a page. */
+enum class Area { Everyday, Portraits, Sound, Places, Calls, Records, Settings }
+
+/** Every designed page. The mockup (mockup/src/pages.js) is the design reference. */
+enum class Page(val title: String, val area: Area) {
+    Home("Home", Area.Everyday),
+    Keypad("Keypad", Area.Everyday),
+    Search("Search", Area.Everyday),
+    Contacts("Contacts", Area.Everyday),
+    Contact("Contact", Area.Everyday),
+    History("Call history", Area.Everyday),
+    Portraits("Portraits", Area.Portraits),
+    PortraitEditor("Portrait editor", Area.Portraits),
+    Sounds("Sounds and vibration", Area.Sound),
+    ContactSound("Sound for one person", Area.Sound),
+    Ringtones("Ringtone picker", Area.Sound),
+    Vibration("Vibration melodies", Area.Sound),
+    VibrationEditor("Melody editor", Area.Sound),
+    Places("Places and tags", Area.Places),
+    PlaceEditor("Place editor", Area.Places),
+    RecordingRules("Recording rules", Area.Places),
+    Incoming("Incoming call", Area.Calls),
+    IncomingPortrait("Incoming with portrait", Area.Calls),
+    Screening("Screening", Area.Calls),
+    InCall("In call", Area.Calls),
+    InCallKeypad("In-call keypad and audio", Area.Calls),
+    LiveTranscript("Live transcript", Area.Calls),
+    TwoCalls("Two calls", Area.Calls),
+    AfterCall("After the call", Area.Calls),
+    Messages("Messages", Area.Records),
+    Message("Message", Area.Records),
+    Recordings("Recordings", Area.Records),
+    CallNotes("Call notes", Area.Records),
+    Setup("Setup", Area.Settings),
+    Settings("Settings", Area.Settings),
+    Blocking("Spam and blocking", Area.Settings),
+    Rule("Rule editor", Area.Settings),
+    ScreeningSettings("Call screening", Area.Settings),
+    TakeMessage("Take a message", Area.Settings),
+    RecordingSettings("Call recording", Area.Settings),
+    OfflineData("Offline data", Area.Settings),
+    Gestures("Gestures", Area.Settings),
+    Appearance("Appearance", Area.Settings),
+}

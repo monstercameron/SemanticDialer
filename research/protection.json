@@ -1,0 +1,2725 @@
+{
+ "apps": [
+  {
+   "id": "hiya-spam-blocker",
+   "name": "Hiya: Spam Blocker & Caller ID",
+   "vendor": "Hiya",
+   "category": "protection",
+   "is_dialer": true,
+   "price": "freemium; Premium price not confirmed for Google Play (secondary: US App Store $3.99/month or $24.99/year); 7-day trial",
+   "license": "proprietary",
+   "availability": "Android; Call Screener, AI voice and fraud detection US/Canada only. Call Screener needs Premium, a single active SIM, a supported carrier and call forwarding (Google Fi not named)",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.webascender.callerid",
+    "https://apphelp.hiya.com/en/articles/8-what-is-hiya-spam-blocker-premium",
+    "https://apphelp.hiya.com/en/articles/32-how-to-use-call-screener-on-android",
+    "https://apphelp.hiya.com/en/articles/31-visual-voicemail-setup-and-troubleshooting",
+    "https://apphelp.hiya.com/en/articles/43-make-call-screener-screen-calls-the-way-you-want",
+    "https://apphelp.hiya.com/en/articles/1-how-to-set-up-hiya-spam-blocker-for-android"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://apphelp.hiya.com/en/articles/1-how-to-set-up-hiya-spam-blocker-for-android",
+     "note": "set as default phone app; Calls tab"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://apphelp.hiya.com/en/articles/37-how-to-look-up-a-phone-number",
+     "note": "Keypad tab"
+    },
+    "F050": {
+     "m": "Y",
+     "src": "https://apphelp.hiya.com/en/articles/8-what-is-hiya-spam-blocker-premium",
+     "note": "free: known businesses and spam numbers; individuals need Premium (not offered in Europe)"
+    },
+    "F052": {
+     "m": "P",
+     "src": "https://apphelp.hiya.com/en/articles/8-what-is-hiya-spam-blocker-premium",
+     "note": "name/identity lookup is Premium with a monthly allowance; free shows spam reputation"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://apphelp.hiya.com/en/articles/8-what-is-hiya-spam-blocker-premium"
+    },
+    "F059": {
+     "m": "Y",
+     "src": "https://apphelp.hiya.com/en/articles/42-get-the-most-out-of-hiya-spam-blocker"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://apphelp.hiya.com/en/articles/26-how-to-block-and-unblock-specific-numbers"
+    },
+    "F061": {
+     "m": "Y",
+     "src": "https://apphelp.hiya.com/en/articles/42-get-the-most-out-of-hiya-spam-blocker",
+     "note": "private numbers and contacts-only; tier for these toggles not stated"
+    },
+    "F062": {
+     "m": "P",
+     "src": "https://apphelp.hiya.com/en/articles/8-what-is-hiya-spam-blocker-premium",
+     "note": "auto-block scam and nuisance calls"
+    },
+    "F063": {
+     "m": "Y",
+     "src": "https://apphelp.hiya.com/en/articles/8-what-is-hiya-spam-blocker-premium",
+     "note": "country code, area code, prefix"
+    },
+    "F056": {
+     "m": "Y",
+     "src": "https://apphelp.hiya.com/en/articles/8-what-is-hiya-spam-blocker-premium",
+     "note": "spoof protection settings listed as free"
+    },
+    "F070": {
+     "m": "P",
+     "src": "https://apphelp.hiya.com/en/articles/32-how-to-use-call-screener-on-android",
+     "note": "US/Canada; Android 15+ per help page"
+    },
+    "F072": {
+     "m": "P",
+     "src": "https://apphelp.hiya.com/en/articles/32-how-to-use-call-screener-on-android",
+     "note": "US/Canada"
+    },
+    "F073": {
+     "m": "P",
+     "src": "https://apphelp.hiya.com/en/articles/31-visual-voicemail-setup-and-troubleshooting",
+     "note": "part of Call Screener"
+    },
+    "F090": {
+     "m": "P",
+     "src": "https://apphelp.hiya.com/en/articles/31-visual-voicemail-setup-and-troubleshooting",
+     "note": "part of Call Screener"
+    },
+    "F091": {
+     "m": "P",
+     "src": "https://apphelp.hiya.com/en/articles/31-visual-voicemail-setup-and-troubleshooting",
+     "note": "part of Call Screener"
+    },
+    "F074": {
+     "m": "P",
+     "src": "https://apphelp.hiya.com/en/articles/32-how-to-use-call-screener-on-android",
+     "note": "screener greeting, voice; English/French"
+    },
+    "F092": {
+     "m": "P",
+     "src": "https://apphelp.hiya.com/en/articles/32-how-to-use-call-screener-on-android",
+     "note": "custom voicemail greeting recording"
+    },
+    "F084": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.webascender.callerid",
+     "note": "US/Canada only; paid status per help page (Call Screener/In Call Protection)"
+    },
+    "F089": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.webascender.callerid",
+     "note": "US/Canada only; paid status per help page (Call Screener/In Call Protection)"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "hiya-ai-phone",
+   "name": "Hiya AI Phone & Call Assistant",
+   "vendor": "Hiya",
+   "category": "protection",
+   "is_dialer": true,
+   "price": "free download, subscription required for all features; $9.99/month (Jan 2025 press, secondary); trial 14 days",
+   "license": "proprietary",
+   "availability": "Android and iOS; US only per hiya.com",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.hiyaphone.ai",
+    "https://blog.hiya.com/introducing-hiya-ai-phone-revolutionizing-your-phone-conversations",
+    "https://www.helpnetsecurity.com/2025/01/28/hiya-ai-phone/",
+    "https://hiya.com/products/apps/hiya-ai-phone"
+   ],
+   "features": {
+    "F062": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.hiyaphone.ai",
+     "note": "which features are free is not stated"
+    },
+    "F070": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.hiyaphone.ai",
+     "note": "which features are free is not stated"
+    },
+    "F053": {
+     "m": "P",
+     "src": "https://www.helpnetsecurity.com/2025/01/28/hiya-ai-phone/",
+     "note": "scam protection"
+    },
+    "F084": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.hiyaphone.ai"
+    },
+    "F089": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.hiyaphone.ai"
+    },
+    "F082": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.hiyaphone.ai",
+     "note": "transcripts and summaries of calls"
+    },
+    "F083": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.hiyaphone.ai",
+     "note": "transcripts and summaries of calls"
+    },
+    "F080": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.hiyaphone.ai",
+     "note": "automatic transcription of calls with audio stored on device; incognito mode to skip"
+    },
+    "F090": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.hiyaphone.ai",
+     "note": "visual voicemail with AI-voice detection"
+    },
+    "F091": {
+     "m": "P",
+     "src": "https://blog.hiya.com/introducing-hiya-ai-phone-revolutionizing-your-phone-conversations",
+     "note": "voicemail transcripts and summaries"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Calendar event extraction",
+     "description": "Pulls events from calls to add to calendar",
+     "m": "P",
+     "src": "https://www.helpnetsecurity.com/2025/01/28/hiya-ai-phone/"
+    },
+    {
+     "name": "Incognito mode",
+     "description": "Skip transcription and summary for a sensitive call",
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.hiyaphone.ai"
+    }
+   ]
+  },
+  {
+   "id": "robokiller",
+   "name": "Robokiller",
+   "vendor": "Mosaic / Bending Spoons",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "paid subscription, 7-day trial; $4.99/month or $39.99/year (vendor comparison page); Call Screening needs the Premium+ tier (its price not confirmed)",
+   "license": "proprietary",
+   "availability": "US and Canada; needs conditional call forwarding for screening/Answer Bots. Vendor manual setup lists a Google Fi forwarding code (**004*9852028060#)",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.robokiller.app",
+    "https://support.robokiller.com/hc/en-us/articles/360039067012-How-does-Call-Screening-work",
+    "https://support.robokiller.com/hc/en-us/articles/360040403771-How-does-voicemail-work",
+    "https://support.robokiller.com/hc/en-us/articles/17677056875796-How-does-Robokiller-know-which-calls-to-block",
+    "https://robokiller.com/compare/robokiller-vs-truecaller/index.html",
+    "https://support.robokiller.com/hc/en-us/articles/24525132716052-I-m-having-issues-with-Call-Forwarding-due-to-my-Access-Number-How-can-I-manually-reprogram-it"
+   ],
+   "features": {
+    "F001": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.robokiller.app",
+     "note": "missed/blocked calls list"
+    },
+    "F021": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.robokiller.app",
+     "note": "can be default SMS app; blocks spam texts"
+    },
+    "F066": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.robokiller.app",
+     "note": "can be default SMS app; blocks spam texts"
+    },
+    "F053": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.robokiller.app"
+    },
+    "F059": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.robokiller.app"
+    },
+    "F060": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.robokiller.app"
+    },
+    "F062": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.robokiller.app"
+    },
+    "F056": {
+     "m": "P",
+     "src": "https://support.robokiller.com/hc/en-us/articles/17677056875796-How-does-Robokiller-know-which-calls-to-block",
+     "note": "detects and blocks spoofed calls"
+    },
+    "F063": {
+     "m": "P",
+     "src": "https://support.robokiller.com/hc/en-us/articles/17677056875796-How-does-Robokiller-know-which-calls-to-block",
+     "note": "block a number or range"
+    },
+    "F068": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.robokiller.app",
+     "note": "Answer Bots"
+    },
+    "F070": {
+     "m": "P",
+     "src": "https://support.robokiller.com/hc/en-us/articles/360039067012-How-does-Call-Screening-work",
+     "note": "Premium+ only on Android"
+    },
+    "F072": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.robokiller.app",
+     "note": "real-time transcript of screened caller's response; Premium+ screening"
+    },
+    "F073": {
+     "m": "P",
+     "src": "https://support.robokiller.com/hc/en-us/articles/360040403771-How-does-voicemail-work",
+     "note": "Robokiller hosted voicemail; carrier voicemail stays outside app on some carriers"
+    },
+    "F090": {
+     "m": "P",
+     "src": "https://support.robokiller.com/hc/en-us/articles/360040403771-How-does-voicemail-work",
+     "note": "Robokiller hosted voicemail; carrier voicemail stays outside app on some carriers"
+    },
+    "F091": {
+     "m": "P",
+     "src": "https://robokiller.com/compare/robokiller-vs-truecaller/index.html"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Allow list and pause blocking",
+     "description": "Safe list; temporarily pause blocking",
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.robokiller.app"
+    },
+    {
+     "name": "Personal data removal scan",
+     "description": "Finds and helps remove number from people-search sites",
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.robokiller.app"
+    }
+   ]
+  },
+  {
+   "id": "nomorobo-basic",
+   "name": "Nomorobo Basic",
+   "vendor": "Telephone Science Corp",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "paid; $2.99/month or $19.99/year; 14-day trial",
+   "license": "proprietary",
+   "availability": "Android and iOS; 'supported by all carriers' per pricing page",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.nomorobo",
+    "https://www.nomorobo.com/pricing/"
+   ],
+   "features": {
+    "F053": {
+     "m": "P",
+     "src": "https://www.nomorobo.com/pricing/",
+     "note": "block or identify"
+    },
+    "F062": {
+     "m": "P",
+     "src": "https://www.nomorobo.com/pricing/",
+     "note": "block or identify"
+    },
+    "F066": {
+     "m": "P",
+     "src": "https://www.nomorobo.com/pricing/",
+     "note": "protection from phishing and spam texts"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Allow wanted robocalls",
+     "description": "School closings, weather alerts get through",
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.nomorobo"
+    }
+   ]
+  },
+  {
+   "id": "nomorobo-max",
+   "name": "Nomorobo Max",
+   "vendor": "Telephone Science Corp",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "paid; $59.99/year; Family $79.99/year up to 4 devices",
+   "license": "proprietary",
+   "availability": "Android: AT&T, T-Mobile, Verizon, Xfinity Mobile, Mint, Spectrum per Play listing (Google Fi not listed)",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.telephonescience.nomorobomax",
+    "https://nomorobo.zendesk.com/hc/en-us/articles/6194153151117-How-does-Nomorobo-Max-Call-Screening-work",
+    "https://nomorobo.zendesk.com/hc/en-us/articles/6167868287117-Where-did-my-Voicemail-go",
+    "https://www.nomorobo.com/pricing/",
+    "https://www.nomorobo.com/nomorobo-max-app/"
+   ],
+   "features": {
+    "F053": {
+     "m": "P",
+     "src": "https://www.nomorobo.com/pricing/"
+    },
+    "F060": {
+     "m": "P",
+     "src": "https://www.nomorobo.com/pricing/"
+    },
+    "F062": {
+     "m": "P",
+     "src": "https://www.nomorobo.com/pricing/"
+    },
+    "F066": {
+     "m": "P",
+     "src": "https://www.nomorobo.com/pricing/"
+    },
+    "F052": {
+     "m": "P",
+     "src": "https://nomorobo.zendesk.com/hc/en-us/articles/6194153151117-How-does-Nomorobo-Max-Call-Screening-work",
+     "note": "Look Up action on a screened call"
+    },
+    "F063": {
+     "m": "P",
+     "src": "https://www.nomorobo.com/pricing/",
+     "note": "neighbor-spoof blocking"
+    },
+    "F070": {
+     "m": "P",
+     "src": "https://nomorobo.zendesk.com/hc/en-us/articles/6194153151117-How-does-Nomorobo-Max-Call-Screening-work",
+     "note": "screens non-contacts"
+    },
+    "F072": {
+     "m": "P",
+     "src": "https://nomorobo.zendesk.com/hc/en-us/articles/6194153151117-How-does-Nomorobo-Max-Call-Screening-work",
+     "note": "audio plus transcription while caller holds"
+    },
+    "F073": {
+     "m": "P",
+     "src": "https://nomorobo.zendesk.com/hc/en-us/articles/6167868287117-Where-did-my-Voicemail-go",
+     "note": "unlimited voicemail storage"
+    },
+    "F090": {
+     "m": "P",
+     "src": "https://nomorobo.zendesk.com/hc/en-us/articles/6167868287117-Where-did-my-Voicemail-go",
+     "note": "unlimited voicemail storage"
+    },
+    "F091": {
+     "m": "P",
+     "src": "https://nomorobo.zendesk.com/hc/en-us/articles/6167868287117-Where-did-my-Voicemail-go",
+     "note": "unlimited voicemail storage"
+    },
+    "F074": {
+     "m": "P",
+     "src": "https://nomorobo.zendesk.com/hc/en-us/articles/6167868287117-Where-did-my-Voicemail-go",
+     "note": "custom voicemail greeting"
+    },
+    "F092": {
+     "m": "P",
+     "src": "https://nomorobo.zendesk.com/hc/en-us/articles/6167868287117-Where-did-my-Voicemail-go",
+     "note": "custom voicemail greeting"
+    },
+    "F103": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.telephonescience.nomorobomax"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Robocall audio library",
+     "description": "Listen to recorded robocall messages",
+     "m": "P",
+     "src": "https://www.nomorobo.com/pricing/"
+    }
+   ]
+  },
+  {
+   "id": "youmail",
+   "name": "YouMail",
+   "vendor": "YouMail",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "freemium: Free (ads); Plus $7.99/month or $5.99 annual; Essentials $14.99/month or $11.99 annual (prices via search of vendor help, secondary); business Complete/Ultimate",
+   "license": "proprietary",
+   "availability": "Android, iOS, web; supported carriers include Google Fi per vendor list",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.youmail.android.vvm",
+    "https://www.youmail.com/home/plans/",
+    "https://intercom.help/youmail-2d69e16469bb/en/articles/10848646-supported-carriers",
+    "https://intercom.help/youmail-2d69e16469bb/en/articles/13688356-how-to-block-calls-and-manage-spam-protection-in-youmail"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://intercom.help/youmail-2d69e16469bb/en/articles/13688356-how-to-block-calls-and-manage-spam-protection-in-youmail"
+    },
+    "F059": {
+     "m": "Y",
+     "src": "https://intercom.help/youmail-2d69e16469bb/en/articles/13688356-how-to-block-calls-and-manage-spam-protection-in-youmail"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://intercom.help/youmail-2d69e16469bb/en/articles/14049221-youmail-safe-dialer-how-to-use",
+     "note": "Safe Dialer warns before calling risky numbers"
+    },
+    "F050": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.youmail.android.vvm",
+     "note": "scam text protection; Android SMS depth not confirmed"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.youmail.android.vvm",
+     "note": "scam text protection; Android SMS depth not confirmed"
+    },
+    "F066": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.youmail.android.vvm",
+     "note": "scam text protection; Android SMS depth not confirmed"
+    },
+    "F052": {
+     "m": "Y",
+     "src": "https://www.youmail.com/home/plans/",
+     "note": "reverse phone lookup listed under spam protection; tier not stated"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://www.youmail.com/home/plans/",
+     "note": "free tier filters spam to spam folder; stronger blocking paid"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://www.youmail.com/home/plans/",
+     "note": "free tier filters spam to spam folder; stronger blocking paid"
+    },
+    "F061": {
+     "m": "P",
+     "src": "https://www.youmail.com/home/plans/",
+     "note": "strangers, private, international, number ranges: Plus and up"
+    },
+    "F063": {
+     "m": "P",
+     "src": "https://www.youmail.com/home/plans/",
+     "note": "strangers, private, international, number ranges: Plus and up"
+    },
+    "F070": {
+     "m": "P",
+     "src": "https://www.youmail.com/home/plans/",
+     "note": "call screening Plus/Essentials; caller must verify they are human"
+    },
+    "F073": {
+     "m": "Y",
+     "src": "https://www.youmail.com/home/plans/",
+     "note": "free 50-message box; 1,000 Plus; 2,000 Essentials"
+    },
+    "F090": {
+     "m": "Y",
+     "src": "https://www.youmail.com/home/plans/",
+     "note": "free 50-message box; 1,000 Plus; 2,000 Essentials"
+    },
+    "F091": {
+     "m": "Y",
+     "src": "https://www.youmail.com/home/plans/",
+     "note": "100/month Free and Plus; 200 Essentials"
+    },
+    "F074": {
+     "m": "Y",
+     "src": "https://intercom.help/youmail-2d69e16469bb/en/articles/10848570-how-to-record-or-upload-custom-greetings",
+     "note": "tier not stated"
+    },
+    "F092": {
+     "m": "Y",
+     "src": "https://intercom.help/youmail-2d69e16469bb/en/articles/10848570-how-to-record-or-upload-custom-greetings",
+     "note": "tier not stated"
+    },
+    "F103": {
+     "m": "P",
+     "src": "https://support.youmail.com/en/articles/10848694-compare-all-features-of-the-youmail-personal-plans",
+     "note": "ad-free on paid; from search summary of vendor help"
+    },
+    "F106": {
+     "m": "P",
+     "src": "https://www.youmail.com/home/plans/",
+     "note": "virtual number: Essentials and business"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Ghosting",
+     "description": "Plays out-of-service message to bad callers; automatic ghosting is paid",
+     "m": "Y",
+     "src": "https://www.youmail.com/home/plans/"
+    },
+    {
+     "name": "Voicemail by email/SMS",
+     "description": "Plus and up",
+     "m": "P",
+     "src": "https://www.youmail.com/home/plans/"
+    },
+    {
+     "name": "Auto-reply to missed callers",
+     "description": "Text or email after voicemail; under Business Features, tier not stated",
+     "m": "Y",
+     "src": "https://intercom.help/youmail-2d69e16469bb/en/articles/13491530-auto-reply"
+    },
+    {
+     "name": "Auto attendant, ring groups, conference recording",
+     "description": "Business plans",
+     "m": "P",
+     "src": "https://www.youmail.com/home/plans/"
+    },
+    {
+     "name": "Data broker removal",
+     "description": "Privacy scan free, removal on Plus",
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.youmail.android.vvm"
+    }
+   ]
+  },
+  {
+   "id": "call-control",
+   "name": "Call Control. Call Blocker",
+   "vendor": "Call Control LLC",
+   "category": "protection",
+   "is_dialer": true,
+   "price": "freemium with ads; Premium $9.99/quarter or $29.99/year; extra lookup credits (5/$2.99, 2019 review)",
+   "license": "proprietary",
+   "availability": "Android and iOS",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.flexaspect.android.everycallcontrol",
+    "https://www.callcontrol.com/",
+    "https://www.techlicious.com/review/call-control-app-android-prevents-calls-going-to-voicemail/",
+    "https://www.callcontrol.com/call-control-app-permissions"
+   ],
+   "features": {
+    "F003": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.flexaspect.android.everycallcontrol",
+     "note": "smart dialer / default dialer"
+    },
+    "F050": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.flexaspect.android.everycallcontrol",
+     "note": "enhanced caller ID: Play text calls it a feature, 2019 review says paid"
+    },
+    "F052": {
+     "m": "Y",
+     "src": "https://www.callcontrol.com/",
+     "note": "extra lookups cost credits per 2019 review"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.flexaspect.android.everycallcontrol"
+    },
+    "F059": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.flexaspect.android.everycallcontrol"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.flexaspect.android.everycallcontrol"
+    },
+    "F066": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.flexaspect.android.everycallcontrol"
+    },
+    "F055": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.flexaspect.android.everycallcontrol",
+     "note": "'STIR/SHAKEN Compatible'"
+    },
+    "F061": {
+     "m": "Y",
+     "src": "https://www.techlicious.com/review/call-control-app-android-prevents-calls-going-to-voicemail/",
+     "note": "private, unknown, toll-free; 2019 review"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.flexaspect.android.everycallcontrol",
+     "note": "community blacklist; sources conflict, 2019 review says community blocking needs subscription"
+    },
+    "F063": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.flexaspect.android.everycallcontrol",
+     "note": "wildcard/area code; same review also calls wildcard blocking paid"
+    },
+    "F065": {
+     "m": "Y",
+     "src": "https://www.callcontrol.com/",
+     "note": "Do Not Disturb quiet hours; tier not stated"
+    },
+    "F067": {
+     "m": "Y",
+     "src": "https://www.callcontrol.com/",
+     "note": "uses Do Not Call complaint data (not registry sign-up)"
+    },
+    "F009": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.flexaspect.android.everycallcontrol",
+     "note": "contact backup; tier not stated"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Disconnect blocked calls",
+     "description": "Hang up instead of sending to voicemail; 2019 review",
+     "m": "P",
+     "src": "https://www.techlicious.com/review/call-control-app-android-prevents-calls-going-to-voicemail/"
+    }
+   ]
+  },
+  {
+   "id": "should-i-answer",
+   "name": "Should I Answer?",
+   "vendor": "Mister Group s.r.o.",
+   "category": "protection",
+   "is_dialer": true,
+   "price": "free with in-app purchases (Android premium contents/price unconfirmed)",
+   "license": "proprietary",
+   "availability": "Android and iOS; about 40 countries",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=org.mistergroup.shouldianswer",
+    "https://www.shouldianswer.net/"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=org.mistergroup.shouldianswer",
+     "note": "full dialer with contacts, favourites, history"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=org.mistergroup.shouldianswer",
+     "note": "full dialer with contacts, favourites, history"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=org.mistergroup.shouldianswer"
+    },
+    "F057": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=org.mistergroup.shouldianswer"
+    },
+    "F059": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=org.mistergroup.shouldianswer"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=org.mistergroup.shouldianswer"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=org.mistergroup.shouldianswer"
+    },
+    "F061": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=org.mistergroup.shouldianswer",
+     "note": "hidden, foreign, premium-rate numbers"
+    },
+    "F102": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=org.mistergroup.shouldianswer",
+     "note": "works offline using local database; still downloads updates"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Allow list",
+     "description": "Own allowed and blocked lists",
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=org.mistergroup.shouldianswer"
+    }
+   ]
+  },
+  {
+   "id": "calls-blacklist",
+   "name": "Calls Blacklist - Call Blocker",
+   "vendor": "Enchan Li",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "free with ads; Premium (price and exact contents unconfirmed); on Play Pass",
+   "license": "proprietary",
+   "availability": "Android",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.vladlee.easyblacklist"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.vladlee.easyblacklist",
+     "note": "tier per feature not stated; listing says some features are Premium"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.vladlee.easyblacklist",
+     "note": "tier per feature not stated; listing says some features are Premium"
+    },
+    "F061": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.vladlee.easyblacklist",
+     "note": "tier per feature not stated; listing says some features are Premium"
+    },
+    "F063": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.vladlee.easyblacklist",
+     "note": "tier per feature not stated; listing says some features are Premium"
+    },
+    "F065": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.vladlee.easyblacklist",
+     "note": "schedules and profiles; may be Premium"
+    },
+    "F101": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.vladlee.easyblacklist",
+     "note": "password; may be Premium"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.vladlee.easyblacklist",
+     "note": "dark mode, font size"
+    },
+    "F115": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.vladlee.easyblacklist",
+     "note": "dark mode, font size"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Whitelist, list import/export, backups",
+     "description": "TXT/CSV and automatic daily backup",
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.vladlee.easyblacklist"
+    },
+    {
+     "name": "Block methods",
+     "description": "Reject, ignore or mute",
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.vladlee.easyblacklist"
+    }
+   ]
+  },
+  {
+   "id": "mr-number",
+   "name": "Mr. Number",
+   "vendor": "Hiya",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "freemium; Premium monthly or annual (Android price unconfirmed)",
+   "license": "proprietary",
+   "availability": "Android and iOS",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.mrnumber.blocker",
+    "https://hiyahelp.zendesk.com/hc/en-us/articles/360019692533",
+    "https://hiyahelp.zendesk.com/hc/en-us/articles/115015630567-Mr-Number-Frequently-Asked-Questions"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.mrnumber.blocker"
+    },
+    "F050": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.mrnumber.blocker"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.mrnumber.blocker"
+    },
+    "F059": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.mrnumber.blocker"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.mrnumber.blocker"
+    },
+    "F052": {
+     "m": "P",
+     "src": "https://hiyahelp.zendesk.com/hc/en-us/articles/360019692533",
+     "note": "area code, prefix, country; Play text lists area/country blocking without saying paid"
+    },
+    "F062": {
+     "m": "P",
+     "src": "https://hiyahelp.zendesk.com/hc/en-us/articles/360019692533",
+     "note": "area code, prefix, country; Play text lists area/country blocking without saying paid"
+    },
+    "F063": {
+     "m": "P",
+     "src": "https://hiyahelp.zendesk.com/hc/en-us/articles/360019692533",
+     "note": "area code, prefix, country; Play text lists area/country blocking without saying paid"
+    },
+    "F061": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.mrnumber.blocker",
+     "note": "private/unknown to voicemail (tier not stated); contacts-only mode is Premium per help page"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "unknownphone-call-blocker",
+   "name": "Call Blocker - Stop spam calls",
+   "vendor": "UnknownPhone.com",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "free with ads; optional premium (price unconfirmed)",
+   "license": "proprietary",
+   "availability": "Android",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.unknownphone.callblocker"
+   ],
+   "features": {
+    "F052": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.unknownphone.callblocker",
+     "note": "which features are premium not stated"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.unknownphone.callblocker",
+     "note": "which features are premium not stated"
+    },
+    "F059": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.unknownphone.callblocker",
+     "note": "which features are premium not stated"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.unknownphone.callblocker",
+     "note": "which features are premium not stated"
+    },
+    "F061": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.unknownphone.callblocker",
+     "note": "which features are premium not stated"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.unknownphone.callblocker",
+     "note": "which features are premium not stated"
+    },
+    "F063": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.unknownphone.callblocker",
+     "note": "which features are premium not stated"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "applika-call-blocker",
+   "name": "Call Blocker - Phone - ID",
+   "vendor": "Applika GmbH",
+   "category": "protection",
+   "is_dialer": true,
+   "price": "listing says free with no limits; has ads and in-app purchases",
+   "license": "proprietary",
+   "availability": "Android",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.cuiet.blockCalls"
+   ],
+   "features": {
+    "F003": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.cuiet.blockCalls"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.cuiet.blockCalls"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.cuiet.blockCalls"
+    },
+    "F050": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.cuiet.blockCalls"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.cuiet.blockCalls"
+    },
+    "F061": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.cuiet.blockCalls"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.cuiet.blockCalls"
+    },
+    "F063": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.cuiet.blockCalls"
+    },
+    "F065": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.cuiet.blockCalls"
+    },
+    "F101": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.cuiet.blockCalls",
+     "note": "security code on settings"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Outgoing call blocking",
+     "description": "Block outgoing calls behind a code",
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.cuiet.blockCalls"
+    }
+   ]
+  },
+  {
+   "id": "spam-protect-tukekes",
+   "name": "Spam Protect: Call Screener",
+   "vendor": "Tukekes",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "no ads; no purchase stated",
+   "license": "proprietary",
+   "availability": "Android (call screening role)",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.tukekes.warden"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.tukekes.warden"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.tukekes.warden"
+    },
+    "F061": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.tukekes.warden"
+    },
+    "F065": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.tukekes.warden",
+     "note": "repeat caller rings through; quiet hours"
+    },
+    "F020": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.tukekes.warden",
+     "note": "WhatsApp quick action from history"
+    },
+    "F102": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.tukekes.warden",
+     "note": "listing: works entirely on device (manifest permission not checked)"
+    },
+    "F103": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.tukekes.warden",
+     "note": "English and Spanish"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.tukekes.warden",
+     "note": "English and Spanish"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.tukekes.warden",
+     "note": "English and Spanish"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "realcall",
+   "name": "RealCall (Spam Calls Blocker)",
+   "vendor": "AI Phone Call",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "in-app purchases (tiers unconfirmed)",
+   "license": "proprietary",
+   "availability": "Android and iOS",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.realcall.spamcallblocker"
+   ],
+   "features": {
+    "F052": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.realcall.spamcallblocker",
+     "note": "free/paid split not stated"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.realcall.spamcallblocker",
+     "note": "free/paid split not stated"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.realcall.spamcallblocker",
+     "note": "free/paid split not stated"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.realcall.spamcallblocker",
+     "note": "free/paid split not stated"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "surfshark-scam-call",
+   "name": "Surfshark Scam Call Protection",
+   "vendor": "Surfshark",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "needs Surfshark One or One+ bundle",
+   "license": "proprietary",
+   "availability": "Android (announced 2026-11-30) and iOS",
+   "status": "active",
+   "sources": [
+    "https://wisevoter.com/world/2026/12/01/surfshark-android-scam-call-protection"
+   ],
+   "features": {
+    "F053": {
+     "m": "P",
+     "src": "https://wisevoter.com/world/2026/12/01/surfshark-android-scam-call-protection",
+     "note": "secondary news source"
+    },
+    "F062": {
+     "m": "P",
+     "src": "https://wisevoter.com/world/2026/12/01/surfshark-android-scam-call-protection",
+     "note": "secondary news source"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "voxguard",
+   "name": "VoxGuard - Call Protection",
+   "vendor": "VoxGuard",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "paid $4.99/month after 7-day trial",
+   "license": "proprietary",
+   "availability": "US and Canada, Android 7+; does NOT work on Google Fi (also TextNow, Boost, Lucky, Telus prepaid) per listing",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.voxguard.app"
+   ],
+   "features": {
+    "F062": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.voxguard.app",
+     "note": "robocalls fail a spoken passphrase challenge"
+    },
+    "F070": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.voxguard.app"
+    },
+    "F073": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.voxguard.app"
+    },
+    "F074": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.voxguard.app"
+    },
+    "F092": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.voxguard.app"
+    },
+    "F082": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.voxguard.app",
+     "note": "written transcript of the screened caller's recording (not described as live)"
+    },
+    "F113": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.voxguard.app",
+     "note": "Wear OS tile, complication, approve/decline"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "whos-calling-spam-guard",
+   "name": "Who's Calling + SPAM Guard",
+   "vendor": "Dexter Galactic",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "paid one-off plan with minute packs, no subscription; trial (49 cents US per vendor guide)",
+   "license": "proprietary",
+   "availability": "selected countries; conditional forwarding (forward when busy)",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.whoscalling.spamguard",
+    "https://wcsg.app/",
+    "https://wcsg.app/support"
+   ],
+   "features": {
+    "F010": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.whoscalling.spamguard",
+     "note": "per-SIM settings on Dual SIM plan"
+    },
+    "F053": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.whoscalling.spamguard"
+    },
+    "F059": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.whoscalling.spamguard"
+    },
+    "F060": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.whoscalling.spamguard"
+    },
+    "F062": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.whoscalling.spamguard"
+    },
+    "F070": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.whoscalling.spamguard"
+    },
+    "F072": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.whoscalling.spamguard"
+    },
+    "F073": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.whoscalling.spamguard"
+    },
+    "F074": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.whoscalling.spamguard",
+     "note": "business plans: custom intro"
+    },
+    "F085": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.whoscalling.spamguard",
+     "note": "translates the screening transcript only, 56 languages"
+    },
+    "F103": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.whoscalling.spamguard",
+     "note": "text size; 25 app languages"
+    },
+    "F115": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.whoscalling.spamguard",
+     "note": "text size; 25 app languages"
+    },
+    "F116": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.whoscalling.spamguard",
+     "note": "text size; 25 app languages"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "gini",
+   "name": "Gini: AI Call Assistant",
+   "vendor": "The Gini Group",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "in-app purchases; tiers Help, Premium Plus, Pro (prices unconfirmed)",
+   "license": "proprietary",
+   "availability": "Android and iOS; needs call forwarding; Metro by T-Mobile unsupported",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.theginigroup.ginihelp"
+   ],
+   "features": {
+    "F062": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.theginigroup.ginihelp",
+     "note": "free/paid split not stated in listing"
+    },
+    "F066": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.theginigroup.ginihelp",
+     "note": "free/paid split not stated in listing"
+    },
+    "F070": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.theginigroup.ginihelp",
+     "note": "free/paid split not stated in listing"
+    },
+    "F072": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.theginigroup.ginihelp",
+     "note": "free/paid split not stated in listing"
+    },
+    "F073": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.theginigroup.ginihelp",
+     "note": "free/paid split not stated in listing"
+    },
+    "F083": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.theginigroup.ginihelp",
+     "note": "free/paid split not stated in listing"
+    },
+    "F084": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.theginigroup.ginihelp",
+     "note": "Premium Plus, optional"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Appointment booking (Gini Pro)",
+     "description": "Business: books callback times and visits; paid status of Pro not stated",
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.theginigroup.ginihelp"
+    }
+   ]
+  },
+  {
+   "id": "scamwise-savi",
+   "name": "Scamwise by Savi",
+   "vendor": "Savi Security",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "listing says 100% free (a secondary blog reports about $8/month; conflict)",
+   "license": "proprietary",
+   "availability": "Android and iOS",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.savisecurity.savi"
+   ],
+   "features": {
+    "F052": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.savisecurity.savi",
+     "note": "check a phone number"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.savisecurity.savi",
+     "note": "voicemail screening takes messages from unknown callers"
+    },
+    "F066": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.savisecurity.savi",
+     "note": "voicemail screening takes messages from unknown callers"
+    },
+    "F073": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.savisecurity.savi",
+     "note": "voicemail screening takes messages from unknown callers"
+    },
+    "F084": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.savisecurity.savi",
+     "note": "bring agent onto a live call"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "equal-ai",
+   "name": "Equal AI",
+   "vendor": "Equal AI",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "free per secondary press; paid tier planned",
+   "license": "proprietary",
+   "availability": "Android; India-focused",
+   "status": "active",
+   "sources": [
+    "https://techcrunch.com/2026/06/11/equal-ai-raises-30m-to-screen-calls-so-indians-dont-have-to"
+   ],
+   "features": {
+    "F070": {
+     "m": "L",
+     "src": "https://techcrunch.com/2026/06/11/equal-ai-raises-30m-to-screen-calls-so-indians-dont-have-to",
+     "note": "unknown numbers only; secondary source"
+    },
+    "F082": {
+     "m": "L",
+     "src": "https://techcrunch.com/2026/06/11/equal-ai-raises-30m-to-screen-calls-so-indians-dont-have-to",
+     "note": "transcript and summary of screened calls"
+    },
+    "F083": {
+     "m": "L",
+     "src": "https://techcrunch.com/2026/06/11/equal-ai-raises-30m-to-screen-calls-so-indians-dont-have-to",
+     "note": "transcript and summary of screened calls"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://techcrunch.com/2026/06/11/equal-ai-raises-30m-to-screen-calls-so-indians-dont-have-to",
+     "note": "screened calls are recorded"
+    },
+    "F086": {
+     "m": "L",
+     "src": "https://techcrunch.com/2026/06/11/equal-ai-raises-30m-to-screen-calls-so-indians-dont-have-to",
+     "note": "preset or typed replies read to caller"
+    },
+    "F116": {
+     "m": "L",
+     "src": "https://techcrunch.com/2026/06/11/equal-ai-raises-30m-to-screen-calls-so-indians-dont-have-to",
+     "note": "10+ languages"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "catchmycall",
+   "name": "CatchMyCall AI Call Assist",
+   "vendor": "Teeoff Technologies",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "in-app purchases (price unconfirmed)",
+   "license": "proprietary",
+   "availability": "Android; listing cites India, US, UK",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.ai.catchmycall"
+   ],
+   "features": {
+    "F050": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.ai.catchmycall",
+     "note": "free/paid split not stated"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.ai.catchmycall",
+     "note": "free/paid split not stated"
+    },
+    "F070": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.ai.catchmycall",
+     "note": "free/paid split not stated"
+    },
+    "F073": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.ai.catchmycall",
+     "note": "free/paid split not stated"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "skipcalls",
+   "name": "SkipCalls AI Receptionist",
+   "vendor": "SkipCalls",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "freemium; Pro monthly/yearly (price unconfirmed)",
+   "license": "proprietary",
+   "availability": "small business; major US carriers via forwarding",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.cail.app"
+   ],
+   "features": {
+    "F062": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.cail.app",
+     "note": "base tier split not fully stated"
+    },
+    "F070": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.cail.app",
+     "note": "base tier split not fully stated"
+    },
+    "F073": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.cail.app",
+     "note": "base tier split not fully stated"
+    },
+    "F083": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.cail.app",
+     "note": "base tier split not fully stated"
+    },
+    "F106": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.cail.app",
+     "note": "up to 3 receptionists and numbers on Pro"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Booking, missed-call text-back, CRM integrations",
+     "description": "Business answering service",
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.cail.app"
+    }
+   ]
+  },
+  {
+   "id": "clara-ai-receptionist",
+   "name": "Clara - AI Receptionist",
+   "vendor": "44pixels",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "in-app purchases (price unconfirmed)",
+   "license": "proprietary",
+   "availability": "small business",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=ai.forty4pixels.karen"
+   ],
+   "features": {
+    "F062": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=ai.forty4pixels.karen",
+     "note": "tier not stated"
+    },
+    "F070": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=ai.forty4pixels.karen",
+     "note": "tier not stated"
+    },
+    "F073": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=ai.forty4pixels.karen",
+     "note": "tier not stated"
+    },
+    "F083": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=ai.forty4pixels.karen",
+     "note": "tier not stated"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "mycallgenie",
+   "name": "MyCallGenie",
+   "vendor": "Jio Haptik",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "first 10 calls free, then paid (price unconfirmed)",
+   "license": "proprietary",
+   "availability": "English and Hindi; call forwarding",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.haptik.callgenie"
+   ],
+   "features": {
+    "F062": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.haptik.callgenie",
+     "note": "after 10 free calls"
+    },
+    "F070": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.haptik.callgenie",
+     "note": "after 10 free calls"
+    },
+    "F073": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.haptik.callgenie",
+     "note": "after 10 free calls"
+    },
+    "F074": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.haptik.callgenie",
+     "note": "after 10 free calls"
+    },
+    "F083": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.haptik.callgenie",
+     "note": "after 10 free calls"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "voctiv",
+   "name": "Voctiv AI call assistant",
+   "vendor": "Voctiv",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "in-app purchases (price unconfirmed)",
+   "license": "proprietary",
+   "availability": "Android and iOS",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=vsmb.voctiv.com"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=vsmb.voctiv.com",
+     "note": "tier not stated"
+    },
+    "F070": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=vsmb.voctiv.com",
+     "note": "tier not stated"
+    },
+    "F073": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=vsmb.voctiv.com",
+     "note": "tier not stated"
+    },
+    "F074": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=vsmb.voctiv.com",
+     "note": "tier not stated"
+    },
+    "F090": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=vsmb.voctiv.com",
+     "note": "tier not stated"
+    },
+    "F091": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=vsmb.voctiv.com",
+     "note": "tier not stated"
+    },
+    "F092": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=vsmb.voctiv.com",
+     "note": "tier not stated"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "relay-ai",
+   "name": "Relay: AI Phone Call Assistant",
+   "vendor": "kouidev",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "in-app purchases (price unconfirmed)",
+   "license": "proprietary",
+   "availability": "outbound calls only; region/carrier dependent",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.kouidev.relay"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.kouidev.relay",
+     "note": "AI places the call, live transcript and summary; tier not stated"
+    },
+    "F072": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.kouidev.relay",
+     "note": "AI places the call, live transcript and summary; tier not stated"
+    },
+    "F078": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.kouidev.relay",
+     "note": "AI places the call, live transcript and summary; tier not stated"
+    },
+    "F083": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.kouidev.relay",
+     "note": "AI places the call, live transcript and summary; tier not stated"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "AI calls in other languages",
+     "description": "Agent speaks a chosen language on your behalf",
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.kouidev.relay"
+    }
+   ]
+  },
+  {
+   "id": "vani",
+   "name": "Vani: Answer Calls by Voice",
+   "vendor": "Hide Application",
+   "category": "protection",
+   "is_dialer": true,
+   "price": "freemium with ads; voice answer needs Premium (monthly/yearly/lifetime) after free week",
+   "license": "proprietary",
+   "availability": "Android",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=bolo.codeplay.com.bolo"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=bolo.codeplay.com.bolo",
+     "note": "optional default phone app"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=bolo.codeplay.com.bolo",
+     "note": "optional default phone app"
+    },
+    "F011": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=bolo.codeplay.com.bolo",
+     "note": "optional default phone app"
+    },
+    "F013": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=bolo.codeplay.com.bolo",
+     "note": "optional default phone app"
+    },
+    "F020": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=bolo.codeplay.com.bolo"
+    },
+    "F036": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=bolo.codeplay.com.bolo"
+    },
+    "F037": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=bolo.codeplay.com.bolo"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=bolo.codeplay.com.bolo"
+    },
+    "F115": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=bolo.codeplay.com.bolo"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=bolo.codeplay.com.bolo"
+    },
+    "F102": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=bolo.codeplay.com.bolo",
+     "note": "offline voice pack; app has ads and online fallback"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Voice answer/decline",
+     "description": "Say a word to answer, decline, speaker or silence",
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=bolo.codeplay.com.bolo"
+    }
+   ]
+  },
+  {
+   "id": "auto-answer-slendermind",
+   "name": "Auto Answer - Hands-Free Calls",
+   "vendor": "SlenderMind",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "free; one-time lifetime premium (price unconfirmed)",
+   "license": "proprietary",
+   "availability": "Android 8+",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.slendermind.autoanswerpro"
+   ],
+   "features": {
+    "F035": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.slendermind.autoanswerpro"
+    },
+    "F061": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.slendermind.autoanswerpro"
+    },
+    "F102": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.slendermind.autoanswerpro"
+    },
+    "F103": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.slendermind.autoanswerpro"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.slendermind.autoanswerpro"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Per-contact auto-answer and delay",
+     "description": "Premium",
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.slendermind.autoanswerpro"
+    }
+   ]
+  },
+  {
+   "id": "cube-acr",
+   "name": "Call Recorder - Cube ACR",
+   "vendor": "Cube Apps Ltd",
+   "category": "recorder",
+   "is_dialer": false,
+   "price": "freemium with ads; Premium about $19.99/year (secondary; unconfirmed)",
+   "license": "proprietary",
+   "availability": "Android and iOS; needs accessibility service / helper app; results vary by device",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.catalinagroup.callrecorder",
+    "https://cubeacr.app/"
+   ],
+   "features": {
+    "F079": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.catalinagroup.callrecorder",
+     "note": "device dependent"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.catalinagroup.callrecorder",
+     "note": "device dependent"
+    },
+    "F020": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.catalinagroup.callrecorder",
+     "note": "records WhatsApp, Meet, LINE, Viber etc.; device dependent"
+    },
+    "F101": {
+     "m": "Y",
+     "src": "https://cubeacr.app/",
+     "note": "PIN lock; free/premium split not confirmed"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Cloud backup, auto-clean",
+     "description": "Google Drive/email backup and old-recording removal; tier not confirmed",
+     "m": "Y",
+     "src": "https://cubeacr.app/"
+    },
+    {
+     "name": "Geotagging and shake-to-mark",
+     "description": "Reported as Premium by a secondary listing",
+     "m": "Y",
+     "src": "https://cubeacr.app/"
+    }
+   ]
+  },
+  {
+   "id": "talker-acr",
+   "name": "Call Recorder - Talker ACR",
+   "vendor": "Joicoo Limited",
+   "category": "recorder",
+   "is_dialer": false,
+   "price": "freemium with ads; Premium (price unconfirmed)",
+   "license": "proprietary",
+   "availability": "Android; VoIP not supported on all devices",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.talker.acr"
+   ],
+   "features": {
+    "F079": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.talker.acr",
+     "note": "device dependent"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.talker.acr",
+     "note": "device dependent"
+    },
+    "F020": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.talker.acr",
+     "note": "device dependent"
+    },
+    "F101": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.talker.acr"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Cloud backup and storage management",
+     "description": "Auto delete, skip short calls, extra formats, shake-to-mark",
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.talker.acr"
+    }
+   ]
+  },
+  {
+   "id": "acr-phone",
+   "name": "ACR Phone",
+   "vendor": "NLL Apps",
+   "category": "recorder",
+   "is_dialer": true,
+   "price": "free with ads and in-app purchases (Pro price unconfirmed)",
+   "license": "proprietary",
+   "availability": "Android; recording needs sideloaded ACR Phone Helper on Android 10+ (not on Play)",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.nll.cb",
+    "https://acr.app/"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.nll.cb",
+     "note": "which features need Pro not stated"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.nll.cb",
+     "note": "which features need Pro not stated"
+    },
+    "F009": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.nll.cb",
+     "note": "which features need Pro not stated"
+    },
+    "F010": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.nll.cb",
+     "note": "which features need Pro not stated"
+    },
+    "F018": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.nll.cb",
+     "note": "which features need Pro not stated"
+    },
+    "F022": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.nll.cb",
+     "note": "which features need Pro not stated"
+    },
+    "F030": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.nll.cb",
+     "note": "which features need Pro not stated"
+    },
+    "F037": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.nll.cb",
+     "note": "which features need Pro not stated"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.nll.cb",
+     "note": "which features need Pro not stated"
+    },
+    "F065": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.nll.cb",
+     "note": "which features need Pro not stated"
+    },
+    "F090": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.nll.cb",
+     "note": "which features need Pro not stated"
+    },
+    "F015": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.nll.cb",
+     "note": "SIP on supported devices"
+    },
+    "F019": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.nll.cb",
+     "note": "listing: backup partially implemented"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://acr.app/",
+     "note": "needs helper app; device dependent"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Upload recordings to cloud/FTP",
+     "description": "Automatic upload to cloud providers or own server",
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.nll.cb"
+    }
+   ]
+  },
+  {
+   "id": "acr-call-recorder-legacy",
+   "name": "ACR Call Recorder (original)",
+   "vendor": "NLL Apps",
+   "category": "recorder",
+   "is_dialer": false,
+   "price": "n/a",
+   "license": "proprietary",
+   "availability": "sunset because of Google Play policy changes",
+   "status": "discontinued",
+   "sources": [
+    "https://nllapps.com/apps/acr/"
+   ],
+   "features": {},
+   "extra_features": []
+  },
+  {
+   "id": "skvalex-call-recorder",
+   "name": "Call Recorder - SKVALEX",
+   "vendor": "SKVALEX Mobile",
+   "category": "recorder",
+   "is_dialer": false,
+   "price": "trial (paid unlock app exists; price unconfirmed)",
+   "license": "proprietary",
+   "availability": "Android; two-way recording only on some devices; listing updated 2023-11",
+   "status": "unclear",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=org.skvalex.cr"
+   ],
+   "features": {
+    "F079": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=org.skvalex.cr",
+     "note": "device dependent; trial"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=org.skvalex.cr",
+     "note": "device dependent; trial"
+    },
+    "F101": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=org.skvalex.cr",
+     "note": "password/fingerprint"
+    },
+    "F018": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=org.skvalex.cr",
+     "note": "notes on recordings"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "boldbeast-voip-recorder",
+   "name": "Boldbeast VoIP Recorder & Screen Recorder",
+   "vendor": "Boldbeast",
+   "category": "recorder",
+   "is_dialer": false,
+   "price": "in-app purchases (price unconfirmed)",
+   "license": "proprietary",
+   "availability": "rooted Android only; listing updated 2021",
+   "status": "unclear",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.boldbeast.voiprecorder"
+   ],
+   "features": {
+    "F020": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.boldbeast.voiprecorder",
+     "note": "VoIP app calls, root required, manual start"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "tapeacall",
+   "name": "TapeACall",
+   "vendor": "Mosaic / TelTech",
+   "category": "recorder",
+   "is_dialer": false,
+   "price": "subscription, 7-day trial (Android price unconfirmed)",
+   "license": "proprietary",
+   "availability": "needs carrier 3-way calling (not SimpleTalk or H2O in US); Google Fi not stated",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.tapeacall.com"
+   ],
+   "features": {
+    "F079": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.tapeacall.com",
+     "note": "merge-call recording"
+    },
+    "F082": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.tapeacall.com",
+     "note": "device language only"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Cloud export and sharing",
+     "description": "Dropbox, Drive, Evernote, email",
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.tapeacall.com"
+    }
+   ]
+  },
+  {
+   "id": "automatic-call-recorder-pro",
+   "name": "Automatic Call Recorder Pro",
+   "vendor": "SMSRobot",
+   "category": "recorder",
+   "is_dialer": false,
+   "price": "free with ads and in-app purchases",
+   "license": "proprietary",
+   "availability": "Android; listing last updated 2022-10",
+   "status": "unclear",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.smsrobot.callu"
+   ],
+   "features": {
+    "F050": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.smsrobot.callu",
+     "note": "stale listing; device support unknown"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.smsrobot.callu",
+     "note": "stale listing; device support unknown"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.smsrobot.callu",
+     "note": "stale listing; device support unknown"
+    },
+    "F101": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.smsrobot.callu",
+     "note": "stale listing; device support unknown"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "call-recorder-lma",
+   "name": "Call Recorder (Lucky Mobile Apps)",
+   "vendor": "Lucky Mobile Apps",
+   "category": "recorder",
+   "is_dialer": false,
+   "price": "free with ads and in-app purchases",
+   "license": "proprietary",
+   "availability": "Android",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.lma.callrecorder"
+   ],
+   "features": {
+    "F079": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.lma.callrecorder",
+     "note": "vendor claim; device support not verified"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.lma.callrecorder",
+     "note": "vendor claim; device support not verified"
+    },
+    "F101": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.lma.callrecorder"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.lma.callrecorder"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "call-recorder-automatic",
+   "name": "Call Recorder Automatic",
+   "vendor": "Call recorder, Call free by calling ID",
+   "category": "recorder",
+   "is_dialer": false,
+   "price": "free with ads",
+   "license": "proprietary",
+   "availability": "Android 9+",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.asjlnwawal.callrecorder"
+   ],
+   "features": {
+    "F079": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.asjlnwawal.callrecorder",
+     "note": "vendor claims in keyword-heavy listing; unverified"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.asjlnwawal.callrecorder",
+     "note": "vendor claims in keyword-heavy listing; unverified"
+    },
+    "F082": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.asjlnwawal.callrecorder",
+     "note": "vendor claims in keyword-heavy listing; unverified"
+    },
+    "F101": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.asjlnwawal.callrecorder",
+     "note": "app lock"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "voxreply",
+   "name": "Voxreply (formerly Voxist)",
+   "vendor": "Voxist",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "freemium; Premium $4.99/month; Pro $9.99/month",
+   "license": "proprietary",
+   "availability": "France, US (except Sprint), Bell Canada; call forwarding",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.voxist.vm.android"
+   ],
+   "features": {
+    "F073": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.voxist.vm.android"
+    },
+    "F090": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.voxist.vm.android"
+    },
+    "F103": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.voxist.vm.android"
+    },
+    "F091": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.voxist.vm.android",
+     "note": "10/month free; 30 Premium; 100 Pro"
+    },
+    "F074": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.voxist.vm.android",
+     "note": "1 greeting free; more paid"
+    },
+    "F092": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.voxist.vm.android",
+     "note": "1 greeting free; more paid"
+    },
+    "F116": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.voxist.vm.android",
+     "note": "transcription: 1 language free, 70+ on Pro"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Voicemail to email",
+     "description": "Audio and transcript by email",
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.voxist.vm.android"
+    }
+   ]
+  },
+  {
+   "id": "hullomail",
+   "name": "Hullomail Voicemail",
+   "vendor": "Thumbtel",
+   "category": "protection",
+   "is_dialer": false,
+   "price": "Lite and Pro subscriptions, 2-week trial (prices unconfirmed; unclear if Lite is free)",
+   "license": "proprietary",
+   "availability": "US (AT&T, T-Mobile, Verizon and others; not Boost/prepaid), UK, Ireland; Google Fi not listed",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.hullomail.messaging.android"
+   ],
+   "features": {
+    "F060": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.hullomail.messaging.android",
+     "note": "Lite tier and up"
+    },
+    "F073": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.hullomail.messaging.android",
+     "note": "Lite tier and up"
+    },
+    "F074": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.hullomail.messaging.android",
+     "note": "Lite tier and up"
+    },
+    "F090": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.hullomail.messaging.android",
+     "note": "Lite tier and up"
+    },
+    "F092": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.hullomail.messaging.android",
+     "note": "Lite tier and up"
+    },
+    "F091": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.hullomail.messaging.android",
+     "note": "Lite 10/month, 30s; Pro all, 180s"
+    },
+    "F002": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.hullomail.messaging.android",
+     "note": "voicemail search, Pro"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "att-visual-voicemail",
+   "name": "AT&T Visual Voicemail",
+   "vendor": "AT&T",
+   "category": "carrier",
+   "is_dialer": false,
+   "price": "free app; needs AT&T plan with visual voicemail",
+   "license": "proprietary",
+   "availability": "AT&T Android phones",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.att.mobile.android.vvm"
+   ],
+   "features": {
+    "F090": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.att.mobile.android.vvm",
+     "note": "AT&T only"
+    },
+    "F091": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.att.mobile.android.vvm",
+     "note": "AT&T only"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "tmobile-visual-voicemail",
+   "name": "T-Mobile Visual Voicemail",
+   "vendor": "T-Mobile",
+   "category": "carrier",
+   "is_dialer": false,
+   "price": "free; voicemail-to-text premium for a small monthly fee",
+   "license": "proprietary",
+   "availability": "T-Mobile US",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.tmobile.vvm.application"
+   ],
+   "features": {
+    "F090": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.tmobile.vvm.application",
+     "note": "T-Mobile only"
+    },
+    "F092": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.tmobile.vvm.application",
+     "note": "T-Mobile only"
+    },
+    "F091": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.tmobile.vvm.application",
+     "note": "T-Mobile only"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Voicemail translation and delivery",
+     "description": "Transcribed/translated, by SMS or email",
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.tmobile.vvm.application"
+    }
+   ]
+  },
+  {
+   "id": "metro-visual-voicemail",
+   "name": "Metro Visual Voicemail",
+   "vendor": "Metro by T-Mobile",
+   "category": "carrier",
+   "is_dialer": false,
+   "price": "free; voicemail-to-text for a small monthly fee",
+   "license": "proprietary",
+   "availability": "Metro; listing updated 2025-05",
+   "status": "unclear",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.metropcs.service.vvm"
+   ],
+   "features": {
+    "F090": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.metropcs.service.vvm",
+     "note": "Metro only; unread widget"
+    },
+    "F112": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.metropcs.service.vvm",
+     "note": "Metro only; unread widget"
+    },
+    "F091": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.metropcs.service.vvm"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "tmobile-scam-shield",
+   "name": "T-Mobile ScamShield (T-Life / Scam Shield app)",
+   "vendor": "T-Mobile",
+   "category": "carrier",
+   "is_dialer": false,
+   "price": "free network protection; ScamShield Premium $4/month per line",
+   "license": "proprietary",
+   "availability": "T-Mobile; managed in T-Life; old standalone app (updated 2024-10) reportedly still used by Metro; T-Life management not for prepaid (secondary)",
+   "status": "active",
+   "sources": [
+    "https://www.t-mobile.com/benefits/scam-shield",
+    "https://play.google.com/store/apps/details?id=com.tmobile.services.nameid",
+    "https://play.google.com/store/apps/details?id=com.tmobile.tuesdays"
+   ],
+   "features": {
+    "F053": {
+     "m": "L",
+     "src": "https://www.t-mobile.com/benefits/scam-shield",
+     "note": "T-Mobile only; Scam Likely and Scam Block (#662#)"
+    },
+    "F062": {
+     "m": "L",
+     "src": "https://www.t-mobile.com/benefits/scam-shield",
+     "note": "T-Mobile only; Scam Likely and Scam Block (#662#)"
+    },
+    "F060": {
+     "m": "L",
+     "src": "https://www.t-mobile.com/benefits/scam-shield",
+     "note": "current page lists personal blocking as free and also as Premium"
+    },
+    "F050": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.tmobile.services.nameid",
+     "note": "caller ID, verified business calls, reporting; from older app listing"
+    },
+    "F054": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.tmobile.services.nameid",
+     "note": "caller ID, verified business calls, reporting; from older app listing"
+    },
+    "F059": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.tmobile.services.nameid",
+     "note": "caller ID, verified business calls, reporting; from older app listing"
+    },
+    "F052": {
+     "m": "P",
+     "src": "https://www.t-mobile.com/benefits/scam-shield",
+     "note": "reverse lookup, Premium"
+    },
+    "F091": {
+     "m": "P",
+     "src": "https://www.t-mobile.com/benefits/scam-shield",
+     "note": "voicemail-to-text, Premium"
+    },
+    "F064": {
+     "m": "P",
+     "src": "https://www.t-mobile.com/benefits/scam-shield",
+     "note": "send call categories to voicemail, Premium"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Callback Protection",
+     "description": "Audible warning when dialing a likely-scam number",
+     "m": "L",
+     "src": "https://www.t-mobile.com/benefits/scam-shield"
+    },
+    {
+     "name": "Allow list",
+     "description": "Numbers never blocked by network",
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.tmobile.services.nameid"
+    }
+   ]
+  },
+  {
+   "id": "att-activearmor",
+   "name": "AT&T ActiveArmor",
+   "vendor": "AT&T",
+   "category": "carrier",
+   "is_dialer": false,
+   "price": "free with AT&T wireless; Advanced $7/month per line (from 2026-02-18, was $3.99)",
+   "license": "proprietary",
+   "availability": "call features only for AT&T wireless customers; Android 10+",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.att.mobilesecurity",
+    "https://www.att.com/security/active-armor/",
+    "https://www.att.com/support/article/wireless/000116671/"
+   ],
+   "features": {
+    "F053": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.att.mobilesecurity",
+     "note": "free for AT&T customers"
+    },
+    "F060": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.att.mobilesecurity",
+     "note": "free for AT&T customers"
+    },
+    "F062": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.att.mobilesecurity",
+     "note": "free for AT&T customers"
+    },
+    "F050": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.att.mobilesecurity",
+     "note": "caller ID and reverse lookup in Advanced; AT&T only for caller ID"
+    },
+    "F052": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.att.mobilesecurity",
+     "note": "caller ID and reverse lookup in Advanced; AT&T only for caller ID"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Call routing settings",
+     "description": "Choose block or voicemail for unwanted calls; my contacts list",
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.att.mobilesecurity"
+    }
+   ]
+  },
+  {
+   "id": "verizon-call-filter",
+   "name": "Verizon Call Filter (now in Verizon Protect)",
+   "vendor": "Verizon",
+   "category": "carrier",
+   "is_dialer": false,
+   "price": "free basic; Plus $3.99/month per line or $10.99/month for 3+ lines; Plus also in some device protection plans; 15-day trial",
+   "license": "proprietary",
+   "availability": "Verizon standard monthly or prepaid, compatible devices; Android 10+; management moved to Verizon Protect app",
+   "status": "active",
+   "sources": [
+    "https://www.verizon.com/support/call-filter-faqs/",
+    "https://play.google.com/store/apps/details?id=com.vzw.ecid",
+    "https://www.verizon.com/support/setup-call-filter-android-video/",
+    "https://play.google.com/store/apps/details?id=com.securityandprivacy.android.verizon.vms"
+   ],
+   "features": {
+    "F053": {
+     "m": "L",
+     "src": "https://www.verizon.com/support/call-filter-faqs/",
+     "note": "free, Verizon only"
+    },
+    "F059": {
+     "m": "L",
+     "src": "https://www.verizon.com/support/call-filter-faqs/",
+     "note": "free, Verizon only"
+    },
+    "F062": {
+     "m": "L",
+     "src": "https://www.verizon.com/support/call-filter-faqs/",
+     "note": "free, Verizon only"
+    },
+    "F050": {
+     "m": "P",
+     "src": "https://www.verizon.com/support/call-filter-faqs/",
+     "note": "caller ID, spam lookup, personal block list, category blocking"
+    },
+    "F052": {
+     "m": "P",
+     "src": "https://www.verizon.com/support/call-filter-faqs/",
+     "note": "caller ID, spam lookup, personal block list, category blocking"
+    },
+    "F060": {
+     "m": "P",
+     "src": "https://www.verizon.com/support/call-filter-faqs/",
+     "note": "caller ID, spam lookup, personal block list, category blocking"
+    },
+    "F064": {
+     "m": "P",
+     "src": "https://www.verizon.com/support/call-filter-faqs/",
+     "note": "caller ID, spam lookup, personal block list, category blocking"
+    },
+    "F063": {
+     "m": "L",
+     "src": "https://www.verizon.com/support/setup-call-filter-android-video/",
+     "note": "neighborhood filter; free tier limited to 5 area code/prefix blocks (search summary of vendor FAQ), full area codes on Plus"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Allowed numbers list",
+     "description": "Free 5 and Plus 10 entries per vendor video",
+     "m": "L",
+     "src": "https://www.verizon.com/support/call-filter-faqs/"
+    },
+    {
+     "name": "Spam risk level",
+     "description": "Risk meter per call",
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.vzw.ecid"
+    }
+   ]
+  },
+  {
+   "id": "xfinity-call-guard",
+   "name": "Xfinity Call Guard",
+   "vendor": "Comcast",
+   "category": "carrier",
+   "is_dialer": false,
+   "price": "included only with Xfinity Mobile Premium Unlimited plan",
+   "license": "proprietary",
+   "availability": "Xfinity Mobile US",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.xfinity.mobile.spamfilter"
+   ],
+   "features": {
+    "F050": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.xfinity.mobile.spamfilter",
+     "note": "plan-gated"
+    },
+    "F053": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.xfinity.mobile.spamfilter",
+     "note": "plan-gated"
+    },
+    "F054": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.xfinity.mobile.spamfilter",
+     "note": "plan-gated"
+    },
+    "F059": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.xfinity.mobile.spamfilter",
+     "note": "plan-gated"
+    },
+    "F060": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.xfinity.mobile.spamfilter",
+     "note": "plan-gated"
+    },
+    "F062": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.xfinity.mobile.spamfilter",
+     "note": "plan-gated"
+    },
+    "F063": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.xfinity.mobile.spamfilter",
+     "note": "plan-gated"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "google-fi",
+   "name": "Google Fi Wireless (app and network call features)",
+   "vendor": "Google",
+   "category": "carrier",
+   "is_dialer": false,
+   "price": "included with Fi plan at no extra cost",
+   "license": "proprietary",
+   "availability": "Google Fi, US residents",
+   "status": "active",
+   "sources": [
+    "https://play.google.com/store/apps/details?id=com.google.android.apps.tycho",
+    "https://support.google.com/fi/answer/9016293?hl=en&co=GENIE.Platform%3DAndroid",
+    "https://support.google.com/fi/answer/6357767?hl=en",
+    "https://support.google.com/fi/answer/6209071?hl=en&co=GENIE.Platform%3DAndroid",
+    "https://support.google.com/fi/answer/6192734?hl=en&co=GENIE.Platform%3DAndroid",
+    "https://support.google.com/fi/answer/12982560?hl=en&co=GENIE.Platform%3DAndroid",
+    "https://support.google.com/fi/answer/6380147?hl=en&co=GENIE.Platform%3DAndroid",
+    "https://support.google.com/fi/answer/6201380?hl=en&co=GENIE.Platform%3DAndroid"
+   ],
+   "features": {
+    "F062": {
+     "m": "L",
+     "src": "https://support.google.com/fi/answer/9016293?hl=en&co=GENIE.Platform%3DAndroid",
+     "note": "'Block known spam'; Fi only"
+    },
+    "F055": {
+     "m": "L",
+     "src": "https://support.google.com/fi/answer/9016293?hl=en&co=GENIE.Platform%3DAndroid",
+     "note": "'Google Fi verified' label via STIR/SHAKEN"
+    },
+    "F060": {
+     "m": "L",
+     "src": "https://support.google.com/fi/answer/6357767?hl=en",
+     "note": "network-level; paused 2 hours after a 911 call"
+    },
+    "F061": {
+     "m": "L",
+     "src": "https://support.google.com/fi/answer/12982560?hl=en&co=GENIE.Platform%3DAndroid",
+     "note": "only allow contacts; Android only"
+    },
+    "F090": {
+     "m": "L",
+     "src": "https://support.google.com/fi/answer/6209071?hl=en&co=GENIE.Platform%3DAndroid",
+     "note": "via Phone app notifications; transcripts mainly English; optional by text"
+    },
+    "F091": {
+     "m": "L",
+     "src": "https://support.google.com/fi/answer/6209071?hl=en&co=GENIE.Platform%3DAndroid",
+     "note": "via Phone app notifications; transcripts mainly English; optional by text"
+    },
+    "F092": {
+     "m": "L",
+     "src": "https://support.google.com/fi/answer/6192734?hl=en&co=GENIE.Platform%3DAndroid",
+     "note": "greetings up to 40 seconds"
+    },
+    "F001": {
+     "m": "L",
+     "src": "https://support.google.com/fi/answer/6380147?hl=en&co=GENIE.Platform%3DAndroid",
+     "note": "6 months history on website, CSV download"
+    },
+    "F019": {
+     "m": "L",
+     "src": "https://support.google.com/fi/answer/6380147?hl=en&co=GENIE.Platform%3DAndroid",
+     "note": "6 months history on website, CSV download"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Call forwarding",
+     "description": "Ring all or always forward (no conditional option on this page)",
+     "m": "L",
+     "src": "https://support.google.com/fi/answer/6201380?hl=en&co=GENIE.Platform%3DAndroid"
+    },
+    {
+     "name": "Voicemail export and remote access",
+     "description": "MP3 via Takeout; check from forwarding phones with PIN",
+     "m": "L",
+     "src": "https://support.google.com/fi/answer/6209071?hl=en&co=GENIE.Platform%3DAndroid"
+    }
+   ]
+  }
+ ],
+ "unconfirmed": [
+  "Google Fi compatibility of third-party forwarding-based features: YouMail lists Fi as supported; Robokiller gives a Fi forwarding code; VoxGuard says Fi does not work; Hiya, Nomorobo, Gini, Who's Calling, TapeACall, Hullomail do not state it. Fi's own forwarding help page shows only ring-all and always-forward.",
+  "Google Play prices for Hiya Premium, Mr. Number, Robokiller Premium+, Calls Blacklist, Should I Answer, UnknownPhone, Talker ACR, ACR Phone Pro, Cube ACR, TapeACall, Gini and several AI receptionists",
+  "Free vs Premium split for Calls Blacklist, Should I Answer, Cube ACR, ACR Phone, RealCall, UnknownPhone, Gini (marked Y with a note, may be paid)",
+  "Call Control: sources conflict on whether community auto-blocking, wildcard rules and caller ID are free",
+  "YouMail plan prices come from a search summary; vendor help article URL returned 404 on direct fetch",
+  "Whether recorders (Cube, Talker, others) capture both sides on current Android / Pixel / Google Fi phones",
+  "Hiya AI Phone live translation (no source found); current price (only Jan 2025 press)",
+  "T-Mobile: whether standalone Scam Shield app is retired; whether T-Mobile Visual Voicemail app is being deprecated (single unsourced claim)",
+  "Verizon Basic Visual Voicemail app status; US Cellular Call Guard status; Rev Call Recorder status (current Rev app lists no call recording)",
+  "Automatic Call Recorder by Appliqato (com.appstar.callrecorder) Play listing returned 404; removal not confirmed",
+  "AT&T ActiveArmor free-tier caller ID: Play text is contradictory; treated as Advanced",
+  "Android Auto, Wear OS (except VoxGuard), conference, hold-for-me, IVR features: not found in these apps"
+ ]
+}

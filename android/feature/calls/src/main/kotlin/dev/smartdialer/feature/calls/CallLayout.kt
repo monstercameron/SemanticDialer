@@ -1,0 +1,201 @@
+package dev.smartdialer.feature.calls
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/** The size of the page, which decides one or two columns and how tall things may be. */
+@Immutable
+internal data class CallSize(val width: Dp, val height: Dp) {
+    val wide: Boolean get() = width >= 600.dp
+    val short: Boolean get() = height < 480.dp
+    val tight: Boolean get() = height < 560.dp
+    val gap: Dp get() = if (short) 8.dp else 12.dp
+    val padding: PaddingValues
+        get() = PaddingValues(
+            start = 16.dp, end = 16.dp,
+            top = if (short) 4.dp else 8.dp, bottom = if (short) 4.dp else 12.dp,
+        )
+
+    /** The caller picture shrinks on small pages so that every control stays visible. */
+    fun avatar(base: Dp, asking: Boolean = false): Dp = when {
+        asking && tight -> 48.dp
+        asking -> 72.dp
+        short -> 84.dp
+        !wide && height <= 700.dp -> 96.dp
+        else -> base
+    }
+}
+
+/** Page background and content color for a call page. */
+@Composable
+internal fun CallSurface(
+    modifier: Modifier = Modifier,
+    color: Color = Color.Transparent,
+    content: @Composable () -> Unit,
+) {
+    Surface(modifier.fillMaxSize(), color = color, contentColor = MaterialTheme.colorScheme.onSurface, content = content)
+}
+
+internal enum class CallerPlacement { Top, Center, Bottom }
+
+/**
+ * Who is calling, then the controls. Narrow pages stack them; wide pages put the caller on one side
+ * and the controls on the other. [pinned] never scrolls away. [extra] follows the controls on narrow
+ * pages and sits under the caller on wide ones.
+ */
+@Composable
+internal fun CallLayout(
+    modifier: Modifier = Modifier,
+    placement: CallerPlacement = CallerPlacement.Center,
+    caller: @Composable ColumnScope.(CallSize) -> Unit,
+    controls: @Composable ColumnScope.(CallSize) -> Unit,
+    pinned: (@Composable ColumnScope.(CallSize) -> Unit)? = null,
+    extra: (@Composable ColumnScope.(CallSize) -> Unit)? = null,
+) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val size = CallSize(maxWidth, maxHeight)
+        val spaced = Arrangement.spacedBy(size.gap)
+        if (size.wide) {
+            Row(
+                Modifier.fillMaxSize().padding(size.padding),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                // Equal columns, so the gap falls on the crease of an unfolded phone.
+                ScrollingSide(Modifier.weight(1f).fillMaxHeight(), placement) {
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        content = { caller(size) },
+                    )
+                    if (extra != null) {
+                        Column(
+                            Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(top = size.gap),
+                            content = { extra(size) },
+                        )
+                    }
+                }
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    Column(Modifier.widthIn(max = 420.dp).fillMaxWidth(), verticalArrangement = spaced) {
+                        Column(
+                            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                            verticalArrangement = spaced,
+                            content = { controls(size) },
+                        )
+                        pinned?.invoke(this, size)
+                    }
+                }
+            }
+        } else {
+            Column(
+                Modifier.fillMaxSize().padding(size.padding),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = spaced,
+            ) {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    val viewport = maxHeight
+                    Column(
+                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = viewport),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = if (placement == CallerPlacement.Bottom) Arrangement.Bottom else Arrangement.SpaceBetween,
+                    ) {
+                        // With equal gaps above and below, the caller sits in the middle of the free space.
+                        if (placement == CallerPlacement.Center) Spacer(Modifier)
+                        Column(
+                            Modifier.fillMaxWidth().padding(bottom = size.gap),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            content = { caller(size) },
+                        )
+                        Column(
+                            Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+                            verticalArrangement = spaced,
+                        ) {
+                            controls(size)
+                            extra?.invoke(this, size)
+                        }
+                    }
+                }
+                if (pinned != null) {
+                    Column(
+                        Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+                        verticalArrangement = spaced,
+                        content = { pinned(size) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A column that centers or aligns its content and scrolls when there is not enough height. */
+@Composable
+private fun ScrollingSide(
+    modifier: Modifier,
+    placement: CallerPlacement,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    BoxWithConstraints(modifier) {
+        val viewport = maxHeight
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = viewport),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = when (placement) {
+                CallerPlacement.Top -> Arrangement.Top
+                CallerPlacement.Center -> Arrangement.Center
+                CallerPlacement.Bottom -> Arrangement.Bottom
+            },
+            content = content,
+        )
+    }
+}
+
+/** The caller's name as the page heading. */
+@Composable
+internal fun CallerName(name: String, size: CallSize, modifier: Modifier = Modifier) {
+    Text(
+        name,
+        modifier.semantics { heading() },
+        style = if (size.short) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge,
+        fontWeight = FontWeight.SemiBold,
+        textAlign = TextAlign.Center,
+    )
+}
+
+/** A quiet line above or below the caller's name. */
+@Composable
+internal fun CallerLine(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        modifier,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+}

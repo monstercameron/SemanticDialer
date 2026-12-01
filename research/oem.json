@@ -1,0 +1,2009 @@
+{
+ "apps": [
+  {
+   "id": "google-pixel",
+   "name": "Phone by Google (on Pixel)",
+   "vendor": "Google",
+   "category": "google",
+   "is_dialer": true,
+   "price": "free; Call for Me needs a paid Google AI subscription",
+   "license": "proprietary",
+   "availability": "Google Pixel; many features limited by model, country, language",
+   "status": "active",
+   "sources": [
+    "https://support.google.com/phoneapp/answer/2811745",
+    "https://support.google.com/phoneapp/answer/9118387",
+    "https://support.google.com/phoneapp/answer/9803950",
+    "https://support.google.com/phoneapp/answer/3459196",
+    "https://support.google.com/phoneapp/answer/16515613",
+    "https://support.google.com/phoneapp/answer/15257579",
+    "https://support.google.com/phoneapp/answer/15654065",
+    "https://support.google.com/phoneapp/answer/11237273",
+    "https://support.google.com/phoneapp/answer/11305057",
+    "https://support.google.com/pixelphone/answer/10071878",
+    "https://support.google.com/pixelphone/answer/16477051",
+    "https://support.google.com/pixelphone/answer/13383733",
+    "https://support.google.com/phoneapp/answer/2811844",
+    "https://support.google.com/phoneapp/answer/16539485"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811854"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://9to5google.com/2025/02/20/pixel-phone-call-redesign-filters/",
+     "note": "All/Missed/Contacts/Non-spam/Spam filter chips under search bar; secondary (search summary)"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811745"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811745"
+    },
+    "F011": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811745"
+    },
+    "F012": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811745"
+    },
+    "F013": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811745"
+    },
+    "F032": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811745"
+    },
+    "F038": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811745"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811854",
+     "note": "add number to a new or existing contact"
+    },
+    "F009": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/9423168",
+     "note": "Google Contacts sync of device/SIM contacts; depends on make/model"
+    },
+    "F014": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/2811745",
+     "note": "carrier and device dependent"
+    },
+    "F016": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811745"
+    },
+    "F037": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/3459196"
+    },
+    "F050": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/3459196",
+     "note": "needs Caller ID & spam on"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/3459196",
+     "note": "needs Caller ID & spam on"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/3459196",
+     "note": "needs Caller ID & spam on"
+    },
+    "F059": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/3459196"
+    },
+    "F052": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811854",
+     "note": "'Lookup' opens default search engine with the number"
+    },
+    "F051": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/2895524",
+     "note": "nearby places search; needs location permission"
+    },
+    "F054": {
+     "m": "L",
+     "src": "https://www.androidcentral.com/google-phone-apps-new-verified-calls-feature-will-tell-you-why-business-calling",
+     "note": "Verified Calls shows business identity and call reason; participating businesses; secondary (search summary)"
+    },
+    "F055": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/2811745",
+     "note": "carrier-confirmed verified caller indicator; not Verizon"
+    },
+    "F056": {
+     "m": "L",
+     "src": "https://techcrunch.com/2026/06/02/google-rolls-out-fake-call-detection-to-protect-against-ai-deepfake-impersonation-scams/",
+     "note": "Fake call detection: Android 12+, both sides on Phone by Google (plus Contacts, Messages with RCS); device verification, not audio analysis"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/6325463"
+    },
+    "F061": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/6325463",
+     "note": "private/unknown numbers only, not all non-contacts"
+    },
+    "F115": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2895524",
+     "note": "RTT and TTY settings"
+    },
+    "F090": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/2811844",
+     "note": "certain carriers (e.g. AT&T, Google Fi, T-Mobile)"
+    },
+    "F091": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/2811844",
+     "note": "certain carriers/devices; English and Spanish; Android 8+"
+    },
+    "F020": {
+     "m": "L",
+     "src": "https://jetstream.blog/?p=219370",
+     "note": "WhatsApp and Google Meet call history; Android 16.1+, gradual rollout; secondary"
+    },
+    "F030": {
+     "m": "L",
+     "src": "https://blog.google/products-and-platforms/devices/pixel/calling-updates-pixel-10/",
+     "note": "Calling cards; see also https://support.google.com/phoneapp/answer/16539485"
+    },
+    "F033": {
+     "m": "L",
+     "src": "https://androidauthority.com/google-pixel-flip-to-shhh-not-working-fix-3701291",
+     "note": "Flip to Shhh is a Pixel system gesture (Do Not Disturb), not a Phone setting; secondary (search summary)"
+    },
+    "F070": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/9118387",
+     "note": "automatic Call Screen: AU, CA, IE, UK, US; not while roaming"
+    },
+    "F071": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/9118387",
+     "note": "AU, CA, FR, DE, IN (Pixel 10/11 only), IE, IT, JP, ES, UK, US"
+    },
+    "F072": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/9118387",
+     "note": "same countries as Call Screen"
+    },
+    "F073": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/16515613",
+     "note": "Take a Message: transcripts on Pixel 6+ in AU, CA, FR, DE, IN (Pixel 10+), IE, IT, JP, ES, UK, US; audio only in 22 other countries"
+    },
+    "F074": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/16515613",
+     "note": "greetings up to 60 s, multiple can be saved"
+    },
+    "F075": {
+     "m": "L",
+     "src": "https://support.google.com/pixelphone/answer/10071878",
+     "note": "Pixel 3+; AU, CA, JP, UK, US; English/Japanese"
+    },
+    "F076": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/11237273",
+     "note": "Direct My Call: Pixel 3a+; US and UK; English"
+    },
+    "F077": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/11305057",
+     "note": "Wait Times: Pixel 3a+; US; English"
+    },
+    "F078": {
+     "m": "P",
+     "src": "https://www.notebookcheck.net/Google-puts-Gemini-on-the-phone-AI-handles-calls-for-questions-and-reservations.1408327.0.html",
+     "note": "Call for Me: experimental limited preview (about Sept 2026); Pixel 11 series per most press, US SIM, English, paid Google AI plan, Phone app beta, US numbers, daily cap; press only (search summary)"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/9803950",
+     "note": "Pixel 6+ with Android 14+, supported countries; both parties notified"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/9803950",
+     "note": "always record unknown numbers or selected contacts; same limits"
+    },
+    "F081": {
+     "m": "L",
+     "src": "https://support.google.com/accessibility/android/answer/9350862",
+     "note": "Live Caption transcribes call audio live on device; one-to-one calls; also selected non-Pixel phones"
+    },
+    "F082": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/15257579",
+     "note": "Call Notes: transcript, recording, summary, next steps to calendar/reminders; Pixel 9+ non-A in AU, CA, IE, UK, US, JP; Pixel 10 in IN; summaries English only"
+    },
+    "F083": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/15257579",
+     "note": "Call Notes: transcript, recording, summary, next steps to calendar/reminders; Pixel 9+ non-A in AU, CA, IE, UK, US, JP; Pixel 10 in IN; summaries English only"
+    },
+    "F084": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/15654065",
+     "note": "opt-in, on-device; Pixel 6+ US; Pixel 9+ AU, CA, FR, DE, IN, IE, IT, JP, MX, SG, ES, UK; 9a/10a US only"
+    },
+    "F085": {
+     "m": "L",
+     "src": "https://support.google.com/pixelphone/answer/16477051",
+     "note": "Voice Translate (Pixel 10) / Live Translate (11+); English paired with 10 languages; fewer on 10a"
+    },
+    "F086": {
+     "m": "L",
+     "src": "https://support.google.com/accessibility/android/answer/9350862",
+     "note": "Live Caption 'Type responses during calls', Pixel 6+"
+    },
+    "F087": {
+     "m": "L",
+     "src": "https://support.google.com/accessibility/android/answer/9350862",
+     "note": "Live Caption for calls; one-to-one calls; languages vary by model"
+    },
+    "F088": {
+     "m": "L",
+     "src": "https://support.google.com/pixelphone/answer/13383733",
+     "note": "Clear Calling noise filtering; reported Pixel 7+ (device list from search summary)"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://blog.google/products-and-platforms/devices/pixel/calling-updates-pixel-10/",
+     "note": "Material 3 Expressive Phone app redesign"
+    },
+    "F113": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/9118387",
+     "note": "Call Screen on Pixel Watch US only; Take a Message and Ask to Hold also on watch"
+    },
+    "F114": {
+     "m": "L",
+     "src": "https://blog.google/products-and-platforms/devices/pixel/calling-updates-pixel-10/",
+     "note": "Call Screen on Android Auto; Call Notes announced to follow (2025)"
+    },
+    "F117": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/9319339",
+     "note": "location shown on emergency calls; automated voice sharing on Pixel in US, UK, AU"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Audio emoji",
+     "description": "play sound effects into a call; Pixel 6+ (not Pixel Fold), both sides compatible, English",
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/14884072"
+    },
+    {
+     "name": "Ask to Hold (Pixel Watch)",
+     "description": "from the watch, assistant asks caller to hold; US only",
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/15407521"
+    },
+    {
+     "name": "Call Screen AI replies",
+     "description": "on-device suggested replies during screening (Pixel 10 and earlier)",
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/9118387"
+    },
+    {
+     "name": "Add call and transfer",
+     "description": "add a second call, transfer the first to that number",
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/2811745"
+    },
+    {
+     "name": "Voice commands for incoming calls",
+     "description": "answer, decline or silence by voice",
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/2811745"
+    },
+    {
+     "name": "Wi-Fi calling",
+     "description": "carrier dependent",
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/2811843"
+    },
+    {
+     "name": "Assisted dialing",
+     "description": "automatic country code",
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2895524"
+    },
+    {
+     "name": "Magic Cue",
+     "description": "surfaces Gmail/Messages information during calls; Pixel 10",
+     "m": "L",
+     "src": "https://blog.google/products-and-platforms/devices/pixel/calling-updates-pixel-10/"
+    },
+    {
+     "name": "Automated emergency voice",
+     "description": "tells operator help type and location without speaking; US, UK, AU",
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/9319339"
+    }
+   ]
+  },
+  {
+   "id": "google-phone-other",
+   "name": "Phone by Google (non-Pixel Android)",
+   "vendor": "Google",
+   "category": "google",
+   "is_dialer": true,
+   "price": "free",
+   "license": "proprietary",
+   "availability": "Android 9+; preinstalled on many OEM phones, otherwise installable from Play where compatible",
+   "status": "active",
+   "sources": [
+    "https://support.google.com/phoneapp/answer/10070710",
+    "https://support.google.com/phoneapp/answer/2811745",
+    "https://support.google.com/phoneapp/answer/9803950",
+    "https://support.google.com/phoneapp/answer/3459196",
+    "https://support.google.com/phoneapp/answer/9118387",
+    "https://support.google.com/phoneapp/answer/6325463",
+    "https://support.google.com/phoneapp/answer/2811844",
+    "https://support.google.com/phoneapp/answer/16539485",
+    "https://support.google.com/accessibility/android/answer/9350862"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811854"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://9to5google.com/2025/02/20/pixel-phone-call-redesign-filters/",
+     "note": "All/Missed/Contacts/Non-spam/Spam filter chips under search bar; secondary (search summary)"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811745"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811745"
+    },
+    "F011": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811745"
+    },
+    "F012": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811745"
+    },
+    "F013": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811745"
+    },
+    "F032": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811745"
+    },
+    "F038": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811745"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811854",
+     "note": "add number to a new or existing contact"
+    },
+    "F009": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/9423168",
+     "note": "Google Contacts sync of device/SIM contacts; depends on make/model"
+    },
+    "F014": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/2811745",
+     "note": "carrier and device dependent"
+    },
+    "F016": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811745"
+    },
+    "F037": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/3459196"
+    },
+    "F050": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/3459196",
+     "note": "needs Caller ID & spam on"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/3459196",
+     "note": "needs Caller ID & spam on"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/3459196",
+     "note": "needs Caller ID & spam on"
+    },
+    "F059": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/3459196"
+    },
+    "F052": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2811854",
+     "note": "'Lookup' opens default search engine with the number"
+    },
+    "F051": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/2895524",
+     "note": "nearby places search; needs location permission"
+    },
+    "F054": {
+     "m": "L",
+     "src": "https://www.androidcentral.com/google-phone-apps-new-verified-calls-feature-will-tell-you-why-business-calling",
+     "note": "Verified Calls shows business identity and call reason; participating businesses; secondary (search summary)"
+    },
+    "F055": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/2811745",
+     "note": "carrier-confirmed verified caller indicator; not Verizon"
+    },
+    "F056": {
+     "m": "L",
+     "src": "https://techcrunch.com/2026/06/02/google-rolls-out-fake-call-detection-to-protect-against-ai-deepfake-impersonation-scams/",
+     "note": "Fake call detection: Android 12+, both sides on Phone by Google (plus Contacts, Messages with RCS); device verification, not audio analysis"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/6325463"
+    },
+    "F061": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/6325463",
+     "note": "private/unknown numbers only, not all non-contacts"
+    },
+    "F115": {
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2895524",
+     "note": "RTT and TTY settings"
+    },
+    "F090": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/2811844",
+     "note": "certain carriers (e.g. AT&T, Google Fi, T-Mobile)"
+    },
+    "F091": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/2811844",
+     "note": "certain carriers/devices; English and Spanish; Android 8+"
+    },
+    "F020": {
+     "m": "L",
+     "src": "https://jetstream.blog/?p=219370",
+     "note": "WhatsApp and Google Meet call history; Android 16.1+, gradual rollout; secondary"
+    },
+    "F030": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/16539485",
+     "note": "calling cards; help page lists app/Play services versions and a Google Account, states no Pixel restriction"
+    },
+    "F033": {
+     "m": "L",
+     "src": "https://www.xda-developers.com/google-phone-flip-to-silence-setting-non-pixel-phones",
+     "note": "'Flip to Silence' for non-Pixel, spotted 2020, did not work in XDA test; old"
+    },
+    "F071": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/9118387",
+     "note": "manual screening on selected Android devices in US and Canada"
+    },
+    "F072": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/9118387",
+     "note": "selected devices, US and Canada"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/9803950",
+     "note": "Android 9+, supported countries/regions only"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/9803950",
+     "note": "always record unknown numbers or selected contacts; supported countries"
+    },
+    "F087": {
+     "m": "L",
+     "src": "https://support.google.com/accessibility/android/answer/9350862",
+     "note": "Android Live Caption on selected phones; system feature"
+    },
+    "F117": {
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/9319339",
+     "note": "location shown on emergency call screen; some steps need Android 14+"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Wi-Fi calling",
+     "description": "carrier dependent",
+     "m": "L",
+     "src": "https://support.google.com/phoneapp/answer/2811843"
+    },
+    {
+     "name": "Assisted dialing",
+     "description": "automatic country code",
+     "m": "Y",
+     "src": "https://support.google.com/phoneapp/answer/2895524"
+    }
+   ]
+  },
+  {
+   "id": "samsung-phone",
+   "name": "Samsung Phone",
+   "vendor": "Samsung",
+   "category": "oem",
+   "is_dialer": true,
+   "price": "free (preinstalled); Samsung says basic Galaxy AI features are free, future enhanced ones may be paid",
+   "license": "proprietary",
+   "availability": "Galaxy phones; AI features depend on model, One UI version, region, language. Regions shipping Google's app instead not checked",
+   "status": "active",
+   "sources": [
+    "https://www.samsung.com/us/support/answer/ANS10007259/",
+    "https://www.samsung.com/us/support/answer/ANS10002366/",
+    "https://www.samsung.com/sa_en/support/mobile-devices/how-to-use-the-call-recording-feature-on-your-samsung-galaxy-smartphone/",
+    "https://www.samsung.com/us/support/answer/ANS10004613",
+    "https://www.samsung.com/us/galaxy-ai/",
+    "https://www.samsung.com/uk/support/mobile-devices/how-to-use-live-translate-for-phone-calls-on-the-galaxy-s24/",
+    "https://www.samsung.com/us/support/answer/ANS10003690",
+    "https://www.samsung.com/in/support/mobile-devices/how-to-use-call-transcript-feature-in-galaxy-devices/",
+    "https://www.samsung.com/in/apps/smart-call/",
+    "https://www.samsung.com/us/support/answer/ANS10001943/",
+    "https://www.sammobile.com/news/galaxy-s26-call-screening-explained-how-does-samsung-filter-spam-calls/",
+    "https://www.androidauthority.com/samsung-one-ui-8-5-direct-voicemail-3639084/"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://www.samsung.com/us/support/answer/ANS10002366/"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://www.samsung.com/us/support/answer/ANS10002366/"
+    },
+    "F006": {
+     "m": "Y",
+     "src": "https://www.samsung.com/us/support/answer/ANS10002366/"
+    },
+    "F012": {
+     "m": "Y",
+     "src": "https://www.samsung.com/us/support/answer/ANS10002366/"
+    },
+    "F016": {
+     "m": "Y",
+     "src": "https://www.samsung.com/us/support/answer/ANS10002366/"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://www.samsung.com/us/support/answer/ANS10007259/"
+    },
+    "F011": {
+     "m": "Y",
+     "src": "https://www.samsung.com/us/support/answer/ANS10007259/"
+    },
+    "F008": {
+     "m": "Y",
+     "src": "https://www.samsung.com/us/support/answer/ANS10001943/",
+     "note": "Samsung Contacts app: merge duplicates, VCF share, sync"
+    },
+    "F009": {
+     "m": "Y",
+     "src": "https://www.samsung.com/us/support/answer/ANS10001943/",
+     "note": "Samsung Contacts app: merge duplicates, VCF share, sync"
+    },
+    "F013": {
+     "m": "Y",
+     "src": "https://www.samsung.com/us/support/answer/ANS10007259/",
+     "note": "answer using speaker; Z Flip speaker options"
+    },
+    "F014": {
+     "m": "L",
+     "src": "https://www.samsung.com/us/support/answer/ANS10002366/",
+     "note": "Google Meet or video call button from keypad"
+    },
+    "F017": {
+     "m": "Y",
+     "src": "https://www.samsung.com/au/support/mobile-devices/send-quick-decline-messages/",
+     "note": "reminder to call back with quick decline"
+    },
+    "F020": {
+     "m": "L",
+     "src": "https://www.sammobile.com/news/one-ui-9-brings-all-calls-one-place-dialer/",
+     "note": "One UI 9: WhatsApp and Google Meet call logs in dialer; not Telegram"
+    },
+    "F030": {
+     "m": "L",
+     "src": "https://us.community.samsung.com/t5/Galaxy-S-Phones/I-don-t-like-the-customization-of-quot-Profile-Cards-quot-in/m-p/3050786/highlight/true",
+     "note": "Profile cards / call backgrounds; community posts only (search summary)"
+    },
+    "F032": {
+     "m": "Y",
+     "src": "https://www.samsung.com/us/support/answer/ANS10007259/",
+     "note": "swipe or tap to answer"
+    },
+    "F033": {
+     "m": "Y",
+     "src": "https://www.samsung.com/ca/support/mobile-devices/flip-your-galaxy-phone-to-mute-alarms-and-calls/",
+     "note": "system Motions and gestures setting (search summary)"
+    },
+    "F035": {
+     "m": "L",
+     "src": "https://www.samsung.com/ae/support/mobile-devices/how-to-set-answering-and-ending-call-setting-on-your-galaxy-phone/",
+     "note": "auto-answer with delay (accessibility/interaction setting)"
+    },
+    "F036": {
+     "m": "Y",
+     "src": "https://www.samsung.com/ae/support/mobile-devices/how-to-use-custom-flash-notifications-on-your-samsung-smartphone/",
+     "note": "system flash notification (search summary)"
+    },
+    "F037": {
+     "m": "Y",
+     "src": "https://www.samsung.com/ae/support/mobile-devices/how-to-enable-caller-name-reading-on-my-samsung-phone/",
+     "note": "Caller Announcement (search summary)"
+    },
+    "F038": {
+     "m": "Y",
+     "src": "https://www.samsung.com/us/support/answer/ANS10002366/",
+     "note": "pop-up and mini pop-up call display"
+    },
+    "F050": {
+     "m": "L",
+     "src": "https://www.samsung.com/in/apps/smart-call/",
+     "note": "Smart Call, powered by Hiya; varies by country/device"
+    },
+    "F053": {
+     "m": "L",
+     "src": "https://www.samsung.com/in/apps/smart-call/",
+     "note": "Smart Call, powered by Hiya; varies by country/device"
+    },
+    "F059": {
+     "m": "L",
+     "src": "https://www.samsung.com/in/apps/smart-call/",
+     "note": "Smart Call, powered by Hiya; varies by country/device"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://www.samsung.com/us/support/answer/ANS10002366/"
+    },
+    "F061": {
+     "m": "Y",
+     "src": "https://www.samsung.com/levant/support/mobile-devices/how-to-set-up-call-settings-on-android-phone/",
+     "note": "block unknown/hidden numbers"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://www.samsung.com/us/support/answer/ANS10007259/",
+     "note": "block all spam and scam calls or only high-risk"
+    },
+    "F070": {
+     "m": "L",
+     "src": "https://www.sammobile.com/news/galaxy-s26-call-screening-explained-how-does-samsung-filter-spam-calls/",
+     "note": "Call Screening: Galaxy S26 / One UI 8.5, expanding to older models; 13 languages; secondary, see also https://www.samsung.com/us/galaxy-ai/"
+    },
+    "F071": {
+     "m": "L",
+     "src": "https://www.samsung.com/us/support/answer/ANS10003690",
+     "note": "Text call: answer with automated voice and read caller's words"
+    },
+    "F072": {
+     "m": "L",
+     "src": "https://www.sammobile.com/news/galaxy-s26-call-screening-explained-how-does-samsung-filter-spam-calls/",
+     "note": "live transcript of screened call"
+    },
+    "F073": {
+     "m": "L",
+     "src": "https://www.androidauthority.com/samsung-one-ui-8-5-direct-voicemail-3639084/",
+     "note": "Direct Voicemail: on-device, live transcript; seen in One UI 8.5 beta"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://www.samsung.com/sa_en/support/mobile-devices/how-to-use-the-call-recording-feature-on-your-samsung-galaxy-smartphone/",
+     "note": "region, model, One UI, carrier dependent; US needs One UI 7+ (https://www.samsung.com/us/support/answer/ANS10004613)"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://www.samsung.com/sa_en/support/mobile-devices/how-to-use-the-call-recording-feature-on-your-samsung-galaxy-smartphone/",
+     "note": "all calls, unsaved or specific numbers; regional guide, not in US guide"
+    },
+    "F081": {
+     "m": "L",
+     "src": "https://www.samsung.com/us/support/answer/ANS10007259/",
+     "note": "Call captions: Android 16 with One UI 8"
+    },
+    "F087": {
+     "m": "L",
+     "src": "https://www.samsung.com/us/support/answer/ANS10007259/",
+     "note": "Call captions: Android 16 with One UI 8"
+    },
+    "F082": {
+     "m": "L",
+     "src": "https://www.samsung.com/us/support/answer/ANS10004613",
+     "note": "Transcript assist; Samsung account and internet; not on A56/A36/A26/A17 5G"
+    },
+    "F083": {
+     "m": "L",
+     "src": "https://www.samsung.com/us/support/answer/ANS10004613",
+     "note": "Transcript assist; Samsung account and internet; not on A56/A36/A26/A17 5G"
+    },
+    "F084": {
+     "m": "L",
+     "src": "https://www.notebookcheck.net/Samsung-One-UI-9-Security-features-you-must-turn-on-yourself.1415703.0.html",
+     "note": "Scam Detection (Google, on-device) in Phone app: first Galaxy S26, expanded with One UI 9 e.g. Japan, Canada, India; secondary (search summary)"
+    },
+    "F085": {
+     "m": "L",
+     "src": "https://www.samsung.com/uk/support/mobile-devices/how-to-use-live-translate-for-phone-calls-on-the-galaxy-s24/",
+     "note": "Live translate in Call assist; network and Samsung account; many languages"
+    },
+    "F086": {
+     "m": "L",
+     "src": "https://www.samsung.com/us/support/answer/ANS10003690",
+     "note": "Text call typed/quick replies spoken to caller"
+    },
+    "F088": {
+     "m": "L",
+     "src": "https://us.community.samsung.com/t5/Discussions/Noise/td-p/3565948",
+     "note": "Voice Focus mic mode, some models; community (search summary); also https://www.samsung.com/in/support/mobile-devices/how-to-enable-voice-focus-on-your-galaxy-smartphone"
+    },
+    "F090": {
+     "m": "L",
+     "src": "https://www.samsung.com/us/support/answer/ANS10002366/",
+     "note": "visual voicemail, carrier dependent"
+    },
+    "F091": {
+     "m": "L",
+     "src": "https://www.samsung.com/us/support/answer/ANS10004613",
+     "note": "auto-transcription can include voicemail"
+    },
+    "F113": {
+     "m": "Y",
+     "src": "https://www.samsung.com/au/support/mobile-devices/calling-on-samsung-phone",
+     "note": "answer calls on Samsung Watch"
+    },
+    "F115": {
+     "m": "L",
+     "src": "https://www.samsung.com/us/support/answer/ANS10002366/",
+     "note": "RTT with supported phones/TTY"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Flip/fold answer and end gestures",
+     "description": "open to answer, close to end (Z Flip)",
+     "m": "L",
+     "src": "https://www.samsung.com/us/support/answer/ANS10007259/"
+    },
+    {
+     "name": "Live translate in other apps",
+     "description": "WhatsApp, Telegram, Meet and others",
+     "m": "L",
+     "src": "https://www.samsung.com/uk/support/mobile-devices/how-to-use-live-translate-for-phone-calls-on-the-galaxy-s24/"
+    },
+    {
+     "name": "Per-contact translation presets",
+     "description": "language and voice per contact or number",
+     "m": "L",
+     "src": "https://www.samsung.com/uk/support/mobile-devices/how-to-use-live-translate-for-phone-calls-on-the-galaxy-s24/"
+    }
+   ]
+  },
+  {
+   "id": "oneplus-phone",
+   "name": "OnePlus Dialer / Phone",
+   "vendor": "OnePlus (OPLUS)",
+   "category": "oem",
+   "is_dialer": true,
+   "price": "free (preinstalled where shipped)",
+   "license": "proprietary",
+   "availability": "OnePlus 15, 15R, 13s: own dialer preinstalled on India builds (review + community posts); Europe/Americas OnePlus 15 reported to ship Google Phone (forum posts, not official). OnePlus 12/12R got Google Phone on OxygenOS 16. Code *#*#677776#*#* enables native dialer on OnePlus 12/13 and Nord CE (Android 16, 16.0.10.501+), confirmed on Indian models",
+   "status": "active",
+   "sources": [
+    "https://www.fonearena.com/blog/468234/oneplus-15-review.html",
+    "https://www.oneplus.com/global/oneplus-ai",
+    "https://www.notebookcheck.net/This-hidden-code-lets-OnePlus-and-Oppo-users-replace-the-default-Google-Phone.1394421.0.html",
+    "https://us.smartprix.com/bytes/oneplus-users-can-finally-ditch-the-google-dialer-with-a-hidden-code/",
+    "https://community.oneplus.com/thread/2135168653224574984",
+    "https://community.oneplus.com/thread/2037665271895818246"
+   ],
+   "features": {
+    "F079": {
+     "m": "L",
+     "src": "https://www.fonearena.com/blog/468234/oneplus-15-review.html",
+     "note": "OnePlus 15 India; sources conflict on announcement (Notebookcheck: none; Smartprix: plays)"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://www.91mobiles.com/hub/how-to-officially-install-oneplus-dialer-app/",
+     "note": "record all or selected contacts; secondary (search summary only, page refused fetch)"
+    },
+    "F083": {
+     "m": "L",
+     "src": "https://www.oneplus.com/global/oneplus-ai",
+     "note": "AI Call Assistant: in-call translation and summaries on OnePlus Dialer; India-first; varies by region/device; also https://www.fonearena.com/blog/468234/oneplus-15-review.html"
+    },
+    "F085": {
+     "m": "L",
+     "src": "https://www.oneplus.com/global/oneplus-ai",
+     "note": "AI Call Assistant: in-call translation and summaries on OnePlus Dialer; India-first; varies by region/device; also https://www.fonearena.com/blog/468234/oneplus-15-review.html"
+    },
+    "F088": {
+     "m": "L",
+     "src": "https://www.fonearena.com/blog/468234/oneplus-15-review.html",
+     "note": "'Clear Voice' blocks background noise in calling apps"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Live Updates for ongoing call",
+     "description": "ongoing-call info without opening dialer (OxygenOS/ColorOS 16)",
+     "m": "L",
+     "src": "https://www.notebookcheck.net/This-hidden-code-lets-OnePlus-and-Oppo-users-replace-the-default-Google-Phone.1394421.0.html"
+    },
+    {
+     "name": "AI VoiceScribe for social-app calls",
+     "description": "summaries for WhatsApp, Snapchat etc.; system feature",
+     "m": "L",
+     "src": "https://www.oneplus.com/global/oneplus-ai"
+    }
+   ]
+  },
+  {
+   "id": "oppo-phone",
+   "name": "OPPO Phone (ColorOS dialer)",
+   "vendor": "OPPO",
+   "category": "oem",
+   "is_dialer": true,
+   "price": "free (preinstalled)",
+   "license": "proprietary",
+   "availability": "OPPO phones; newer ColorOS 15+ models reportedly moved from Google Dialer to OPPO's own (secondary); some markets, e.g. Europe, may ship Google Phone; code route to native dialer confirmed on Indian models",
+   "status": "active",
+   "sources": [
+    "https://m.media-amazon.com/images/I/A1jX9eLPpYL.pdf",
+    "https://support.oppo.com/ng/self-service/#/articleDetail/?aid=neu7445",
+    "https://www.thetechoutlook.com/news/apps/coloros-may-2026-update-brings-whatsapp-call-identification-and-dialer-spam-blocking-features-heres-how-to-activate-them/",
+    "https://www.notebookcheck.net/This-hidden-code-lets-OnePlus-and-Oppo-users-replace-the-default-Google-Phone.1394421.0.html",
+    "https://www.coloros.com/article/A00000035/"
+   ],
+   "features": {
+    "F005": {
+     "m": "Y",
+     "src": "https://m.media-amazon.com/images/I/A1jX9eLPpYL.pdf",
+     "note": "ColorOS 16 manual: Contacts tab in Phone, star to Favorites"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://m.media-amazon.com/images/I/A1jX9eLPpYL.pdf",
+     "note": "ColorOS 16 manual: Contacts tab in Phone, star to Favorites"
+    },
+    "F016": {
+     "m": "L",
+     "src": "https://m.media-amazon.com/images/I/A1jX9eLPpYL.pdf",
+     "note": "cover-screen SMS quick reply, flip phones only"
+    },
+    "F032": {
+     "m": "L",
+     "src": "https://m.media-amazon.com/images/I/A1jX9eLPpYL.pdf",
+     "note": "lift to ear to answer; air gestures on some models"
+    },
+    "F033": {
+     "m": "Y",
+     "src": "https://m.media-amazon.com/images/I/A1jX9eLPpYL.pdf",
+     "note": "Flip to mute incoming calls"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://m.media-amazon.com/images/I/A1jX9eLPpYL.pdf",
+     "note": "add contact to blacklist"
+    },
+    "F117": {
+     "m": "L",
+     "src": "https://m.media-amazon.com/images/I/A1jX9eLPpYL.pdf",
+     "note": "system Emergency SOS; calls emergency services and shares location"
+    },
+    "F085": {
+     "m": "L",
+     "src": "https://m.media-amazon.com/images/I/A1jX9eLPpYL.pdf",
+     "note": "Translate Call; Simplified Chinese, English, Japanese, Korean, Malay, Indonesian only"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://support.oppo.com/ng/self-service/#/articleDetail/?aid=neu7445",
+     "note": "ColorOS 12-16; region dependent; official article read only as search summary"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://support.oppo.com/ng/self-service/#/articleDetail/?aid=neu7445",
+     "note": "record all / specified / unknown numbers; search summary"
+    },
+    "F083": {
+     "m": "L",
+     "src": "https://www.coloros.com/article/A00000035/",
+     "note": "AI call summary with to-dos; Chinese official page; search summary"
+    },
+    "F050": {
+     "m": "L",
+     "src": "https://www.thetechoutlook.com/news/apps/coloros-may-2026-update-brings-whatsapp-call-identification-and-dialer-spam-blocking-features-heres-how-to-activate-them/",
+     "note": "ColorOS May 2026: caller identification, spam labels and flagging, supported regions; secondary"
+    },
+    "F053": {
+     "m": "L",
+     "src": "https://www.thetechoutlook.com/news/apps/coloros-may-2026-update-brings-whatsapp-call-identification-and-dialer-spam-blocking-features-heres-how-to-activate-them/",
+     "note": "ColorOS May 2026: caller identification, spam labels and flagging, supported regions; secondary"
+    },
+    "F059": {
+     "m": "L",
+     "src": "https://www.thetechoutlook.com/news/apps/coloros-may-2026-update-brings-whatsapp-call-identification-and-dialer-spam-blocking-features-heres-how-to-activate-them/",
+     "note": "ColorOS May 2026: caller identification, spam labels and flagging, supported regions; secondary"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "WhatsApp call identification",
+     "description": "risk labels on unknown WhatsApp calls via Phone Manager",
+     "m": "L",
+     "src": "https://www.thetechoutlook.com/news/apps/coloros-may-2026-update-brings-whatsapp-call-identification-and-dialer-spam-blocking-features-heres-how-to-activate-them/"
+    },
+    {
+     "name": "Incoming-call edge lighting",
+     "description": "ambient light effect on incoming calls",
+     "m": "Y",
+     "src": "https://m.media-amazon.com/images/I/A1jX9eLPpYL.pdf"
+    },
+    {
+     "name": "Power button mute/decline/end",
+     "description": "press once to mute, twice to decline; optional end call",
+     "m": "Y",
+     "src": "https://m.media-amazon.com/images/I/A1jX9eLPpYL.pdf"
+    }
+   ]
+  },
+  {
+   "id": "odialer",
+   "name": "ODialer",
+   "vendor": "OPPO (OPLUS)",
+   "category": "oem",
+   "is_dialer": true,
+   "price": "free",
+   "license": "proprietary",
+   "availability": "Play Store; OPPO, realme, OnePlus with Android 12+ (2023 sources)",
+   "status": "unclear",
+   "sources": [
+    "https://www.thetechoutlook.com/news/apps/coloros-dialer-app-odialer-now-available-on-play-store-for-oppo-realme-oneplus-devices/",
+    "https://www.smartprix.com/bytes/how-to-record-calls-on-oppo-realme-and-oneplus-phones-with-odialer/"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://www.thetechoutlook.com/news/apps/coloros-dialer-app-odialer-now-available-on-play-store-for-oppo-realme-oneplus-devices/",
+     "note": "grouped recents, dial pad with speed dial, contacts; 2023 article"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://www.thetechoutlook.com/news/apps/coloros-dialer-app-odialer-now-available-on-play-store-for-oppo-realme-oneplus-devices/",
+     "note": "grouped recents, dial pad with speed dial, contacts; 2023 article"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://www.thetechoutlook.com/news/apps/coloros-dialer-app-odialer-now-available-on-play-store-for-oppo-realme-oneplus-devices/",
+     "note": "grouped recents, dial pad with speed dial, contacts; 2023 article"
+    },
+    "F006": {
+     "m": "Y",
+     "src": "https://www.thetechoutlook.com/news/apps/coloros-dialer-app-odialer-now-available-on-play-store-for-oppo-realme-oneplus-devices/",
+     "note": "grouped recents, dial pad with speed dial, contacts; 2023 article"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://www.thetechoutlook.com/news/apps/coloros-dialer-app-odialer-now-available-on-play-store-for-oppo-realme-oneplus-devices/",
+     "note": "grouped recents, dial pad with speed dial, contacts; 2023 article"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://www.smartprix.com/bytes/how-to-record-calls-on-oppo-realme-and-oneplus-phones-with-odialer/",
+     "note": "OPLUS phones only; reported no announcement to other party"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://www.smartprix.com/bytes/how-to-record-calls-on-oppo-realme-and-oneplus-phones-with-odialer/",
+     "note": "record all calls"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "realme-dialer",
+   "name": "realme dialer (most phones ship Google Phone)",
+   "vendor": "realme (integrated into OPPO, Jan 2026)",
+   "category": "oem",
+   "is_dialer": true,
+   "price": "free (preinstalled)",
+   "license": "proprietary",
+   "availability": "realme support documents Google Dialer; users report hidden-code or ODialer routes to a realme/OPLUS dialer (India)",
+   "status": "unclear",
+   "sources": [
+    "https://www.realme.com/in/support/kw/doc/2092853",
+    "https://c.realme.com/in/post-details/2101090378361864192"
+   ],
+   "features": {
+    "F079": {
+     "m": "L",
+     "src": "https://www.realme.com/in/support/kw/doc/2092853",
+     "note": "this is Google Dialer recording on realme, with announcement, region dependent; official article read only as search summary"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "xiaomi-dialer",
+   "name": "Xiaomi Phone (MIUI / HyperOS dialer)",
+   "vendor": "Xiaomi",
+   "category": "oem",
+   "is_dialer": true,
+   "price": "free (preinstalled)",
+   "license": "proprietary",
+   "availability": "Xiaomi's own dialer on China builds (reportedly also Taiwan/Indonesia, low-quality source); global builds mostly ship Google Phone (GSMArena report seen in search results, date unclear). Notes marked 'old MIUI guide' may not hold on current HyperOS",
+   "status": "active",
+   "sources": [
+    "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415",
+    "https://new.c.mi.com/global/post/2343842",
+    "https://ai.giznova.in/feature/hyperos-interpreter",
+    "https://www.sina.cn/weibo/detail/5366891603820892.html",
+    "https://www.sina.cn/weibo/detail/5344153926108635.html",
+    "https://m.gsmarena.com/newscomm-40859.php"
+   ],
+   "features": {
+    "F001": {
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415",
+     "note": "old MIUI user guide (UK)"
+    },
+    "F003": {
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415",
+     "note": "old MIUI user guide (UK)"
+    },
+    "F006": {
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415",
+     "note": "old MIUI user guide (UK)"
+    },
+    "F016": {
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415",
+     "note": "old MIUI user guide (UK)"
+    },
+    "F018": {
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415",
+     "note": "old MIUI user guide (UK)"
+    },
+    "F032": {
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415",
+     "note": "old MIUI user guide (UK)"
+    },
+    "F033": {
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415",
+     "note": "old MIUI user guide (UK)"
+    },
+    "F036": {
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415",
+     "note": "old MIUI user guide (UK)"
+    },
+    "F079": {
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415",
+     "note": "old MIUI user guide (UK); auto record all, custom, unknown or directory numbers"
+    },
+    "F080": {
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415",
+     "note": "old MIUI user guide (UK); auto record all, custom, unknown or directory numbers"
+    },
+    "F050": {
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415",
+     "note": "old MIUI user guide (UK); Yellow pages and user-marked numbers"
+    },
+    "F051": {
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415",
+     "note": "old MIUI user guide (UK); Yellow pages and user-marked numbers"
+    },
+    "F053": {
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415",
+     "note": "old MIUI user guide (UK); Yellow pages and user-marked numbers"
+    },
+    "F059": {
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415",
+     "note": "old MIUI user guide (UK); Yellow pages and user-marked numbers"
+    },
+    "F060": {
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415",
+     "note": "old MIUI user guide (UK); Blocklist with number, prefix and location rules, auto spam filter, SMS"
+    },
+    "F062": {
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415",
+     "note": "old MIUI user guide (UK); Blocklist with number, prefix and location rules, auto spam filter, SMS"
+    },
+    "F063": {
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415",
+     "note": "old MIUI user guide (UK); Blocklist with number, prefix and location rules, auto spam filter, SMS"
+    },
+    "F066": {
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415",
+     "note": "old MIUI user guide (UK); Blocklist with number, prefix and location rules, auto spam filter, SMS"
+    },
+    "F009": {
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415",
+     "note": "old MIUI user guide (UK); contact import and Mi Cloud (Contacts app)"
+    },
+    "F070": {
+     "m": "L",
+     "src": "https://www.sina.cn/weibo/detail/5344153926108635.html",
+     "note": "AI call answering with automatic summary; HyperOS 4 beta, China (Xiaomi 17 Max); secondary, search summary"
+    },
+    "F083": {
+     "m": "L",
+     "src": "https://www.sina.cn/weibo/detail/5344153926108635.html",
+     "note": "AI call answering with automatic summary; HyperOS 4 beta, China (Xiaomi 17 Max); secondary, search summary"
+    },
+    "F074": {
+     "m": "L",
+     "src": "https://www.kafan.cn/edu/22551294.html",
+     "note": "custom AI opening line, text or recorded voice; third-party tutorial, search summary, possibly old"
+    },
+    "F081": {
+     "m": "L",
+     "src": "https://www.sina.cn/weibo/detail/5366891603820892.html",
+     "note": "live call captions, HyperOS 4, China; secondary"
+    },
+    "F087": {
+     "m": "L",
+     "src": "https://www.sina.cn/weibo/detail/5366891603820892.html",
+     "note": "live call captions, HyperOS 4, China; secondary"
+    },
+    "F085": {
+     "m": "L",
+     "src": "https://ai.giznova.in/feature/hyperos-interpreter",
+     "note": "AI Interpreter, cloud-based, HyperOS AI devices; third-party page"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Preset phrases in calls",
+     "description": "common phrases for typed replies",
+     "m": "L",
+     "src": "https://www.sina.cn/weibo/detail/5366891603820892.html"
+    },
+    {
+     "name": "Caller location display and auto country code",
+     "description": "MIUI",
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415"
+    },
+    {
+     "name": "Lift to quieten and rising ringtone",
+     "description": "MIUI",
+     "m": "L",
+     "src": "http://go.buy.mi.com/uk/servicecenter/file/Xiaomi_Phone_Generic_User_Guide_uk?publicationId=27756&namespaceId=2&binaryId=27415"
+    }
+   ]
+  },
+  {
+   "id": "vivo-phone",
+   "name": "vivo / iQOO Phone (Funtouch OS, OriginOS)",
+   "vendor": "vivo",
+   "category": "oem",
+   "is_dialer": true,
+   "price": "free (preinstalled); vivo says AI features free for now, may charge later",
+   "license": "proprietary",
+   "availability": "vivo and iQOO; some models ship Google Phone instead; AI features on select devices/countries",
+   "status": "active",
+   "sources": [
+    "https://www.vivo.com/en/support/questionList?categoryId=53700",
+    "https://www.vivo.com/in/products/v60e",
+    "https://www.vivo.com/in/products/x200",
+    "https://www.vivo.com/en/originos",
+    "https://community.iqoo.com/in/thread/130050"
+   ],
+   "features": {
+    "F001": {
+     "m": "L",
+     "src": "https://www.vivo.com/en/support/questionList?categoryId=53700",
+     "note": "official FAQ question title only, answer not read"
+    },
+    "F003": {
+     "m": "L",
+     "src": "https://www.vivo.com/en/support/questionList?categoryId=53700",
+     "note": "official FAQ question title only, answer not read"
+    },
+    "F004": {
+     "m": "L",
+     "src": "https://www.vivo.com/en/support/questionList?categoryId=53700",
+     "note": "official FAQ question title only, answer not read ('smart dial', meaning inferred)"
+    },
+    "F006": {
+     "m": "L",
+     "src": "https://www.vivo.com/en/support/questionList?categoryId=53700",
+     "note": "official FAQ question title only, answer not read"
+    },
+    "F010": {
+     "m": "L",
+     "src": "https://www.vivo.com/en/support/questionList?categoryId=53700",
+     "note": "official FAQ question title only, answer not read"
+    },
+    "F011": {
+     "m": "L",
+     "src": "https://www.vivo.com/en/support/questionList?categoryId=53700",
+     "note": "official FAQ question title only, answer not read"
+    },
+    "F012": {
+     "m": "L",
+     "src": "https://www.vivo.com/en/support/questionList?categoryId=53700",
+     "note": "official FAQ question title only, answer not read"
+    },
+    "F014": {
+     "m": "L",
+     "src": "https://www.vivo.com/en/support/questionList?categoryId=53700",
+     "note": "official FAQ question title only, answer not read"
+    },
+    "F033": {
+     "m": "L",
+     "src": "https://www.vivo.com/en/support/questionList?categoryId=53700",
+     "note": "official FAQ question title only, answer not read"
+    },
+    "F030": {
+     "m": "L",
+     "src": "https://www.vivo.com/en/support/questionList?categoryId=53700",
+     "note": "official FAQ question title only, answer not read (call background)"
+    },
+    "F031": {
+     "m": "L",
+     "src": "https://www.vivo.com/en/support/questionList?categoryId=53700",
+     "note": "official FAQ question title only, answer not read (video ringtone)"
+    },
+    "F040": {
+     "m": "L",
+     "src": "https://www.vivo.com/en/support/questionList?categoryId=53700",
+     "note": "official FAQ question title only, answer not read (total conversation time)"
+    },
+    "F060": {
+     "m": "L",
+     "src": "https://www.vivo.com/en/support/questionList?categoryId=53700",
+     "note": "official FAQ question title only, answer not read (blacklist, reject strange numbers)"
+    },
+    "F061": {
+     "m": "L",
+     "src": "https://www.vivo.com/en/support/questionList?categoryId=53700",
+     "note": "official FAQ question title only, answer not read (blacklist, reject strange numbers)"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://www.vivo.com/en/support/questionList?categoryId=53700",
+     "note": "official FAQ question title only, answer not read (automatic and custom call recording)"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://www.vivo.com/en/support/questionList?categoryId=53700",
+     "note": "official FAQ question title only, answer not read (automatic and custom call recording)"
+    },
+    "F053": {
+     "m": "L",
+     "src": "https://www.vivo.com/en/support/questionList?categoryId=53700",
+     "note": "official FAQ question title only, answer not read (marked numbers)"
+    },
+    "F070": {
+     "m": "L",
+     "src": "https://www.vivo.com/en/originos",
+     "note": "OriginOS 7 AI Call Answering with live text; select devices/regions"
+    },
+    "F072": {
+     "m": "L",
+     "src": "https://www.vivo.com/en/originos",
+     "note": "OriginOS 7 AI Call Answering with live text; select devices/regions"
+    },
+    "F083": {
+     "m": "L",
+     "src": "https://www.vivo.com/en/originos",
+     "note": "Call Overview summary in call log; select devices/regions"
+    },
+    "F081": {
+     "m": "L",
+     "src": "https://www.vivo.com/in/products/v60e",
+     "note": "Smart Call Assistant live transcription; network needed"
+    },
+    "F085": {
+     "m": "L",
+     "src": "https://www.vivo.com/in/products/v60e",
+     "note": "call translation; cannot run together with summary"
+    },
+    "F087": {
+     "m": "L",
+     "src": "https://community.iqoo.com/in/thread/130050",
+     "note": "AI Captions on call screen; community post"
+    },
+    "F088": {
+     "m": "L",
+     "src": "https://community.iqoo.com/in/thread/130050",
+     "note": "call noise reduction; community post"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Call forwarding and barring",
+     "description": "carrier services (FAQ titles)",
+     "m": "L",
+     "src": "https://www.vivo.com/en/support/questionList?categoryId=53700"
+    }
+   ]
+  },
+  {
+   "id": "honor-phone",
+   "name": "HONOR Phone",
+   "vendor": "HONOR",
+   "category": "oem",
+   "is_dialer": true,
+   "price": "free (preinstalled)",
+   "license": "proprietary",
+   "availability": "HONOR phones; AI call assistant documented on China support site; global dialer (own vs Google) unverified",
+   "status": "active",
+   "sources": [
+    "https://www.honor.com/cn/support/content/zh-cn15908220/",
+    "https://www.honor.com/cn/support/content/zh-cn15881705/",
+    "https://www.honor.com/global/tech/honor-ai-phone/",
+    "https://www.honor.com/global/support/content/en-us15857451/",
+    "https://www.honor.com/cn/support/content/zh-cn15832107/",
+    "https://www.honor.com/mea/support/content/en-us15820504/"
+   ],
+   "features": {
+    "F016": {
+     "m": "Y",
+     "src": "https://www.honor.com/mea/support/content/en-us15820504/",
+     "note": "answer/reject on screen, reply with message"
+    },
+    "F032": {
+     "m": "Y",
+     "src": "https://www.honor.com/mea/support/content/en-us15820504/",
+     "note": "answer/reject on screen, reply with message"
+    },
+    "F006": {
+     "m": "Y",
+     "src": "https://www.honor.com/uk/support/content/en-us15847930/",
+     "note": "speed dial (search summary)"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://www.honor.com/cn/support/content/zh-cn15832107/"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://www.honor.com/global/support/content/en-us15857451/",
+     "note": "block rules for sales, fraud and spam calls"
+    },
+    "F010": {
+     "m": "L",
+     "src": "https://www.honor.com/global/support/content/en-us15857451/",
+     "note": "separate block rules per SIM"
+    },
+    "F050": {
+     "m": "L",
+     "src": "https://www.honor.com/cn/support/content/zh-cn15908220/",
+     "note": "caller insights card for incoming numbers; China"
+    },
+    "F070": {
+     "m": "L",
+     "src": "https://www.honor.com/cn/support/content/zh-cn15881705/",
+     "note": "AI call assistant auto-answers missed, chosen types or during Do Not Disturb; China"
+    },
+    "F073": {
+     "m": "L",
+     "src": "https://www.honor.com/cn/support/content/zh-cn15881705/",
+     "note": "auto-answer logs conversation; custom greeting text or audio; China"
+    },
+    "F074": {
+     "m": "L",
+     "src": "https://www.honor.com/cn/support/content/zh-cn15881705/",
+     "note": "auto-answer logs conversation; custom greeting text or audio; China"
+    },
+    "F076": {
+     "m": "L",
+     "src": "https://www.honor.com/cn/support/content/zh-cn15908220/",
+     "note": "'AI find a human' transfers to live agent on supported hotlines; China"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://www.honor.com/cn/support/content/zh-cn15881705/",
+     "note": "records, transcribes, summarises; typed replies spoken to caller; China"
+    },
+    "F081": {
+     "m": "L",
+     "src": "https://www.honor.com/cn/support/content/zh-cn15881705/",
+     "note": "records, transcribes, summarises; typed replies spoken to caller; China"
+    },
+    "F082": {
+     "m": "L",
+     "src": "https://www.honor.com/cn/support/content/zh-cn15881705/",
+     "note": "records, transcribes, summarises; typed replies spoken to caller; China"
+    },
+    "F083": {
+     "m": "L",
+     "src": "https://www.honor.com/cn/support/content/zh-cn15881705/",
+     "note": "records, transcribes, summarises; typed replies spoken to caller; China"
+    },
+    "F086": {
+     "m": "L",
+     "src": "https://www.honor.com/cn/support/content/zh-cn15881705/",
+     "note": "records, transcribes, summarises; typed replies spoken to caller; China"
+    },
+    "F085": {
+     "m": "L",
+     "src": "https://www.honor.com/global/tech/honor-ai-phone/",
+     "note": "Call Translation; model dependent"
+    },
+    "F089": {
+     "m": "L",
+     "src": "https://www.honor.com/global/tech/honor-ai-phone/",
+     "note": "Voice Cloning Detection and video-call deepfake detection; some apps/versions"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "In-call assistance",
+     "description": "suggests lookups and quick notes during call (China)",
+     "m": "L",
+     "src": "https://www.honor.com/cn/support/content/zh-cn15908220/"
+    },
+    {
+     "name": "Export call content to Notes",
+     "description": "China",
+     "m": "L",
+     "src": "https://www.honor.com/cn/support/content/zh-cn15881705/"
+    }
+   ]
+  },
+  {
+   "id": "huawei-phone",
+   "name": "Huawei Phone (EMUI / HarmonyOS)",
+   "vendor": "Huawei",
+   "category": "oem",
+   "is_dialer": true,
+   "price": "free (preinstalled)",
+   "license": "proprietary",
+   "availability": "Huawei phones; Xiaoyi call features are China / HarmonyOS",
+   "status": "active",
+   "sources": [
+    "https://consumer.huawei.com/en/support/content/en-us15871212/",
+    "https://consumer.huawei.com/en/support/content/en-us15834620/",
+    "https://consumer.huawei.com/en/support/content/en-us15769118/",
+    "https://consumer.huawei.com/en/support/content/en-us15870909/",
+    "https://consumer.huawei.com/cn/support/content/zh-cn16041297/",
+    "https://consumer.huawei.com/cn/support/content/zh-cn16038103/",
+    "https://consumer.huawei.com/cn/support/content/zh-cn16072453/",
+    "https://consumer.huawei.com/cn/support/content/zh-cn16075836/"
+   ],
+   "features": {
+    "F003": {
+     "m": "Y",
+     "src": "https://consumer.huawei.com/en/support/content/en-us15871212/"
+    },
+    "F006": {
+     "m": "Y",
+     "src": "https://consumer.huawei.com/en/support/content/en-us15871212/"
+    },
+    "F030": {
+     "m": "Y",
+     "src": "https://consumer.huawei.com/en/support/content/en-us15871212/",
+     "note": "call wallpaper or contact picture"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://consumer.huawei.com/en/support/content/en-us15871212/",
+     "note": "find contact by partial number or initials in dialer"
+    },
+    "F011": {
+     "m": "Y",
+     "src": "https://consumer.huawei.com/en/support/content/en-us15834620/"
+    },
+    "F016": {
+     "m": "Y",
+     "src": "https://consumer.huawei.com/en/support/content/en-us15834620/"
+    },
+    "F032": {
+     "m": "Y",
+     "src": "https://consumer.huawei.com/en/support/content/en-us15834620/"
+    },
+    "F017": {
+     "m": "Y",
+     "src": "https://consumer.huawei.com/en/support/content/en-us15834620/",
+     "note": "reject with call-back reminder"
+    },
+    "F033": {
+     "m": "Y",
+     "src": "https://consumer.huawei.com/en/support/content/en-us15870909/",
+     "note": "flip to mute"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://consumer.huawei.com/en/support/content/en-us15769118/",
+     "note": "block rules and blocklist; appeal wrongly marked numbers"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://consumer.huawei.com/en/support/content/en-us15769118/",
+     "note": "block rules and blocklist; appeal wrongly marked numbers"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://consumer.huawei.com/en/support/content/en-us15769118/",
+     "note": "block rules and blocklist; appeal wrongly marked numbers"
+    },
+    "F070": {
+     "m": "L",
+     "src": "https://consumer.huawei.com/cn/support/content/zh-cn16038103/",
+     "note": "Xiaoyi auto-answers missed, spam/delivery or Do Not Disturb calls; China"
+    },
+    "F073": {
+     "m": "L",
+     "src": "https://consumer.huawei.com/cn/support/content/zh-cn16038103/",
+     "note": "answered calls logged with audio and text; custom greeting; China"
+    },
+    "F074": {
+     "m": "L",
+     "src": "https://consumer.huawei.com/cn/support/content/zh-cn16038103/",
+     "note": "answered calls logged with audio and text; custom greeting; China"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://consumer.huawei.com/cn/support/content/zh-cn16041297/",
+     "note": "Xiaoyi call: typed replies, speech-to-text, recordings and transcripts; China"
+    },
+    "F081": {
+     "m": "L",
+     "src": "https://consumer.huawei.com/cn/support/content/zh-cn16041297/",
+     "note": "Xiaoyi call: typed replies, speech-to-text, recordings and transcripts; China"
+    },
+    "F082": {
+     "m": "L",
+     "src": "https://consumer.huawei.com/cn/support/content/zh-cn16041297/",
+     "note": "Xiaoyi call: typed replies, speech-to-text, recordings and transcripts; China"
+    },
+    "F086": {
+     "m": "L",
+     "src": "https://consumer.huawei.com/cn/support/content/zh-cn16041297/",
+     "note": "Xiaoyi call: typed replies, speech-to-text, recordings and transcripts; China"
+    },
+    "F083": {
+     "m": "L",
+     "src": "https://consumer.huawei.com/cn/support/content/zh-cn16072453/",
+     "note": "call summary, HarmonyOS 6.0.0.110+; recording disabled while summary on; China"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Call forwarding",
+     "description": "carrier dependent",
+     "m": "L",
+     "src": "https://consumer.huawei.com/en/support/content/en-us15834620/"
+    },
+    {
+     "name": "Raise or glance to lower ringtone",
+     "description": "motion/smart sensing",
+     "m": "L",
+     "src": "https://consumer.huawei.com/en/support/content/en-us15870909/"
+    },
+    {
+     "name": "Custom auto-answer scenarios",
+     "description": "replies per contact or tag (China)",
+     "m": "L",
+     "src": "https://consumer.huawei.com/cn/support/content/zh-cn16038103/"
+    },
+    {
+     "name": "Ask an agent about calls",
+     "description": "Q&A over screened and summarised calls (China)",
+     "m": "L",
+     "src": "https://consumer.huawei.com/cn/support/content/zh-cn16075836/"
+    }
+   ]
+  },
+  {
+   "id": "motorola-phone",
+   "name": "Motorola phones (Google's Phone app as documented by Motorola)",
+   "vendor": "Motorola",
+   "category": "oem",
+   "is_dialer": true,
+   "price": "free (preinstalled)",
+   "license": "proprietary",
+   "availability": "Motorola guides describe a Phone app with Google Caller ID & spam, so Google's app (inference); no Motorola own dialer found. Marks mainly from moto g power 2026 guide (NA) and razr 2025 page",
+   "status": "active",
+   "sources": [
+    "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf",
+    "https://help.motorola.com/hc/5522/15/na/en-us/CGjcb1208142143.html",
+    "https://en-us.support.motorola.com/app/answers/detail/a_id/5133/~/record-calls",
+    "https://help.motorola.com/hc/3700/16/na/en-gb/CGT1603124127.html"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf"
+    },
+    "F011": {
+     "m": "Y",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf"
+    },
+    "F012": {
+     "m": "Y",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf"
+    },
+    "F013": {
+     "m": "Y",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf"
+    },
+    "F016": {
+     "m": "Y",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf"
+    },
+    "F032": {
+     "m": "Y",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf"
+    },
+    "F038": {
+     "m": "Y",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf",
+     "note": "Missed filter"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf",
+     "note": "save recent as contact; Contacts app vCard sharing"
+    },
+    "F009": {
+     "m": "Y",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf",
+     "note": "save recent as contact; Contacts app vCard sharing"
+    },
+    "F010": {
+     "m": "L",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf",
+     "note": "dual-SIM models"
+    },
+    "F033": {
+     "m": "Y",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf",
+     "note": "Flip for Do Not Disturb"
+    },
+    "F035": {
+     "m": "L",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf",
+     "note": "auto answer on headset; some carriers"
+    },
+    "F037": {
+     "m": "Y",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf"
+    },
+    "F050": {
+     "m": "Y",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf"
+    },
+    "F059": {
+     "m": "Y",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf"
+    },
+    "F061": {
+     "m": "L",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf",
+     "note": "private/unidentified callers only"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://help.motorola.com/hc/5522/15/na/en-us/CGjcb1208142143.html",
+     "note": "carrier/country dependent; announcement cannot be turned off; https://en-us.support.motorola.com/app/answers/detail/a_id/5133/~/record-calls"
+    },
+    "F115": {
+     "m": "L",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf",
+     "note": "RTT, some carriers"
+    },
+    "F117": {
+     "m": "L",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf",
+     "note": "Emergency Location Service sends location on emergency calls"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Wi-Fi calling",
+     "description": "carrier dependent",
+     "m": "L",
+     "src": "https://help.motorola.com/hc/3704/16/pdf/help-moto-g-power-2026-16-na-en-us.pdf"
+    },
+    {
+     "name": "Close flip to end call",
+     "description": "razr",
+     "m": "L",
+     "src": "https://help.motorola.com/hc/5522/15/na/en-us/CGjcb1208142143.html"
+    }
+   ]
+  },
+  {
+   "id": "nothing-essential-space",
+   "name": "Nothing phones: Essential Space call recording (dialer is Google Phone)",
+   "vendor": "Nothing",
+   "category": "oem",
+   "is_dialer": false,
+   "price": "free",
+   "license": "proprietary",
+   "availability": "Users report Nothing ships Google's dialer (no own dialer found). Recording: Phone (3), (3a), (3a) Pro; UK, IN, JP, KR, PH, TH, MY, ID at launch (Oct 2025)",
+   "status": "active",
+   "sources": [
+    "https://www.androidcentral.com/phones/nothing-phones/nothing-phone-3-3a-series-rolls-out-call-recording-at-the-push-of-a-button",
+    "https://nothing.community/d/55506-why-nothing-os-needs-a-native-calling-app-and-why-the-google-dialer-is-holding-us-back"
+   ],
+   "features": {
+    "F079": {
+     "m": "L",
+     "src": "https://www.androidcentral.com/phones/nothing-phones/nothing-phone-3-3a-series-rolls-out-call-recording-at-the-push-of-a-button",
+     "note": "long-press Essential Key or tap prompt during call"
+    },
+    "F082": {
+     "m": "L",
+     "src": "https://www.androidcentral.com/phones/nothing-phones/nothing-phone-3-3a-series-rolls-out-call-recording-at-the-push-of-a-button",
+     "note": "transcript, summary, highlights"
+    },
+    "F083": {
+     "m": "L",
+     "src": "https://www.androidcentral.com/phones/nothing-phones/nothing-phone-3-3a-series-rolls-out-call-recording-at-the-push-of-a-button",
+     "note": "transcript, summary, highlights"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "tecno-phone",
+   "name": "TECNO Phone (HiOS)",
+   "vendor": "Transsion",
+   "category": "oem",
+   "is_dialer": true,
+   "price": "free (preinstalled)",
+   "license": "proprietary",
+   "availability": "TECNO; AI features on CAMON 40 / HiOS 15 class devices",
+   "status": "active",
+   "sources": [
+    "https://www.tecno.com/phones/product-detail/product/camon-40/",
+    "https://www.phoneworld.com.pk/everything-you-need-to-know-about-new-tecno-hios-15-update/",
+    "https://www.carlcare.com/ke/tips-detail/How-To-Record-A-Phone-Call-On-Android/"
+   ],
+   "features": {
+    "F079": {
+     "m": "L",
+     "src": "https://www.carlcare.com/ke/tips-detail/How-To-Record-A-Phone-Call-On-Android/",
+     "note": "models with built-in recorder; all calls or per contact; Transsion service-brand guide"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://www.carlcare.com/ke/tips-detail/How-To-Record-A-Phone-Call-On-Android/",
+     "note": "models with built-in recorder; all calls or per contact; Transsion service-brand guide"
+    },
+    "F070": {
+     "m": "L",
+     "src": "https://www.tecno.com/phones/product-detail/product/camon-40/",
+     "note": "AI Auto Answer records caller intent; CAMON 40"
+    },
+    "F081": {
+     "m": "L",
+     "src": "https://www.phoneworld.com.pk/everything-you-need-to-know-about-new-tecno-hios-15-update/",
+     "note": "AI Call Assistant transcribes calls; secondary"
+    },
+    "F083": {
+     "m": "L",
+     "src": "https://www.tecno.com/phones/product-detail/product/camon-40/",
+     "note": "AI Call Summary, Translation, Noise Cancellation; CAMON 40"
+    },
+    "F085": {
+     "m": "L",
+     "src": "https://www.tecno.com/phones/product-detail/product/camon-40/",
+     "note": "AI Call Summary, Translation, Noise Cancellation; CAMON 40"
+    },
+    "F088": {
+     "m": "L",
+     "src": "https://www.tecno.com/phones/product-detail/product/camon-40/",
+     "note": "AI Call Summary, Translation, Noise Cancellation; CAMON 40"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "AI Call Assistant for app calls",
+     "description": "translate/summarise WhatsApp etc. calls",
+     "m": "L",
+     "src": "https://www.phoneworld.com.pk/everything-you-need-to-know-about-new-tecno-hios-15-update/"
+    }
+   ]
+  },
+  {
+   "id": "infinix-phone",
+   "name": "Infinix Phone (XOS)",
+   "vendor": "Transsion",
+   "category": "oem",
+   "is_dialer": true,
+   "price": "free (preinstalled)",
+   "license": "proprietary",
+   "availability": "Infinix; AI Call Assistant on XOS 16 devices, older devices later",
+   "status": "active",
+   "sources": [
+    "https://www.fonearena.com/blog/474923/infinix-xos-16-features.html",
+    "https://www.carlcare.com/ke/tips-detail/How-To-Record-A-Phone-Call-On-Android/"
+   ],
+   "features": {
+    "F079": {
+     "m": "L",
+     "src": "https://www.carlcare.com/ke/tips-detail/How-To-Record-A-Phone-Call-On-Android/",
+     "note": "models with built-in recorder; all calls or per contact"
+    },
+    "F080": {
+     "m": "L",
+     "src": "https://www.carlcare.com/ke/tips-detail/How-To-Record-A-Phone-Call-On-Android/",
+     "note": "models with built-in recorder; all calls or per contact"
+    },
+    "F070": {
+     "m": "L",
+     "src": "https://www.fonearena.com/blog/474923/infinix-xos-16-features.html",
+     "note": "XOS 16 AI Call Assistant; auto-answer for selected calls; secondary"
+    },
+    "F083": {
+     "m": "L",
+     "src": "https://www.fonearena.com/blog/474923/infinix-xos-16-features.html",
+     "note": "XOS 16 AI Call Assistant; auto-answer for selected calls; secondary"
+    },
+    "F085": {
+     "m": "L",
+     "src": "https://www.fonearena.com/blog/474923/infinix-xos-16-features.html",
+     "note": "XOS 16 AI Call Assistant; auto-answer for selected calls; secondary"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "asus-phone",
+   "name": "ASUS calling (Zenfone)",
+   "vendor": "ASUS",
+   "category": "oem",
+   "is_dialer": true,
+   "price": "free",
+   "license": "proprietary",
+   "availability": "Zenfone 11 Ultra FAQ only; own-dialer status unconfirmed",
+   "status": "unclear",
+   "sources": [
+    "https://asus.com/support/faq/1053264"
+   ],
+   "features": {
+    "F085": {
+     "m": "L",
+     "src": "https://asus.com/support/faq/1053264",
+     "note": "AI Call Translation, enabled in Settings, used from call screen"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://asus.com/support/faq/1053264",
+     "note": "FAQ mentions call recording, not usable at the same time as translation"
+    }
+   },
+   "extra_features": []
+  },
+  {
+   "id": "sony-xperia-phone",
+   "name": "Sony Xperia Phone app with Xperia Answering Memo",
+   "vendor": "Sony",
+   "category": "oem",
+   "is_dialer": true,
+   "price": "free (preinstalled)",
+   "license": "proprietary",
+   "availability": "Japanese help guides (Xperia 1 V, 10 VII); underlying dialer may be Google's (unconfirmed)",
+   "status": "active",
+   "sources": [
+    "https://helpguide.sony.net/mobile/xperia-10m7/v1/ja/contents/use_answering_machine.html",
+    "https://helpguide.sony.net/mobile/xperia-1m5/v1/ja/contents/record_call.html"
+   ],
+   "features": {
+    "F001": {
+     "m": "L",
+     "src": "https://helpguide.sony.net/mobile/xperia-1m5/v1/ja/contents/record_call.html",
+     "note": "record button, playback from history; Xperia 1 V Japan guide"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://helpguide.sony.net/mobile/xperia-1m5/v1/ja/contents/record_call.html",
+     "note": "record button, playback from history; Xperia 1 V Japan guide"
+    },
+    "F073": {
+     "m": "L",
+     "src": "https://helpguide.sony.net/mobile/xperia-10m7/v1/ja/contents/use_answering_machine.html",
+     "note": "on-device answering memo, about 60 s per message; Japan guide"
+    },
+    "F074": {
+     "m": "L",
+     "src": "https://helpguide.sony.net/mobile/xperia-10m7/v1/ja/contents/use_answering_machine.html",
+     "note": "greeting selectable Japanese/English"
+    }
+   },
+   "extra_features": []
+  }
+ ],
+ "unconfirmed": [
+  "Phone by Google Play listing came back truncated; ads claim (F103) not marked",
+  "Pixel/Google Phone: T9, speed dial, per-contact SIM, duplicate merge, dark mode, widgets, callback reminders, typed notes, call log export, hide caller ID not confirmed from sources read",
+  "Call for Me: official Google page not read; one source adds Pixel 10; launch date conflicts",
+  "Non-Pixel Google Phone: which devices get manual Call Screen and calling cards; Take a Message found only for Pixel (and watch)",
+  "No audio-based AI-voice/deepfake detection found in Google Phone (fake call detection is device verification)",
+  "Samsung: T9, favorites, per-contact SIM, STIR/SHAKEN, Android Auto not confirmed; One UI 9.5 spoof check and third-party-app recording are leaks only; regions shipping Google Phone not checked",
+  "OnePlus 15: no official per-region dialer statement; India-own/elsewhere-Google rests on a review plus forum posts; recording announcement behaviour conflicts; core dialer features of OnePlus Dialer undocumented",
+  "OPPO: no official regional list of own dialer vs Google Phone; support.oppo.com article text did not render",
+  "realme: native dialer features and any in-dialer AI call assistant unconfirmed (only a China GT call-summary report)",
+  "Xiaomi: mi.com support pages returned 403 so current global/HyperOS support pages not used; China features rest on secondary reports; scam-voice detection not checked",
+  "vivo: FAQ answers not retrieved; regional split with Google Phone unknown",
+  "HONOR/Huawei: global availability of AI call features; manual recording in global dialers",
+  "Motorola: no Moto AI call features found; China-market dialer not checked",
+  "Nothing: GSMArena article not readable; whether Essential Space recording notifies the other party",
+  "Transsion: official dialer documentation not found; itel not covered",
+  "ASUS and Sony only partly checked; Sharp, ZTE/nubia, Meizu, Fairphone, HMD, TCL, Kyocera dialers not confirmed",
+  "AOSP-derived dialers (LineageOS, GrapheneOS) left out as FOSS rather than stock OEM"
+ ]
+}

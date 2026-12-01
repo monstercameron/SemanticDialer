@@ -1,0 +1,2676 @@
+{
+ "apps": [
+  {
+   "id": "truecaller",
+   "name": "Truecaller",
+   "vendor": "True Software Scandinavia AB",
+   "category": "commercial",
+   "is_dialer": true,
+   "price": "freemium (ads). US App Store (iOS): Premium $9.99/mo or $74.99/yr, ad-free-only $0.99/mo. India App Store (iOS): Premium Rs99/mo or Rs899/yr, Family Rs249/mo or Rs1,489/yr, Gold Rs4,999/yr. Android India reported from Rs79/mo or Rs529/yr (TechCrunch 2024). TechCrunch 2024 gives Android premium tiers $9.99/mo to $99.99/yr",
+   "license": "proprietary",
+   "availability": "Android, iOS, Wear OS 3+; Assistant, recording and voicemail vary by market",
+   "status": "active",
+   "sources": [
+    "https://truecallercare.freshdesk.com/support/solutions/articles/81000392411-how-do-i-use-truecaller-in-my-android-device-",
+    "https://play.google.com/store/apps/details?id=com.truecaller&listing=referral&hl=en_US",
+    "https://www.digit.in/apps/truecaller-app-for-android-updated-with-new-features-29353.html",
+    "https://www.androidpolice.com/2017/03/28/truecaller-8-will-add-video-calls-google-duo-sms-inbox-payments-india/",
+    "https://www.fonearena.com/blog/352552/truecaller-12-video-caller-id-ghost-call-call-announce-call-recording.html",
+    "https://apkpure.com/truecaller-caller-id-block-for-android-2024/com.truecaller",
+    "https://betanews.com/article/truecaller-adds-ai-to-caller-id-to-show-you-not-just-whos-calling-but-why-and-while-the-phone-is-still-ringing",
+    "https://truecallercare.freshdesk.com/support/solutions/articles/81000392475-benefits-of-truecaller-premium",
+    "https://play.google.com/store/apps/editorial?id=mc_apps_editorial_user_edu_truecaller_fcp&hl=en_US",
+    "https://techcrunch.com/2024/03/18/truecaller-automatically-reject-all-spam-calls-android-update",
+    "https://www.newsbytesapp.com/news/science/truecaller-safety-step-by-step-blocking-guide-for-android-users/story",
+    "https://truecaller.en.uptodown.com/android",
+    "https://www.gizbot.com/apps/features/truecaller-assistant-arrives-in-india-ai-based-call-screening-answering-calls-live-transcription-086355.html",
+    "https://www.businesstoday.in/technology/news/story/truecaller-launches-free-ai-powered-voicemail-for-android-with-12-indian-languages-507367-2025-12-19",
+    "https://techcrunch.com/2024/02/25/truecaller-brings-call-recording-and-transcription-to-india",
+    "https://www.speechtechmag.com/Articles/News/Speech-Technology-News/TrueCaller-Launches-AI-Call-Scanner-164270.aspx",
+    "https://www.gizbot.com/apps/news/truecaller-gets-makeover-with-full-screen-caller-id-and-dark-mode-067809.html",
+    "https://truecallercare.freshdesk.com/support/solutions/articles/81000412596-truecaller-wear-os-support",
+    "https://techcrunch.com/2026/03/12/truecallers-now-lets-you-hang-up-on-scammers-on-behalf-of-your-family/",
+    "https://techcrunch.com/2025/12/09/truecaller-now-lets-users-protect-households-from-scam-calls/",
+    "https://www.thestandard.com.hk/breaking-news/section/4/216426/Two-spam-call-blockers-upload-users%E2%80%99-contact-lists-into-databases:-Consumer-Council",
+    "https://apps.apple.com/us/app/truecaller-premium-caller-id/id448142450",
+    "https://apps.apple.com/in/app/truecaller-caller-id-block/id448142450"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://truecallercare.freshdesk.com/support/solutions/articles/81000392411-how-do-i-use-truecaller-in-my-android-device-"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://www.digit.in/apps/truecaller-app-for-android-updated-with-new-features-29353.html",
+     "note": "Smart Call History; older article, via search extract"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://truecallercare.freshdesk.com/support/solutions/articles/81000392411-how-do-i-use-truecaller-in-my-android-device-"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://truecallercare.freshdesk.com/support/solutions/articles/81000392411-how-do-i-use-truecaller-in-my-android-device-"
+    },
+    "F009": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.truecaller&listing=referral&hl=en_US",
+     "note": "Google Drive backup/restore of contacts, call logs, messages, block list, settings; via search extract"
+    },
+    "F010": {
+     "m": "Y",
+     "src": "https://www.androidpolice.com/2017/03/28/truecaller-8-will-add-video-calls-google-duo-sms-inbox-payments-india/",
+     "note": "2017 article (Truecaller 8), via search extract"
+    },
+    "F015": {
+     "m": "Y",
+     "src": "https://truecallercare.freshdesk.com/support/solutions/articles/81000392411-how-do-i-use-truecaller-in-my-android-device-",
+     "note": "Voice HD internet calls between Truecaller users"
+    },
+    "F019": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.truecaller&listing=referral&hl=en_US",
+     "note": "call log included in backup; via search extract"
+    },
+    "F021": {
+     "m": "Y",
+     "src": "https://truecallercare.freshdesk.com/support/solutions/articles/81000392411-how-do-i-use-truecaller-in-my-android-device-"
+    },
+    "F030": {
+     "m": "Y",
+     "src": "https://www.fonearena.com/blog/352552/truecaller-12-video-caller-id-ghost-call-call-announce-call-recording.html",
+     "note": "full-screen caller ID"
+    },
+    "F031": {
+     "m": "Y",
+     "src": "https://www.fonearena.com/blog/352552/truecaller-12-video-caller-id-ghost-call-call-announce-call-recording.html",
+     "note": "Video Caller ID clip shown to people you call; free (2021)"
+    },
+    "F037": {
+     "m": "P",
+     "src": "https://www.fonearena.com/blog/352552/truecaller-12-video-caller-id-ghost-call-call-announce-call-recording.html",
+     "note": "Call Announce, Premium/Gold"
+    },
+    "F039": {
+     "m": "P",
+     "src": "https://www.fonearena.com/blog/352552/truecaller-12-video-caller-id-ghost-call-call-announce-call-recording.html",
+     "note": "Ghost Call, Premium/Gold"
+    },
+    "F050": {
+     "m": "Y",
+     "src": "https://apkpure.com/truecaller-caller-id-block-for-android-2024/com.truecaller"
+    },
+    "F052": {
+     "m": "Y",
+     "src": "https://apkpure.com/truecaller-caller-id-block-for-android-2024/com.truecaller"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://apkpure.com/truecaller-caller-id-block-for-android-2024/com.truecaller"
+    },
+    "F054": {
+     "m": "Y",
+     "src": "https://betanews.com/article/truecaller-adds-ai-to-caller-id-to-show-you-not-just-whos-calling-but-why-and-while-the-phone-is-still-ringing",
+     "note": "Verified Business badge; via search extract"
+    },
+    "F058": {
+     "m": "P",
+     "src": "https://truecallercare.freshdesk.com/support/solutions/articles/81000392475-benefits-of-truecaller-premium"
+    },
+    "F059": {
+     "m": "Y",
+     "src": "https://apkpure.com/truecaller-caller-id-block-for-android-2024/com.truecaller"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/editorial?id=mc_apps_editorial_user_edu_truecaller_fcp&hl=en_US"
+    },
+    "F061": {
+     "m": "P",
+     "src": "https://techcrunch.com/2024/03/18/truecaller-automatically-reject-all-spam-calls-android-update",
+     "note": "Max protection blocks callers not approved or judged spam; hidden/unknown/international; Android Premium"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/editorial?id=mc_apps_editorial_user_edu_truecaller_fcp&hl=en_US",
+     "note": "free 'Block top spammers' toggle; stronger auto-blocking is Premium"
+    },
+    "F063": {
+     "m": "Y",
+     "src": "https://www.newsbytesapp.com/news/science/truecaller-safety-step-by-step-blocking-guide-for-android-users/story",
+     "note": "block by country code; third-party guide, via search extract; tier not stated"
+    },
+    "F064": {
+     "m": "P",
+     "src": "https://truecaller.en.uptodown.com/android",
+     "note": "block by words in caller name"
+    },
+    "F066": {
+     "m": "Y",
+     "src": "https://apkpure.com/truecaller-caller-id-block-for-android-2024/com.truecaller"
+    },
+    "F070": {
+     "m": "P",
+     "src": "https://www.gizbot.com/apps/features/truecaller-assistant-arrives-in-india-ai-based-call-screening-answering-calls-live-transcription-086355.html",
+     "note": "Assistant answers and asks purpose; selected markets; via search extract"
+    },
+    "F071": {
+     "m": "P",
+     "src": "https://www.gizbot.com/apps/features/truecaller-assistant-arrives-in-india-ai-based-call-screening-answering-calls-live-transcription-086355.html",
+     "note": "hand a call to the Assistant; via search extract"
+    },
+    "F072": {
+     "m": "P",
+     "src": "https://www.gizbot.com/apps/features/truecaller-assistant-arrives-in-india-ai-based-call-screening-answering-calls-live-transcription-086355.html",
+     "note": "live transcript; via search extract"
+    },
+    "F073": {
+     "m": "L",
+     "src": "https://www.businesstoday.in/technology/news/story/truecaller-launches-free-ai-powered-voicemail-for-android-with-12-indian-languages-507367-2025-12-19",
+     "note": "free in-app voicemail, India, Android, needs call forwarding (Dec 2025)"
+    },
+    "F074": {
+     "m": "P",
+     "src": "https://www.gizbot.com/apps/features/truecaller-assistant-arrives-in-india-ai-based-call-screening-answering-calls-live-transcription-086355.html",
+     "note": "custom Assistant greeting; via search extract"
+    },
+    "F079": {
+     "m": "P",
+     "src": "https://techcrunch.com/2024/02/25/truecaller-brings-call-recording-and-transcription-to-india",
+     "note": "record button in Truecaller dialer, floating button elsewhere; market-limited"
+    },
+    "F082": {
+     "m": "P",
+     "src": "https://techcrunch.com/2024/02/25/truecaller-brings-call-recording-and-transcription-to-india",
+     "note": "transcripts in English and Hindi"
+    },
+    "F083": {
+     "m": "P",
+     "src": "https://apkpure.com/truecaller-caller-id-block-for-android-2024/com.truecaller",
+     "note": "AI subjects and summaries of recorded calls; recording is Premium"
+    },
+    "F089": {
+     "m": "P",
+     "src": "https://www.speechtechmag.com/Articles/News/Speech-Technology-News/TrueCaller-Launches-AI-Call-Scanner-164270.aspx",
+     "note": "AI Call Scanner, Android Premium; launched US first (2024), wider later; via search extract"
+    },
+    "F090": {
+     "m": "L",
+     "src": "https://www.businesstoday.in/technology/news/story/truecaller-launches-free-ai-powered-voicemail-for-android-with-12-indian-languages-507367-2025-12-19",
+     "note": "record/store/play voicemail in app; India"
+    },
+    "F091": {
+     "m": "L",
+     "src": "https://www.businesstoday.in/technology/news/story/truecaller-launches-free-ai-powered-voicemail-for-android-with-12-indian-languages-507367-2025-12-19",
+     "note": "free AI transcription, 12 Indian languages; India"
+    },
+    "F103": {
+     "m": "P",
+     "src": "https://truecallercare.freshdesk.com/support/solutions/articles/81000392475-benefits-of-truecaller-premium",
+     "note": "ad removal"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://www.gizbot.com/apps/news/truecaller-gets-makeover-with-full-screen-caller-id-and-dark-mode-067809.html",
+     "note": "themes; 2020, via search extract"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://www.gizbot.com/apps/news/truecaller-gets-makeover-with-full-screen-caller-id-and-dark-mode-067809.html",
+     "note": "2020, via search extract"
+    },
+    "F113": {
+     "m": "Y",
+     "src": "https://truecallercare.freshdesk.com/support/solutions/articles/81000412596-truecaller-wear-os-support",
+     "note": "caller ID, manage calls, history on watch; phone must stay connected"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://www.fonearena.com/blog/352552/truecaller-12-video-caller-id-ghost-call-call-announce-call-recording.html",
+     "note": "46 languages (2021)"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Call reason",
+     "description": "Preset or custom reason attached to outgoing calls",
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/editorial?id=mc_apps_editorial_user_edu_truecaller_fcp&hl=en_US"
+    },
+    {
+     "name": "Family Protection",
+     "description": "Group of up to 5; admin gets scam-call alerts, ends calls remotely (Android members), shares blocklist; free",
+     "m": "Y",
+     "src": "https://techcrunch.com/2026/03/12/truecallers-now-lets-you-hang-up-on-scammers-on-behalf-of-your-family/"
+    },
+    {
+     "name": "Premium Family protection",
+     "description": "Ad-free for members, stronger spam defence, auto-reject high-risk calls",
+     "m": "P",
+     "src": "https://techcrunch.com/2025/12/09/truecaller-now-lets-users-protect-households-from-scam-calls/"
+    },
+    {
+     "name": "AI caller insights",
+     "description": "AI explains likely call purpose, fraud or business category while ringing (via search extract)",
+     "m": "Y",
+     "src": "https://betanews.com/article/truecaller-adds-ai-to-caller-id-to-show-you-not-just-whos-calling-but-why-and-while-the-phone-is-still-ringing"
+    },
+    {
+     "name": "Incognito mode",
+     "description": "Look up profiles without appearing in who-viewed",
+     "m": "P",
+     "src": "https://truecallercare.freshdesk.com/support/solutions/articles/81000392475-benefits-of-truecaller-premium"
+    },
+    {
+     "name": "SMS scheduling and smart categories",
+     "description": "SMS inbox with spam filtering and scheduled messages",
+     "m": "Y",
+     "src": "https://apkpure.com/truecaller-caller-id-block-for-android-2024/com.truecaller"
+    },
+    {
+     "name": "CONTACTS UPLOAD flag",
+     "description": "Hong Kong Consumer Council (May 2024): contact lists are merged into the lookup database when the website APK with Enhanced Search is enabled",
+     "m": "L",
+     "src": "https://www.thestandard.com.hk/breaking-news/section/4/216426/Two-spam-call-blockers-upload-users%E2%80%99-contact-lists-into-databases:-Consumer-Council"
+    }
+   ]
+  },
+  {
+   "id": "truecaller-lite",
+   "name": "Truecaller Lite",
+   "vendor": "True Software Scandinavia AB",
+   "category": "commercial",
+   "is_dialer": false,
+   "price": "unconfirmed",
+   "license": "proprietary",
+   "availability": "Entry-level Android; Nigeria, Colombia, then Kenya, Ghana, Algeria, Chile, Egypt, Iraq, Indonesia, Bangladesh, Sri Lanka, Malaysia (June 2026)",
+   "status": "active",
+   "sources": [
+    "https://en.prnasia.com/releases/apac/truecaller-lite-brings-caller-id-and-fraud-protection-to-millions-of-entry-level-android-phones-536663.shtml"
+   ],
+   "features": {
+    "F050": {
+     "m": "L",
+     "src": "https://en.prnasia.com/releases/apac/truecaller-lite-brings-caller-id-and-fraud-protection-to-millions-of-entry-level-android-phones-536663.shtml",
+     "note": "listed markets"
+    },
+    "F052": {
+     "m": "L",
+     "src": "https://en.prnasia.com/releases/apac/truecaller-lite-brings-caller-id-and-fraud-protection-to-millions-of-entry-level-android-phones-536663.shtml"
+    },
+    "F053": {
+     "m": "L",
+     "src": "https://en.prnasia.com/releases/apac/truecaller-lite-brings-caller-id-and-fraud-protection-to-millions-of-entry-level-android-phones-536663.shtml"
+    },
+    "F062": {
+     "m": "L",
+     "src": "https://en.prnasia.com/releases/apac/truecaller-lite-brings-caller-id-and-fraud-protection-to-millions-of-entry-level-android-phones-536663.shtml",
+     "note": "spam and fraud blocking"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Small footprint",
+     "description": "About 10 MB app",
+     "m": "L",
+     "src": "https://en.prnasia.com/releases/apac/truecaller-lite-brings-caller-id-and-fraud-protection-to-millions-of-entry-level-android-phones-536663.shtml"
+    }
+   ]
+  },
+  {
+   "id": "eyecon",
+   "name": "Eyecon Caller ID & Spam Block",
+   "vendor": "Eyecon Global Ltd",
+   "category": "commercial",
+   "is_dialer": true,
+   "price": "freemium (ads). Android price unconfirmed; US App Store (iOS): $4.99 1 week, $9.99 '1 Month', $2.99 'Monthly', $7.99 'Yearly', $16.99 lifetime",
+   "license": "proprietary",
+   "availability": "Android, iOS",
+   "status": "active",
+   "sources": [
+    "https://apkpure.com/eyecon-caller-id-spam-block/com.eyecon.global",
+    "https://cafebazaar.ir/app/com.eyecon.global?l=en",
+    "https://www.eyecon-app.com/",
+    "https://play.google.com/store/apps/details?id=com.eyecon.global&hl=en_US",
+    "https://malavida.com/en/soft/eyecon/android",
+    "https://apps.apple.com/us/app/eyecon-phone-reverse-lookup/id1114370559",
+    "https://www.eyecon-app.com/privacy-policy/"
+   ],
+   "features": {
+    "F003": {
+     "m": "Y",
+     "src": "https://apkpure.com/eyecon-caller-id-spam-block/com.eyecon.global"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://malavida.com/en/soft/eyecon/android",
+     "note": "quick access to favourites"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://apkpure.com/eyecon-caller-id-spam-block/com.eyecon.global"
+    },
+    "F008": {
+     "m": "Y",
+     "src": "https://apkpure.com/eyecon-caller-id-spam-block/com.eyecon.global"
+    },
+    "F009": {
+     "m": "Y",
+     "src": "https://apkpure.com/eyecon-caller-id-spam-block/com.eyecon.global",
+     "note": "backup and restore"
+    },
+    "F010": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.eyecon.global?l=en",
+     "note": "release notes mention dual-SIM call fixes"
+    },
+    "F020": {
+     "m": "Y",
+     "src": "https://apkpure.com/eyecon-caller-id-spam-block/com.eyecon.global",
+     "note": "WhatsApp without saving number"
+    },
+    "F021": {
+     "m": "Y",
+     "src": "https://apkpure.com/eyecon-caller-id-spam-block/com.eyecon.global",
+     "note": "texting from app"
+    },
+    "F030": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.eyecon.global?l=en"
+    },
+    "F040": {
+     "m": "Y",
+     "src": "https://apkpure.com/eyecon-caller-id-spam-block/com.eyecon.global",
+     "note": "call statistics"
+    },
+    "F050": {
+     "m": "Y",
+     "src": "https://apkpure.com/eyecon-caller-id-spam-block/com.eyecon.global"
+    },
+    "F052": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.eyecon.global?l=en",
+     "note": "basic lookup; unlimited is Premium"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://apkpure.com/eyecon-caller-id-spam-block/com.eyecon.global"
+    },
+    "F059": {
+     "m": "Y",
+     "src": "https://apkpure.com/eyecon-caller-id-spam-block/com.eyecon.global",
+     "note": "report numbers"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://apkpure.com/eyecon-caller-id-spam-block/com.eyecon.global"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://www.eyecon-app.com/",
+     "note": "'Super Spam Blocker'; tier not stated"
+    },
+    "F066": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.eyecon.global&hl=en_US",
+     "note": "blocks spam SMS; via search extract"
+    },
+    "F103": {
+     "m": "P",
+     "src": "https://cafebazaar.ir/app/com.eyecon.global?l=en"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://malavida.com/en/soft/eyecon/android",
+     "note": "30+ themes"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://apkpure.com/eyecon-caller-id-spam-block/com.eyecon.global"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Unlimited reverse lookups",
+     "description": "Premium removes lookup limits",
+     "m": "P",
+     "src": "https://cafebazaar.ir/app/com.eyecon.global?l=en"
+    },
+    {
+     "name": "Social profile photos and links",
+     "description": "Matches photos and social profiles to contacts and callers",
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.eyecon.global?l=en"
+    },
+    {
+     "name": "Can Talk",
+     "description": "Check availability before calling",
+     "m": "Y",
+     "src": "https://www.eyecon-app.com/"
+    },
+    {
+     "name": "Toki",
+     "description": "Short voice messages",
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.eyecon.global?l=en"
+    },
+    {
+     "name": "Post-call actions",
+     "description": "Add calendar event; navigate to contact address",
+     "m": "Y",
+     "src": "https://apkpure.com/eyecon-caller-id-spam-block/com.eyecon.global"
+    },
+    {
+     "name": "Eyecon Mobile",
+     "description": "Mobile line and data plan sold in app (iOS listing)",
+     "m": "P",
+     "src": "https://apps.apple.com/us/app/eyecon-phone-reverse-lookup/id1114370559"
+    },
+    {
+     "name": "CONTACTS UPLOAD flag",
+     "description": "Privacy policy: with phonebook permission uploads each contact's number and saved name to build a community directory; non-users are not individually notified",
+     "m": "Y",
+     "src": "https://www.eyecon-app.com/privacy-policy/"
+    }
+   ]
+  },
+  {
+   "id": "callapp",
+   "name": "CallApp: Caller ID & Block",
+   "vendor": "CallApp Software",
+   "category": "commercial",
+   "is_dialer": true,
+   "price": "freemium (ads). Conflicting: vendor blog from $1.99/mo (varies by country); a roundup says $4.99/mo; US App Store (iOS) lists $6.99-$19.99/mo and $29.99-$69.99/yr",
+   "license": "proprietary",
+   "availability": "Android 10+, iOS",
+   "status": "active",
+   "sources": [
+    "https://callapp.com/support/using-callapp",
+    "https://callapp.com/app-features",
+    "https://callapp.com/callapp-vs-truecaller-the-ultimate-showdown",
+    "https://apkpure.com/callapp-caller-id-block/com.callapp.contacts",
+    "https://fone.tips/best-caller-id-applications/",
+    "https://www.androidpolice.com/2020/12/19/banish-robocalls-and-spammers-for-free-with-callapp-sponsored/",
+    "https://www.thestandard.com.hk/breaking-news/section/4/216426/Two-spam-call-blockers-upload-users%E2%80%99-contact-lists-into-databases:-Consumer-Council",
+    "https://callapp-caller-id-and-block.en.uptodown.com/android",
+    "https://apps.apple.com/us/app/callapp/id6739289261"
+   ],
+   "features": {
+    "F003": {
+     "m": "Y",
+     "src": "https://callapp.com/support/using-callapp",
+     "note": "can be the default dialer"
+    },
+    "F009": {
+     "m": "Y",
+     "src": "https://callapp.com/app-features",
+     "note": "backup of contacts, recordings, ringtones; Uptodown says backups are Premium"
+    },
+    "F017": {
+     "m": "Y",
+     "src": "https://callapp.com/app-features",
+     "note": "tier not stated"
+    },
+    "F018": {
+     "m": "Y",
+     "src": "https://www.androidpolice.com/2020/12/19/banish-robocalls-and-spammers-for-free-with-callapp-sponsored/",
+     "note": "smart notes about calls; 2020 sponsored article"
+    },
+    "F020": {
+     "m": "P",
+     "src": "https://fone.tips/best-caller-id-applications/",
+     "note": "WhatsApp caller ID is Premium per roundup (via search extract); vendor pages state no tier"
+    },
+    "F021": {
+     "m": "Y",
+     "src": "https://callapp.com/app-features",
+     "note": "messaging and SMS; tier not stated"
+    },
+    "F031": {
+     "m": "Y",
+     "src": "https://callapp.com/app-features",
+     "note": "video ringtones; unlimited own-video ones Premium per 2020 article"
+    },
+    "F040": {
+     "m": "Y",
+     "src": "https://callapp.com/app-features",
+     "note": "calling-habit reports; advanced insights Premium"
+    },
+    "F050": {
+     "m": "Y",
+     "src": "https://callapp.com/app-features"
+    },
+    "F052": {
+     "m": "Y",
+     "src": "https://callapp.com/app-features"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://apkpure.com/callapp-caller-id-block/com.callapp.contacts"
+    },
+    "F056": {
+     "m": "Y",
+     "src": "https://callapp.com/callapp-vs-truecaller-the-ultimate-showdown",
+     "note": "vendor claims number verification against spoofing"
+    },
+    "F058": {
+     "m": "Y",
+     "src": "https://callapp.com/app-features",
+     "note": "Who Viewed My Profile; tier not stated"
+    },
+    "F059": {
+     "m": "Y",
+     "src": "https://callapp.com/callapp-vs-truecaller-the-ultimate-showdown"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://apkpure.com/callapp-caller-id-block/com.callapp.contacts"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://callapp.com/callapp-vs-truecaller-the-ultimate-showdown",
+     "note": "some advanced blocking is Premium"
+    },
+    "F063": {
+     "m": "Y",
+     "src": "https://apkpure.com/callapp-caller-id-block/com.callapp.contacts",
+     "note": "block by prefix; tier not stated"
+    },
+    "F066": {
+     "m": "Y",
+     "src": "https://apkpure.com/callapp-caller-id-block/com.callapp.contacts",
+     "note": "default SMS app with categories"
+    },
+    "F079": {
+     "m": "Y",
+     "src": "https://callapp.com/app-features"
+    },
+    "F080": {
+     "m": "Y",
+     "src": "https://callapp.com/callapp-vs-truecaller-the-ultimate-showdown",
+     "note": "automatic recorder, described as free"
+    },
+    "F103": {
+     "m": "P",
+     "src": "https://www.androidpolice.com/2020/12/19/banish-robocalls-and-spammers-for-free-with-callapp-sponsored/",
+     "note": "Premium removes ads"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://callapp.com/support/using-callapp",
+     "note": "call screens, dialer themes, keypads from in-app store"
+    },
+    "F113": {
+     "m": "Y",
+     "src": "https://apkpure.com/callapp-caller-id-block/com.callapp.contacts",
+     "note": "caller details on compatible Wear OS watches"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Car Mode",
+     "description": "Hands-free call handling while driving",
+     "m": "Y",
+     "src": "https://callapp.com/app-features"
+    },
+    {
+     "name": "Post Call Card",
+     "description": "Quick actions after a call",
+     "m": "Y",
+     "src": "https://callapp.com/app-features"
+    },
+    {
+     "name": "Social contact enrichment and birthdays",
+     "description": "Photos, birthdays, job titles; birthday reminders and cards",
+     "m": "Y",
+     "src": "https://callapp.com/app-features"
+    },
+    {
+     "name": "CONTACTS UPLOAD flag",
+     "description": "Hong Kong Consumer Council (May 2024): automatically uploads and merges users' contacts into a database open to reverse lookup",
+     "m": "Y",
+     "src": "https://www.thestandard.com.hk/breaking-news/section/4/216426/Two-spam-call-blockers-upload-users%E2%80%99-contact-lists-into-databases:-Consumer-Council"
+    }
+   ]
+  },
+  {
+   "id": "drupe",
+   "name": "drupe: Phone Dialer & Contacts",
+   "vendor": "drupe (iOS listing names Sync.ME Ltd)",
+   "category": "commercial",
+   "is_dialer": true,
+   "price": "freemium (ads); Pro price unconfirmed",
+   "license": "proprietary",
+   "availability": "Android 12L+ for latest version; iOS version exists",
+   "status": "active",
+   "sources": [
+    "https://cafebazaar.ir/app/mobi.drupe.app?l=en",
+    "https://help.getdrupe.com/hc/en-us/articles/22875656319388-Drupe-Features",
+    "https://drupe.en.uptodown.com/android"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/mobi.drupe.app?l=en",
+     "note": "unified recent feed"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/mobi.drupe.app?l=en"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/mobi.drupe.app?l=en",
+     "note": "T9"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/mobi.drupe.app?l=en"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://help.getdrupe.com/hc/en-us/articles/22875656319388-Drupe-Features",
+     "note": "vendor help page, via search extract"
+    },
+    "F008": {
+     "m": "Y",
+     "src": "https://help.getdrupe.com/hc/en-us/articles/22875656319388-Drupe-Features",
+     "note": "vendor help page, via search extract"
+    },
+    "F010": {
+     "m": "Y",
+     "src": "https://help.getdrupe.com/hc/en-us/articles/22875656319388-Drupe-Features",
+     "note": "vendor help page, via search extract"
+    },
+    "F017": {
+     "m": "Y",
+     "src": "https://help.getdrupe.com/hc/en-us/articles/22875656319388-Drupe-Features",
+     "note": "reminders; vendor help page, via search extract"
+    },
+    "F018": {
+     "m": "Y",
+     "src": "https://help.getdrupe.com/hc/en-us/articles/22875656319388-Drupe-Features",
+     "note": "contact notes, shown on incoming calls; vendor help page, via search extract"
+    },
+    "F020": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/mobi.drupe.app?l=en",
+     "note": "WhatsApp, Telegram, Tango, SMS"
+    },
+    "F030": {
+     "m": "P",
+     "src": "https://help.getdrupe.com/hc/en-us/articles/22875656319388-Drupe-Features",
+     "note": "full-screen caller photos; vendor help page, via search extract"
+    },
+    "F032": {
+     "m": "P",
+     "src": "https://help.getdrupe.com/hc/en-us/articles/22875656319388-Drupe-Features",
+     "note": "answer by raising phone to ear; vendor help page, via search extract"
+    },
+    "F050": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/mobi.drupe.app?l=en"
+    },
+    "F051": {
+     "m": "P",
+     "src": "https://help.getdrupe.com/hc/en-us/articles/22875656319388-Drupe-Features",
+     "note": "business search; vendor help page, via search extract"
+    },
+    "F052": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/mobi.drupe.app?l=en"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/mobi.drupe.app?l=en"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://help.getdrupe.com/hc/en-us/articles/22875656319388-Drupe-Features",
+     "note": "vendor help page, via search extract"
+    },
+    "F061": {
+     "m": "Y",
+     "src": "https://help.getdrupe.com/hc/en-us/articles/22875656319388-Drupe-Features",
+     "note": "hidden numbers; vendor help page, via search extract"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://help.getdrupe.com/hc/en-us/articles/22875656319388-Drupe-Features",
+     "note": "block top spammers; vendor help page, via search extract"
+    },
+    "F063": {
+     "m": "Y",
+     "src": "https://help.getdrupe.com/hc/en-us/articles/22875656319388-Drupe-Features",
+     "note": "foreign numbers and number ranges; vendor help page, via search extract"
+    },
+    "F079": {
+     "m": "Y",
+     "src": "https://drupe.en.uptodown.com/android",
+     "note": "recorder listed; tier and current Android support unconfirmed"
+    },
+    "F110": {
+     "m": "P",
+     "src": "https://help.getdrupe.com/hc/en-us/articles/22875656319388-Drupe-Features",
+     "note": "about 80 themes in Pro, some free; vendor help page, via search extract"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/mobi.drupe.app?l=en",
+     "note": "17 languages"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Drag-to-act overlay",
+     "description": "Floating trigger; drag a contact onto an app to call or message",
+     "m": "Y",
+     "src": "https://drupe.en.uptodown.com/android"
+    },
+    {
+     "name": "Drive Mode",
+     "description": "Large-button driving layout",
+     "m": "P",
+     "src": "https://help.getdrupe.com/hc/en-us/articles/22875656319388-Drupe-Features"
+    },
+    {
+     "name": "Automatic speakerphone",
+     "description": "Switches to speaker automatically",
+     "m": "P",
+     "src": "https://help.getdrupe.com/hc/en-us/articles/22875656319388-Drupe-Features"
+    },
+    {
+     "name": "After-call timer and advanced fraud detection",
+     "description": "Listed as Pro",
+     "m": "P",
+     "src": "https://help.getdrupe.com/hc/en-us/articles/22875656319388-Drupe-Features"
+    },
+    {
+     "name": "Whitelist",
+     "description": "Always allow important numbers",
+     "m": "Y",
+     "src": "https://help.getdrupe.com/hc/en-us/articles/22875656319388-Drupe-Features"
+    },
+    {
+     "name": "Walkie-talkie",
+     "description": "Push-to-talk audio",
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/mobi.drupe.app?l=en"
+    }
+   ]
+  },
+  {
+   "id": "sync-me",
+   "name": "Sync.ME Caller ID & Spam Blocker",
+   "vendor": "Sync.ME Ltd",
+   "category": "commercial",
+   "is_dialer": false,
+   "price": "freemium (ads). US App Store (iOS): Premium $2.99-$19.99, Pro annual $29.99-$39.99, Pro weekly $4.99, Max $49.99, single result $1.99; Android price unconfirmed",
+   "license": "proprietary",
+   "availability": "Android, iOS",
+   "status": "active",
+   "sources": [
+    "https://apkpure.com/sync-me-caller-id-contacts/com.syncme.syncmeapp",
+    "https://sync.me/",
+    "https://sync.me/privacy",
+    "https://android.izzysoft.de/applists/category/named/office_calendar_sync",
+    "https://apps.apple.com/us/app/sync-me-caller-id-blocker/id340787494"
+   ],
+   "features": {
+    "F007": {
+     "m": "Y",
+     "src": "https://apkpure.com/sync-me-caller-id-contacts/com.syncme.syncmeapp",
+     "note": "organises contact details"
+    },
+    "F008": {
+     "m": "Y",
+     "src": "https://apkpure.com/sync-me-caller-id-contacts/com.syncme.syncmeapp"
+    },
+    "F009": {
+     "m": "Y",
+     "src": "https://apkpure.com/sync-me-caller-id-contacts/com.syncme.syncmeapp"
+    },
+    "F050": {
+     "m": "Y",
+     "src": "https://apkpure.com/sync-me-caller-id-contacts/com.syncme.syncmeapp"
+    },
+    "F052": {
+     "m": "Y",
+     "src": "https://apkpure.com/sync-me-caller-id-contacts/com.syncme.syncmeapp"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://apkpure.com/sync-me-caller-id-contacts/com.syncme.syncmeapp"
+    },
+    "F059": {
+     "m": "Y",
+     "src": "https://apkpure.com/sync-me-caller-id-contacts/com.syncme.syncmeapp"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://apkpure.com/sync-me-caller-id-contacts/com.syncme.syncmeapp"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://apkpure.com/sync-me-caller-id-contacts/com.syncme.syncmeapp"
+    },
+    "F066": {
+     "m": "Y",
+     "src": "https://apkpure.com/sync-me-caller-id-contacts/com.syncme.syncmeapp"
+    },
+    "F103": {
+     "m": "P",
+     "src": "https://sync.me/",
+     "note": "ad-free is Premium"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Social photo contact sync",
+     "description": "Adds social photos and profile data to address book",
+     "m": "Y",
+     "src": "https://apkpure.com/sync-me-caller-id-contacts/com.syncme.syncmeapp"
+    },
+    {
+     "name": "Scam text and screenshot check",
+     "description": "Checks pasted text or screenshots",
+     "m": "Y",
+     "src": "https://sync.me/"
+    },
+    {
+     "name": "CONTACTS UPLOAD flag",
+     "description": "Privacy policy: collects phonebook names, numbers, emails; optional Sync.Me Search makes them searchable by others",
+     "m": "Y",
+     "src": "https://sync.me/privacy"
+    },
+    {
+     "name": "CONTACTS UPLOAD flag (third party)",
+     "description": "IzzyOnDroid warns the app uploads the entire contact list",
+     "m": "Y",
+     "src": "https://android.izzysoft.de/applists/category/named/office_calendar_sync"
+    }
+   ]
+  },
+  {
+   "id": "whoscall",
+   "name": "Whoscall",
+   "vendor": "Gogolook",
+   "category": "commercial",
+   "is_dialer": true,
+   "price": "freemium (ads). Premium $27/yr individual, $44/yr duo, $83/yr family (up to 5); another official page showed $2.89/mo individual; ad-free lifetime $18 (App Store)",
+   "license": "proprietary",
+   "availability": "Android 12L+ (current), iOS; offline database and features vary by country",
+   "status": "active",
+   "sources": [
+    "https://www.apkmirror.com/apk/gogolook/whoscall-the-best-caller-id-and-block-app/whoscall-the-best-caller-id-and-block-app-7-61-release/",
+    "https://line-whoscall.en.uptodown.com/android",
+    "https://apkpure.com/whoscall-caller-id-block/gogolook.callgogolook2",
+    "https://web.whoscall.com/en",
+    "https://web.whoscall.com/en/premium",
+    "https://whoscall.com/privacy"
+   ],
+   "features": {
+    "F003": {
+     "m": "Y",
+     "src": "https://www.apkmirror.com/apk/gogolook/whoscall-the-best-caller-id-and-block-app/whoscall-the-best-caller-id-and-block-app-7-61-release/",
+     "note": "built-in dialer; old version 7.61 listing"
+    },
+    "F050": {
+     "m": "Y",
+     "src": "https://line-whoscall.en.uptodown.com/android"
+    },
+    "F052": {
+     "m": "Y",
+     "src": "https://apkpure.com/whoscall-caller-id-block/gogolook.callgogolook2",
+     "note": "check numbers, URLs, screenshots"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://web.whoscall.com/en"
+    },
+    "F057": {
+     "m": "L",
+     "src": "https://line-whoscall.en.uptodown.com/android",
+     "note": "offline number database, limited countries; auto-update is Premium"
+    },
+    "F059": {
+     "m": "Y",
+     "src": "https://apkpure.com/whoscall-caller-id-block/gogolook.callgogolook2"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://line-whoscall.en.uptodown.com/android"
+    },
+    "F062": {
+     "m": "P",
+     "src": "https://web.whoscall.com/en/premium"
+    },
+    "F066": {
+     "m": "P",
+     "src": "https://web.whoscall.com/en/premium",
+     "note": "SMS Assistant sorts messages and checks links"
+    },
+    "F103": {
+     "m": "P",
+     "src": "https://web.whoscall.com/en/premium"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Auto-update number database",
+     "description": "Keeps offline database current",
+     "m": "P",
+     "src": "https://web.whoscall.com/en/premium"
+    },
+    {
+     "name": "URL and screenshot scam check",
+     "description": "",
+     "m": "Y",
+     "src": "https://apkpure.com/whoscall-caller-id-block/gogolook.callgogolook2"
+    },
+    {
+     "name": "Duo and Family plans",
+     "description": "Shared Premium",
+     "m": "P",
+     "src": "https://web.whoscall.com/en/premium"
+    },
+    {
+     "name": "CONTACTS UPLOAD flag",
+     "description": "Older privacy policy lists the mobile contact list among collected data (via search extract); the fetched current policy does not spell out upload",
+     "m": "L",
+     "src": "https://whoscall.com/privacy"
+    }
+   ]
+  },
+  {
+   "id": "showcaller",
+   "name": "Showcaller: Caller ID & Block",
+   "vendor": "Showcaller Caller ID Studio",
+   "category": "commercial",
+   "is_dialer": true,
+   "price": "freemium; Android Premium price unconfirmed",
+   "license": "proprietary",
+   "availability": "Android 12+ (RuStore build); offline ID varies by region",
+   "status": "active",
+   "sources": [
+    "https://www.rustore.ru/catalog/app/com.allinone.callerid",
+    "https://apkpure.com/showcaller-caller-id-block/com.allinone.callerid",
+    "https://slashdot.org/software/p/Showcaller/"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://apkpure.com/showcaller-caller-id-block/com.allinone.callerid"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://apkpure.com/showcaller-caller-id-block/com.allinone.callerid",
+     "note": "call history search"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://apkpure.com/showcaller-caller-id-block/com.allinone.callerid"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://www.rustore.ru/catalog/app/com.allinone.callerid",
+     "note": "T9 over recents and contacts"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://www.rustore.ru/catalog/app/com.allinone.callerid",
+     "note": "phone book management"
+    },
+    "F009": {
+     "m": "Y",
+     "src": "https://www.rustore.ru/catalog/app/com.allinone.callerid",
+     "note": "Google Drive backup"
+    },
+    "F030": {
+     "m": "Y",
+     "src": "https://slashdot.org/software/p/Showcaller/",
+     "note": "full-screen caller ID; secondary"
+    },
+    "F050": {
+     "m": "Y",
+     "src": "https://www.rustore.ru/catalog/app/com.allinone.callerid"
+    },
+    "F052": {
+     "m": "Y",
+     "src": "https://www.rustore.ru/catalog/app/com.allinone.callerid"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://www.rustore.ru/catalog/app/com.allinone.callerid"
+    },
+    "F057": {
+     "m": "Y",
+     "src": "https://www.rustore.ru/catalog/app/com.allinone.callerid",
+     "note": "offline database"
+    },
+    "F059": {
+     "m": "Y",
+     "src": "https://apkpure.com/showcaller-caller-id-block/com.allinone.callerid"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://apkpure.com/showcaller-caller-id-block/com.allinone.callerid"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://www.rustore.ru/catalog/app/com.allinone.callerid",
+     "note": "blocks known spammers; advanced filtering is Premium"
+    },
+    "F079": {
+     "m": "Y",
+     "src": "https://www.rustore.ru/catalog/app/com.allinone.callerid"
+    },
+    "F080": {
+     "m": "Y",
+     "src": "https://www.rustore.ru/catalog/app/com.allinone.callerid",
+     "note": "automatic recording"
+    },
+    "F103": {
+     "m": "P",
+     "src": "https://www.rustore.ru/catalog/app/com.allinone.callerid"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Advanced blocking, no search limits",
+     "description": "Premium removes lookup time limits and adds filters",
+     "m": "P",
+     "src": "https://www.rustore.ru/catalog/app/com.allinone.callerid"
+    },
+    {
+     "name": "Contacts handling",
+     "description": "Developer claims it does not upload the phone book for public access or sell data (unverified)",
+     "m": "Y",
+     "src": "https://www.rustore.ru/catalog/app/com.allinone.callerid"
+    }
+   ]
+  },
+  {
+   "id": "getcontact",
+   "name": "Getcontact",
+   "vendor": "Getverify LDA",
+   "category": "commercial",
+   "is_dialer": false,
+   "price": "freemium; US App Store (iOS): Premium $6.99-$12.99, annual $38.99, 6 months $16.99, Professional $9.99/mo, second number $5.99; Android prices unconfirmed",
+   "license": "proprietary",
+   "availability": "Android 8+, iOS; banned in some countries",
+   "status": "active",
+   "sources": [
+    "https://cafebazaar.ir/app/app.source.getcontact?l=en",
+    "https://getcontact.en.uptodown.com/android",
+    "https://apps.apple.com/mx/app/getcontact/id1010631459?l=en-GB",
+    "https://apps.apple.com/us/app/getcontact/id1010631459",
+    "https://www.kaspersky.com/blog/getcontact-collects-personal-data/21453/"
+   ],
+   "features": {
+    "F014": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/app.source.getcontact?l=en",
+     "note": "video chat in Secure Chat"
+    },
+    "F050": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/app.source.getcontact?l=en"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/app.source.getcontact?l=en"
+    },
+    "F059": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/app.source.getcontact?l=en"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/app.source.getcontact?l=en"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/app.source.getcontact?l=en"
+    },
+    "F066": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/app.source.getcontact?l=en",
+     "note": "SMS cleanup"
+    },
+    "F070": {
+     "m": "Y",
+     "src": "https://getcontact.en.uptodown.com/android",
+     "note": "voice assistant answers missed calls, can hang up; tier not stated"
+    },
+    "F073": {
+     "m": "Y",
+     "src": "https://getcontact.en.uptodown.com/android",
+     "note": "records caller message"
+    },
+    "F083": {
+     "m": "Y",
+     "src": "https://getcontact.en.uptodown.com/android",
+     "note": "sends summary of what was said; tier not stated"
+    },
+    "F091": {
+     "m": "Y",
+     "src": "https://getcontact.en.uptodown.com/android",
+     "note": "message sent as text plus audio link"
+    },
+    "F106": {
+     "m": "P",
+     "src": "https://getcontact.en.uptodown.com/android",
+     "note": "second number; paid item in iOS purchase list"
+    },
+    "F107": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/app.source.getcontact?l=en",
+     "note": "end-to-end encrypted chat and video chat, free per listing"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Tags",
+     "description": "Shows how others saved a number; viewing own tags reported as Premium",
+     "m": "P",
+     "src": "https://apps.apple.com/mx/app/getcontact/id1010631459?l=en-GB"
+    },
+    {
+     "name": "Number ratings and reviews",
+     "description": "From iOS version history",
+     "m": "Y",
+     "src": "https://apps.apple.com/us/app/getcontact/id1010631459"
+    },
+    {
+     "name": "CONTACTS UPLOAD flag",
+     "description": "Kaspersky (2018): phone books are uploaded and saved names are shown to others; removal lasts only while the app stays uninstalled",
+     "m": "Y",
+     "src": "https://www.kaspersky.com/blog/getcontact-collects-personal-data/21453/"
+    }
+   ]
+  },
+  {
+   "id": "numbuster",
+   "name": "NumBuster",
+   "vendor": "Goodline Softwares W.L.L.",
+   "category": "commercial",
+   "is_dialer": true,
+   "price": "freemium; subscription prices unconfirmed",
+   "license": "proprietary",
+   "availability": "Android, iOS",
+   "status": "active",
+   "sources": [
+    "https://cafebazaar.ir/app/com.numbuster.android?l=en",
+    "https://numbuster.com/pt/"
+   ],
+   "features": {
+    "F021": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.numbuster.android?l=en",
+     "note": "can be default SMS app"
+    },
+    "F030": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.numbuster.android?l=en",
+     "note": "full-screen call window or movable overlay"
+    },
+    "F050": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.numbuster.android?l=en"
+    },
+    "F052": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.numbuster.android?l=en",
+     "note": "basic number info free"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.numbuster.android?l=en"
+    },
+    "F059": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.numbuster.android?l=en",
+     "note": "tags, reviews, trust rating"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.numbuster.android?l=en"
+    },
+    "F066": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.numbuster.android?l=en"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.numbuster.android?l=en",
+     "note": "colour themes"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "See how others tag any number",
+     "description": "Subscription add-on",
+     "m": "P",
+     "src": "https://cafebazaar.ir/app/com.numbuster.android?l=en"
+    },
+    {
+     "name": "Trust rating and block counts",
+     "description": "Community reputation per number",
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.numbuster.android?l=en"
+    },
+    {
+     "name": "Private number comments",
+     "description": "Visible only to you (developer site, via search extract)",
+     "m": "Y",
+     "src": "https://numbuster.com/pt/"
+    },
+    {
+     "name": "Contacts handling",
+     "description": "Listing claims no personal data goes to third parties; upload behaviour unconfirmed",
+     "m": "L",
+     "src": "https://cafebazaar.ir/app/com.numbuster.android?l=en"
+    }
+   ]
+  },
+  {
+   "id": "true-phone",
+   "name": "True Phone Dialer & Contacts",
+   "vendor": "Hamster Beat",
+   "category": "commercial",
+   "is_dialer": true,
+   "price": "free 7 days then ads; ad removal by in-app purchase (aggregator range $0.99-$9.99)",
+   "license": "proprietary",
+   "availability": "Android 6+",
+   "status": "active",
+   "sources": [
+    "https://cafebazaar.ir/app/com.hb.dialer.free?l=en",
+    "https://true-phone.en.uptodown.com/android",
+    "https://play.google.com/store/apps/details?id=com.hb.dialer.free&hl=en_IN&gl=US",
+    "https://true-phone-dialer-and-contacts.apk.gold/"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hb.dialer.free?l=en"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hb.dialer.free?l=en",
+     "note": "grouped recents and search"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hb.dialer.free?l=en"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hb.dialer.free?l=en",
+     "note": "T9"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hb.dialer.free?l=en"
+    },
+    "F006": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.hb.dialer.free&hl=en_IN&gl=US",
+     "note": "speed dial mentioned in user review, via search extract"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hb.dialer.free?l=en"
+    },
+    "F008": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hb.dialer.free?l=en",
+     "note": "suggests linking similar contacts"
+    },
+    "F009": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hb.dialer.free?l=en",
+     "note": "import/export, vCard"
+    },
+    "F010": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hb.dialer.free?l=en",
+     "note": "extended dual SIM"
+    },
+    "F020": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hb.dialer.free?l=en",
+     "note": "quick contact via social networks"
+    },
+    "F022": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.hb.dialer.free&hl=en_IN&gl=US",
+     "note": "redial/auto-redial panel on call screen; release/mod notes, via search extract"
+    },
+    "F030": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hb.dialer.free?l=en",
+     "note": "large caller photos"
+    },
+    "F032": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hb.dialer.free?l=en",
+     "note": "several answer styles"
+    },
+    "F038": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hb.dialer.free?l=en",
+     "note": "ongoing-call bubble"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://true-phone.en.uptodown.com/android",
+     "note": "blacklist"
+    },
+    "F079": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hb.dialer.free?l=en",
+     "note": "a TechLila reader reported it missing after install"
+    },
+    "F103": {
+     "m": "P",
+     "src": "https://cafebazaar.ir/app/com.hb.dialer.free?l=en"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hb.dialer.free?l=en",
+     "note": "theme manager"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hb.dialer.free?l=en"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Speaker by proximity",
+     "description": "Automatic speaker control, v2.0.16 notes (via search extract)",
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.hb.dialer.free&hl=en_IN&gl=US"
+    },
+    {
+     "name": "Shizuku call recording",
+     "description": "v2.0.24 adds recording via Shizuku without root",
+     "m": "Y",
+     "src": "https://true-phone-dialer-and-contacts.apk.gold/"
+    },
+    {
+     "name": "Caller details on call screen",
+     "description": "Job, birthdays, notes",
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hb.dialer.free?l=en"
+    }
+   ]
+  },
+  {
+   "id": "exdialer-modoohut",
+   "name": "ExDialer - Dialer & Contacts (original)",
+   "vendor": "Modoohut (a mirror shows True Software Scandinavia AB)",
+   "category": "commercial",
+   "is_dialer": true,
+   "price": "5-day trial then paid PRO key; price unconfirmed",
+   "license": "proprietary",
+   "availability": "Android",
+   "status": "discontinued",
+   "sources": [
+    "https://modoohut-dialer.andro.io/",
+    "https://www.amazon.com/Modoohut-ExDialer-Contacts/dp/B007XKGH1G",
+    "https://alternativeto.net/software/exdialer/about/",
+    "https://www.techlila.com/best-android-dialer-apps/"
+   ],
+   "features": {
+    "F002": {
+     "m": "P",
+     "src": "https://www.amazon.com/Modoohut-ExDialer-Contacts/dp/B007XKGH1G",
+     "note": "call log grouped by contact; via search extract"
+    },
+    "F003": {
+     "m": "P",
+     "src": "https://modoohut-dialer.andro.io/",
+     "note": "5-day trial then PRO"
+    },
+    "F004": {
+     "m": "P",
+     "src": "https://modoohut-dialer.andro.io/",
+     "note": "T9; 5-day trial then PRO"
+    },
+    "F005": {
+     "m": "P",
+     "src": "https://modoohut-dialer.andro.io/",
+     "note": "5-day trial then PRO"
+    },
+    "F006": {
+     "m": "P",
+     "src": "https://www.amazon.com/Modoohut-ExDialer-Contacts/dp/B007XKGH1G",
+     "note": "via search extract"
+    },
+    "F110": {
+     "m": "P",
+     "src": "https://modoohut-dialer.andro.io/",
+     "note": "themes and plugins"
+    },
+    "F116": {
+     "m": "P",
+     "src": "https://modoohut-dialer.andro.io/",
+     "note": "30+ languages"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Plugins",
+     "description": "Connect vibrate, missed-call helper, icons, number geocoder",
+     "m": "P",
+     "src": "https://modoohut-dialer.andro.io/"
+    },
+    {
+     "name": "Swipe to call or text",
+     "description": "Swipe a contact left or right",
+     "m": "P",
+     "src": "https://modoohut-dialer.andro.io/"
+    },
+    {
+     "name": "Discontinued",
+     "description": "AlternativeTo marks it discontinued; TechLila (2026) says Play listing returns 404",
+     "m": "Y",
+     "src": "https://alternativeto.net/software/exdialer/about/"
+    }
+   ]
+  },
+  {
+   "id": "exdialer-360brains",
+   "name": "ExDialer - Phone Call Dialer",
+   "vendor": "360brains (not the original developer)",
+   "category": "commercial",
+   "is_dialer": true,
+   "price": "free; Pro price unconfirmed",
+   "license": "proprietary",
+   "availability": "Android",
+   "status": "active",
+   "sources": [
+    "https://cafebazaar.ir/app/com.app360brains.exDialer?l=en"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.app360brains.exDialer?l=en"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.app360brains.exDialer?l=en"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.app360brains.exDialer?l=en",
+     "note": "T9"
+    },
+    "F006": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.app360brains.exDialer?l=en"
+    },
+    "F010": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.app360brains.exDialer?l=en",
+     "note": "swipe actions per SIM"
+    },
+    "F012": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.app360brains.exDialer?l=en",
+     "note": "merge calls"
+    },
+    "F020": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.app360brains.exDialer?l=en",
+     "note": "WhatsApp unsaved numbers"
+    },
+    "F103": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.app360brains.exDialer?l=en",
+     "note": "listed as ad-free"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.app360brains.exDialer?l=en",
+     "note": "themes and plugins; unlimited themes Pro"
+    },
+    "F111": {
+     "m": "P",
+     "src": "https://cafebazaar.ir/app/com.app360brains.exDialer?l=en"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "No registration",
+     "description": "Listing says numbers are not stored in its database",
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.app360brains.exDialer?l=en"
+    }
+   ]
+  },
+  {
+   "id": "easy-phone",
+   "name": "Easy Phone: Dialer & Caller ID (formerly Simpler Dialer)",
+   "vendor": "LSM Apps",
+   "category": "commercial",
+   "is_dialer": true,
+   "price": "free; no ads or in-app purchases per TechLila (2026)",
+   "license": "proprietary",
+   "availability": "Android 7+",
+   "status": "active",
+   "sources": [
+    "https://apkpure.com/easy-phone-dialer-caller-id/com.simpler.dialer",
+    "https://cafebazaar.ir/app/com.simpler.dialer?l=en",
+    "https://www.techlila.com/best-android-dialer-apps/",
+    "https://maketecheasier.com/best-dialer-apps-for-android/"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://apkpure.com/easy-phone-dialer-caller-id/com.simpler.dialer"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://apkpure.com/easy-phone-dialer-caller-id/com.simpler.dialer"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://apkpure.com/easy-phone-dialer-caller-id/com.simpler.dialer",
+     "note": "T9"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://apkpure.com/easy-phone-dialer-caller-id/com.simpler.dialer"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://apkpure.com/easy-phone-dialer-caller-id/com.simpler.dialer",
+     "note": "add contacts"
+    },
+    "F050": {
+     "m": "Y",
+     "src": "https://apkpure.com/easy-phone-dialer-caller-id/com.simpler.dialer"
+    },
+    "F052": {
+     "m": "Y",
+     "src": "https://apkpure.com/easy-phone-dialer-caller-id/com.simpler.dialer"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://apkpure.com/easy-phone-dialer-caller-id/com.simpler.dialer"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://apkpure.com/easy-phone-dialer-caller-id/com.simpler.dialer"
+    },
+    "F061": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.simpler.dialer?l=en",
+     "note": "auto-block unidentified callers"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://apkpure.com/easy-phone-dialer-caller-id/com.simpler.dialer"
+    },
+    "F103": {
+     "m": "Y",
+     "src": "https://www.techlila.com/best-android-dialer-apps/"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://apkpure.com/easy-phone-dialer-caller-id/com.simpler.dialer",
+     "note": "40+ themes"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://apkpure.com/easy-phone-dialer-caller-id/com.simpler.dialer",
+     "note": "15 languages"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "CONTACTS UPLOAD flag",
+     "description": "Make Tech Easier (2023): Contacts Enrichment shares contact data with a third party; opt-out offered at setup",
+     "m": "L",
+     "src": "https://maketecheasier.com/best-dialer-apps-for-android/"
+    }
+   ]
+  },
+  {
+   "id": "simpler-contacts",
+   "name": "Simpler Caller ID - Contacts and Dialer",
+   "vendor": "Simpler Apps Inc",
+   "category": "commercial",
+   "is_dialer": true,
+   "price": "free per 2021 listing mirror (older blog: premium up to $9.99)",
+   "license": "proprietary",
+   "availability": "Android",
+   "status": "unclear",
+   "sources": [
+    "https://simpler-contacts.andro.io/"
+   ],
+   "features": {
+    "F004": {
+     "m": "Y",
+     "src": "https://simpler-contacts.andro.io/",
+     "note": "T9"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://simpler-contacts.andro.io/"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://simpler-contacts.andro.io/",
+     "note": "clean up and group contacts"
+    },
+    "F008": {
+     "m": "Y",
+     "src": "https://simpler-contacts.andro.io/"
+    },
+    "F009": {
+     "m": "Y",
+     "src": "https://simpler-contacts.andro.io/",
+     "note": "VCF backup to email, Dropbox, Drive"
+    },
+    "F050": {
+     "m": "Y",
+     "src": "https://simpler-contacts.andro.io/"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://simpler-contacts.andro.io/"
+    },
+    "F059": {
+     "m": "Y",
+     "src": "https://simpler-contacts.andro.io/",
+     "note": "report spam"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://simpler-contacts.andro.io/"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://simpler-contacts.andro.io/",
+     "note": "40+ themes"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://simpler-contacts.andro.io/",
+     "note": "15 languages"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Group text and email",
+     "description": "Message contact groups",
+     "m": "Y",
+     "src": "https://simpler-contacts.andro.io/"
+    },
+    {
+     "name": "Contacts handling",
+     "description": "Developer says backup needs no server sync (2021)",
+     "m": "Y",
+     "src": "https://simpler-contacts.andro.io/"
+    }
+   ]
+  },
+  {
+   "id": "contacts-plus",
+   "name": "Contacts+ (ContactsPlus)",
+   "vendor": "Contacts Plus LLC (Polaris Software)",
+   "category": "commercial",
+   "is_dialer": true,
+   "price": "freemium; Premium $9.99/mo billed annually or $13.99 monthly; Teams $12.99/$17.99 per user",
+   "license": "proprietary",
+   "availability": "Android, iOS, web, Mac, Chrome",
+   "status": "active",
+   "sources": [
+    "https://cafebazaar.ir/app/com.contapps.android?l=en",
+    "https://contactsplus.com/pricing/",
+    "https://www.apkmirror.com/apk/contacts-plus-team/contacts-3/"
+   ],
+   "features": {
+    "F003": {
+     "m": "Y",
+     "src": "https://www.apkmirror.com/apk/contacts-plus-team/contacts-3/",
+     "note": "dialer added in 6.46 (2026)"
+    },
+    "F006": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.contapps.android?l=en",
+     "note": "speed dial"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.contapps.android?l=en"
+    },
+    "F008": {
+     "m": "P",
+     "src": "https://contactsplus.com/pricing/",
+     "note": "dedupe is Premium on pricing page"
+    },
+    "F009": {
+     "m": "Y",
+     "src": "https://contactsplus.com/pricing/",
+     "note": "free: 1 account, 1,000 contacts, daily sync, CSV/vCard; faster sync Premium"
+    },
+    "F021": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.contapps.android?l=en"
+    },
+    "F050": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.contapps.android?l=en"
+    },
+    "F053": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.contapps.android?l=en"
+    },
+    "F062": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.contapps.android?l=en",
+     "note": "spam call blocking; tier not stated"
+    },
+    "F066": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.contapps.android?l=en"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.contapps.android?l=en"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.contapps.android?l=en"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Birthday reminders",
+     "description": "",
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.contapps.android?l=en"
+    },
+    {
+     "name": "AI business card scanner",
+     "description": "100 cards/month on Premium",
+     "m": "P",
+     "src": "https://contactsplus.com/pricing/"
+    },
+    {
+     "name": "Contact enrichment",
+     "description": "Fills missing photos and job titles",
+     "m": "P",
+     "src": "https://contactsplus.com/pricing/"
+    },
+    {
+     "name": "CONTACTS UPLOAD flag",
+     "description": "Cloud sync service: contacts are synced to ContactsPlus; developer says it never sells or shares them",
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.contapps.android?l=en"
+    }
+   ]
+  },
+  {
+   "id": "dw-contacts",
+   "name": "DW Contacts & Phone & SMS",
+   "vendor": "DWP",
+   "category": "commercial",
+   "is_dialer": true,
+   "price": "paid one-time $9.49-$9.99 on Google Play; free version with ads and limits; Amazon 'Pro' $9.80",
+   "license": "proprietary",
+   "availability": "Android",
+   "status": "active",
+   "sources": [
+    "https://dw-contacts.andro.io/",
+    "https://www.amazon.com/DW-Contacts-Phone-Dialer-Pro/dp/B00ENEAO8C",
+    "https://apkmody.com/apps/dw-contacts"
+   ],
+   "features": {
+    "F001": {
+     "m": "P",
+     "src": "https://www.amazon.com/DW-Contacts-Phone-Dialer-Pro/dp/B00ENEAO8C",
+     "note": "call log; via search extract"
+    },
+    "F002": {
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/",
+     "note": "paid app; free version limits some features"
+    },
+    "F003": {
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/",
+     "note": "paid app; free version limits some features"
+    },
+    "F004": {
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/",
+     "note": "T9; paid app; free version limits some features"
+    },
+    "F006": {
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/",
+     "note": "shortcut codes such as 100#"
+    },
+    "F007": {
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/",
+     "note": "contacts and groups; a review says editing opens the default contacts app"
+    },
+    "F009": {
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/",
+     "note": "vCard backup"
+    },
+    "F010": {
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/",
+     "note": "paid app; free version limits some features"
+    },
+    "F017": {
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/",
+     "note": "contact reminders and tasks"
+    },
+    "F018": {
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/",
+     "note": "notes on call records"
+    },
+    "F019": {
+     "m": "P",
+     "src": "https://apkmody.com/apps/dw-contacts",
+     "note": "call history backup; third-party description, via search extract"
+    },
+    "F021": {
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/",
+     "note": "SMS with scheduling"
+    },
+    "F022": {
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/",
+     "note": "automatic redial"
+    },
+    "F037": {
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/",
+     "note": "voice announcement"
+    },
+    "F038": {
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/",
+     "note": "in-call widget with details and past notes"
+    },
+    "F040": {
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/",
+     "note": "duration tracking, free-minute alerts"
+    },
+    "F060": {
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/",
+     "note": "group-based firewall"
+    },
+    "F065": {
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/",
+     "note": "rules active in set hours"
+    },
+    "F103": {
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/"
+    },
+    "F110": {
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/",
+     "note": "fonts, colours, dial pad size"
+    },
+    "F115": {
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/",
+     "note": "TalkBack compatible"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Birthday SMS and templates",
+     "description": "Automatic greetings and templated bulk SMS",
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/"
+    },
+    {
+     "name": "Group dialing prefixes",
+     "description": "",
+     "m": "P",
+     "src": "https://dw-contacts.andro.io/"
+    }
+   ]
+  },
+  {
+   "id": "rocketdial",
+   "name": "RocketDial Dialer & Contacts",
+   "vendor": "Intelgeen",
+   "category": "commercial",
+   "is_dialer": true,
+   "price": "free and Pro; price unconfirmed",
+   "license": "proprietary",
+   "availability": "Android",
+   "status": "discontinued",
+   "sources": [
+    "https://www.amazon.de/-/en/RocketDial-Dialer-Contacts/dp/B00VSJGC8Q",
+    "https://www.techlila.com/best-android-dialer-apps/"
+   ],
+   "features": {
+    "F004": {
+     "m": "Y",
+     "src": "https://www.amazon.de/-/en/RocketDial-Dialer-Contacts/dp/B00VSJGC8Q",
+     "note": "T9 across fields; via search extract"
+    },
+    "F006": {
+     "m": "Y",
+     "src": "https://www.amazon.de/-/en/RocketDial-Dialer-Contacts/dp/B00VSJGC8Q",
+     "note": "speed dial on favourites; via search extract"
+    },
+    "F008": {
+     "m": "Y",
+     "src": "https://www.amazon.de/-/en/RocketDial-Dialer-Contacts/dp/B00VSJGC8Q",
+     "note": "merge same-name contacts; via search extract"
+    },
+    "F018": {
+     "m": "Y",
+     "src": "https://www.amazon.de/-/en/RocketDial-Dialer-Contacts/dp/B00VSJGC8Q",
+     "note": "notes during call; via search extract"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Call confirmation",
+     "description": "Confirm before dialling (via search extract)",
+     "m": "Y",
+     "src": "https://www.amazon.de/-/en/RocketDial-Dialer-Contacts/dp/B00VSJGC8Q"
+    },
+    {
+     "name": "Discontinued",
+     "description": "TechLila (2026): Play listing returns 404",
+     "m": "Y",
+     "src": "https://www.techlila.com/best-android-dialer-apps/"
+    }
+   ]
+  },
+  {
+   "id": "pixelphone",
+   "name": "PixelPhone Dialer & Contacts",
+   "vendor": "Dorado Apps / Felink",
+   "category": "commercial",
+   "is_dialer": true,
+   "price": "free trial (7 or 14 days reported) and Pro; price unconfirmed",
+   "license": "proprietary",
+   "availability": "Android; sources date from 2016-2018",
+   "status": "unclear",
+   "sources": [
+    "https://www.pocket-lint.com/apps/news/google/138363-pixelphone-app-for-android-makes-light-work-of-phoning-people/",
+    "https://apkfab.com/pixelphone-dialer-contacts/pixelrush.xphonefree"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://www.pocket-lint.com/apps/news/google/138363-pixelphone-app-for-android-makes-light-work-of-phoning-people/"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://www.pocket-lint.com/apps/news/google/138363-pixelphone-app-for-android-makes-light-work-of-phoning-people/",
+     "note": "merged history"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://www.pocket-lint.com/apps/news/google/138363-pixelphone-app-for-android-makes-light-work-of-phoning-people/"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://www.pocket-lint.com/apps/news/google/138363-pixelphone-app-for-android-makes-light-work-of-phoning-people/",
+     "note": "T9 and QWERTY"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://www.pocket-lint.com/apps/news/google/138363-pixelphone-app-for-android-makes-light-work-of-phoning-people/",
+     "note": "frequent-contact shortcuts"
+    },
+    "F006": {
+     "m": "Y",
+     "src": "https://apkfab.com/pixelphone-dialer-contacts/pixelrush.xphonefree",
+     "note": "slots 1-999; via search extract"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://www.pocket-lint.com/apps/news/google/138363-pixelphone-app-for-android-makes-light-work-of-phoning-people/",
+     "note": "contacts and groups"
+    },
+    "F010": {
+     "m": "Y",
+     "src": "https://www.pocket-lint.com/apps/news/google/138363-pixelphone-app-for-android-makes-light-work-of-phoning-people/",
+     "note": "up to 3 SIMs with rules"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://www.pocket-lint.com/apps/news/google/138363-pixelphone-app-for-android-makes-light-work-of-phoning-people/",
+     "note": "blacklist"
+    },
+    "F079": {
+     "m": "P",
+     "src": "https://apkfab.com/pixelphone-dialer-contacts/pixelrush.xphonefree",
+     "note": "Pro call recording; via search extract"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://www.pocket-lint.com/apps/news/google/138363-pixelphone-app-for-android-makes-light-work-of-phoning-people/",
+     "note": "themes and plug-ins"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Rule-based SIM selection",
+     "description": "Auto-pick SIM by contact or number mask",
+     "m": "Y",
+     "src": "https://www.pocket-lint.com/apps/news/google/138363-pixelphone-app-for-android-makes-light-work-of-phoning-people/"
+    }
+   ]
+  },
+  {
+   "id": "icallscreen",
+   "name": "iCallScreen - Phone Dialer",
+   "vendor": "ZipoApps",
+   "category": "commercial",
+   "is_dialer": true,
+   "price": "freemium (ads); Premium removes ads and unlocks customisation; price unconfirmed",
+   "license": "proprietary",
+   "availability": "Android",
+   "status": "active",
+   "sources": [
+    "https://cafebazaar.ir/app/com.hqinfosystem.callscreen?l=en",
+    "https://maketecheasier.com/best-dialer-apps-for-android/"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hqinfosystem.callscreen?l=en"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hqinfosystem.callscreen?l=en",
+     "note": "call log grouping"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hqinfosystem.callscreen?l=en"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hqinfosystem.callscreen?l=en",
+     "note": "T9"
+    },
+    "F005": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hqinfosystem.callscreen?l=en"
+    },
+    "F006": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hqinfosystem.callscreen?l=en"
+    },
+    "F010": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hqinfosystem.callscreen?l=en"
+    },
+    "F012": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hqinfosystem.callscreen?l=en"
+    },
+    "F018": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hqinfosystem.callscreen?l=en",
+     "note": "add note on post-call screen"
+    },
+    "F030": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hqinfosystem.callscreen?l=en",
+     "note": "call-screen wallpapers"
+    },
+    "F031": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hqinfosystem.callscreen?l=en",
+     "note": "backgrounds and ringtones; full set is Premium"
+    },
+    "F032": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hqinfosystem.callscreen?l=en"
+    },
+    "F036": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hqinfosystem.callscreen?l=en"
+    },
+    "F037": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hqinfosystem.callscreen?l=en"
+    },
+    "F039": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hqinfosystem.callscreen?l=en",
+     "note": "scheduled fake calls"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hqinfosystem.callscreen?l=en"
+    },
+    "F103": {
+     "m": "P",
+     "src": "https://maketecheasier.com/best-dialer-apps-for-android/"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hqinfosystem.callscreen?l=en"
+    },
+    "F111": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hqinfosystem.callscreen?l=en"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Swappable answer/decline buttons",
+     "description": "",
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.hqinfosystem.callscreen?l=en"
+    }
+   ]
+  },
+  {
+   "id": "vani-dialer",
+   "name": "Vani Dialer",
+   "vendor": "bolo.codeplay developer",
+   "category": "commercial",
+   "is_dialer": true,
+   "price": "freemium (ads); premium removes ads and unlocks themes and voice commands; price unconfirmed",
+   "license": "proprietary",
+   "availability": "Android",
+   "status": "active",
+   "sources": [
+    "https://cafebazaar.ir/app/com.bolo.callertheme?l=en",
+    "https://maketecheasier.com/best-dialer-apps-for-android/"
+   ],
+   "features": {
+    "F001": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.bolo.callertheme?l=en"
+    },
+    "F002": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.bolo.callertheme?l=en",
+     "note": "call log search"
+    },
+    "F003": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.bolo.callertheme?l=en"
+    },
+    "F004": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.bolo.callertheme?l=en",
+     "note": "T9"
+    },
+    "F007": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.bolo.callertheme?l=en"
+    },
+    "F010": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.bolo.callertheme?l=en"
+    },
+    "F030": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.bolo.callertheme?l=en",
+     "note": "photo caller screen"
+    },
+    "F036": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.bolo.callertheme?l=en"
+    },
+    "F037": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.bolo.callertheme?l=en"
+    },
+    "F060": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.bolo.callertheme?l=en",
+     "note": "block list"
+    },
+    "F103": {
+     "m": "P",
+     "src": "https://maketecheasier.com/best-dialer-apps-for-android/"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.bolo.callertheme?l=en"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.bolo.callertheme?l=en"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Voice commands",
+     "description": "Spoken hotwords answer, decline, or turn on speaker",
+     "m": "Y",
+     "src": "https://maketecheasier.com/best-dialer-apps-for-android/"
+    },
+    {
+     "name": "Caller ID conflict",
+     "description": "Bazaar listing mentions caller ID; Make Tech Easier says none, so F050 is unmarked",
+     "m": "L",
+     "src": "https://cafebazaar.ir/app/com.bolo.callertheme?l=en"
+    }
+   ]
+  },
+  {
+   "id": "groundwire",
+   "name": "Acrobits Groundwire (SIP)",
+   "vendor": "Acrobits",
+   "category": "commercial",
+   "is_dialer": false,
+   "price": "paid $9.99 one-time (calls billed by provider)",
+   "license": "proprietary",
+   "availability": "Android, iOS",
+   "status": "active",
+   "sources": [
+    "https://faq.acrobits.net/softphone-and-groundwire",
+    "https://acrobits.net/blog/softphones/acrobits-softphone-vs-groundwire-softphone-apps/",
+    "https://play.google.com/store/apps/details?id=cz.acrobits.softphone.aliengroundwire&hl=en_US",
+    "https://acrobits.net/resources/knowledge-base/topic/pricing/"
+   ],
+   "features": {
+    "F011": {
+     "m": "P",
+     "src": "https://faq.acrobits.net/softphone-and-groundwire"
+    },
+    "F012": {
+     "m": "P",
+     "src": "https://faq.acrobits.net/softphone-and-groundwire",
+     "note": "group calls"
+    },
+    "F014": {
+     "m": "P",
+     "src": "https://faq.acrobits.net/softphone-and-groundwire"
+    },
+    "F015": {
+     "m": "P",
+     "src": "https://faq.acrobits.net/softphone-and-groundwire",
+     "note": "SIP"
+    },
+    "F035": {
+     "m": "P",
+     "src": "https://acrobits.net/blog/softphones/acrobits-softphone-vs-groundwire-softphone-apps/",
+     "note": "auto-answer timeout per SIP account"
+    },
+    "F079": {
+     "m": "P",
+     "src": "https://faq.acrobits.net/softphone-and-groundwire"
+    },
+    "F107": {
+     "m": "P",
+     "src": "https://faq.acrobits.net/softphone-and-groundwire",
+     "note": "TLS, SRTP, ZRTP"
+    },
+    "F114": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=cz.acrobits.softphone.aliengroundwire&hl=en_US",
+     "note": "changelog only mentions resuming a held call from Android Auto; via search extract"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Attended and unattended transfer",
+     "description": "",
+     "m": "P",
+     "src": "https://acrobits.net/blog/softphones/acrobits-softphone-vs-groundwire-softphone-apps/"
+    },
+    {
+     "name": "Presence / BLF",
+     "description": "",
+     "m": "P",
+     "src": "https://acrobits.net/blog/softphones/acrobits-softphone-vs-groundwire-softphone-apps/"
+    },
+    {
+     "name": "SIP voicemail with push",
+     "description": "Voicemail button; not visual voicemail",
+     "m": "P",
+     "src": "https://acrobits.net/blog/softphones/acrobits-softphone-vs-groundwire-softphone-apps/"
+    },
+    {
+     "name": "Custom DND rules and forwarding",
+     "description": "Per account",
+     "m": "P",
+     "src": "https://acrobits.net/blog/softphones/acrobits-softphone-vs-groundwire-softphone-apps/"
+    }
+   ]
+  },
+  {
+   "id": "acrobits-softphone",
+   "name": "Acrobits Softphone (SIP)",
+   "vendor": "Acrobits",
+   "category": "commercial",
+   "is_dialer": false,
+   "price": "paid $6.99 one-time",
+   "license": "proprietary",
+   "availability": "Android, iOS",
+   "status": "active",
+   "sources": [
+    "https://faq.acrobits.net/softphone-and-groundwire",
+    "https://acrobits.net/blog/softphones/acrobits-softphone-vs-groundwire-softphone-apps/"
+   ],
+   "features": {
+    "F011": {
+     "m": "P",
+     "src": "https://faq.acrobits.net/softphone-and-groundwire"
+    },
+    "F014": {
+     "m": "P",
+     "src": "https://faq.acrobits.net/softphone-and-groundwire"
+    },
+    "F015": {
+     "m": "P",
+     "src": "https://faq.acrobits.net/softphone-and-groundwire",
+     "note": "SIP"
+    },
+    "F079": {
+     "m": "P",
+     "src": "https://faq.acrobits.net/softphone-and-groundwire"
+    },
+    "F107": {
+     "m": "P",
+     "src": "https://faq.acrobits.net/softphone-and-groundwire"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Push incoming calls and IM",
+     "description": "Multiple SIP accounts",
+     "m": "P",
+     "src": "https://faq.acrobits.net/softphone-and-groundwire"
+    }
+   ]
+  },
+  {
+   "id": "zoiper",
+   "name": "Zoiper (free / Premium, SIP)",
+   "vendor": "Zoiper",
+   "category": "commercial",
+   "is_dialer": false,
+   "price": "free (non-commercial) / Premium EUR 7.99 (vendor page); Play 'Pro' listing showed $9.49; some features reported as subscription or add-ons",
+   "license": "proprietary",
+   "availability": "Android, iOS, desktop",
+   "status": "active",
+   "sources": [
+    "https://www.zoiper.com/en/voip-softphone/download/current",
+    "https://play.google.com/store/apps/details?id=com.zoiper.android.app&hl=en-US"
+   ],
+   "features": {
+    "F011": {
+     "m": "P",
+     "src": "https://www.zoiper.com/en/voip-softphone/download/current",
+     "note": "call waiting"
+    },
+    "F012": {
+     "m": "P",
+     "src": "https://www.zoiper.com/en/voip-softphone/download/current"
+    },
+    "F014": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.zoiper.android.app&hl=en-US",
+     "note": "subscription; via search extract"
+    },
+    "F015": {
+     "m": "Y",
+     "src": "https://www.zoiper.com/en/voip-softphone/download/current",
+     "note": "SIP; free tier is basic"
+    },
+    "F079": {
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.zoiper.android.app&hl=en-US",
+     "note": "subscription; via search extract"
+    },
+    "F103": {
+     "m": "Y",
+     "src": "https://play.google.com/store/apps/details?id=com.zoiper.android.app&hl=en-US",
+     "note": "free app without ads; via search extract"
+    },
+    "F107": {
+     "m": "P",
+     "src": "https://www.zoiper.com/en/voip-softphone/download/current",
+     "note": "TLS/SRTP/ZRTP"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Call transfer, IM, presence",
+     "description": "",
+     "m": "P",
+     "src": "https://www.zoiper.com/en/voip-softphone/download/current"
+    },
+    {
+     "name": "Push incoming calls",
+     "description": "Subscription (via search extract)",
+     "m": "P",
+     "src": "https://play.google.com/store/apps/details?id=com.zoiper.android.app&hl=en-US"
+    }
+   ]
+  },
+  {
+   "id": "bria-mobile",
+   "name": "Bria Mobile (SIP)",
+   "vendor": "CounterPath (Alianza)",
+   "category": "commercial",
+   "is_dialer": false,
+   "price": "subscription (monthly/annual); iOS listing shows $0.99/mo; Android price unconfirmed",
+   "license": "proprietary",
+   "availability": "Android 10+, iOS",
+   "status": "active",
+   "sources": [
+    "https://www.apkmirror.com/apk/counterpath-corp/bria-mobile-voip-softphone/bria-mobile-voip-softphone-6-23-3-release/",
+    "https://apps.apple.com/app/id1236194368"
+   ],
+   "features": {
+    "F013": {
+     "m": "P",
+     "src": "https://www.apkmirror.com/apk/counterpath-corp/bria-mobile-voip-softphone/bria-mobile-voip-softphone-6-23-3-release/",
+     "note": "Bluetooth and headset"
+    },
+    "F014": {
+     "m": "P",
+     "src": "https://www.apkmirror.com/apk/counterpath-corp/bria-mobile-voip-softphone/bria-mobile-voip-softphone-6-23-3-release/",
+     "note": "up to 720p"
+    },
+    "F015": {
+     "m": "P",
+     "src": "https://www.apkmirror.com/apk/counterpath-corp/bria-mobile-voip-softphone/bria-mobile-voip-softphone-6-23-3-release/",
+     "note": "SIP"
+    },
+    "F116": {
+     "m": "P",
+     "src": "https://www.apkmirror.com/apk/counterpath-corp/bria-mobile-voip-softphone/bria-mobile-voip-softphone-6-23-3-release/"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Push service",
+     "description": "Incoming calls via Bria push",
+     "m": "P",
+     "src": "https://www.apkmirror.com/apk/counterpath-corp/bria-mobile-voip-softphone/bria-mobile-voip-softphone-6-23-3-release/"
+    },
+    {
+     "name": "Swap, merge, transfer, recording",
+     "description": "Listed for iOS only; not confirmed on Android",
+     "m": "P",
+     "src": "https://apps.apple.com/app/id1236194368"
+    }
+   ]
+  },
+  {
+   "id": "grandstream-wave",
+   "name": "Grandstream Wave (SIP)",
+   "vendor": "Grandstream Networks",
+   "category": "commercial",
+   "is_dialer": false,
+   "price": "free",
+   "license": "proprietary",
+   "availability": "Android, iOS; some features need a Grandstream UCM PBX",
+   "status": "active",
+   "sources": [
+    "https://www.grandstreamindia.com/product/grandstream-wave.php",
+    "https://play.google.com/store/apps/details?id=com.grandstream.ucm&hl=en_US"
+   ],
+   "features": {
+    "F012": {
+     "m": "Y",
+     "src": "https://www.grandstreamindia.com/product/grandstream-wave.php",
+     "note": "6-way audio"
+    },
+    "F013": {
+     "m": "Y",
+     "src": "https://www.grandstreamindia.com/product/grandstream-wave.php"
+    },
+    "F014": {
+     "m": "Y",
+     "src": "https://www.grandstreamindia.com/product/grandstream-wave.php"
+    },
+    "F015": {
+     "m": "Y",
+     "src": "https://www.grandstreamindia.com/product/grandstream-wave.php",
+     "note": "SIP"
+    },
+    "F079": {
+     "m": "L",
+     "src": "https://www.grandstreamindia.com/product/grandstream-wave.php",
+     "note": "recording with UCM PBX"
+    },
+    "F082": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.grandstream.ucm&hl=en_US",
+     "note": "needs Grandstream UCM PBX; via search extract"
+    },
+    "F083": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.grandstream.ucm&hl=en_US",
+     "note": "needs Grandstream UCM PBX; via search extract"
+    },
+    "F085": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.grandstream.ucm&hl=en_US",
+     "note": "AI translation during transcription; needs Grandstream UCM PBX; via search extract"
+    },
+    "F091": {
+     "m": "L",
+     "src": "https://play.google.com/store/apps/details?id=com.grandstream.ucm&hl=en_US",
+     "note": "needs Grandstream UCM PBX; via search extract"
+    },
+    "F107": {
+     "m": "Y",
+     "src": "https://www.grandstreamindia.com/product/grandstream-wave.php",
+     "note": "SIP TLS, SRTP"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Transfer, pickup, BLF, LDAP, forwarding rules",
+     "description": "",
+     "m": "Y",
+     "src": "https://www.grandstreamindia.com/product/grandstream-wave.php"
+    }
+   ]
+  },
+  {
+   "id": "sipnetic",
+   "name": "Sipnetic (SIP)",
+   "vendor": "Sipnetic developer",
+   "category": "commercial",
+   "is_dialer": false,
+   "price": "free; listing says Premium features can no longer be bought on Google Play",
+   "license": "proprietary",
+   "availability": "Android",
+   "status": "unclear",
+   "sources": [
+    "https://cafebazaar.ir/app/com.sipnetic.app?l=en"
+   ],
+   "features": {
+    "F007": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.sipnetic.app?l=en",
+     "note": "built-in contact editor"
+    },
+    "F011": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.sipnetic.app?l=en",
+     "note": "call waiting, hold"
+    },
+    "F014": {
+     "m": "P",
+     "src": "https://cafebazaar.ir/app/com.sipnetic.app?l=en"
+    },
+    "F015": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.sipnetic.app?l=en",
+     "note": "SIP"
+    },
+    "F103": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.sipnetic.app?l=en",
+     "note": "no ads or tracking"
+    },
+    "F107": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.sipnetic.app?l=en",
+     "note": "TLS/SRTP; ZRTP is Premium"
+    },
+    "F110": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.sipnetic.app?l=en",
+     "note": "eight themes"
+    },
+    "F116": {
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.sipnetic.app?l=en",
+     "note": "seven languages"
+    }
+   },
+   "extra_features": [
+    {
+     "name": "Attended transfer, number rewriting, walkie-talkie (experimental)",
+     "description": "",
+     "m": "Y",
+     "src": "https://cafebazaar.ir/app/com.sipnetic.app?l=en"
+    }
+   ]
+  }
+ ],
+ "unconfirmed": [
+  "Google Play pages mostly returned only titles to the fetch tool: Android in-app price ranges and Data safety sections were not read directly; several prices are from iOS App Store listings or secondary reports",
+  "Android price not found: Eyecon, Sync.ME, Showcaller, drupe Pro, NumBuster, iCallScreen, Vani, PixelPhone, RocketDial, ExDialer, Getcontact, Bria",
+  "Many marks rest on third-party mirrors (APKPure, Uptodown, Cafe Bazaar, andro.io) or search extracts; notes flag search extracts",
+  "Free vs paid tier often unstated (notably CallApp, drupe recording, Getcontact assistant, Contacts+ blocking): Y there means no payment requirement was found",
+  "Truecaller: T9, speed dial, Android Auto, automatic recording rules, typed call notes, callback reminders, in-app contact editing, Android offline spam list; current AI Call Scanner countries",
+  "Truecaller recording history conflicts (free in 2021 v12, Premium again from 2023); voicemail outside India not confirmed",
+  "CallApp: dual SIM, T9, fake call, favourites not found",
+  "Eyecon: call recording only claimed by unofficial sites; T9 and speed dial not found",
+  "Whoscall: default-dialer behaviour rests on an old 7.61 listing; prefix or international blocking not found",
+  "Vani Dialer: SMS reply by voice command seen only in an unattributable search summary, not marked",
+  "'Rocket Dialer' matched only RocketDial; a separate RoCket VoIP calling app was not inventoried",
+  "ExDialer original: developer attribution conflicts between sources",
+  "Not inventoried (seen only in roundups): Facetocall, Phone + Contacts and Calls, Dialer+, ZenUI Dialer (OEM), Prodialer, Dialpad, OS9 Phone Dialer, Contakts, Metro Phone Dialer (TechLila 2026 reports ZenUI, OS9, Contakts, Metro delisted), Truedialer, Right Dialer",
+  "Contact-upload behaviour unconfirmed for Showcaller, NumBuster, drupe (shares developer name with Sync.ME), Truecaller Lite",
+  "Features with no confirmed mark in any inventoried app: F016, F033, F034, F055, F067, F068, F075, F076, F077, F078, F081, F084, F086, F087, F088, F092, F100, F101, F102, F104, F105, F112, F117"
+ ]
+}
