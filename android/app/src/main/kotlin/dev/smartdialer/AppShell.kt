@@ -1,9 +1,8 @@
 package dev.smartdialer
 
-import android.content.pm.PackageManager
-import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -46,12 +44,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceAtLeast
@@ -62,13 +60,15 @@ import dev.smartdialer.designsystem.ThemeSettings
 import dev.smartdialer.designsystem.isDark
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.ui.data.LocalAppState
+import dev.smartdialer.ui.fold.SmallestPart
+import dev.smartdialer.ui.fold.offHinge
+import dev.smartdialer.ui.fold.rememberFoldArea
 import dev.smartdialer.ui.nav.LocalPaneInfo
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
 import dev.smartdialer.ui.nav.PaneInfo
 import dev.smartdialer.ui.nav.PaneRole
 import dev.smartdialer.ui.nav.Route
-import android.view.Surface as DisplaySurface
 
 /** The space between a list pane and its detail pane. */
 private val PaneGap = 24.dp
@@ -76,7 +76,8 @@ private val PaneGap = 24.dp
 /**
  * Everything around the pages: navigation bar or rail, one or two panes, system bar insets,
  * system back, the mark of a sample preview and, in debug builds, the page picker. Pages draw none
- * of these. [onPreview] opens a page as a sample preview.
+ * of these. [onPreview] opens a page as a sample preview. All of it, and every page, is kept off a
+ * hinge that divides the window (LocalHinge).
  */
 @Composable
 internal fun AppShell(navigator: Navigator, graph: AppGraph, theme: ThemeSettings, onPreview: (Page) -> Unit) {
@@ -141,9 +142,8 @@ internal fun AppShell(navigator: Navigator, graph: AppGraph, theme: ThemeSetting
                 }
             }
             val contentStart = startInset + if (layout.rail) RailWidth else 0.dp
-            // The divide between two panes falls on the middle of the window.
+            // The divide between two panes falls on the middle of the window, or on its hinge.
             val listWidth = (windowWidth / 2 - contentStart - PaneGap / 2).coerceAtLeast(0.dp)
-            val verticalFold = rememberVerticalFold(windowWidth, windowHeight)
 
             Row(Modifier.fillMaxSize()) {
                 if (layout.rail) {
@@ -184,11 +184,12 @@ internal fun AppShell(navigator: Navigator, graph: AppGraph, theme: ThemeSetting
                                     layout = layout,
                                     states = pageStates,
                                     listWidth = min(listWidth, windowWidth),
-                                    verticalFold = verticalFold,
                                     modifier = Modifier.weight(1f).fillMaxWidth(),
                                 )
                                 // A preview stays marked while the keyboard is up.
-                                if (strip && (preview || !keyboardOpen)) ReviewStrip(tools)
+                                if (strip && (preview || !keyboardOpen)) {
+                                    ReviewStrip(tools, Modifier.fillMaxWidth().offHinge())
+                                }
                             }
                             if (fullBleed && tools.any) {
                                 FloatingReviewTools(
@@ -208,13 +209,21 @@ internal fun AppShell(navigator: Navigator, graph: AppGraph, theme: ThemeSetting
                         }
                     }
                     if (layout.bar) {
-                        BottomBar(
-                            selected = layout.tab,
-                            wide = windowWidth >= 600.dp,
-                            insets = bars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
-                            onSelect = { navigator.showTab(it.page) },
-                            modifier = Modifier.onSizeChanged { barHeight = it.height },
-                        )
+                        // The bar's color spans the window; its destinations stay off a hinge.
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                .onSizeChanged { barHeight = it.height },
+                        ) {
+                            BottomBar(
+                                selected = layout.tab,
+                                wide = windowWidth >= 600.dp,
+                                insets = bars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                                onSelect = { navigator.showTab(it.page) },
+                                modifier = Modifier.fillMaxWidth().offHinge(),
+                            )
+                        }
                     }
                 }
             }
@@ -250,11 +259,12 @@ private fun Panes(
     layout: ShellLayout,
     states: SaveableStateHolder,
     listWidth: Dp,
-    verticalFold: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val split = layout.panes.size > 1
-    Row(modifier) {
+    val fold = rememberFoldArea()
+    val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val panes: @Composable () -> Unit = {
         layout.panes.forEachIndexed { index, page ->
             val route = navigator.paneRoute(page, isList = split && index == 0)
             // Keyed by page and origin, so a page keeps its state when it moves between one and
@@ -266,11 +276,6 @@ private fun Panes(
                     index == 0 -> PaneRole.List
                     else -> PaneRole.Detail
                 }
-                val size = when (role) {
-                    PaneRole.Single -> Modifier.weight(1f)
-                    PaneRole.List -> Modifier.width(listWidth)
-                    PaneRole.Detail -> Modifier.padding(start = PaneGap).weight(1f)
-                }
                 val scheme = MaterialTheme.colorScheme
                 val color = if (role == PaneRole.Detail) scheme.surfaceContainerLow else scheme.surfaceContainer
                 // Top bars and other surfaces inside the pane take the pane's own color.
@@ -281,13 +286,10 @@ private fun Panes(
                     typography = MaterialTheme.typography,
                 ) {
                     Surface(
-                        modifier = size.fillMaxHeight(),
                         shape = if (role == PaneRole.Detail) RoundedCornerShape(topStart = 28.dp) else RectangleShape,
                         color = color,
                     ) {
-                        // Each of two panes lies on one side of the fold, so only a single page
-                        // is told to keep its controls off the middle.
-                        val info = PaneInfo(role, hasRail = layout.rail, verticalFold = verticalFold && !split)
+                        val info = PaneInfo(role, hasRail = layout.rail)
                         CompositionLocalProvider(LocalPaneInfo provides info) {
                             states.SaveableStateProvider(state) {
                                 PageEnvironment(graph, route) {
@@ -306,6 +308,26 @@ private fun Panes(
             }
         }
     }
+    // One layout for every posture, so that no page starts over when the phone is folded.
+    Layout(panes, modifier.then(fold.tracking)) { measurables, constraints ->
+        val bounds = paneBounds(
+            width = constraints.maxWidth,
+            height = constraints.maxHeight,
+            panes = measurables.size,
+            listWidth = listWidth.roundToPx(),
+            gap = PaneGap.roundToPx(),
+            rightToLeft = rightToLeft,
+            split = fold.split,
+            smallest = SmallestPart.roundToPx(),
+            ownsHinge = layout.panes.first().arrangesAroundHinge,
+        )
+        val placed = measurables.zip(bounds).map { (pane, place) ->
+            pane.measure(Constraints.fixed(place.width, place.height)) to place
+        }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placed.forEach { (pane, place) -> pane.place(place.left, place.top) }
+        }
+    }
 }
 
 /** Status and navigation bar icons: light on a dark theme, dark on a light one. */
@@ -318,25 +340,5 @@ internal fun SystemBarIcons(dark: Boolean) {
             isAppearanceLightStatusBars = !dark
             isAppearanceLightNavigationBars = !dark
         }
-    }
-}
-
-/**
- * Whether a vertical fold runs down the middle of the window. This is an estimate that needs no
- * extra library: a device with a hinge sensor, showing a large window that spans the display's
- * width, held in its natural rotation (where the Galaxy Z Fold's crease is vertical).
- */
-@Composable
-private fun rememberVerticalFold(width: Dp, height: Dp): Boolean {
-    val context = LocalContext.current
-    val view = LocalView.current
-    val configuration = LocalConfiguration.current
-    return remember(context, view, configuration, width, height) {
-        val hasHinge = context.packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE)
-        if (!hasHinge || min(width, height) < 600.dp) return@remember false
-        val rotation = view.display?.rotation
-        val upright = rotation == DisplaySurface.ROTATION_0 || rotation == DisplaySurface.ROTATION_180
-        val windows = context.getSystemService(WindowManager::class.java)
-        upright && windows.currentWindowMetrics.bounds.width() == windows.maximumWindowMetrics.bounds.width()
     }
 }

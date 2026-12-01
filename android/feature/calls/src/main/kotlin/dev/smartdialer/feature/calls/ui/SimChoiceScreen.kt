@@ -29,6 +29,7 @@ import dev.smartdialer.feature.calls.state.CallsView
 import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.ActionSize
 import dev.smartdialer.ui.components.ActionStyle
+import dev.smartdialer.ui.fold.offHinge
 import dev.smartdialer.ui.format.isolate
 
 /** Asks which SIM a waiting call should use. The call stays waiting until one is chosen. */
@@ -38,6 +39,7 @@ internal fun SimChoiceScreen(view: CallsView, call: CallerView, actions: CallAct
         Column(
             Modifier
                 .fillMaxSize()
+                .offHinge()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
                 .wrapContentWidth(Alignment.CenterHorizontally)

@@ -31,6 +31,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.smartdialer.ui.fold.FoldPanes
+import dev.smartdialer.ui.fold.FoldSplit
+import dev.smartdialer.ui.fold.rememberFoldArea
 
 /** From this font scale on, controls take more rows and nothing is pinned. */
 private const val LARGE_TEXT_SCALE = 1.5f
@@ -89,6 +92,9 @@ internal enum class CallerPlacement { Top, Center, Bottom }
  * and the controls on the other. [pinned] never scrolls away, except with large text, when it
  * follows the controls so that it cannot cover them. [extra] follows the controls on narrow pages
  * and sits under the caller on wide ones. Screen readers meet the parts in this order.
+ *
+ * A hinge across the page keeps the caller on one side of it and the controls on the other: side by
+ * side on a phone held like a book, or the caller above the controls on a phone standing half open.
  */
 @Composable
 internal fun CallLayout(
@@ -100,42 +106,23 @@ internal fun CallLayout(
     extra: (@Composable ColumnScope.(CallSize) -> Unit)? = null,
 ) {
     val large = largeText()
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    val fold = rememberFoldArea()
+    BoxWithConstraints(modifier.fillMaxSize().then(fold.tracking)) {
         val size = CallSize(maxWidth, maxHeight, large)
         val spaced = Arrangement.spacedBy(size.gap)
         val fixed = pinned.takeIf { !large }
         val scrolled = pinned.takeIf { large }
-        if (size.wide) {
+        val split = fold.split
+        if (split != null) {
+            FoldedCall(split, large, placement, caller, controls, fixed, scrolled, extra)
+        } else if (size.wide) {
             Row(
                 Modifier.fillMaxSize().padding(size.padding),
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
             ) {
                 // Equal columns, so the gap falls on the crease of an unfolded phone.
-                ScrollingSide(Modifier.weight(1f).fillMaxHeight(), placement) {
-                    Column(
-                        Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        content = { caller(size) },
-                    )
-                    if (extra != null) {
-                        Column(
-                            Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(top = size.gap),
-                            content = { extra(size) },
-                        )
-                    }
-                }
-                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    Column(Modifier.widthIn(max = 420.dp).fillMaxWidth(), verticalArrangement = spaced) {
-                        Column(
-                            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-                            verticalArrangement = spaced,
-                        ) {
-                            controls(size)
-                            scrolled?.invoke(this, size)
-                        }
-                        fixed?.invoke(this, size)
-                    }
-                }
+                CallerSide(Modifier.weight(1f).fillMaxHeight(), size, placement, caller, extra)
+                ControlsSide(Modifier.weight(1f).fillMaxHeight(), size, controls, fixed, scrolled)
             }
         } else {
             Column(
@@ -179,6 +166,90 @@ internal fun CallLayout(
                     )
                 }
             }
+        }
+    }
+}
+
+/** The two sides of [CallLayout] around a hinge. Each is sized for its own side. */
+@Composable
+private fun FoldedCall(
+    split: FoldSplit,
+    large: Boolean,
+    placement: CallerPlacement,
+    caller: @Composable ColumnScope.(CallSize) -> Unit,
+    controls: @Composable ColumnScope.(CallSize) -> Unit,
+    fixed: (@Composable ColumnScope.(CallSize) -> Unit)?,
+    scrolled: (@Composable ColumnScope.(CallSize) -> Unit)?,
+    extra: (@Composable ColumnScope.(CallSize) -> Unit)?,
+) {
+    // Side by side, the extra part sits under the caller; otherwise it follows the controls.
+    val under = extra.takeIf { split.vertical }
+    val after = extra.takeIf { !split.vertical }
+    FoldPanes(
+        split,
+        Modifier.fillMaxSize(),
+        first = {
+            BoxWithConstraints {
+                val size = CallSize(maxWidth, maxHeight, large)
+                CallerSide(Modifier.fillMaxSize().padding(size.padding), size, placement, caller, under)
+            }
+        },
+        second = {
+            BoxWithConstraints {
+                val size = CallSize(maxWidth, maxHeight, large)
+                val place = Modifier.fillMaxSize().padding(size.padding)
+                ControlsSide(place, size, controls, fixed, scrolled, after)
+            }
+        },
+    )
+}
+
+/** The caller, with [extra] under it, in a column of its own. */
+@Composable
+private fun CallerSide(
+    modifier: Modifier,
+    size: CallSize,
+    placement: CallerPlacement,
+    caller: @Composable ColumnScope.(CallSize) -> Unit,
+    extra: (@Composable ColumnScope.(CallSize) -> Unit)?,
+) {
+    ScrollingSide(modifier, placement) {
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            content = { caller(size) },
+        )
+        if (extra != null) {
+            Column(
+                Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(top = size.gap),
+                content = { extra(size) },
+            )
+        }
+    }
+}
+
+/** The controls in a column of their own: those that scroll, then those that stay in place. */
+@Composable
+private fun ControlsSide(
+    modifier: Modifier,
+    size: CallSize,
+    controls: @Composable ColumnScope.(CallSize) -> Unit,
+    fixed: (@Composable ColumnScope.(CallSize) -> Unit)?,
+    scrolled: (@Composable ColumnScope.(CallSize) -> Unit)?,
+    extra: (@Composable ColumnScope.(CallSize) -> Unit)? = null,
+) {
+    val spaced = Arrangement.spacedBy(size.gap)
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Column(Modifier.widthIn(max = 420.dp).fillMaxWidth(), verticalArrangement = spaced) {
+            Column(
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                verticalArrangement = spaced,
+            ) {
+                controls(size)
+                extra?.invoke(this, size)
+                scrolled?.invoke(this, size)
+            }
+            fixed?.invoke(this, size)
         }
     }
 }

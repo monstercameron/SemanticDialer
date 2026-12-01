@@ -29,6 +29,10 @@ dependencies {
             because("Library modules then use the same version as the app, not the older one lifecycle asks for.")
         }
     }
+    // The fold and hinge of the activity's window.
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.window)
+    implementation(libs.kotlinx.coroutines.android)
     debugImplementation(libs.compose.tooling)
     testImplementation(libs.junit)
 }

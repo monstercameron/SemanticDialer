@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import dev.smartdialer.ui.fold.offHinge
 
 internal val RailWidth = 96.dp
 
@@ -84,7 +85,8 @@ internal fun SideRail(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         WideNavigationRail(
-            modifier = Modifier.weight(1f),
+            // The destinations stay on one side of a hinge across the rail.
+            modifier = Modifier.weight(1f).offHinge(),
             colors = WideNavigationRailDefaults.colors(containerColor = Color.Transparent),
             windowInsets = WindowInsets(0, 0, 0, 0),
         ) {

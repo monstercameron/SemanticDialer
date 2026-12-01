@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
@@ -56,6 +57,8 @@ import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.ActionSize
 import dev.smartdialer.ui.components.ActionStyle
 import dev.smartdialer.ui.data.LocalAppState
+import dev.smartdialer.ui.fold.DeviceHinge
+import dev.smartdialer.ui.fold.offHinge
 import dev.smartdialer.ui.nav.Destination
 import dev.smartdialer.ui.nav.LocalFeatures
 import dev.smartdialer.ui.nav.LocalFix
@@ -137,18 +140,25 @@ class MainActivity : ComponentActivity() {
                     if (waiting && model.navigator.current != Page.Keypad) {
                         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {}
                     } else {
-                        Box {
-                            AppShell(model.navigator, graph, theme, model::preview)
-                            // A real call stays reachable from anywhere in the app.
-                            if (LiveCalls.calls.isNotEmpty()) {
-                                ActionButton(
-                                    stringResource(R.string.return_to_call),
-                                    { DialerInCallService.showCall(this@MainActivity) },
-                                    Modifier.align(Alignment.TopCenter).statusBarsPadding(),
-                                    icon = Icons.Rounded.Call,
-                                    style = ActionStyle.Call,
-                                    size = ActionSize.Medium,
-                                )
+                        DeviceHinge {
+                            Box {
+                                AppShell(model.navigator, graph, theme, model::preview)
+                                // A real call stays reachable from anywhere in the app.
+                                if (LiveCalls.calls.isNotEmpty()) {
+                                    Box(
+                                        Modifier.align(Alignment.TopCenter).fillMaxWidth().offHinge(),
+                                        contentAlignment = Alignment.TopCenter,
+                                    ) {
+                                        ActionButton(
+                                            stringResource(R.string.return_to_call),
+                                            { DialerInCallService.showCall(this@MainActivity) },
+                                            Modifier.statusBarsPadding(),
+                                            icon = Icons.Rounded.Call,
+                                            style = ActionStyle.Call,
+                                            size = ActionSize.Medium,
+                                        )
+                                    }
+                                }
                             }
                         }
                         if (preview) StorageNotice(storage)

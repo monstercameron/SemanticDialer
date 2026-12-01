@@ -36,6 +36,10 @@ import dev.smartdialer.model.TranscriptLine
 import dev.smartdialer.ui.a11y.announceChanges
 import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.Banner
+import dev.smartdialer.ui.fold.FoldPanes
+import dev.smartdialer.ui.fold.FoldSplit
+import dev.smartdialer.ui.fold.offHinge
+import dev.smartdialer.ui.fold.rememberFoldArea
 import dev.smartdialer.ui.nav.Navigator
 
 /** Everything the live transcript page draws and does. */
@@ -104,32 +108,73 @@ internal fun firstName(title: CallTitle): String? = (title as? CallTitle.Named)?
 
 @Composable
 internal fun LiveTranscriptScreen(transcript: LiveTranscript, modifier: Modifier = Modifier) {
+    val fold = rememberFoldArea()
     CallSurface(modifier) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val size = CallSize(maxWidth, maxHeight)
-            if (size.wide) {
-                // The caller on the left, the words and the typing field on the right.
-                Row(Modifier.fillMaxSize().padding(size.padding), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                        TranscriptHeader(transcript)
-                    }
-                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(size.gap)) {
-                        TranscriptLines(transcript, Modifier.weight(1f).fillMaxWidth())
-                        Typing(transcript)
-                    }
-                }
+        Box(Modifier.fillMaxSize().then(fold.tracking), propagateMinConstraints = true) {
+            // Held like a book, the two columns go on the two sides of the hinge. Standing half
+            // open, the whole page stays on one side, so that opening the keyboard never moves the
+            // field being typed in to another part of the page.
+            val book = fold.split?.takeIf { it.vertical }
+            if (book != null) {
+                FoldedTranscript(book, transcript)
             } else {
-                Column(
-                    Modifier.fillMaxSize().padding(size.padding),
-                    verticalArrangement = Arrangement.spacedBy(size.gap),
-                ) {
+                WholeTranscript(transcript, Modifier.fillMaxSize().offHinge())
+            }
+        }
+    }
+}
+
+/** One column, or two where the page is wide. */
+@Composable
+private fun WholeTranscript(transcript: LiveTranscript, modifier: Modifier) {
+    BoxWithConstraints(modifier) {
+        val size = CallSize(maxWidth, maxHeight)
+        if (size.wide) {
+            // The caller on the left, the words and the typing field on the right.
+            Row(Modifier.fillMaxSize().padding(size.padding), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                     TranscriptHeader(transcript)
+                }
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(size.gap)) {
                     TranscriptLines(transcript, Modifier.weight(1f).fillMaxWidth())
                     Typing(transcript)
                 }
             }
+        } else {
+            Column(
+                Modifier.fillMaxSize().padding(size.padding),
+                verticalArrangement = Arrangement.spacedBy(size.gap),
+            ) {
+                TranscriptHeader(transcript)
+                TranscriptLines(transcript, Modifier.weight(1f).fillMaxWidth())
+                Typing(transcript)
+            }
         }
     }
+}
+
+/** The caller on one side of the hinge, the words and the typing field on the other. */
+@Composable
+private fun FoldedTranscript(split: FoldSplit, transcript: LiveTranscript) {
+    FoldPanes(
+        split,
+        Modifier.fillMaxSize(),
+        first = {
+            Box(Modifier.padding(16.dp), contentAlignment = Alignment.Center) { TranscriptHeader(transcript) }
+        },
+        second = {
+            BoxWithConstraints {
+                val size = CallSize(maxWidth, maxHeight)
+                Column(
+                    Modifier.fillMaxSize().padding(size.padding),
+                    verticalArrangement = Arrangement.spacedBy(size.gap),
+                ) {
+                    TranscriptLines(transcript, Modifier.weight(1f).fillMaxWidth())
+                    Typing(transcript)
+                }
+            }
+        },
+    )
 }
 
 /** Where words are typed, and why they cannot be. */

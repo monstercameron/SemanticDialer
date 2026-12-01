@@ -3,6 +3,7 @@ package dev.smartdialer.feature.calls.assistant
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -60,13 +61,16 @@ import dev.smartdialer.ui.components.Banner
 import dev.smartdialer.ui.components.BannerKind
 import dev.smartdialer.ui.components.LoadingShape
 import dev.smartdialer.ui.components.TranscriptBubble
+import dev.smartdialer.ui.fold.FoldPanes
+import dev.smartdialer.ui.fold.FoldSplit
+import dev.smartdialer.ui.fold.rememberFoldArea
 import dev.smartdialer.ui.format.rememberDurationFormat
 import java.time.Duration
 
 /**
  * A real call that the assistant has: what is said, read along as it happens, the reply buttons of
  * screening, Report spam, and Answer and Hang up, which always work. One column on narrow windows;
- * on wide ones the conversation stands beside the rest.
+ * on wide ones the conversation stands beside the rest. A hinge divides the page between the two.
  */
 @Composable
 internal fun AssistantScreen(
@@ -76,11 +80,15 @@ internal fun AssistantScreen(
     modifier: Modifier = Modifier,
 ) {
     val large = largeText()
+    val fold = rememberFoldArea()
     CallSurface(modifier) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.fillMaxSize().then(fold.tracking)) {
             val size = CallSize(maxWidth, maxHeight, large)
             val gap = Arrangement.spacedBy(size.gap)
-            if (size.wide) {
+            val split = fold.split
+            if (split != null) {
+                FoldedAssistant(split, call, assisted, assistant, large)
+            } else if (size.wide) {
                 Row(Modifier.fillMaxSize().padding(size.padding), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = gap) {
                         Header(call, assisted)
@@ -115,6 +123,61 @@ internal fun AssistantScreen(
             }
         }
     }
+}
+
+/**
+ * The page around a hinge. On a phone held like a book the replies and buttons stand beside the
+ * conversation; on one standing half open they are below it.
+ */
+@Composable
+private fun FoldedAssistant(
+    split: FoldSplit,
+    call: CallerView,
+    assisted: AssistantState,
+    assistant: LiveAssistant,
+    large: Boolean,
+) {
+    FoldPanes(
+        split,
+        Modifier.fillMaxSize(),
+        first = {
+            BoxWithConstraints {
+                val size = CallSize(maxWidth, maxHeight, large)
+                Column(Modifier.fillMaxSize().padding(size.padding), Arrangement.spacedBy(size.gap)) {
+                    Header(call, assisted)
+                    if (split.vertical) {
+                        Answers(assisted, assistant, size)
+                    } else {
+                        Conversation(assisted, Modifier.weight(1f).fillMaxWidth())
+                    }
+                }
+            }
+        },
+        second = {
+            BoxWithConstraints {
+                val size = CallSize(maxWidth, maxHeight, large)
+                val place = Modifier.fillMaxSize().padding(size.padding)
+                if (split.vertical) {
+                    Conversation(assisted, place)
+                } else {
+                    Column(place, Arrangement.spacedBy(size.gap)) { Answers(assisted, assistant, size) }
+                }
+            }
+        },
+    )
+}
+
+/** The replies, and the buttons that stay in place except with large text. */
+@Composable
+private fun ColumnScope.Answers(assisted: AssistantState, assistant: LiveAssistant, size: CallSize) {
+    Column(
+        Modifier.weight(1f).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Replies(assisted, assistant)
+        if (size.largeText) Buttons(assisted, assistant, size)
+    }
+    if (!size.largeText) Buttons(assisted, assistant, size)
 }
 
 @Composable

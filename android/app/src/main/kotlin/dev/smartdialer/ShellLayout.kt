@@ -1,5 +1,7 @@
 package dev.smartdialer
 
+import androidx.compose.ui.unit.IntRect
+import dev.smartdialer.ui.fold.FoldSplit
 import dev.smartdialer.ui.nav.Area
 import dev.smartdialer.ui.nav.Page
 
@@ -21,6 +23,49 @@ internal data class ShellLayout(
     /** Less than 480dp high. */
     val short: Boolean,
 )
+
+/** Call pages that place their own parts around a hinge. The shell keeps every other page on one side. */
+private val hingePages = setOf(
+    Page.Incoming,
+    Page.IncomingPortrait,
+    Page.InCall,
+    Page.InCallKeypad,
+    Page.TwoCalls,
+    Page.LiveTranscript,
+)
+
+internal val Page.arrangesAroundHinge: Boolean get() = this in hingePages
+
+/**
+ * Where one or two panes go in an area of [width] by [height] pixels, counted from its left and top.
+ * Without a hinge across the area, one pane fills it, and of two the list is [listWidth] wide at the
+ * start with [gap] before the detail. With a hinge ([split]), two panes go on its two sides, and a
+ * single pane on the larger one unless it [ownsHinge]. When a side is narrower or lower than
+ * [smallest], both panes share the larger side.
+ */
+internal fun paneBounds(
+    width: Int,
+    height: Int,
+    panes: Int,
+    listWidth: Int,
+    gap: Int,
+    rightToLeft: Boolean = false,
+    split: FoldSplit? = null,
+    smallest: Int = 0,
+    ownsHinge: Boolean = false,
+): List<IntRect> {
+    val whole = IntRect(0, 0, width, height)
+    if (panes == 1) return listOf(if (split == null || ownsHinge) whole else split.larger)
+    if (split != null && split.fits(smallest)) return listOf(split.start, split.end)
+    val area = split?.larger ?: whole
+    val list = (if (split == null) listWidth else (area.width - gap) / 2).coerceIn(0, area.width)
+    val detail = (area.width - list - gap).coerceAtLeast(0)
+    fun fromStart(offset: Int, size: Int): IntRect {
+        val left = if (rightToLeft) area.right - offset - size else area.left + offset
+        return IntRect(left, area.top, left + size, area.bottom)
+    }
+    return listOf(fromStart(0, list), fromStart(area.width - detail, detail))
+}
 
 // Android window size class breakpoints, in dp.
 private const val MEDIUM_WIDTH = 600

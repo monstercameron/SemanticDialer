@@ -12,8 +12,6 @@ data class PaneInfo(
     val role: PaneRole = PaneRole.Single,
     /** A side navigation rail is visible. */
     val hasRail: Boolean = false,
-    /** The window is split by a vertical fold; keep controls off the middle. */
-    val verticalFold: Boolean = false,
 )
 
 /** The [PaneInfo] of the page being drawn. */

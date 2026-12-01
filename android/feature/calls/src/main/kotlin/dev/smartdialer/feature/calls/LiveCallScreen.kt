@@ -67,6 +67,7 @@ import dev.smartdialer.model.TranscriptLine
 import dev.smartdialer.ui.a11y.announceChanges
 import dev.smartdialer.ui.components.Banner
 import dev.smartdialer.ui.components.BannerKind
+import dev.smartdialer.ui.fold.offHinge
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.Duration
@@ -432,7 +433,7 @@ internal fun liveExtras(caller: LiveCaller?, ringing: Boolean, covered: Boolean)
 @Composable
 internal fun NoCall(modifier: Modifier = Modifier) {
     CallSurface(modifier) {
-        Box(contentAlignment = Alignment.Center) {
+        Box(Modifier.offHinge(), contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.calls_no_call), style = MaterialTheme.typography.titleLarge)
         }
     }
