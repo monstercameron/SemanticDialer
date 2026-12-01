@@ -336,6 +336,25 @@ internal class RealTranscriptRepository(private val core: Core, private val tabl
             lines.sortedBy { it.at }.forEach { save(id, it) }
         }
 
+    override suspend fun removeSuperseded(
+        id: CallId,
+        candidates: List<TranscriptLine>,
+        proof: TranscriptProof.StoredRecording,
+    ) = writeWords(id, proof) {
+        val notes = core.db.select(Tables.NOTES, mapOf("item" to tables.callKey(id), "live" to 1L)).singleOrNull()
+        // An unreadable note can still have highlights.
+        val highlights = if (notes == null) {
+            emptySet()
+        } else {
+            (tables.notes.read(notes) ?: return@writeWords).highlights
+        }
+        candidates.forEach { candidate ->
+            if (candidate.correction != null || candidate.id in highlights) return@forEach
+            val (row, current) = saved.current(tables.lineKey(id, candidate.id)) ?: return@forEach
+            if (current.line == candidate) core.db.delete(Tables.LINE, mapOf("id" to row.id))
+        }
+    }
+
     override suspend fun correct(id: CallId, line: LineId, text: String?): Boolean = core.write {
         val old = saved.find(tables.lineKey(id, line))?.line
         if (old != null) {

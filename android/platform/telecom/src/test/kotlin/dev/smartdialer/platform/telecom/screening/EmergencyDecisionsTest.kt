@@ -2,6 +2,8 @@ package dev.smartdialer.platform.telecom.screening
 
 import dev.smartdialer.domain.rules.RuleReason
 import dev.smartdialer.model.BlockingConfig
+import dev.smartdialer.model.Party
+import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.platform.telecom.CALLER
 import dev.smartdialer.platform.telecom.EMERGENCY
 import dev.smartdialer.platform.telecom.Phone
@@ -92,18 +94,51 @@ class EmergencyDecisionsTest {
     }
 
     @Test
+    fun unreadableRecentOutgoingNumbersProtectUnflaggedCallbacks() = runTest {
+        for (party in listOf(Party.Hidden, Party.Known(PhoneNumber("-1")), Party.Known(PhoneNumber("sip:caller")))) {
+            val phone = Phone(this)
+            phone.history = { listOf(phone.dialed(EMERGENCY, Duration.ofMinutes(20)).copy(party = party)) }
+            val call = phone.incoming()
+
+            assertEquals(EmergencyFinding.Unknown, phone.decisions.of(call).finding())
+            assertEquals(EmergencyStanding.Possible, phone.decisions.of(call).standing)
+        }
+    }
+
+    @Test
+    fun anUnreadableCallerDoesNotReuseTheResultOfAnExplicitlyHiddenCaller() = runTest {
+        val phone = Phone(this)
+        val hidden = phone.incoming(number = null, hidden = true)
+
+        assertEquals(EmergencyFinding.RuledOut, phone.decisions.of(hidden).finding())
+        assertEquals(EmergencyFinding.Unknown, phone.decisions.of(hidden.copy(hidden = false)).finding())
+    }
+
+    @Test
+    fun anEmptyLogThatCanOmitEmergencyCallsDoesNotRuleOutACallback() = runTest {
+        val phone = Phone(this)
+        phone.historyCoversEmergencyCalls = false
+
+        assertEquals(EmergencyFinding.Unknown, phone.decisions.of(phone.incoming()).finding())
+    }
+
+    @Test
     fun aLaterMarkOnlyEverMakesItStricter() = runTest {
         val phone = Phone(this)
         val call = phone.incoming()
         val decision = phone.decisions.of(call)
         runCurrent()
         assertEquals(EmergencyStanding.RuledOut, decision.standing)
+        val heard = mutableListOf<EmergencyStanding>()
+        val unwatch = decision.onChecked { heard += decision.standing }
 
         phone.decisions.of(call.copy(emergencyCallbackMode = true))
         runCurrent()
         phone.decisions.of(call)
 
         assertEquals(EmergencyStanding.Possible, decision.standing)
+        assertEquals(listOf(EmergencyStanding.RuledOut, EmergencyStanding.Possible), heard)
+        unwatch()
         // And the mark is written down for the calls after it.
         assertTrue(phone.store.values.isNotEmpty())
     }

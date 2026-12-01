@@ -368,17 +368,16 @@ internal class AfterCallWork(
         recording: Recording,
         callStart: Instant,
         from: WorkData,
-        proof: TranscriptProof,
+        proof: TranscriptProof.StoredRecording,
     ) {
         val lines = from.transcripts.lines(call).first()
         val (live, written) = lines.partition { it.id.value.startsWith(LIVE_LINE) }
         val covered = written.any { recording.audio.value in it.id.value }
-        // A line the user corrected is theirs: it stays, beside the new lines, rather than be lost.
         val old = live.filter { (covered || it.isGap) && it.correction == null }
         if (old.isEmpty()) return
         val recordings = from.recordings.forCall(call).first()
-        val replaced = old.filter { recordings.holding(it.at, callStart)?.id == recording.id }.toSet()
-        if (replaced.isNotEmpty()) from.transcripts.replace(call, lines.filterNot { it in replaced }, proof)
+        val replaced = old.filter { recordings.holding(it.at, callStart)?.id == recording.id }
+        if (replaced.isNotEmpty()) from.transcripts.removeSuperseded(call, replaced, proof)
     }
 
     private suspend fun summarize(job: AfterCallJob, from: WorkData, chosen: RecordingSettings) {

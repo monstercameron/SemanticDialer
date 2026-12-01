@@ -147,6 +147,17 @@ internal class RealTranscripts(private val inner: TranscriptRepository) : Transc
         inner.replace(id, lines, proof)
     }
 
+    override suspend fun removeSuperseded(
+        id: CallId,
+        candidates: List<TranscriptLine>,
+        proof: TranscriptProof.StoredRecording,
+    ) {
+        refuse(id.value)
+        refuseAll(candidates.map { it.id.value })
+        refuseIn(proof)
+        inner.removeSuperseded(id, candidates, proof)
+    }
+
     override suspend fun correct(id: CallId, line: LineId, text: String?): Boolean {
         refuse(id.value, line.value)
         return inner.correct(id, line, text)

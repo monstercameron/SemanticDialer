@@ -279,7 +279,8 @@ internal class CallNotifications(private val service: Service) {
 
     private fun screenIntent(key: Int): PendingIntent = screenIntent(service, key)
 
-    private fun buttonIntent(action: NotificationAction, key: Int): PendingIntent = buttonIntent(service, action, key)
+    private fun buttonIntent(action: NotificationAction, key: Int): PendingIntent =
+        buttonIntent(service, action, checkNotNull(LiveCalls.byKey(key)))
 }
 
 /**
@@ -295,11 +296,18 @@ internal fun screenIntent(context: Context, key: Int): PendingIntent = PendingIn
     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
 )
 
-/** The Decline or Hang up button of a notification about the call [key]. */
-internal fun buttonIntent(context: Context, action: NotificationAction, key: Int): PendingIntent =
-    PendingIntent.getBroadcast(
+/** The Decline or Hang up button of a notification about this live call. */
+internal fun buttonIntent(context: Context, action: NotificationAction, call: LiveCall): PendingIntent {
+    val ticket = call.actionTickets.ticketFor(action)
+    return PendingIntent.getBroadcast(
         context,
-        key,
-        Intent(context, CallActionReceiver::class.java).setAction(action.name).putExtra(EXTRA_CALL_KEY, key),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        call.key,
+        Intent(context, CallActionReceiver::class.java)
+            .setAction(action.name)
+            // Extras do not distinguish PendingIntents. An old button must keep its own identity.
+            .setData(Uri.fromParts("smartdialer-call-action", ticket, null))
+            .putExtra(EXTRA_CALL_KEY, call.key)
+            .putExtra(EXTRA_ACTION_TICKET, ticket),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT,
     )
+}

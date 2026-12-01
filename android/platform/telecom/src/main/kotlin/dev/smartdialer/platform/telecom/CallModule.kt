@@ -30,10 +30,10 @@ import dev.smartdialer.platform.telecom.screening.ScreeningJournal
 import dev.smartdialer.platform.telecom.screening.ScreeningRecord
 import dev.smartdialer.platform.telecom.screening.ScreeningRole
 import dev.smartdialer.platform.telecom.screening.ScreeningVerdict
+import dev.smartdialer.platform.telecom.screening.emergencyCallsAreLogged
 import dev.smartdialer.platform.telecom.screening.screenedCall
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -59,7 +59,14 @@ data class CallJudgement(val verdict: ScreeningVerdict, val contact: ContactStat
  * Screening, caller signals and gestures, wired to the phone. The process keeps one. Making it reads
  * nothing and starts nothing.
  */
-class CallModule(context: Context, private val data: CallData) {
+class CallModule internal constructor(
+    context: Context,
+    private val data: CallData,
+    historyCoversEmergencyCalls: () -> Boolean,
+) {
+    constructor(context: Context, data: CallData) :
+        this(context, data, { emergencyCallsAreLogged(context.applicationContext) })
+
     private val app = context.applicationContext
     internal val time: TimeSource = SystemTimeSource(SystemClock::elapsedRealtimeNanos)
     private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -73,7 +80,7 @@ class CallModule(context: Context, private val data: CallData) {
     private val recentCalls = AndroidRecentCalls(app, Dispatchers.IO)
 
     // One for the process, so that every part sees the same decision about a call.
-    private val decisions = EmergencyDecisions(emergency, recentCalls, time, background)
+    private val decisions = EmergencyDecisions(emergency, recentCalls, time, background, historyCoversEmergencyCalls)
 
     private val screener = CallScreener(
         data = data,

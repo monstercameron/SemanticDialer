@@ -31,8 +31,10 @@ private fun lostText(kind: MediaKind): Int = when (kind) {
 }
 
 /** What an export that wrote its file left out of it. */
-internal fun exportNotice(leftOut: LeftOut): List<NoticeLine> = buildList {
-    add(NoticeLine(R.string.settings_data_export_incomplete_intro))
+internal fun exportNotice(leftOut: LeftOut): List<NoticeLine> =
+    listOf(NoticeLine(R.string.settings_data_export_incomplete_intro)) + omissionNotice(leftOut)
+
+private fun omissionNotice(leftOut: LeftOut): List<NoticeLine> = buildList {
     MediaKind.entries.forEach { kind ->
         leftOut.lostFiles[kind]?.let { add(NoticeLine(lostText(kind), it)) }
     }
@@ -52,6 +54,11 @@ internal fun exportNotice(leftOut: LeftOut): List<NoticeLine> = buildList {
 internal fun importNotice(result: BackupResult.Imported): List<NoticeLine> = buildList {
     val report = result.report
     if (result.intoNewDatabase) add(NoticeLine(R.string.settings_data_recovered_restart))
+    if (report.replacementSkipped) add(NoticeLine(R.string.settings_data_replace_used_merge))
+    if (report.omissions == null) add(NoticeLine(R.string.settings_data_backup_completeness_unknown))
+    report.omissions?.let { addAll(omissionNotice(it)) }
+    if (!report.fileOptions.includeRecordings) add(NoticeLine(R.string.settings_data_backup_without_audio))
+    if (!report.fileOptions.includeTranscripts) add(NoticeLine(R.string.settings_data_backup_without_words))
     if (report.history.failed > 0) {
         add(NoticeLine(R.string.settings_data_history_not_restored, report.history.failed))
     }

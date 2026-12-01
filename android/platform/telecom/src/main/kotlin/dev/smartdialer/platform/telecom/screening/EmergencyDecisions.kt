@@ -14,6 +14,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
+import java.util.concurrent.CopyOnWriteArrayList
 
 /** How long the saved record and the call history may take before a call counts as a possible callback. */
 val EMERGENCY_LOOKUP_LIMIT: Duration = Duration.ofSeconds(2)
@@ -51,13 +52,14 @@ enum class EmergencyStanding {
  */
 class CallEmergency {
     private val settled = CompletableDeferred<EmergencyFinding>()
+    private val listeners = CopyOnWriteArrayList<() -> Unit>()
 
     @Volatile
-    private var marked = false
+    private var protection: EmergencyFinding? = null
 
     val standing: EmergencyStanding
         get() = when {
-            marked -> EmergencyStanding.Possible
+            protection != null -> EmergencyStanding.Possible
             !settled.isCompleted -> EmergencyStanding.Undecided
             found() == EmergencyFinding.RuledOut -> EmergencyStanding.RuledOut
             else -> EmergencyStanding.Possible
@@ -69,24 +71,42 @@ class CallEmergency {
     // Set before [settled] completes, so it is there whenever that is completed.
     private fun found(): EmergencyFinding = result ?: EmergencyFinding.Unknown
 
-    /** Android marks the call. */
-    fun mark() {
-        marked = true
+    /** Marks a callback that was confirmed after this decision was created. */
+    fun mark(): Boolean = protect(EmergencyFinding.Callback)
+
+    /** A follow-up history check could not establish that the call is ordinary. */
+    internal fun uncertain() {
+        protect(EmergencyFinding.Unknown)
+    }
+
+    private fun protect(answer: EmergencyFinding): Boolean {
+        val notify = synchronized(this) {
+            if (protection == EmergencyFinding.Callback || protection == answer) return false
+            protection = answer
+            settled.isCompleted
+        }
+        if (notify) listeners.forEach { it() }
+        return true
     }
 
     /** The finding, waiting for it unless Android has already marked the call. */
     suspend fun finding(): EmergencyFinding {
-        if (marked) return EmergencyFinding.Callback
+        protection?.let { return it }
         val answer = settled.await()
-        return if (marked) EmergencyFinding.Callback else answer
+        return protection ?: answer
     }
 
     /** Whether the call may be an emergency call or callback, once that has been decided. */
     suspend fun possible(): Boolean = finding() != EmergencyFinding.RuledOut
 
-    /** Runs [action], on any thread, when the checks are done; at once if they already are. */
-    fun onChecked(action: () -> Unit) {
-        settled.invokeOnCompletion { action() }
+    /** Reports completion and any later protection. Returns a function that removes the listener. */
+    fun onChecked(action: () -> Unit): () -> Unit {
+        listeners.add(action)
+        val initial = settled.invokeOnCompletion { action() }
+        return {
+            initial.dispose()
+            listeners.remove(action)
+        }
     }
 
     /** The checks are done. Only the first answer counts. */
@@ -110,10 +130,12 @@ class EmergencyDecisions(
     private val time: TimeSource,
     /** Where the saved values and the history are read: off the main thread, with a supervisor job. */
     private val scope: CoroutineScope,
+    /** Some carriers exclude emergency calls from the log even when a query succeeds. */
+    private val historyCoversEmergencyCalls: () -> Boolean,
     private val limit: Duration = EMERGENCY_LOOKUP_LIMIT,
 ) {
     /** Android's creation time and the number name a call to both of Android's services. */
-    private data class Identity(val createdAt: Instant, val number: PhoneNumber?)
+    private data class Identity(val createdAt: Instant, val number: PhoneNumber?, val hidden: Boolean)
 
     private val known = LinkedHashMap<Identity, CallEmergency>()
 
@@ -122,7 +144,8 @@ class EmergencyDecisions(
      * Android marks the call with now counts, also when the call has been asked about before.
      */
     fun of(call: ScreenedCall): CallEmergency {
-        val identity = Identity(call.createdAt, call.number?.let(PhoneNumber::normalized))
+        val number = call.number?.let { if (it.readableForEmergency()) it.normalized() else it }
+        val identity = Identity(call.createdAt, number, call.hidden)
         var fresh = false
         val decision = synchronized(known) {
             known[identity] ?: CallEmergency().also {
@@ -131,11 +154,9 @@ class EmergencyDecisions(
                 while (known.size > REMEMBERED) known.remove(known.keys.first())
             }
         }
-        if (guard.markedAsCallback(call)) {
-            val news = decision.standing != EmergencyStanding.Possible
-            decision.mark()
+        if (guard.markedAsCallback(call) && decision.mark()) {
             // So that later calls ring too.
-            if (news) scope.launch { guard.noteCallback(call) }
+            scope.launch { guard.noteCallback(call) }
         }
         if (fresh) {
             val checking = scope.launch { decision.settle(check(call)) }
@@ -157,8 +178,12 @@ class EmergencyDecisions(
     private suspend fun look(call: ScreenedCall): EmergencyFinding {
         if (guard.callbackExpected(call)) return EmergencyFinding.Callback
         if (call.number?.let(guard::isEmergencyNumber) == true) return EmergencyFinding.Number
-        val found = guard.latestInHistory(recentCalls.since(time.now() - guard.window))
-            ?: return EmergencyFinding.RuledOut
+        if (!call.hidden && call.number?.readableForEmergency() != true) return EmergencyFinding.Unknown
+        val now = time.now()
+        val found = guard.latestInHistory(recentCalls.since(now - guard.window), now)
+        if (found == null) {
+            return if (historyCoversEmergencyCalls()) EmergencyFinding.RuledOut else EmergencyFinding.Unknown
+        }
         guard.noteFound(found.startedAt)
         return EmergencyFinding.Callback
     }

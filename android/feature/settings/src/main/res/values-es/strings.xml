@@ -431,6 +431,16 @@
     <string name="settings_data_people_gone">Personas con opciones guardadas que no están en tus contactos, por lo que otro teléfono no podrá asociarlas: %1$d</string>
     <string name="settings_data_imported_check">La copia de seguridad se importó. Hay cosas que revisar.</string>
     <string name="settings_data_import_check_title">Importado, con cosas que revisar</string>
+    <string name="settings_data_replace_used_merge">
+        La copia se ha combinado para conservar los datos de este teléfono.
+    </string>
+    <string name="settings_data_backup_completeness_unknown">
+        Esta copia antigua no indica qué elementos faltaban.
+    </string>
+    <string name="settings_data_backup_without_audio">La copia se creó sin el audio de llamadas y mensajes.</string>
+    <string name="settings_data_backup_without_words">
+        La copia se creó sin las transcripciones de llamadas y mensajes.
+    </string>
     <!-- %1$d es un número de elementos. -->
     <string name="settings_data_history_not_restored">Llamadas no añadidas al historial: %1$d. Haz que esta sea la aplicación de teléfono, permite el acceso al registro de llamadas e importa el archivo de nuevo.</string>
     <!-- %1$d es un número de llamadas. Una línea es una SIM u otra cuenta para llamar. -->

@@ -9,6 +9,31 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CallAlertsTest {
+    @Test
+    fun destructiveButtonsCannotFollowAReusedKeyAndAreConsumedOnce() {
+        val key = 7
+        var serial = 0
+        val before = mapOf(key to NotificationActionTickets { "old-${++serial}" })
+        val after = mapOf(key to NotificationActionTickets { "new-${++serial}" })
+        val tests = listOf(
+            NotificationAction.Decline to Call.STATE_RINGING,
+            NotificationAction.HangUp to Call.STATE_ACTIVE,
+        )
+        for ((action, state) in tests) {
+            val stale = before.getValue(key).ticketFor(action)
+            val current = after.getValue(key)
+            val expired = current.ticketFor(action)
+
+            assertFalse(current.redeem(action, stale, state))
+            assertFalse(current.redeem(action, null, state))
+            assertFalse(current.redeem(action, expired, Call.STATE_DISCONNECTED))
+            assertFalse(current.redeem(action, expired, state))
+            val fresh = current.ticketFor(action)
+            assertTrue(current.redeem(action, fresh, state))
+            assertFalse(current.redeem(action, fresh, state))
+        }
+    }
+
     private val inUse = ScreenSituation(callScreenShown = false, interactive = true, locked = false)
     private val asleep = ScreenSituation(callScreenShown = false, interactive = false, locked = true)
     private val lockedButAwake = ScreenSituation(callScreenShown = false, interactive = true, locked = true)

@@ -152,10 +152,18 @@ data class ImportReport(
     /** The file has choices about people and the contacts could not be read, so nobody was matched. */
     val contactsUnread: Boolean = false,
     val history: HistoryRestore = HistoryRestore(),
+    /** What the exporting phone could not carry. Older files do not attest to completeness. */
+    val omissions: LeftOut? = LeftOut(),
+    /** What the exporter chose to include. */
+    val fileOptions: ExportOptions = ExportOptions(),
+    /** Replace was requested but the file could only be merged safely. */
+    val replacementSkipped: Boolean = false,
 ) {
     /** Whether everything went where it belongs. */
     val complete: Boolean
-        get() = unplaced.isEmpty() && !contactsUnread && history.failed == 0 && history.unmatchedLines == 0
+        get() = omissions?.complete == true && fileOptions.includeRecordings && fileOptions.includeTranscripts &&
+            !replacementSkipped && unplaced.isEmpty() && !contactsUnread &&
+            history.failed == 0 && history.unmatchedLines == 0
 }
 
 sealed interface ApplyResult {

@@ -29,6 +29,7 @@ internal class LiveCall(
 ) : LiveHandle {
     /** Names this call in notification buttons and in the app's call ids. */
     val key = LiveCalls.newKey()
+    val actionTickets = NotificationActionTickets()
 
     var details: Call.Details = call.details
         private set
@@ -96,6 +97,7 @@ internal class LiveCall(
 
     /** Whether the call is, or may be, an emergency call or callback. Waits for nothing. */
     val emergency = StickyEmergency()
+    private var stopWatchingEmergency: (() -> Unit)? = null
 
     /** The same, once it has been decided. */
     suspend fun emergencyPossible(): Boolean = emergency.mayBe()
@@ -105,7 +107,13 @@ internal class LiveCall(
      * thing to check.
      */
     fun lookAtEmergency() {
-        emergency.take(details.handle?.schemeSpecificPart, emergencyOf(call))?.onChecked { LiveCalls.decided(this) }
+        val decision = emergency.take(
+            details.handle?.toString(),
+            emergencyOf(call),
+            details.handlePresentation,
+        ) ?: return
+        stopWatchingEmergency?.invoke()
+        stopWatchingEmergency = decision.onChecked { LiveCalls.decided(this) }
     }
 
     fun watch() {
@@ -116,6 +124,7 @@ internal class LiveCall(
     }
 
     fun forget() {
+        stopWatchingEmergency?.invoke()
         tones.finish()
         text.close()
         call.unregisterCallback(callback)

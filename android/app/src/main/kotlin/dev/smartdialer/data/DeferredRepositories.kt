@@ -165,6 +165,12 @@ internal class DeferredRepositories(
         override suspend fun replace(id: CallId, lines: List<TranscriptLine>, proof: TranscriptProof) =
             saved().transcripts.replace(id, lines, proof)
 
+        override suspend fun removeSuperseded(
+            id: CallId,
+            candidates: List<TranscriptLine>,
+            proof: TranscriptProof.StoredRecording,
+        ) = saved().transcripts.removeSuperseded(id, candidates, proof)
+
         override suspend fun correct(id: CallId, line: LineId, text: String?) =
             saved().transcripts.correct(id, line, text)
 

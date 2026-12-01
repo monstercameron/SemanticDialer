@@ -118,6 +118,7 @@ internal class Phone(test: TestScope) {
     var contacts = mutableSetOf<PhoneNumber>()
     var contactStatus: ((PhoneNumber) -> ContactStatus)? = null
     var emergencyNumbers: (PhoneNumber) -> Boolean = { it == EMERGENCY }
+    var historyCoversEmergencyCalls = true
     var history: suspend (Instant) -> List<CallEntry> = { emptyList() }
     val asked = mutableListOf<Instant>()
 
@@ -126,7 +127,7 @@ internal class Phone(test: TestScope) {
 
     val emergency = EmergencyGuard(store, { emergencyNumbers(it) }, time)
     val journal = ScreeningJournal(store, time)
-    val decisions = EmergencyDecisions(emergency, { history(it) }, time, background)
+    val decisions = EmergencyDecisions(emergency, { history(it) }, time, background, { historyCoversEmergencyCalls })
     val screener = CallScreener(
         data = data,
         contacts = { number ->

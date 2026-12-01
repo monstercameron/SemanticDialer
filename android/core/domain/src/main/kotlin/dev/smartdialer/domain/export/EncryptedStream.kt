@@ -27,7 +27,7 @@ object ExportFormat {
      * The version this app writes and the newest it reads. Raise it for any change an older app
      * could misread or would silently drop, new fields included.
      */
-    const val VERSION = 3
+    const val VERSION = 4
 
     /** PBKDF2 with HMAC-SHA-512. */
     const val KDF_PBKDF2_SHA512 = 1
@@ -205,6 +205,7 @@ class ExportOutputStream(
  * reaching the end.
  */
 class ExportInputStream(private val source: InputStream, passphrase: CharArray) : InputStream() {
+    val version: Int
     private val key: SecretKeySpec
     private val chunkBytes: Int
     private val cipher = Cipher.getInstance(TRANSFORMATION)
@@ -218,7 +219,7 @@ class ExportInputStream(private val source: InputStream, passphrase: CharArray) 
         val magic = ByteArray(ExportFormat.MAGIC.size)
         if (fill(magic) != magic.size || !magic.contentEquals(ExportFormat.MAGIC)) throw NotAnExportException()
         val versionBytes = exactly(2)
-        val version = ByteBuffer.wrap(versionBytes).short.toInt() and 0xFFFF
+        version = ByteBuffer.wrap(versionBytes).short.toInt() and 0xFFFF
         // Nothing past the version is assumed about a newer file.
         if (version > ExportFormat.VERSION) throw NewerExportException(version)
         if (version < 1) throw DamagedExportException("No such version.")

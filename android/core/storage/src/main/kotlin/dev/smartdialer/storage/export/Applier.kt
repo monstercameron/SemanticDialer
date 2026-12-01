@@ -10,6 +10,7 @@ import dev.smartdialer.domain.export.ExportCategory
 import dev.smartdialer.domain.export.ExportOptions
 import dev.smartdialer.domain.export.ImportMode
 import dev.smartdialer.domain.export.ImportReport
+import dev.smartdialer.domain.export.LeftOut
 import dev.smartdialer.domain.export.mergeBlocking
 import dev.smartdialer.domain.export.mergeMessage
 import dev.smartdialer.domain.export.mergePlace
@@ -36,6 +37,7 @@ internal class Applier(
     private val source: TransferSource,
     private val file: Bundle,
     private val options: ExportOptions,
+    private val omissions: LeftOut?,
     private val mode: ImportMode,
     private val added: Collection<FileRef>,
     contacts: List<Contact>?,
@@ -47,6 +49,8 @@ internal class Applier(
     private val kept = mutableMapOf<ExportCategory, Int>()
     private val people = contacts
     private val index = contacts?.let(::ContactIndex)
+    private var replacing = mode == ImportMode.Replace && omissions?.complete == true
+    private val fullRecords = options.includeRecordings && options.includeTranscripts
 
     /** The recording choices as they will be after this, which say which of two regions is stricter. */
     private lateinit var rules: RecordingRuleSettings
@@ -64,9 +68,15 @@ internal class Applier(
     fun apply(): ImportReport {
         val filesBefore = ownedFiles()
         rules = rulesAfter()
-        val rehomed = file.rehomed(people, rules)
+        var rehomed = file.rehomed(people, rules)
+        // Plan before clearing any rows. Older files give no assurance that media was included.
+        if (replacing && (rehomed.contactsUnread || rehomed.unplaced.isNotEmpty())) {
+            replacing = false
+            rules = rulesAfter()
+            rehomed = file.rehomed(people, rules)
+        }
         bundle = rehomed.bundle
-        if (mode == ImportMode.Replace) clear()
+        if (replacing) clear()
         // A recording or message cannot be stored before its consent record.
         val consents = bundle.consents.associate { it.id to records.saveConsent(it.call, it.record) }
         settings()
@@ -82,13 +92,21 @@ internal class Applier(
         (filesBefore - filesAfter).forEach(core::deleteLater)
         added.filter { it in filesAfter }.forEach(core::keepFile)
         count(ExportCategory.Portraits, false, rehomed.combined)
-        return ImportReport(saved, kept, rehomed.unplaced, rehomed.contactsUnread)
+        return ImportReport(
+            saved,
+            kept,
+            rehomed.unplaced,
+            rehomed.contactsUnread,
+            omissions = omissions,
+            fileOptions = options,
+            replacementSkipped = mode == ImportMode.Replace && !replacing,
+        )
     }
 
     /** Read before anything changes, as merging looks at this phone's choices too. */
     private fun rulesAfter(): RecordingRuleSettings {
         val imported = file.settings.firstNotNullOfOrNull { it.value as? RecordingRuleSettings }
-        val local = source.settings.recordingRules.readable()?.takeIf { mode == ImportMode.Merge }
+        val local = source.settings.recordingRules.readable()?.takeUnless { replacing }
         if (local != null && imported != null) return mergeRecordingRules(local, imported)
         return local ?: imported ?: RecordingRuleSettings()
     }
@@ -115,12 +133,14 @@ internal class Applier(
         val everything = mapOf<String, Any?>()
         val carried = bundle.settings.map { it.name }.toSet()
         source.settings.all.filterNot { it.name in carried }.forEach { it.reset() }
-        records.notes.clear(everything)
-        if (options.includeTranscripts) records.lines.clear(everything)
-        if (options.includeRecordings) records.recordings.clear(everything)
-        // A message holds both, so messages are combined unless the file has both.
-        if (options.includeRecordings && options.includeTranscripts) records.messages.clear(everything)
-        removeUnusedConsents()
+        // Notes, highlights, words and audio can refer to one another. Replace them as a group.
+        if (fullRecords) {
+            records.notes.clear(everything)
+            records.lines.clear(everything)
+            records.recordings.clear(everything)
+            records.messages.clear(everything)
+            removeUnusedConsents()
+        }
         choices.prefs.clear(everything)
         choices.portraits.clear(everything)
         choices.places.clear(everything)
@@ -143,7 +163,7 @@ internal class Applier(
 
     /** False when this phone's settings stay as they are. */
     private fun <T : Any> save(setting: SettingValue<T>): Boolean {
-        val local = if (mode == ImportMode.Merge) setting.store.readable() else null
+        val local = if (replacing) null else setting.store.readable()
         if (local == null) {
             setting.save()
             return true

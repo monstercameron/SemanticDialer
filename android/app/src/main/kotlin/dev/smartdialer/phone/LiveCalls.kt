@@ -59,7 +59,7 @@ internal object LiveCalls {
     @Suppress("DEPRECATION")
     val route: Int? get() = audio?.route
 
-    // Starts from a random number, so a button left over from an earlier process, even one that\n    // started in the same second, matches no call of this one (two processes agree on a key only\n    // by a chance of about one in a billion).
+    // Spread call ids across processes. Notification actions also require a live call's ticket.
     private var lastKey = SecureRandom().nextInt(1 shl 30)
 
     fun newKey(): Int = ++lastKey

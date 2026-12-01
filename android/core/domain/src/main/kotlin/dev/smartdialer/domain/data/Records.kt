@@ -64,6 +64,12 @@ interface TranscriptRepository {
     suspend fun replace(id: CallId, lines: List<TranscriptLine>, proof: TranscriptProof)
 
     /**
+     * Removes only the superseded lines that still match [candidates] and have no correction or
+     * highlight. Compares with current lines and notes in the same write, under [proof].
+     */
+    suspend fun removeSuperseded(id: CallId, candidates: List<TranscriptLine>, proof: TranscriptProof.StoredRecording)
+
+    /**
      * Sets the user's wording of a line. Null, or the wording first written down, removes the
      * correction. Returns false when there is no such line.
      */

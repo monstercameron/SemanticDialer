@@ -1,6 +1,7 @@
 package dev.smartdialer.storage.db
 
 import dev.smartdialer.domain.data.NoConsentException
+import dev.smartdialer.domain.data.NotesEdit
 import dev.smartdialer.domain.data.SampleIdException
 import dev.smartdialer.domain.data.TranscriptProof
 import dev.smartdialer.domain.recording.Reading
@@ -71,6 +72,32 @@ private suspend inline fun <reified E : Throwable> throws(action: () -> Unit): E
 /** What may be recorded and saved, and what happens when saved choices cannot be read. */
 @OptIn(ExperimentalCoroutinesApi::class)
 abstract class ConsentTests : DatabaseTest() {
+    @Test
+    fun removingSupersededLinesComparesWithCurrentLinesAndHighlights() = runTest {
+        val rig = openRig()
+        val transcripts = rig.repositories.transcripts
+        val notes = rig.repositories.notes
+        notes.create(call, saved)
+        val writer = rig.storage.recordingWriter
+        val recording = writer.startRecording(rig.grant(call), saved, FileRef("audio-1"), started)
+        val proof = TranscriptProof.StoredRecording(recording.id)
+        val heard = listOf("edited", "marked", "obsolete").mapIndexed { index, text ->
+            TranscriptLine(LineId("live-$text"), Duration.ofSeconds(index.toLong()), Speaker.Them, text)
+        }
+        heard.forEach { transcripts.append(call, it, proof) }
+        val snapshot = transcripts.lines(call).first()
+
+        assertTrue(transcripts.correct(call, heard[0].id, "my correction"))
+        assertTrue(notes.apply(call, NotesEdit.SetHighlight(heard[1].id, true)))
+        val added = TranscriptLine(LineId("written"), Duration.ofSeconds(3), Speaker.Them, "new words")
+        transcripts.append(call, added, proof)
+        transcripts.removeSuperseded(call, snapshot, proof)
+
+        val expected = listOf(heard[0].copy(correction = "my correction"), heard[1], added)
+        assertEquals(expected, transcripts.lines(call).first())
+        assertEquals(setOf(heard[1].id), notes.notes(call).first()?.highlights)
+    }
+
     @Test
     fun aRecordingIsSavedWithItsConsentRecordAndKeepsItsOwnCopyOfTheCall() = runTest {
         val rig = openRig()

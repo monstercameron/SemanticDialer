@@ -27,6 +27,7 @@ import java.time.Duration
 private val RINGING = CallId("ringing")
 
 private val LIST_LIMIT: Duration = Duration.ofMillis(1_200)
+private val REPEAT_HISTORY_LIMIT: Duration = Duration.ofMillis(700)
 private val SETTINGS_LIMIT: Duration = Duration.ofMillis(500)
 
 /** Without the screening choices, nothing is screened. */
@@ -65,7 +66,8 @@ class CallScreener(
         if (call.direction != ScreenedDirection.Incoming || party == null) return rings
 
         emergency.noteCallback(call)
-        val finding = decisions.of(call).finding()
+        val emergencyDecision = decisions.of(call)
+        val finding = emergencyDecision.finding()
         if (finding == EmergencyFinding.Callback) return rings.copy(reason = RuleReason.EmergencyCallback)
         if (finding == EmergencyFinding.Number) return rings.copy(reason = RuleReason.EmergencyNumber)
 
@@ -81,7 +83,29 @@ class CallScreener(
 
         val config = data.blockingConfig()
         val now = time.now()
-        val recent = recentCalls.since(now - maxOf(emergency.window, longestRepeat(config)))
+        val repeat = longestRepeat(config)
+        val recent = if (number != null && repeat > Duration.ZERO) {
+            // An incomplete read could miss a repeat rule that lets the call through.
+            val history = optional(REPEAT_HISTORY_LIMIT) {
+                val calls = recentCalls.since(now - maxOf(emergency.window, repeat))
+                // The log may have gained an outgoing call since the first check.
+                calls to emergency.latestInHistory(calls, now)
+            }
+            if (history == null) {
+                emergencyDecision.uncertain()
+                error("Repeat callers cannot be checked.")
+            }
+            val (calls, callback) = history
+            if (callback != null) {
+                emergencyDecision.mark()
+                emergency.noteFound(callback.startedAt)
+            }
+            // The log may already show the current incoming call.
+            calls.filter { it.startedAt < call.createdAt }
+        } else {
+            emptyList()
+        }
+        if (emergencyDecision.possible()) return rings.copy(reason = RuleReason.EmergencyCallback)
         val home = data.homePlan()
         val listed = if (number == null) {
             ListedCaller.Nothing
@@ -107,6 +131,7 @@ class CallScreener(
             ),
         )
         val likelySpam = CallWarning.LikelySpam in decision.warnings
+        if (emergencyDecision.possible()) return rings.copy(reason = RuleReason.EmergencyCallback)
         return ScreeningVerdict(
             treatment = when (decision.action) {
                 RuleAction.Block -> CallTreatment.Block

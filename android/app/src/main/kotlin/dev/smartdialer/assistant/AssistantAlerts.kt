@@ -17,13 +17,13 @@ import dev.smartdialer.domain.assistant.RingReason
 import dev.smartdialer.domain.assistant.UserAlert
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.PhoneNumber
-import dev.smartdialer.phone.CallActionReceiver
 import dev.smartdialer.phone.CallActivity
 import dev.smartdialer.phone.DialerInCallService
 import dev.smartdialer.phone.EXTRA_CALL_KEY
 import dev.smartdialer.phone.LiveCalls
 import dev.smartdialer.phone.NotificationAction
 import dev.smartdialer.phone.answerIntent
+import dev.smartdialer.phone.buttonIntent
 import dev.smartdialer.phone.callKey
 import dev.smartdialer.ringing.CallAlertRinger
 import dev.smartdialer.ui.format.phoneNumberFormat
@@ -98,6 +98,7 @@ internal class AndroidAlertDevice(private val context: Context, private val ring
 
     override fun show(call: CallId, reason: RingReason): Boolean {
         val key = callKey(call) ?: return false
+        val live = LiveCalls.byKey(key) ?: return false
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ALERT,
@@ -111,15 +112,8 @@ internal class AndroidAlertDevice(private val context: Context, private val ring
             },
         )
         val open = activity(key)
-        val hangUp = PendingIntent.getBroadcast(
-            context,
-            key,
-            Intent(context, CallActionReceiver::class.java)
-                .setAction(NotificationAction.HangUp.name)
-                .putExtra(EXTRA_CALL_KEY, key),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val number = LiveCalls.byKey(key)?.number
+        val hangUp = buttonIntent(context, NotificationAction.HangUp, live)
+        val number = live.number
         val name = number?.let {
             context.appGraph.callNames.nameOf(it) ?: phoneNumberFormat(context).display(PhoneNumber(it))
         } ?: context.getString(R.string.notification_hidden_number)

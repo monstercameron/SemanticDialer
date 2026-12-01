@@ -84,5 +84,5 @@ class TestCallApplication :
     CallModuleOwner {
     internal val data = TestCallData()
 
-    override val callModule by lazy { CallModule(this, data) }
+    override val callModule by lazy { CallModule(this, data) { true } }
 }

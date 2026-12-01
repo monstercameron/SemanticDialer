@@ -429,6 +429,12 @@
     <string name="settings_data_people_gone">People with saved choices who are not in your contacts, so another phone cannot match them: %1$d</string>
     <string name="settings_data_imported_check">The backup was imported. Some things need checking.</string>
     <string name="settings_data_import_check_title">Imported, with things to check</string>
+    <string name="settings_data_replace_used_merge">The backup was merged to preserve this phone’s data.</string>
+    <string name="settings_data_backup_completeness_unknown">
+        This older backup cannot say which items were missing.
+    </string>
+    <string name="settings_data_backup_without_audio">The backup was made without call and message audio.</string>
+    <string name="settings_data_backup_without_words">The backup was made without call and message transcripts.</string>
     <!-- %1$d is a number of items. -->
     <string name="settings_data_history_not_restored">Calls not added to call history: %1$d. Make this the phone app, allow call log access and import the file again.</string>
     <!-- %1$d is a number of calls. A line is a SIM or another calling account. -->

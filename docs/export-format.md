@@ -1,4 +1,4 @@
-# The export file, version 3
+# The export file, version 4
 
 One file, encrypted under a passphrase, used to back the app up or to move it to another phone
 (PLAN.md, DECISIONS.md). It is written and read by hand.
@@ -48,8 +48,8 @@ choices or recording choices are unreadable and not acknowledged, there is no ex
 An export with anything missing is not reported as a plain success. The app keeps the file, says
 "Backup finished with items missing" in a dialog, and lists: files by what they were for, how many
 were gone or unreadable, unreadable saved items, a call history that could not be read to its end
-or contacts that could not be read, and people with choices who are no longer contacts. The file
-itself does not record what it lacks.
+or contacts that could not be read, and people with choices who are no longer contacts. Version 4
+stores this report in the authenticated end frame, after all media and history have been read.
 
 The call history is read and written at most 500 calls at a time, newest first, after everything
 else, so a long one is never all in memory. If reading stops part way, the calls already written
@@ -65,7 +65,7 @@ All numbers are big-endian.
 | Offset | Bytes | Content |
 |---|---|---|
 | 0 | 8 | ASCII `SDEXPORT` |
-| 8 | 2 | Format version: 3. Versions 1 and 2 are still read |
+| 8 | 2 | Format version: 4. Versions 1 through 3 are still read |
 | 10 | 1 | Key derivation: 1 = PBKDF2 with HMAC-SHA-512 |
 | 11 | 4 | PBKDF2 rounds. Written: 600,000. Accepted: 1,000 to 10,000,000 |
 | 15 | 32 | Salt, random for each file |
@@ -125,11 +125,17 @@ The plain bytes of all chunks, joined, are a series of frames:
 | 3 | File data | raw bytes | Any number after type 2 |
 | 4 | File ends | field `length` | One for each type 2 |
 | 5 | Record | fields `type`, `data` | For each item |
-| 6 | End | fields `files` (count), `records` (count for each type) | One, last |
+| 6 | End | fields `files` (count), `records` (count for each type), `omissions` (since version 4) | One, last |
 
 All files come before all records. `kind` is `Portrait`, `Ringtone`, `Greeting`, `Recording` or
 `Message`. Where a record names a file, it holds the `id` of a file frame. Every file is named by
 some record, with the matching kind. A recording, message or ringtone has a file of its own.
+Every media file contains at least one byte.
+
+The `omissions` map contains counts for `unreadable` items, `missingFiles`, `unreadableFiles` and
+`peopleNotInContacts`. The `lostFiles` map breaks down the file counts by media kind.
+`contactsUnread` and `callHistoryUnread` are boolean flags. The manifest records intentional
+audio and transcript exclusions.
 
 ### Fields
 
@@ -288,10 +294,13 @@ the export comes back.
 
 What the file carries takes the place of what is on this phone.
 
-- Everything in the table of carried items is removed and the file's is saved, except call history.
-  A settings group the file does not have returns to its default.
-- A file made without recordings leaves this phone's recordings. One made without transcripts leaves
-  this phone's transcripts. In either case voice messages are merged, not replaced.
+- A complete backup replaces the carried items in the app's storage. A settings group the file
+  does not have returns to its default.
+- When the exporter excluded audio or transcripts, call notes, transcripts, recordings and
+  messages are merged as a group so their links and highlights stay intact.
+- A backup with reported omissions uses Merge. The same applies to versions 1 through 3, whose
+  completeness is unknown, and when contact choices cannot be placed on this phone. The import
+  report gives the reason for using Merge and lists any omissions reported in the file.
 - Consent records stay while something kept needs them.
 - Imported number lists and contacts are not touched.
 - Rows that cannot be read are never deleted; they are only taken out of use.
@@ -344,7 +353,7 @@ could misread or silently drop, including a new field, record type or choice, an
 older versions: new fields need a default. Two tests guard this: one lists the fields of every
 record, and one opens a stored version 1 file. Version 2 added the `contact` and `call` records, and
 `screening` and `speedDial` to `person`. Version 3 added `line` to `call`, and `showAll` and `fileName` to
-a portrait's `media`.
+a portrait's `media`. Version 4 added the `omissions` map to the end frame.
 
 ## For the screens and the app
 

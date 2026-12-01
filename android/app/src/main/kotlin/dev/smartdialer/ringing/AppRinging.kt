@@ -33,6 +33,7 @@ import dev.smartdialer.feature.sound.ring.androidRinger
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.phone.LiveCalls
 import dev.smartdialer.phone.NotificationAction
 import dev.smartdialer.phone.answerIntent
 import dev.smartdialer.phone.buttonIntent
@@ -452,11 +453,11 @@ internal class CallAlertRinger(private val ringing: CallRinging, private val fac
  * notifications, so that Answer and Decline do what they say and a tap opens the call screen.
  */
 internal fun systemRingButtons(context: Context) = SystemRingButtonsFor { id ->
-    callKey(id)?.let { key ->
+    callKey(id)?.let(LiveCalls::byKey)?.let { call ->
         SystemRingButtons(
-            open = screenIntent(context, key),
-            answer = answerIntent(context, key),
-            decline = buttonIntent(context, NotificationAction.Decline, key),
+            open = screenIntent(context, call.key),
+            answer = answerIntent(context, call.key),
+            decline = buttonIntent(context, NotificationAction.Decline, call),
         )
     }
 }

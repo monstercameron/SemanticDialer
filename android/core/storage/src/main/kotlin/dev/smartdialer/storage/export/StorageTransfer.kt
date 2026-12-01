@@ -171,6 +171,7 @@ internal class StorageTransfer(
                     done += read
                     onProgress(TransferProgress(TransferStage.Copying, done, maxOf(total, done)))
                 }
+                check(length > 0) { "A media file became empty while it was copied." }
                 payload.endFile(length)
             }
             written[named] = FileRef(id)
@@ -182,9 +183,6 @@ internal class StorageTransfer(
             payload.record(type, data)
         }
         val history = writeCalls(payload)
-        payload.end()
-        currentCoroutineContext().ensureActive()
-        encrypted.finish()
         // Not read through, or gone between that and the copying.
         val gone = files.filterNot { it in written }
         val missing = states.filterValues { it == FileState.Missing }.keys + gone
@@ -198,6 +196,9 @@ internal class StorageTransfer(
             peopleNotInContacts = if (contacts == null) 0 else chosen.count { it !in contacts },
             callHistoryUnread = !history.whole,
         )
+        payload.end(leftOut)
+        currentCoroutineContext().ensureActive()
+        encrypted.finish()
         val counts = bundle.counts().withCalls(history.written)
         return ExportResult.Done(ExportContents(createdAt, options, counts), leftOut)
     }
@@ -234,13 +235,22 @@ internal class StorageTransfer(
     /** Whether all of a file can be read now. */
     private suspend fun state(file: FileRef): FileState = try {
         val input = media.read(file)
-        input?.use {
+        val hasBytes = input?.use {
             val buffer = ByteArray(DATA_FRAME_BYTES)
-            do {
+            var found = false
+            while (true) {
                 currentCoroutineContext().ensureActive()
-            } while (it.read(buffer) >= 0)
+                val bytes = it.read(buffer)
+                if (bytes < 0) break
+                if (bytes > 0) found = true
+            }
+            found
         }
-        if (input == null) FileState.Missing else FileState.Readable
+        when (hasBytes) {
+            null -> FileState.Missing
+            false -> FileState.Unreadable
+            true -> FileState.Readable
+        }
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
@@ -291,7 +301,7 @@ internal class StorageTransfer(
         val manifest = payload.manifest()
         // The calls are not held with the other records: they go to a file of their own.
         var calls: CallsPutAside? = null
-        val read = try {
+        val (read, omissions) = try {
             readContent(payload, manifest, staged, onProgress) { call ->
                 val aside = calls ?: stage(MediaKind.Message, staged)
                     .let { CallsPutAside(it, media.write(it)) }
@@ -307,7 +317,7 @@ internal class StorageTransfer(
             manifest.options,
             read.counts().withCalls(calls?.count ?: 0),
         )
-        return Pending(read, calls, contents, staged.toList())
+        return Pending(read, calls, contents, omissions, staged.toList())
     }
 
     /**
@@ -320,7 +330,7 @@ internal class StorageTransfer(
         staged: MutableList<FileRef>,
         onProgress: (TransferProgress) -> Unit,
         putAside: suspend (HistoryCall) -> Unit,
-    ): Bundle {
+    ): Pair<Bundle, LeftOut?> {
         val builder = BundleBuilder(source.settings.all)
         val kinds = mutableMapOf<String, MediaKind>()
         val files = mutableMapOf<String, FileRef>()
@@ -345,7 +355,7 @@ internal class StorageTransfer(
                             val next = payload.next()
                             if (next.type == FrameType.FILE_END) {
                                 val end = next.fields()
-                                if (readingFile { end.long("length") } != length) {
+                                if (length == 0L || readingFile { end.long("length") } != length) {
                                     throw DamagedExportException("A file has the wrong length.")
                                 }
                                 break
@@ -372,17 +382,16 @@ internal class StorageTransfer(
                 }
 
                 FrameType.END -> {
-                    payload.end(frame, kinds.size.toLong(), counts)
-                    break
+                    val omissions = payload.end(frame, kinds.size.toLong(), counts)
+                    val read = builder.build()
+                    readingFile { read.validate(manifest.options, kinds) }
+                    // From the names in the file to the names of the new files here.
+                    return read.mapFiles { file, _ -> files.getValue(file.value) } to omissions
                 }
 
                 else -> throw DamagedExportException("A frame out of place.")
             }
         }
-        val read = builder.build()
-        readingFile { read.validate(manifest.options, kinds) }
-        // From the names in the file to the names of the new files here.
-        return read.mapFiles { file, _ -> files.getValue(file.value) }
     }
 
     /**
@@ -413,6 +422,7 @@ internal class StorageTransfer(
         private val bundle: Bundle,
         private val calls: CallsPutAside?,
         override val contents: ExportContents,
+        private val omissions: LeftOut?,
         private val staged: List<FileRef>,
     ) : PendingImport {
         private val lock = Mutex()
@@ -445,7 +455,9 @@ internal class StorageTransfer(
                 if (areas.isNotEmpty()) {
                     ApplyResult.Blocked(areas)
                 } else {
-                    ApplyResult.Applied(Applier(source, bundle, contents.options, mode, staged, contacts).apply())
+                    ApplyResult.Applied(
+                        Applier(source, bundle, contents.options, omissions, mode, staged, contacts).apply(),
+                    )
                 }
             }
             if (result !is ApplyResult.Applied || calls == null) return result

@@ -53,6 +53,7 @@ private class AppProcess(private val test: TestScope, val time: TestTimeSource, 
         { history(it) },
         time,
         CoroutineScope(test.backgroundScope.coroutineContext + SupervisorJob()),
+        historyCoversEmergencyCalls = { true },
     )
 
     /**

@@ -23,6 +23,8 @@ import dev.smartdialer.domain.export.identity
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.ConsentAction
 import dev.smartdialer.model.FileRef
+import dev.smartdialer.model.LineId
+import dev.smartdialer.model.MessageId
 import dev.smartdialer.model.PatternId
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonPrefs
@@ -359,18 +361,48 @@ abstract class TransferTests : DatabaseTest() {
         val lines = new.repositories.transcripts.lines(callOf("two")).first()
         val messages = new.repositories.messages.messages(limit = 10).first()
 
-        new.import(withoutBoth, ImportMode.Replace)
+        val report = new.import(withoutBoth, ImportMode.Replace)
 
+        assertEquals(ExportOptions(includeRecordings = false, includeTranscripts = false), report.fileOptions)
+        assertFalse(report.complete)
         assertEquals(recordings, new.repositories.recordings.recordings(10).first())
         assertEquals(lines, new.repositories.transcripts.lines(callOf("two")).first())
         val after = new.repositories.messages.messages(limit = 10).first()
         assertTrue(after.containsAll(messages))
         assertEquals(4, after.size)
-        assertEquals(null, new.repositories.notes.notes(callOf("two")).first())
+        val notes = new.repositories.notes.notes(callOf("two")).first()
+        assertEquals("note two", notes?.note)
+        assertEquals(setOf(LineId("line-two-1")), notes?.highlights)
         assertFalse(FileRef("recording-two") in new.rig.deleted)
         assertFalse(FileRef("taken-two") in new.rig.deleted)
         assertTrue(FileRef("tone-two") in new.rig.deleted)
         assertTrue(new.rig.storage.problems.value.isEmpty())
+    }
+
+    @Test
+    fun replacingWithAnIncompleteFileKeepsTheReceivingPhonesMedia() = runTest {
+        val old = filled("one", name = "old")
+        val new = phone("new")
+        new.import(old.export())
+        val keptRecording = new.repositories.recordings.forCall(callOf("one")).first().single()
+        val keptMessage = new.repositories.messages.message(MessageId("taken-one")).first()
+        old.fill("two", minute = 10)
+        old.media.remove(FileRef("recording-one"))
+        old.media.remove(FileRef("taken-one"))
+
+        val report = new.import(old.export(), ImportMode.Replace)
+
+        assertTrue(report.replacementSkipped)
+        assertFalse(report.complete)
+        assertEquals(
+            LeftOut(missingFiles = 2, lostFiles = mapOf(MediaKind.Recording to 1, MediaKind.Message to 1)),
+            report.omissions,
+        )
+        assertEquals(keptRecording, new.repositories.recordings.forCall(callOf("one")).first().single())
+        assertEquals(keptMessage, new.repositories.messages.message(MessageId("taken-one")).first())
+        assertArrayEquals(TestMedia.content("recording-one"), new.media.bytes(keptRecording.audio))
+        assertTrue(keptRecording.audio !in new.rig.deleted)
+        assertEquals(1, new.repositories.recordings.forCall(callOf("two")).first().size)
     }
 
     @Test
@@ -459,15 +491,17 @@ abstract class TransferTests : DatabaseTest() {
         val options = ExportOptions()
         val manifest = Manifest(START, options, 0)
 
-        fun file(bundle: Bundle, files: Map<String, MediaKind> = emptyMap()) = madeUp { payload ->
-            payload.manifest(manifest)
-            files.forEach { (id, kind) ->
-                payload.beginFile(id, kind.name)
-                payload.endFile(0)
+        fun file(bundle: Bundle, files: Map<String, MediaKind> = emptyMap(), bytes: ByteArray = byteArrayOf(1)) =
+            madeUp { payload ->
+                payload.manifest(manifest)
+                files.forEach { (id, kind) ->
+                    payload.beginFile(id, kind.name)
+                    if (bytes.isNotEmpty()) payload.data(bytes, bytes.size)
+                    payload.endFile(bytes.size.toLong())
+                }
+                bundle.records().forEach { (type, data) -> payload.record(type, data) }
+                payload.end(LeftOut())
             }
-            bundle.records().forEach { (type, data) -> payload.record(type, data) }
-            payload.end()
-        }
 
         val place = Place(PlaceId("p"), "Place")
         val line = real.lines.first()
@@ -491,6 +525,11 @@ abstract class TransferTests : DatabaseTest() {
                 audio,
             ),
             "a missing file" to file(Bundle(consents = listOf(consent), recordings = listOf(recording))),
+            "an empty file" to file(
+                Bundle(consents = listOf(consent), recordings = listOf(recording)),
+                audio,
+                bytes = byteArrayOf(),
+            ),
             "a file nothing names" to file(Bundle(), audio),
             "the wrong kind of file" to file(
                 Bundle(consents = listOf(consent), recordings = listOf(recording)),
@@ -508,29 +547,29 @@ abstract class TransferTests : DatabaseTest() {
             "an unknown record" to madeUp {
                 it.manifest(manifest)
                 it.record("contact", mapOf("name" to "Ada"))
-                it.end()
+                it.end(LeftOut())
             },
             "a record with a field missing" to madeUp {
                 it.manifest(manifest)
                 it.record(RecordType.PLACE, mapOf("id" to "p"))
-                it.end()
+                it.end(LeftOut())
             },
             "unknown settings" to madeUp {
                 it.manifest(manifest)
                 it.record(RecordType.SETTING, mapOf("name" to "new", "value" to emptyMap<String, Any>()))
-                it.end()
+                it.end(LeftOut())
             },
             "no end" to madeUp { it.manifest(manifest) },
-            "no manifest" to madeUp { it.end() },
+            "no manifest" to madeUp { it.end(LeftOut()) },
             "a file that is not ended" to madeUp {
                 it.manifest(manifest)
                 it.beginFile("f", MediaKind.Recording.name)
-                it.end()
+                it.end(LeftOut())
             },
             "something after the end" to madeUp {
                 it.manifest(manifest)
-                it.end()
-                it.end()
+                it.end(LeftOut())
+                it.end(LeftOut())
             },
         )
 
@@ -831,6 +870,20 @@ abstract class TransferTests : DatabaseTest() {
     // ---- The format ---------------------------------------------------------------------------
 
     @Test
+    fun aLegacyFileCannotReplaceLocalData() = runTest {
+        val new = filled("local", name = "new")
+        val file = Base64.getDecoder().decode(VERSION_1_FILE)
+        val read = new.read(file, VERSION_1_PASSPHRASE.toCharArray()) as ReadResult.Ready
+
+        val report = (read.pending.apply(ImportMode.Replace) as ApplyResult.Applied).report
+
+        assertTrue(report.replacementSkipped)
+        assertNull(report.omissions)
+        assertEquals("kept", new.repositories.notes.notes(CallId("call")).first()?.note)
+        assertEquals("note local", new.repositories.notes.notes(callOf("local")).first()?.note)
+    }
+
+    @Test
     fun aVersion1FileStillOpens() = runTest {
         val new = phone("new")
         val file = Base64.getDecoder().decode(VERSION_1_FILE)
@@ -866,7 +919,7 @@ abstract class TransferTests : DatabaseTest() {
             .mapValues { (_, keys) -> keys.distinct() }
         val settings = bundle.settings.associate { it.name to it.fields().keys.joinToString(" ") }
 
-        assertEquals(3, ExportFormat.VERSION)
+        assertEquals(4, ExportFormat.VERSION)
         assertEquals(
             "component account number label slot",
             (historyLayout.write(call)["line"] as Map<*, *>).keys.joinToString(" "),

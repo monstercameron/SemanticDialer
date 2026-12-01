@@ -15,6 +15,7 @@ import dev.smartdialer.platform.telecom.screening.EmergencyStanding
 internal class StickyEmergency {
     private var decision: CallEmergency? = null
     private var decidedFor: String? = null
+    private var decidedPresentation: Int? = null
     private var possible = false
 
     val standing: EmergencyStanding
@@ -28,19 +29,20 @@ internal class StickyEmergency {
 
     /**
      * Takes what Android now says of the call, [now], whose other party is [handle]; null when no
-     * decision could be had. A number that has only now arrived is a new thing to check. Returns the
-     * decision when it is a new one to wait for.
+     * decision could be had. A change in the handle or its presentation needs a fresh decision.
+     * Returns the decision when it is a new one to wait for.
      */
-    fun take(handle: String?, now: CallEmergency?): CallEmergency? {
+    fun take(handle: String?, now: CallEmergency?, presentation: Int? = null): CallEmergency? {
         // Whatever was possible before stays so, before the decision may be replaced.
         standing
         if (now == null) {
             if (decision == null) possible = true
             return null
         }
-        if (decision != null && handle == decidedFor) return null
+        if (decision != null && handle == decidedFor && presentation == decidedPresentation) return null
         decision = now
         decidedFor = handle
+        decidedPresentation = presentation
         return now
     }
 

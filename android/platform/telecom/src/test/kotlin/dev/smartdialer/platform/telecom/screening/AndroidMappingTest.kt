@@ -92,7 +92,13 @@ class AndroidMappingTest {
 
         val withheld = callEntry(2, "123", Calls.PRESENTATION_RESTRICTED, Calls.MISSED_TYPE, 5)
         assertEquals(Party.Hidden, withheld.party)
-        assertEquals(CallKind.Incoming, withheld.kind)
+        assertEquals(CallKind.Missed, withheld.kind)
+    }
+
+    @Test
+    fun anUnknownHistoryTypeCannotBeTreatedAsAnIncomingCall() {
+        val result = runCatching { callEntry(1, "911", Calls.PRESENTATION_ALLOWED, 0, 5) }
+        assertTrue(result.isFailure)
     }
 
     @Test

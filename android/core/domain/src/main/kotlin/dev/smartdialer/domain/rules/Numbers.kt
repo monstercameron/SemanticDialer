@@ -163,9 +163,8 @@ internal fun isFrom(number: PhoneNumber, country: RegionCode, home: DiallingPlan
 }
 
 /**
- * Widely used emergency numbers. This is a second guard only: the phone's own check decides what is
- * an emergency call, and its answer arrives as [RuleContext.emergencyCallback].
+ * Widely used emergency numbers, an additional guard alongside the phone's own emergency list.
  */
 private val emergencyNumbers = setOf("000", "08", "110", "112", "118", "119", "911", "999")
 
-internal fun isWellKnownEmergencyNumber(number: PhoneNumber): Boolean = number.normalized().raw in emergencyNumbers
+fun isWellKnownEmergencyNumber(number: PhoneNumber): Boolean = number.normalized().raw in emergencyNumbers

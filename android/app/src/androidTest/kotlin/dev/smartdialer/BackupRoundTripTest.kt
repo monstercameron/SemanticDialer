@@ -17,6 +17,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -93,6 +94,12 @@ class BackupRoundTripTest {
         result == BackupResult.Done || (result is BackupResult.Imported && result.report.complete),
     )
 
+    private fun assertAudioAndWordsExcluded(result: BackupResult) {
+        val report = (result as BackupResult.Imported).report
+        assertFalse(report.fileOptions.includeRecordings)
+        assertFalse(report.fileOptions.includeTranscripts)
+    }
+
     private fun test(block: suspend () -> Unit) = runBlocking { withTimeout(10.minutes) { block() } }
 
     @Test
@@ -125,7 +132,7 @@ class BackupRoundTripTest {
         assertEquals(BackupResult.Done, backupOf(old).export(without, passphrase, includeRecordings = false))
         // The file without recordings is smaller by at least the sound.
         assertTrue(checkNotNull(sizeOf(with)) - checkNotNull(sizeOf(without)) >= audio.size)
-        assertRestored(backupOf(fresh).import(without, passphrase, BackupImportMode.Merge))
+        assertAudioAndWordsExcluded(backupOf(fresh).import(without, passphrase, BackupImportMode.Merge))
 
         val restored = fresh.snapshot("a")
         assertEquals("note a", restored.note)
@@ -134,8 +141,9 @@ class BackupRoundTripTest {
 
         // Replacing what a phone has with a file that leaves them out leaves that phone's own sound and words.
         val target = instance("target").also { it.fill("b", audio.reversedArray()) }
-        assertRestored(backupOf(target).import(without, passphrase, BackupImportMode.Replace))
+        assertAudioAndWordsExcluded(backupOf(target).import(without, passphrase, BackupImportMode.Replace))
         val kept = target.snapshot("b")
+        assertEquals("note b", kept.note)
         assertEquals(listOf("words of b", "answer of b"), kept.lines)
         assertEquals(1, kept.audio.size)
     }

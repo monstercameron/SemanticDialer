@@ -76,6 +76,7 @@ class FakeCallLogRepository(private val contacts: FakeContactRepository) : CallL
 class FakeTranscriptRepository(private val recordings: FakeRecordingRepository = FakeRecordingRepository()) :
     TranscriptRepository {
     private val transcripts = State(emptyMap<CallId, List<TranscriptLine>>())
+    internal var highlights: (CallId) -> Set<LineId> = { emptySet() }
 
     internal fun now(id: CallId): List<TranscriptLine> = transcripts.value[id].orEmpty()
 
@@ -102,6 +103,20 @@ class FakeTranscriptRepository(private val recordings: FakeRecordingRepository =
         transcripts.change { it + (id to lines.sortedBy { line -> line.at }) }
     }
 
+    override suspend fun removeSuperseded(
+        id: CallId,
+        candidates: List<TranscriptLine>,
+        proof: TranscriptProof.StoredRecording,
+    ) {
+        proof.requireFor(id, recordings::callOf)
+        val obsolete = candidates.toSet()
+        transcripts.change { all ->
+            val marked = highlights(id)
+            val lines = all[id].orEmpty().filterNot { it in obsolete && it.correction == null && it.id !in marked }
+            all + (id to lines)
+        }
+    }
+
     override suspend fun correct(id: CallId, line: LineId, text: String?): Boolean {
         var found = false
         transcripts.change { all ->
@@ -126,6 +141,10 @@ private fun TranscriptLine.corrected(wording: String?) = copy(correction = wordi
 /** Call notes kept in memory. Search reads the lines in [transcripts]. */
 class FakeCallNotesRepository(private val transcripts: FakeTranscriptRepository) : CallNotesRepository {
     private val saved = State(emptyMap<CallId, CallNotes>())
+
+    init {
+        transcripts.highlights = { saved.value[it]?.highlights.orEmpty() }
+    }
 
     /** Adds whole notes, consent records included, or replaces those of the same call. */
     fun put(notes: CallNotes) = saved.change { it + (notes.id to notes) }

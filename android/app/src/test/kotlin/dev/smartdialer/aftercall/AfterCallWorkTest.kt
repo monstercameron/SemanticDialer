@@ -2,6 +2,7 @@ package dev.smartdialer.aftercall
 
 import dev.smartdialer.domain.data.NotesEdit
 import dev.smartdialer.domain.data.TranscriptProof
+import dev.smartdialer.domain.data.TranscriptRepository
 import dev.smartdialer.domain.recording.Reading
 import dev.smartdialer.domain.speech.AudioSource
 import dev.smartdialer.domain.speech.EngineException
@@ -33,13 +34,13 @@ import dev.smartdialer.testing.data.FakeRepositories
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -148,11 +149,11 @@ class AfterCallWorkTest {
     private var settings: Reading<RecordingSettings> = Reading.Value(RecordingSettings())
 
     /** A process: the work over what is on disk. Cancel the job to stop it. */
-    private fun TestScope.process(): Pair<AfterCallWork, Job> {
+    private fun TestScope.process(transcripts: TranscriptRepository = data.transcripts): Pair<AfterCallWork, Job> {
         val work = AfterCallWork(
             JobStore(disk),
             {
-                WorkData(data.recordings, data.notes, data.transcripts) {
+                WorkData(data.recordings, data.notes, transcripts) {
                     flowOf(SavedCall(Party.Hidden, START, Duration.ZERO))
                 }
             },
@@ -418,6 +419,37 @@ class AfterCallWorkTest {
         // The written lines come, and the user's correction stays beside them.
         assertTrue(lines().any { it.id == LineId("live-first") && it.correction == "meant" })
         assertTrue(lines().any { it.text == "piece 0" })
+    }
+
+    @Test
+    fun reconciliationKeepsAnEditAndHighlightMadeAfterItsRead() = runTest {
+        recorded()
+        heardLive("live-corrected", 6)
+        heardLive("live-marked", 7)
+        heardLive("live-obsolete", 8)
+        val corrected = LineId("live-corrected")
+        val marked = LineId("live-marked")
+        var edited = false
+        val duringRead = object : TranscriptRepository by data.transcripts {
+            override fun lines(id: CallId): Flow<List<TranscriptLine>> = data.transcripts.lines(id).map { snapshot ->
+                if (!edited && snapshot.any { it.text == "piece 0" }) {
+                    edited = true
+                    assertTrue(data.transcripts.correct(CALL, corrected, "my correction"))
+                    assertTrue(data.notes.apply(CALL, NotesEdit.SetHighlight(marked, true)))
+                    heardLive("live-concurrent", 9)
+                }
+                snapshot
+            }
+        }
+        val (work, _) = process(duringRead)
+        work.add(RECORDING, CALL)
+        runCurrent()
+
+        assertEquals(
+            listOf("piece 0", "my correction", "live-marked", "live-concurrent", "piece 1"),
+            lines().map { it.shownText },
+        )
+        assertEquals(setOf(marked), notes().highlights)
     }
 
     private suspend fun heardLive(id: String, at: Long) {

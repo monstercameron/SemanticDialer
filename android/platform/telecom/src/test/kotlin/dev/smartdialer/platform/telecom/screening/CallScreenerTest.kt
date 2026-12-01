@@ -3,6 +3,7 @@ package dev.smartdialer.platform.telecom.screening
 import dev.smartdialer.domain.rules.ContactStatus
 import dev.smartdialer.domain.rules.RuleReason
 import dev.smartdialer.model.BlockingConfig
+import dev.smartdialer.model.CallKind
 import dev.smartdialer.model.CallRule
 import dev.smartdialer.model.CallerVerification
 import dev.smartdialer.model.PhoneNumber
@@ -16,8 +17,10 @@ import dev.smartdialer.platform.telecom.EMERGENCY
 import dev.smartdialer.platform.telecom.Phone
 import dev.smartdialer.platform.telecom.registered
 import dev.smartdialer.platform.telecom.spam
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -289,6 +292,45 @@ class CallScreenerTest {
         phone.screener.screen(phone.incoming())
 
         assertEquals(listOf(phone.time.now() - Duration.ofDays(1)), phone.asked)
+    }
+
+    @Test
+    fun aMissedCallInTheLongerRepeatWindowCanLetTheCallerThrough() = runTest {
+        val rule = CallRule(RuleId("again"), RuleMatch.Repeat(Duration.ofDays(1)), RuleAction.Allow)
+        val block = CallRule(RuleId("block"), RuleMatch.NotInContacts, RuleAction.Block)
+        val phone = phone(this, BlockingConfig(rules = listOf(rule, block)))
+        val missed = phone.dialed(CALLER, Duration.ofHours(3)).copy(kind = CallKind.Missed)
+        phone.history = { since -> listOf(missed).filter { it.startedAt >= since } }
+
+        assertEquals(RuleReason.Rule(rule.id), phone.screener.screen(phone.incoming()).reason)
+    }
+
+    @Test
+    fun theCurrentCallDoesNotCountAsARepeatCaller() = runTest {
+        val rule = CallRule(RuleId("again"), RuleMatch.Repeat(Duration.ofDays(1)), RuleAction.Block)
+        val phone = phone(this, BlockingConfig(rules = listOf(rule)))
+        val current = phone.dialed(CALLER, Duration.ofSeconds(1)).copy(kind = CallKind.Incoming)
+        phone.history = { listOf(current) }
+
+        assertEquals(CallTreatment.Ring, phone.screener.screen(phone.incoming(createdAt = current.startedAt)).treatment)
+    }
+
+    @Test
+    fun aStalledRepeatLookupLetsTheCallRingBeforeTheScreeningDeadline() = runTest {
+        val rule = CallRule(RuleId("again"), RuleMatch.Repeat(Duration.ofDays(1)), RuleAction.Allow)
+        val phone = phone(this, BlockingConfig(rules = listOf(rule)))
+        val now = phone.time.now()
+        phone.history = { since -> if (since == now - Duration.ofDays(1)) awaitCancellation() else emptyList() }
+        val answered = CompletableDeferred<ScreeningVerdict>()
+        val call = phone.incoming()
+
+        phone.deadline().start(call, ScreeningSource.Screening) { answered.complete(it) }
+
+        val verdict = answered.await()
+        assertEquals(CallTreatment.Ring, verdict.treatment)
+        assertEquals(ScreeningOutcome.Failed, verdict.outcome)
+        assertTrue(Duration.between(now, phone.time.now()) < SCREENING_LIMIT)
+        assertEquals(EmergencyFinding.Unknown, phone.decisions.of(call).finding())
     }
 
     @Test

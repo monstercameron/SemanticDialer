@@ -29,8 +29,10 @@ class SampleRepositories internal constructor(
     internal val contacts = SampleContacts(context)
     internal val callLog = SampleCallLog(context, contacts)
     internal val recordings = SampleRecordings(context, records)
-    internal val transcripts = SampleTranscripts(context, records, recordings)
-    internal val notes = SampleNotes(context, records, transcripts, contacts)
+    internal val transcripts = SampleTranscripts(context, records, recordings) {
+        notes.current(it)?.highlights.orEmpty()
+    }
+    internal val notes: SampleNotes = SampleNotes(context, records, transcripts, contacts)
     internal val messages = SampleMessages(context)
     internal val rules = SampleRules(context)
     private val personPrefs = SamplePersonPrefs(context)

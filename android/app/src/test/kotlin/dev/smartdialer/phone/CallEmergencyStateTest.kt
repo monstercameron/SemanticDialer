@@ -131,6 +131,16 @@ class CallEmergencyStateTest {
     }
 
     @Test
+    fun aMissingHandleWithDifferentPresentationUsesItsOwnDecision() {
+        val kept = StickyEmergency()
+        kept.take(null, ruledOut(), TelecomManager.PRESENTATION_RESTRICTED)
+        val unreadable = CallEmergency().apply { settle(EmergencyFinding.Unknown) }
+
+        assertEquals(unreadable, kept.take(null, unreadable, TelecomManager.PRESENTATION_ALLOWED))
+        assertEquals(EmergencyStanding.Possible, kept.standing)
+    }
+
+    @Test
     fun aMarkFromAndroidAfterTheCallWasRuledOutMakesItPossibleForGood() {
         val kept = StickyEmergency()
         val decision = CallEmergency().apply { settle(EmergencyFinding.RuledOut) }

@@ -115,7 +115,7 @@ class ScreeningPathDeviceTest {
     }
 
     private fun module(refused: Set<String> = emptySet()) =
-        CallModule(if (refused.isEmpty()) context else Refused(context, refused), data)
+        CallModule(if (refused.isEmpty()) context else Refused(context, refused), data) { true }
 
     /** A call as Android describes one, read by the service's own reader. */
     private fun call(

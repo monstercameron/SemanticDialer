@@ -37,6 +37,7 @@ internal class SampleTranscripts(
     private val context: SampleContext,
     private val records: SampleCallRecords,
     private val recordings: SampleRecordings,
+    private val highlights: (CallId) -> Set<LineId>,
 ) : TranscriptRepository {
     private val others = mutableStateMapOf<CallId, List<TranscriptLine>>()
 
@@ -71,6 +72,17 @@ internal class SampleTranscripts(
     override suspend fun replace(id: CallId, lines: List<TranscriptLine>, proof: TranscriptProof) = context.write {
         proof.requireFor(id, recordings::callOf)
         save(id, lines.sortedBy { it.at })
+    }
+
+    override suspend fun removeSuperseded(
+        id: CallId,
+        candidates: List<TranscriptLine>,
+        proof: TranscriptProof.StoredRecording,
+    ) = context.write {
+        proof.requireFor(id, recordings::callOf)
+        val obsolete = candidates.toSet()
+        val marked = highlights(id)
+        save(id, now(id).filterNot { it in obsolete && it.correction == null && it.id !in marked })
     }
 
     override suspend fun correct(id: CallId, line: LineId, text: String?): Boolean = context.write {
@@ -128,7 +140,7 @@ internal class SampleNotes(
         return SavedCall(party, started, Duration.ZERO, name.takeIf { it != number?.raw })
     }
 
-    private fun current(id: CallId): CallNotes? {
+    internal fun current(id: CallId): CallNotes? {
         others[id]?.let { return it }
         val key = context.calls.key(id.value)
         val record = records.find(key)

@@ -323,7 +323,7 @@ class EncryptedStreamTest {
         val iterations = header.getInt(11)
         val salt = file.copyOfRange(15, 47)
 
-        assertEquals(3, header.getShort(8).toInt())
+        assertEquals(4, header.getShort(8).toInt())
         assertEquals(1, header.get(10).toInt())
         assertEquals(1, header.get(47).toInt())
         assertEquals(CHUNK, header.getInt(48))

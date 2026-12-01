@@ -95,6 +95,12 @@ internal object UnavailableTranscripts : TranscriptRepository {
     override suspend fun replace(id: CallId, lines: List<TranscriptLine>, proof: TranscriptProof) =
         unavailable("transcripts")
 
+    override suspend fun removeSuperseded(
+        id: CallId,
+        candidates: List<TranscriptLine>,
+        proof: TranscriptProof.StoredRecording,
+    ) = unavailable("transcripts")
+
     override suspend fun correct(id: CallId, line: LineId, text: String?) = false
 
     override suspend fun restore(id: CallId) = Unit
