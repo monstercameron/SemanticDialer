@@ -78,6 +78,26 @@ class ConsentTest {
     }
 
     @Test
+    fun foreignNumbersAreNotReadAsAmericanOnes() {
+        // +503 is El Salvador, not the 503 area code in Oregon.
+        assertEquals(null, Regions.guessFromNumber("+503 2555 0107"))
+        assertEquals(ConsentAction.Announce, at("US-TX").evaluate("x", "+503 2555 0107").action)
+        listOf("+61 412 345 678", "0061 412 345 678", "011 61 412 345 678").forEach { number ->
+            assertEquals(number, "AU", Regions.guessFromNumber(number))
+            assertEquals(number, ConsentAction.Off, at("US-TX").evaluate("x", number).action)
+        }
+        assertEquals("IE", Regions.guessFromNumber("+353 1 555 0100"))
+    }
+
+    @Test
+    fun onlyACompleteNumberHasAnAreaCode() {
+        assertEquals("US-OR", Regions.guessFromNumber("+1 (503) 555-0107"))
+        assertEquals("US-OR", Regions.guessFromNumber("1-503-555-0107"))
+        assertEquals(null, Regions.guessFromNumber("503-5550"))
+        assertEquals(null, Regions.guessFromNumber(""))
+    }
+
+    @Test
     fun aNeverRecordPlaceWins() {
         val store = PlaceStore().apply { hereId = "gym" }
         assertEquals(ConsentAction.Off, store.evaluate("Mom").action)

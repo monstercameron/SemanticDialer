@@ -52,11 +52,28 @@ object Regions {
         "650" to "US-CA", "702" to "US-NV", "707" to "US-CA",
     )
 
-    /** A guess from a North American area code. Mobile numbers move. */
+    private val countryCodes = mapOf(
+        "33" to "FR", "34" to "ES", "39" to "IT", "44" to "GB", "49" to "DE", "52" to "MX", "61" to "AU",
+        "65" to "SG", "81" to "JP", "91" to "IN", "353" to "IE",
+    )
+
+    /** How a number can start when it is dialled to another country. */
+    private val internationalPrefixes = listOf("+", "00", "011")
+
+    /**
+     * A guess from the country code, or from the area code of a North American number. Null when
+     * neither is recognised. Mobile numbers move.
+     */
     fun guessFromNumber(number: String): String? {
-        val digits = number.filter { it.isDigit() }
-        val start = if (digits.length == 11 && digits.startsWith("1")) 1 else 0
-        return if (digits.length >= start + 3) areaCodes[digits.substring(start, start + 3)] else null
+        val dialled = number.filter { it.isDigit() || it == '+' }
+        val prefix = internationalPrefixes.firstOrNull { dialled.startsWith(it) }
+        val digits = dialled.removePrefix(prefix.orEmpty()).filter { it.isDigit() }
+        if (prefix != null && !digits.startsWith("1")) {
+            return countryCodes[digits.take(3)] ?: countryCodes[digits.take(2)]
+        }
+        // Only a complete ten-digit number, with or without the leading 1, has an area code.
+        val national = if (digits.length == 11 && digits.startsWith("1")) digits.drop(1) else digits
+        return if (national.length == 10) areaCodes[national.take(3)] else null
     }
 }
 
