@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texto de las pantallas de llamada. Todos los nombres empiezan por calls_. -->
+<resources>
+    <!-- Quién llama, cuando no hay nombre ni número que mostrar -->
+    <string name="calls_title_hidden">Número oculto</string>
+    <string name="calls_title_conference">Llamada de conferencia</string>
+
+    <!-- Qué está haciendo una llamada -->
+    <string name="calls_status_incoming">Llamada entrante</string>
+    <string name="calls_status_calling">Llamando…</string>
+    <string name="calls_status_active">En llamada</string>
+    <string name="calls_status_on_hold">En espera</string>
+    <!-- %1$s es la duración de la llamada, por ejemplo 3:41. -->
+    <string name="calls_status_on_hold_timed">En espera · %1$s</string>
+    <string name="calls_status_choosing_sim">Elige una SIM</string>
+    <string name="calls_status_ending">Finalizando llamada</string>
+    <!-- Una llamada listada debajo de la que está activa en primer plano. -->
+    <string name="calls_status_connected">Conectada</string>
+    <!-- %1$s es un estado de llamada o un temporizador, %2$s el nombre propio de la SIM: "2:41 · SIM 1". -->
+    <string name="calls_status_with_sim">%1$s · %2$s</string>
+    <!-- Temporizador de llamada para lectores de pantalla. %1$s es la duración en palabras. -->
+    <string name="calls_timer_description">Duración de la llamada: %1$s</string>
+    <!-- Se muestra al abrir una página de llamada cuando no hay ninguna llamada. -->
+    <string name="calls_no_call">No hay ninguna llamada en curso</string>
+
+    <!-- Llamada entrante -->
+    <!-- Lo que ha encontrado el filtrado sobre quien llama. -->
+    <string name="calls_signal_spam">Posible spam</string>
+    <!-- %1$s es el nombre del archivo importado que incluye el número. -->
+    <string name="calls_signal_spam_listed">Posible spam · incluido en %1$s</string>
+    <!-- %1$s es un nombre de una lista importada, %2$s el nombre de ese archivo. -->
+    <string name="calls_signal_listed_name">Figura como %1$s en %2$s</string>
+    <!-- Se muestra mientras algo cubre la pantalla de un teléfono que suena. -->
+    <string name="calls_covered">Algo cubre el teléfono, así que se ignoran los toques</string>
+    <string name="calls_portrait_pause">Pausar la imagen</string>
+    <string name="calls_portrait_play">Reproducir la imagen</string>
+    <string name="calls_incoming_verified">Llamante verificado por la operadora</string>
+    <string name="calls_incoming_verification_failed">La comprobación de la operadora ha fallado: el número podría estar falsificado</string>
+    <string name="calls_incoming_not_in_contacts">No está en tus contactos</string>
+    <string name="calls_incoming_not_in_contacts_verified">No está en tus contactos · Llamante verificado por la operadora</string>
+    <!-- %1$s es el nombre de una provincia o de un país. -->
+    <string name="calls_incoming_region_guess">El número indica %1$s</string>
+    <string name="calls_incoming_region_unknown">Región desconocida</string>
+    <!-- %1$s es lo que se sabe de la región de quien llama, %2$s el nombre del lugar en el que estás. -->
+    <string name="calls_incoming_region_here">%1$s · estás en %2$s</string>
+    <!-- Debajo del nombre en un retrato. %1$s es el tipo de número, por ejemplo Móvil. -->
+    <string name="calls_incoming_kind">%1$s · Llamada entrante</string>
+    <string name="calls_number_mobile">Móvil</string>
+    <string name="calls_number_home">Casa</string>
+    <string name="calls_number_work">Trabajo</string>
+    <string name="calls_incoming_screen">Filtrar</string>
+    <string name="calls_incoming_take_message">Dejar mensaje</string>
+    <string name="calls_incoming_reply">Responder</string>
+    <string name="calls_incoming_answer">Contestar</string>
+    <string name="calls_incoming_decline">Rechazar</string>
+    <string name="calls_incoming_swipe_description">Contestar o rechazar: desliza hacia Contestar o hacia Rechazar</string>
+
+    <!-- Vista previa del tono en llamadas de ejemplo -->
+    <string name="calls_ring_stop">Detener vista previa (aún sin sonido)</string>
+    <string name="calls_ring_silent">Silencio</string>
+    <!-- %1$s es el nombre de un tono. -->
+    <string name="calls_ring_tone">%1$s</string>
+    <!-- %1$s es el nombre de un patrón de vibración. -->
+    <string name="calls_ring_vibration">Vibración %1$s</string>
+    <!-- %1$s es el nombre de un tono, %2$s el nombre de un patrón de vibración. -->
+    <string name="calls_ring_tone_and_vibration">%1$s · Vibración %2$s</string>
+
+    <!-- La llamada en curso -->
+    <string name="calls_control_keypad">Teclado</string>
+    <string name="calls_control_mute">Silenciar</string>
+    <string name="calls_control_speaker">Altavoz</string>
+    <string name="calls_control_record">Grabar</string>
+    <string name="calls_control_hold">Poner en espera</string>
+    <string name="calls_control_add_call">Añadir llamada</string>
+    <string name="calls_control_type_to_speak">Escribir para hablar</string>
+    <string name="calls_control_note">Nota</string>
+    <!-- Lo leen los lectores de pantalla en un botón que todavía no hace nada, y se muestra al pulsarlo. -->
+    <string name="calls_not_enabled">Aún no está activado</string>
+    <string name="calls_not_available_description">No disponible</string>
+    <string name="calls_speaker_only_output_description">La única salida de sonido</string>
+    <string name="calls_speaker_no_output_description">No hay altavoz al que cambiar</string>
+    <string name="calls_end">Colgar</string>
+    <string name="calls_resume">Reanudar</string>
+    <string name="calls_muted_unmute">Silenciado · Quitar silencio</string>
+    <string name="calls_in_this_call">En esta llamada</string>
+    <string name="calls_other_calls">Otras llamadas</string>
+    <string name="calls_swap">Cambiar</string>
+    <string name="calls_merge">Combinar</string>
+    <!-- %1$s es un nombre o un número. -->
+    <string name="calls_split_description">Hablar solo con %1$s</string>
+    <string name="calls_note_description">Nota de la llamada</string>
+    <string name="calls_note_hint">Escribe una nota sobre esta llamada</string>
+
+    <!-- Teclas de un número marcado que esperan tras una pausa. %1$s son las teclas. -->
+    <string name="calls_pause_title">En espera para enviar: %1$s</string>
+    <string name="calls_pause_send">Enviar</string>
+    <string name="calls_pause_cancel">No enviar</string>
+
+    <!-- Teclado en llamada y salidas de sonido -->
+    <string name="calls_keypad_hide">Ocultar</string>
+    <string name="calls_audio_title">Salida de audio</string>
+    <string name="calls_audio_phone">Teléfono</string>
+    <string name="calls_audio_speaker">Altavoz</string>
+    <string name="calls_audio_wired">Auriculares con cable</string>
+    <string name="calls_audio_bluetooth">Bluetooth</string>
+    <string name="calls_audio_other">Otra salida</string>
+
+    <!-- Elegir una SIM -->
+    <string name="calls_sim_title">Elige una SIM</string>
+    <!-- %1$d es la posición de la SIM en la lista. -->
+    <string name="calls_sim_unnamed">SIM %1$d</string>
+    <string name="calls_sim_none">No hay ninguna SIM disponible para esta llamada.</string>
+    <string name="calls_sim_cancel">Cancelar llamada</string>
+
+    <!-- Grabación -->
+    <string name="calls_recording_unavailable_title">Grabación no disponible</string>
+    <string name="calls_recording_unavailable_detail">Este teléfono no ha demostrado que pueda grabar llamadas ni reproducir en ellas el aviso de grabación. No se graba nada.</string>
+    <string name="calls_recording_off_title">No se graba</string>
+    <string name="calls_recording_off_detail">Pulsa Grabar para pedir la grabación</string>
+    <string name="calls_recording_waiting_detail">La grabación puede empezar cuando la llamada esté conectada</string>
+    <string name="calls_recording_telling_title">Avisando</string>
+    <string name="calls_recording_telling_short">La grabación empieza después del aviso.</string>
+    <!-- %1$s es el aviso de grabación que se está reproduciendo. -->
+    <string name="calls_recording_telling_detail">“%1$s” Todavía no se graba.</string>
+    <string name="calls_recording_on_title">Grabando</string>
+    <string name="calls_recording_on_notice">Aviso dado; se han quedado en la línea</string>
+    <string name="calls_recording_on_no_notice">No hay aviso configurado para esta llamada</string>
+    <string name="calls_recording_stopped_title">Grabación detenida</string>
+    <string name="calls_recording_stopped_early">Detenida antes de que terminara el aviso</string>
+    <string name="calls_recording_failed_detail">El aviso no se completó. No se grabó nada.</string>
+    <string name="calls_recording_rules_description">¿Por qué? Abrir las normas de grabación</string>
+    <string name="calls_recording_why_unknown">No se conoce la norma de una de las partes</string>
+    <string name="calls_recording_why_everyone">Al menos una parte necesita el consentimiento de todos</string>
+    <string name="calls_recording_why_one_party">Todas las partes parecen regirse por el consentimiento de una sola parte</string>
+    <string name="calls_recording_why_emergency">Las llamadas de emergencia y sus devoluciones nunca se graban</string>
+    <string name="calls_recording_why_unreadable">No se pudieron leer las normas de grabación guardadas</string>
+    <!-- %1$s es el nombre de un lugar guardado. -->
+    <string name="calls_recording_why_place">La grabación está desactivada en %1$s</string>
+    <!-- %1$s es el nombre de una provincia o de un país. -->
+    <string name="calls_recording_why_region">La grabación está desactivada para las llamadas que implican a %1$s</string>
+    <string name="calls_recording_why_cannot_speak">Este teléfono no puede reproducir el aviso de grabación en una llamada</string>
+    <!-- Por qué no se puede grabar ahora, o por qué se ha detenido sola. -->
+    <string name="calls_recording_pause_saved_data">No se pueden abrir los datos guardados de la app, así que no se puede grabar nada</string>
+    <string name="calls_recording_pause_shizuku">Shizuku no está en ejecución. Abre Configuración para iniciarlo</string>
+    <string name="calls_recording_pause_shizuku_allow">Shizuku no ha permitido Smart Dialer. Abre Configuración para permitirlo</string>
+    <string name="calls_recording_pause_not_tested">Ninguna prueba de audio de llamada en este teléfono ha demostrado que se puedan grabar ambas partes. Ejecútala desde Configuración</string>
+    <string name="calls_recording_pause_output">No se ha demostrado que la grabación funcione con este altavoz o auricular. Vuelve atrás o pruébalo desde Configuración</string>
+    <string name="calls_recording_pause_testing">La grabación espera mientras se ejecuta la prueba de audio de la llamada</string>
+    <string name="calls_recording_pause_capture">El sonido de la llamada ha dejado de llegar. Lo guardado se conserva, marcado como incompleto</string>
+    <string name="calls_recording_pause_storage">No se pudo guardar el sonido. Revisa el espacio libre</string>
+
+    <!-- Filtrado y dejar un mensaje (vista previa) -->
+    <!-- %1$s es el tiempo que el asistente lleva con la llamada. -->
+    <string name="calls_screening_status">Filtrando · %1$s</string>
+    <string name="calls_screening_status_recording">Filtrando · %1$s · Grabando</string>
+    <string name="calls_screening_status_paused">Filtrando · En pausa</string>
+    <string name="calls_message_status">Dejando mensaje · %1$s</string>
+    <string name="calls_message_status_recording">Dejando mensaje · %1$s · Grabando</string>
+    <string name="calls_message_status_paused">Dejando mensaje · En pausa</string>
+    <!-- Lo dice el asistente. %1$s es el aviso de grabación. -->
+    <string name="calls_screening_opening">Hola, esta llamada está siendo filtrada. %1$s</string>
+    <string name="calls_screening_opening_refused">Hola, esta llamada está siendo filtrada. No la voy a grabar.</string>
+    <!-- Lo dice el asistente. %1$s es el aviso de grabación. -->
+    <string name="calls_message_opening">Hola, no puedo atender tu llamada. %1$s</string>
+    <string name="calls_message_opening_refused">Hola, no puedo atender tu llamada.</string>
+    <string name="calls_screening_invitation">¿Quién llama y por qué?</string>
+    <string name="calls_message_invitation">Di tu mensaje ahora, por favor.</string>
+    <string name="calls_message_refusal">No puedo grabar un mensaje. Envía un mensaje de texto o vuelve a llamar. Adiós.</string>
+    <string name="calls_screening_waiting_detail">No se guarda nada. La grabación empieza después del aviso si se quedan en la línea.</string>
+    <string name="calls_screening_listening">Escuchando</string>
+    <string name="calls_screening_paused">Este teléfono no puede hablar en las llamadas, así que el filtrado está en pausa. No se dice ni se graba nada.</string>
+    <string name="calls_message_paused">Este teléfono no puede hablar en las llamadas, así que dejar mensaje está en pausa. No se dice ni se graba nada.</string>
+    <!-- %1$s es el motivo por el que la grabación está desactivada. -->
+    <string name="calls_screening_refused">%1$s. No se graba ni se transcribe. El filtrado se detiene y el teléfono suena con normalidad.</string>
+    <!-- %1$s es el motivo por el que la grabación está desactivada. -->
+    <string name="calls_message_refused">%1$s. No se graba nada. Solo se guarda que llegó esta llamada.</string>
+    <string name="calls_screening_ring_normally">Sonar con normalidad</string>
+    <string name="calls_screening_hang_up">Colgar</string>
+    <string name="calls_screening_report_spam">Reportar spam</string>
+    <string name="calls_screening_reply_who">¿Quién es?</string>
+    <string name="calls_screening_reply_urgent">¿Es urgente?</string>
+    <string name="calls_screening_reply_call_back">Te devuelvo la llamada</string>
+    <string name="calls_screening_reply_message">Deja un mensaje, por favor</string>
+
+    <!-- Transcripción en vivo (vista previa) -->
+    <string name="calls_transcript_back_description">Volver a la llamada</string>
+    <!-- %1$s es la duración de la llamada. -->
+    <string name="calls_transcript_recording">Grabando · %1$s</string>
+    <string name="calls_transcript_telling">Avisando · aún no se graba</string>
+    <string name="calls_transcript_not_recording">No se graba</string>
+    <string name="calls_transcript_waiting">La transcripción empieza después del aviso de grabación.</string>
+    <string name="calls_transcript_off">No hay transcripción mientras la grabación está desactivada.</string>
+    <string name="calls_transcript_no_model">La transcripción en vivo está en pausa: importa un modelo de transcripción en vivo en Datos sin conexión.</string>
+    <string name="calls_transcript_failed">La transcripción en vivo se ha detenido. La grabación continúa.</string>
+    <string name="calls_transcript_check">Revisa la grabación en la pantalla de llamada</string>
+    <string name="calls_transcript_speak_hint">Escribe para hablar en la llamada</string>
+    <string name="calls_transcript_speak_description">Escribir para hablar</string>
+    <string name="calls_transcript_speak_action">Hablar</string>
+    <string name="calls_transcript_you">Tú</string>
+    <string name="calls_transcript_caller">Llamante</string>
+    <string name="calls_transcript_assistant">Asistente</string>
+    <!-- %1$s es quién habló, %2$s el momento de la llamada: "Ada · 0:14". -->
+    <string name="calls_transcript_label">%1$s · %2$s</string>
+    <string name="calls_transcript_peek">Transcripción en vivo</string>
+    <!-- Una frase dicha por alguien. %1$s son sus palabras. -->
+    <string name="calls_transcript_quote">“%1$s”</string>
+    <!-- %1$s es la última línea de la transcripción. -->
+    <string name="calls_transcript_open_description">Abrir transcripción en vivo. %1$s</string>
+
+    <!-- Después de la llamada (vista previa) -->
+    <string name="calls_after_title">Llamada finalizada</string>
+    <!-- %1$s es un nombre o un número, %2$s la duración de la llamada. -->
+    <string name="calls_after_name_and_length">%1$s · %2$s</string>
+    <string name="calls_after_not_recorded">Esta llamada no se grabó, así que no hay transcripción ni resumen.</string>
+    <string name="calls_after_rules">Normas de grabación</string>
+    <string name="calls_after_done">Listo</string>
+    <string name="calls_after_no_summary">No hay resumen de muestra para esta llamada.</string>
+    <string name="calls_after_your_notes">Tus notas</string>
+    <string name="calls_after_notes_hint">Tus notas. Se guardan mientras escribes.</string>
+    <string name="calls_after_summary_made">Resumen generado en este teléfono (muestra)</string>
+    <string name="calls_after_what_was_said">Lo que se dijo</string>
+    <string name="calls_after_call_notes">Notas de la llamada</string>
+    <string name="calls_after_discard">Descartar</string>
+    <plurals name="calls_after_steps_left">
+        <item quantity="one">Próximos pasos · %1$d pendiente</item>
+        <item quantity="many">Próximos pasos · %1$d pendientes</item>
+        <item quantity="other">Próximos pasos · %1$d pendientes</item>
+    </plurals>
+    <string name="calls_after_steps_done">Próximos pasos · todo hecho</string>
+    <string name="calls_after_add_step">Añadir un próximo paso</string>
+    <string name="calls_after_add_step_action">Añadir paso</string>
+    <!-- %1$s es el texto de un próximo paso. -->
+    <string name="calls_after_calendar_description">Añadir “%1$s” al calendario</string>
+    <!-- %1$s es el texto de un próximo paso. -->
+    <string name="calls_after_calendar_note">En el teléfono, “%1$s” se abriría en tu calendario.</string>
+</resources>

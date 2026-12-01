@@ -1,0 +1,458 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texto de feature:settings. Todos los nombres empiezan por settings_. -->
+<resources>
+    <!-- Usado en varias páginas -->
+    <string name="settings_done_action">Hecho</string>
+    <string name="settings_save_action">Guardar</string>
+    <string name="settings_cancel_action">Cancelar</string>
+    <string name="settings_save_failed">No se pudo guardar este cambio.</string>
+    <!-- %1$s es un texto que se muestra entre comillas. -->
+    <string name="settings_quoted">“%1$s”</string>
+    <string name="settings_system_voice">Voz del sistema Android</string>
+    <string name="settings_answering">Contestar llamadas</string>
+    <string name="settings_answer_swipe">Deslizar</string>
+    <string name="settings_answer_tap">Un toque</string>
+
+    <!-- Lista de ajustes -->
+    <string name="settings_home_title">Configuración</string>
+    <string name="settings_home_calls">Llamadas</string>
+    <string name="settings_home_phone">Teléfono</string>
+    <string name="settings_home_system">Sistema</string>
+    <string name="settings_home_unknown_screen">Desconocidos: filtrar automáticamente</string>
+    <string name="settings_home_unknown_ask">Desconocidos: preguntarme</string>
+    <string name="settings_home_unknown_ring">Desconocidos: sonar</string>
+    <string name="settings_home_message_both">Activado para llamadas perdidas y rechazadas</string>
+    <string name="settings_home_message_missed">Activado para llamadas perdidas</string>
+    <string name="settings_home_message_declined">Activado para llamadas rechazadas</string>
+    <string name="settings_home_message_off">Desactivado</string>
+    <string name="settings_home_recording_all">Todas las llamadas</string>
+    <string name="settings_home_recording_contacts">Todos los contactos</string>
+    <string name="settings_home_recording_unknown">Números desconocidos</string>
+    <string name="settings_home_recording_selected">Contactos seleccionados</string>
+    <string name="settings_home_recording_off">No automática</string>
+    <string name="settings_home_recording_rules_supporting">Aviso y consentimiento</string>
+    <string name="settings_home_places">Lugares y etiquetas</string>
+    <string name="settings_home_places_supporting">Etiqueta las llamadas según dónde estabas</string>
+    <string name="settings_home_sounds">Sonidos y vibración</string>
+    <string name="settings_home_sounds_supporting">Tonos y melodías, por persona</string>
+    <string name="settings_home_gestures_supporting">Voltear para silenciar, estilo de contestar</string>
+    <string name="settings_home_portraits">Retratos</string>
+    <string name="settings_home_portraits_supporting">Fotos, GIF y vídeos de personas</string>
+    <string name="settings_home_appearance_supporting">Tema y favoritos</string>
+    <string name="settings_home_data_supporting">Listas de spam y modelos de voz</string>
+    <string name="settings_home_setup">Estado de la configuración</string>
+
+    <!-- Respuestas de texto -->
+    <string name="settings_replies_title">Respuestas de texto</string>
+    <string name="settings_replies_defaults">Para rechazar una llamada</string>
+    <string name="settings_replies_own">Las tuyas, para rechazar una llamada</string>
+    <!-- %1$d es la posición de la respuesta, por ejemplo 2. -->
+    <string name="settings_replies_field">Respuesta %1$d</string>
+    <!-- %1$d es la posición de la respuesta, por ejemplo 2. -->
+    <string name="settings_replies_remove_description">Eliminar respuesta %1$d</string>
+    <string name="settings_replies_add_action">Añadir una respuesta</string>
+    <string name="settings_replies_hint">Las respuestas vacías no se guardan. Si no hay ninguna, vuelven las de la app.</string>
+    <string-array name="settings_default_replies">
+        <item>No puedo hablar ahora. Te devuelvo la llamada.</item>
+        <item>Voy de camino.</item>
+        <item>¿Puedes enviarme un mensaje?</item>
+        <item>Te llamo más tarde.</item>
+    </string-array>
+
+    <!-- Lista de configuración inicial -->
+    <string name="settings_setup_title">Configurar</string>
+    <string name="settings_setup_privacy">Sin permiso de internet. Las llamadas, las grabaciones y las transcripciones se quedan en este teléfono.</string>
+    <string name="settings_setup_for_calls">Necesario para hacer llamadas</string>
+    <string name="settings_setup_for_assistant">Necesario para el asistente</string>
+    <string name="settings_setup_phone_app">App de teléfono predeterminada</string>
+    <string name="settings_setup_contacts">Contactos y registro de llamadas</string>
+    <string name="settings_setup_notifications">Notificaciones</string>
+    <string name="settings_setup_shizuku">Shizuku</string>
+    <string name="settings_setup_audio_test">Prueba de audio de llamada</string>
+    <string name="settings_setup_models">Modelos de voz</string>
+    <!-- %1$d es cuántos tipos de modelo están importados, %2$d cuántos tipos hay. -->
+    <string name="settings_setup_models_count">Importados: %1$d de %2$d</string>
+    <string name="settings_setup_done">Hecho</string>
+    <string name="settings_setup_allowed">Permitido</string>
+    <string name="settings_setup_running">En ejecución</string>
+    <string name="settings_setup_passed">Superada</string>
+    <string name="settings_setup_checking">Aún no comprobado</string>
+    <string name="settings_setup_not_enabled">Aún no activado</string>
+    <string name="settings_setup_not_phone_app">No es la app de teléfono predeterminada</string>
+    <string name="settings_setup_not_allowed">No permitido</string>
+    <string name="settings_setup_not_running">No se está ejecutando desde el último reinicio</string>
+    <string name="settings_setup_no_call_audio">No se pueden escuchar las llamadas de este teléfono</string>
+    <string name="settings_setup_no_speech">La app no puede hablar en las llamadas de este teléfono</string>
+    <string name="settings_setup_waiting">Esperando a algo más de esta lista</string>
+    <!-- %1$s indica qué va mal ("No permitido"), %2$s qué hace al pulsar ("Permitir permiso"). -->
+    <string name="settings_setup_reason_and_fix">%1$s. Toca: %2$s</string>
+    <string name="settings_setup_import_model">Importar un modelo</string>
+    <string name="settings_setup_skip_action">Omitir, solo hacer llamadas</string>
+
+    <!-- Spam y bloqueo -->
+    <string name="settings_blocking_title">Spam y bloqueo</string>
+    <string name="settings_blocking_warn_spam">Avisar de posible spam</string>
+    <string name="settings_blocking_warn_spam_supporting">De tus listas importadas</string>
+    <string name="settings_blocking_block_spam">Bloquear posible spam</string>
+    <string name="settings_blocking_block_spam_supporting">Las llamadas bloqueadas siguen en el historial</string>
+    <string name="settings_blocking_hidden">Bloquear números ocultos</string>
+    <string name="settings_blocking_rules">Reglas, comprobadas de arriba abajo</string>
+    <string name="settings_blocking_contacts_rule">Permitir siempre los contactos</string>
+    <string name="settings_blocking_built_in">Integrada</string>
+    <string name="settings_blocking_numbers">Números bloqueados</string>
+    <string name="settings_blocking_no_numbers">No hay números bloqueados</string>
+    <string name="settings_blocking_add_number">Bloquear un número</string>
+    <string name="settings_blocking_number_field">Número de teléfono</string>
+    <string name="settings_blocking_number_invalid">Usa dígitos, con + al principio para un prefijo de país</string>
+    <string name="settings_blocking_number_repeated">Este número ya está bloqueado</string>
+    <string name="settings_blocking_block_action">Bloquear</string>
+    <!-- %1$s es un número de teléfono. -->
+    <string name="settings_blocking_unblock_description">Desbloquear %1$s</string>
+    <string name="settings_blocking_add_rule_action">Añadir regla</string>
+    <string name="settings_blocking_unreadable">No se pudieron leer las reglas de bloqueo.</string>
+    <!-- %1$s es una regla, por ejemplo "Bloquear desconocidos". -->
+    <string name="settings_blocking_reorder_description">Reordenar: %1$s</string>
+    <string name="settings_blocking_reorder_action">Elegir una dirección</string>
+    <string name="settings_blocking_move_up_action">Subir</string>
+    <string name="settings_blocking_move_down_action">Bajar</string>
+    <!-- %1$s es una regla, %2$d su nueva posición contando desde 1, %3$d cuántas reglas hay. -->
+    <string name="settings_blocking_moved_description">%1$s: posición %2$d de %3$d</string>
+
+    <!-- Títulos de reglas: qué hace una regla y con quién. %1$s es un prefijo de número o un nombre de país. -->
+    <string name="settings_rule_block_prefix">Bloquear prefijo %1$s</string>
+    <string name="settings_rule_block_country">Bloquear llamadas de %1$s</string>
+    <string name="settings_rule_block_unknown">Bloquear desconocidos</string>
+    <string name="settings_rule_block_repeat">Bloquear llamantes repetidos</string>
+    <string name="settings_rule_screen_prefix">Filtrar prefijo %1$s</string>
+    <string name="settings_rule_screen_country">Filtrar llamadas de %1$s</string>
+    <string name="settings_rule_screen_unknown">Filtrar desconocidos</string>
+    <string name="settings_rule_screen_repeat">Filtrar llamantes repetidos</string>
+    <string name="settings_rule_message_prefix">Dejar mensaje del prefijo %1$s</string>
+    <string name="settings_rule_message_country">Dejar mensaje de %1$s</string>
+    <string name="settings_rule_message_unknown">Dejar mensaje de desconocidos</string>
+    <string name="settings_rule_message_repeat">Dejar mensaje de llamantes repetidos</string>
+    <string name="settings_rule_silence_prefix">Silenciar prefijo %1$s</string>
+    <string name="settings_rule_silence_country">Silenciar llamadas de %1$s</string>
+    <string name="settings_rule_silence_unknown">Silenciar desconocidos</string>
+    <string name="settings_rule_silence_repeat">Silenciar llamantes repetidos</string>
+    <string name="settings_rule_allow_prefix">Permitir prefijo %1$s</string>
+    <string name="settings_rule_allow_country">Permitir llamadas de %1$s</string>
+    <string name="settings_rule_allow_unknown">Permitir desconocidos</string>
+    <string name="settings_rule_allow_repeat">Permitir llamantes repetidos</string>
+    <plurals name="settings_rule_repeat_within">
+        <item quantity="one">Dos veces en %1$d minuto</item>
+        <item quantity="many">Dos veces en %1$d minutos</item>
+        <item quantity="other">Dos veces en %1$d minutos</item>
+    </plurals>
+    <!-- %1$s y %2$s son horas del día, por ejemplo "22:00" y "7:00". -->
+    <string name="settings_rule_hours">De %1$s a %2$s</string>
+    <!-- %1$s y %2$s son dos datos de una regla, por ejemplo cómo cuentan las repeticiones y sus horas. -->
+    <string name="settings_rule_detail_both">%1$s · %2$s</string>
+
+    <!-- Editor de reglas -->
+    <string name="settings_rule_new_title">Nueva regla</string>
+    <string name="settings_rule_edit_title">Editar regla</string>
+    <string name="settings_rule_missing">Esta regla ya no está aquí.</string>
+    <string name="settings_rule_when">Cuando una llamada coincida</string>
+    <string name="settings_rule_during">Durante</string>
+    <string name="settings_rule_then">Entonces</string>
+    <string name="settings_rule_match_prefix">El número empieza por</string>
+    <string name="settings_rule_match_country">País</string>
+    <string name="settings_rule_match_unknown">No está en contactos</string>
+    <string name="settings_rule_match_repeat">Llamante repetido</string>
+    <string name="settings_rule_time_any">Cualquier hora</string>
+    <string name="settings_rule_time_nights">Noches</string>
+    <string name="settings_rule_time_work">Horario laboral</string>
+    <string name="settings_rule_time_custom">Personalizado</string>
+    <string name="settings_rule_action_block">Bloquear</string>
+    <string name="settings_rule_action_message">Dejar mensaje</string>
+    <string name="settings_rule_action_silence">Silenciar</string>
+    <string name="settings_rule_action_allow">Permitir</string>
+    <string name="settings_rule_prefix_field">Prefijo</string>
+    <string name="settings_rule_prefix_invalid">Usa dígitos, con + al principio para un prefijo de país</string>
+    <string name="settings_rule_country_field">País</string>
+    <string name="settings_rule_country_unknown">Ningún país tiene este nombre ni este código de dos letras</string>
+    <!-- %1$s es el nombre de un país. -->
+    <string name="settings_rule_country_shared">Una regla de país no puede distinguir las llamadas de %1$s. Usa una regla de prefijo.</string>
+    <string name="settings_rule_from">Desde</string>
+    <string name="settings_rule_to">Hasta</string>
+    <string name="settings_rule_same_times">Las dos horas deben ser distintas.</string>
+    <string name="settings_rule_save_action">Guardar regla</string>
+    <string name="settings_rule_delete_action">Eliminar regla</string>
+    <string name="settings_rule_counting">Contando llamadas anteriores…</string>
+    <string name="settings_rule_count_unavailable">No se pueden contar las llamadas anteriores: no se puede leer el historial de llamadas.</string>
+    <string name="settings_rule_count_none">No habría coincidido con ninguna llamada en los últimos 30 días.</string>
+    <string name="settings_rule_count_none_sample">Llamadas de muestra: no habría coincidido con ninguna llamada en los últimos 30 días.</string>
+    <plurals name="settings_rule_count">
+        <item quantity="one">Habría coincidido con %1$d llamada en los últimos 30 días.</item>
+        <item quantity="many">Habría coincidido con %1$d llamadas en los últimos 30 días.</item>
+        <item quantity="other">Habría coincidido con %1$d llamadas en los últimos 30 días.</item>
+    </plurals>
+    <plurals name="settings_rule_count_sample">
+        <item quantity="one">Llamadas de muestra: habría coincidido con %1$d llamada en los últimos 30 días.</item>
+        <item quantity="many">Llamadas de muestra: habría coincidido con %1$d llamadas en los últimos 30 días.</item>
+        <item quantity="other">Llamadas de muestra: habría coincidido con %1$d llamadas en los últimos 30 días.</item>
+    </plurals>
+
+    <!-- Filtrado de llamadas -->
+    <string name="settings_screening_title">Filtrado de llamadas</string>
+    <string name="settings_screening_unknown_callers">Desconocidos</string>
+    <string name="settings_screening_spam_callers">Posible spam</string>
+    <string name="settings_screening_screen">Filtrar</string>
+    <string name="settings_screening_ask">Preguntarme</string>
+    <string name="settings_screening_ring">Sonar</string>
+    <string name="settings_screening_hang_up">Colgar</string>
+    <string name="settings_screening_assistant">Asistente</string>
+    <string name="settings_screening_voice">Voz</string>
+    <string name="settings_screening_voice_gone">La voz elegida no está importada</string>
+    <string name="settings_screening_script">Lo que dice</string>
+    <string name="settings_screening_script_field">Frase de inicio</string>
+    <string name="settings_screening_script_default">Hola, esta llamada está siendo filtrada y transcrita. ¿Quién llama y por qué?</string>
+    <string name="settings_screening_reply_buttons">Botones de respuesta</string>
+    <!-- El último elemento es la acción de reportar spam; los demás son lo que dice el asistente. -->
+    <string-array name="settings_screening_reply_buttons">
+        <item>¿Quién es?</item>
+        <item>¿Es urgente?</item>
+        <item>Te devuelvo la llamada</item>
+        <item>Deja un mensaje, por favor</item>
+        <item>Reportar spam</item>
+    </string-array>
+    <plurals name="settings_screening_replies_and_spam">
+        <item quantity="one">%1$d respuesta y Reportar spam</item>
+        <item quantity="many">%1$d respuestas y Reportar spam</item>
+        <item quantity="other">%1$d respuestas y Reportar spam</item>
+    </plurals>
+    <string name="settings_screening_transcripts">Transcripciones</string>
+    <string name="settings_screening_live_transcript">Mostrar transcripción en vivo</string>
+    <string name="settings_screening_save_audio">Guardar audio del filtrado</string>
+    <string name="settings_screening_try_action">Probar una llamada de muestra</string>
+
+    <!-- Dejar un mensaje -->
+    <string name="settings_message_title">Dejar mensaje</string>
+    <string name="settings_message_missed">Llamadas perdidas</string>
+    <plurals name="settings_message_answer_after">
+        <item quantity="one">Contestar tras %1$d segundo</item>
+        <item quantity="many">Contestar tras %1$d segundos</item>
+        <item quantity="other">Contestar tras %1$d segundos</item>
+    </plurals>
+    <string name="settings_message_declined">Llamadas rechazadas</string>
+    <string name="settings_message_greeting">Saludo</string>
+    <string name="settings_message_contacts">Contactos</string>
+    <string name="settings_message_contacts_switch">Saludo distinto para contactos</string>
+    <string name="settings_message_optional">Opcional</string>
+    <string name="settings_message_contacts_greeting">Saludo para contactos</string>
+    <string name="settings_message_recorded">Mi grabación</string>
+    <string name="settings_message_not_recorded">Aún no grabado</string>
+    <!-- %1$s es "Mi grabación", %2$s su duración en palabras, por ejemplo "9 segundos". -->
+    <string name="settings_message_recorded_description">%1$s, %2$s</string>
+    <string name="settings_message_spoken">Hablado por el teléfono</string>
+    <string name="settings_message_spoken_supporting">A partir del texto que escribes</string>
+    <string name="settings_message_greeting_field">Texto del saludo</string>
+    <string name="settings_message_contacts_greeting_field">Texto del saludo para contactos</string>
+    <string name="settings_message_play_description">Reproducir saludo</string>
+    <string name="settings_message_pause_description">Pausar saludo</string>
+    <string name="settings_message_contacts_play_description">Reproducir saludo para contactos</string>
+    <string name="settings_message_contacts_pause_description">Pausar saludo para contactos</string>
+    <string name="settings_message_record_action">Grabar un saludo</string>
+    <string name="settings_message_contacts_record_action">Grabar un saludo para contactos</string>
+    <!-- %1$s es un temporizador en marcha, por ejemplo "0:04". -->
+    <string name="settings_message_stop_action">Detener · %1$s</string>
+    <string name="settings_message_simulated">Simulado aquí: no se graba ni se reproduce ningún sonido.</string>
+    <string name="settings_message_no_recorder">Grabar un saludo aún no está activado.</string>
+    <string name="settings_message_recording_started">Grabación iniciada</string>
+    <string name="settings_message_recording_stopped">Grabación detenida</string>
+
+    <!-- Grabación de llamadas -->
+    <string name="settings_recording_title">Grabación de llamadas</string>
+    <string name="settings_recording_law">Algunos lugares exigen el consentimiento de todos. Consulta la ley de tu zona.</string>
+    <string name="settings_recording_automatic">Grabar automáticamente</string>
+    <string name="settings_recording_unknown">Números que no están en contactos</string>
+    <string name="settings_recording_all_contacts">Todos los contactos</string>
+    <string name="settings_recording_selected">Contactos seleccionados</string>
+    <string name="settings_recording_reading_contacts">Leyendo contactos…</string>
+    <string name="settings_recording_no_contacts">No hay contactos entre los que elegir.</string>
+    <string name="settings_recording_notice">Aviso y consentimiento</string>
+    <string name="settings_recording_rules">Normas de grabación por ubicación</string>
+    <string name="settings_recording_rules_supporting">Estas tienen prioridad sobre las opciones de arriba</string>
+    <string name="settings_recording_after">Después de la llamada</string>
+    <string name="settings_recording_transcribe">Crear una transcripción</string>
+    <string name="settings_recording_summarize">Resumir</string>
+    <string name="settings_recording_delete_after">Eliminar grabaciones después de</string>
+    <string name="settings_recording_kept">Nunca. Se conservan hasta que las elimines.</string>
+    <string name="settings_recording_never">Nunca</string>
+    <plurals name="settings_recording_days">
+        <item quantity="one">%1$d día</item>
+        <item quantity="many">%1$d días</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
+    <plurals name="settings_recording_years">
+        <item quantity="one">%1$d año</item>
+        <item quantity="many">%1$d años</item>
+        <item quantity="other">%1$d años</item>
+    </plurals>
+
+    <!-- Datos sin conexión -->
+    <string name="settings_data_title">Datos sin conexión</string>
+    <string name="settings_data_offline">Esta app no puede conectarse. Importa archivos que descargues tú mismo.</string>
+    <string name="settings_data_sample">Página de muestra: no se lee ni se escribe ningún archivo.</string>
+    <string name="settings_data_import_action">Importar</string>
+    <string name="settings_data_models">Voz y resúmenes</string>
+    <string name="settings_data_model_live">Modelo de transcripción en vivo</string>
+    <string name="settings_data_model_transcription">Modelo de transcripción</string>
+    <string name="settings_data_model_voice">Voz</string>
+    <string name="settings_data_model_summary">Modelo de resumen</string>
+    <string name="settings_data_not_imported">No importado</string>
+    <string name="settings_data_sample_import">Importación de muestra, no se leyó ningún archivo</string>
+    <!-- %1$s es el nombre de un modelo, %2$s su tamaño, por ejemplo "380 MB". -->
+    <string name="settings_data_model_imported">%1$s · %2$s</string>
+    <!-- %1$s es un porcentaje, por ejemplo "40 %". -->
+    <string name="settings_data_importing_progress">Importando: %1$s</string>
+    <string name="settings_data_pick_files_action">Elegir archivos</string>
+    <string name="settings_data_pick_folder_action">Elegir una carpeta</string>
+    <string name="settings_data_import_again_action">Importar de nuevo</string>
+    <string name="settings_data_cancel_import_action">Detener importación</string>
+    <string name="settings_data_delete_model_action">Eliminar modelo</string>
+    <string name="settings_data_unknown_files">Estos no son archivos de un modelo que la app conozca. No se importó nada.</string>
+    <!-- %1$s es una lista de nombres de archivo, uno en cada línea. -->
+    <string name="settings_data_missing_files">No importado. Faltan estos archivos:\n%1$s</string>
+    <!-- %1$s es el nombre de un archivo. -->
+    <string name="settings_data_damaged_file">No importado. Este archivo está dañado o es de otra versión: %1$s</string>
+    <!-- %1$s es el espacio necesario, %2$s el espacio libre, por ejemplo "2,6 GB" y "1 GB". -->
+    <string name="settings_data_no_space">No hay espacio suficiente. Necesario: %1$s. Libre: %2$s.</string>
+    <string name="settings_data_unreadable_files">No se pudieron copiar los archivos. No se importó nada.</string>
+    <string name="settings_data_model_in_use">Este modelo se está usando ahora. Inténtalo más tarde.</string>
+    <string name="settings_data_not_deleted">No se pudo eliminar el modelo.</string>
+    <!-- %1$s es el nombre de un tipo de modelo, por ejemplo "Modelo de resumen". -->
+    <string name="settings_data_announce_imported">Importado: %1$s</string>
+    <!-- %1$s es el nombre de un tipo de modelo. -->
+    <string name="settings_data_announce_deleted">Eliminado: %1$s</string>
+    <!-- %1$s es el nombre de un tipo de modelo. -->
+    <string name="settings_data_announce_failed">Algo salió mal: %1$s</string>
+    <string name="settings_data_lists">Listas de números</string>
+    <string name="settings_data_spam_list">Lista de spam</string>
+    <string name="settings_data_caller_names">Nombres de llamantes</string>
+    <string name="settings_data_none">Ninguno</string>
+    <string name="settings_data_importing">Importando…</string>
+    <string name="settings_data_list_unreadable">No se pudo leer ese archivo. No cambió nada.</string>
+    <!-- %1$s es un recuento de números con su palabra, por ejemplo "41.200 números". -->
+    <string name="settings_data_sample_list_import">Importación de muestra hace un momento · %1$s</string>
+    <string name="settings_data_imported_today">Importado hoy</string>
+    <plurals name="settings_data_imported_days">
+        <item quantity="one">Importado hace %1$d día</item>
+        <item quantity="many">Importado hace %1$d días</item>
+        <item quantity="other">Importado hace %1$d días</item>
+    </plurals>
+    <!-- %1$s es el recuento escrito con el separador de miles de la configuración regional, por ejemplo "41.200". -->
+    <plurals name="settings_data_numbers">
+        <item quantity="one">%1$s número</item>
+        <item quantity="many">%1$s números</item>
+        <item quantity="other">%1$s números</item>
+    </plurals>
+    <plurals name="settings_data_rows_skipped">
+        <item quantity="one">%1$d fila omitida</item>
+        <item quantity="many">%1$d filas omitidas</item>
+        <item quantity="other">%1$d filas omitidas</item>
+    </plurals>
+    <!-- %1$s y %2$s son dos datos de una lista importada. -->
+    <string name="settings_data_both">%1$s · %2$s</string>
+    <string name="settings_data_backup">Copia de seguridad</string>
+    <string name="settings_data_export">Exportar todo</string>
+    <string name="settings_data_import_backup">Importar una copia de seguridad</string>
+    <string name="settings_data_encrypted_file">Archivo cifrado</string>
+    <string name="settings_data_import_asks">Combinar o reemplazar, preguntando cada vez</string>
+    <string name="settings_data_export_action">Exportar</string>
+    <string name="settings_data_include_recordings">Incluir grabaciones</string>
+    <string name="settings_data_one_file">Un archivo cifrado</string>
+    <string name="settings_data_passphrase_field">Frase de contraseña</string>
+    <!-- %1$d es el número mínimo de caracteres permitidos. -->
+    <string name="settings_data_passphrase_rule">Al menos %1$d caracteres. Una frase de contraseña perdida no se puede recuperar.</string>
+    <string name="settings_data_models_unused">Los modelos importados se guardan para más adelante: las transcripciones, los resúmenes y la voz del asistente aún no están activados.</string>
+    <string name="settings_data_merge">Combinar con lo que hay en este teléfono</string>
+    <string name="settings_data_replace">Reemplazar lo que hay en este teléfono</string>
+    <string name="settings_data_exporting">Exportando…</string>
+    <string name="settings_data_exported">El archivo se ha guardado.</string>
+    <string name="settings_data_merged">La copia de seguridad se ha combinado.</string>
+    <string name="settings_data_replaced">La copia de seguridad ha reemplazado lo que había aquí.</string>
+    <string name="settings_data_wrong_passphrase">Esa frase de contraseña no abre el archivo. No cambió nada.</string>
+    <string name="settings_data_damaged_backup">El archivo no es una copia de seguridad o está dañado. No cambió nada.</string>
+    <string name="settings_data_backup_failed">No funcionó. No cambió nada.</string>
+    <string name="settings_data_simulated_export_with">Exportación simulada con grabaciones. No se escribió ningún archivo.</string>
+    <string name="settings_data_simulated_export_without">Exportación simulada sin grabaciones. No se escribió ningún archivo.</string>
+    <string name="settings_data_simulated_merge">Combinación simulada. No se leyó ningún archivo.</string>
+    <string name="settings_data_simulated_replace">Reemplazo simulado. No se leyó ningún archivo.</string>
+
+    <!-- Gestos -->
+    <string name="settings_gestures_title">Gestos</string>
+    <string name="settings_gestures_motion">Movimiento</string>
+    <string name="settings_gestures_flip">Voltear para silenciar</string>
+    <string name="settings_gestures_flip_supporting">Colócalo boca abajo mientras suena</string>
+    <string name="settings_gestures_pocket">Protección de bolsillo</string>
+    <string name="settings_gestures_pocket_supporting">Ignorar toques cuando está cubierto</string>
+    <string name="settings_gestures_preview_action">Vista previa</string>
+
+    <!-- Apariencia -->
+    <string name="settings_appearance_title">Apariencia</string>
+    <string name="settings_appearance_theme">Tema</string>
+    <string name="settings_appearance_theme_system">Sistema</string>
+    <string name="settings_appearance_theme_light">Claro</string>
+    <string name="settings_appearance_theme_dark">Oscuro</string>
+    <string name="settings_appearance_source">Origen del color</string>
+    <string name="settings_appearance_source_wallpaper">Fondo de pantalla</string>
+    <string name="settings_appearance_source_chosen">Color elegido</string>
+    <string name="settings_appearance_color">Color</string>
+    <string name="settings_appearance_second_color">Segundo color</string>
+    <!-- %1$s es el nombre de un color. -->
+    <string name="settings_appearance_color_description">Color: %1$s</string>
+    <!-- %1$s es el nombre de un color. -->
+    <string name="settings_appearance_second_color_description">Segundo color: %1$s</string>
+    <string name="settings_appearance_blue">Azul</string>
+    <string name="settings_appearance_green">Verde</string>
+    <string name="settings_appearance_violet">Violeta</string>
+    <string name="settings_appearance_orange">Naranja</string>
+    <string name="settings_appearance_rose">Rosa</string>
+    <string name="settings_appearance_using_seed">Usando tu color elegido en lugar del fondo de pantalla.</string>
+    <string name="settings_appearance_wallpaper">Los colores siguen tu fondo de pantalla. Elegir un color o un estilo los reemplaza.</string>
+    <string name="settings_appearance_style">Estilo de color</string>
+    <string name="settings_appearance_style_tonal">Tonal</string>
+    <string name="settings_appearance_style_expressive">Expresivo</string>
+    <string name="settings_appearance_style_vibrant">Vibrante</string>
+    <string name="settings_appearance_style_neutral">Neutro</string>
+    <string name="settings_appearance_favorites">Favoritos</string>
+    <string name="settings_appearance_favorites_row">Fila desplazable</string>
+    <string name="settings_appearance_favorites_grid">Cuadrícula</string>
+    <string name="settings_appearance_in_call">Botones durante la llamada</string>
+    <string name="settings_appearance_in_call_four">Cuatro en fila</string>
+    <string name="settings_appearance_in_call_pills">Píldoras grandes</string>
+    <string name="settings_appearance_roles">Roles de color</string>
+    <string name="settings_appearance_role_primary">Primario</string>
+    <string name="settings_appearance_role_primary_container">Contenedor primario</string>
+    <string name="settings_appearance_role_secondary">Secundario</string>
+    <string name="settings_appearance_role_secondary_container">Contenedor secundario</string>
+    <string name="settings_appearance_role_tertiary">Terciario</string>
+    <string name="settings_appearance_role_tertiary_container">Contenedor terciario</string>
+    <string name="settings_appearance_role_error">Error</string>
+    <string name="settings_appearance_role_error_container">Contenedor de error</string>
+    <string name="settings_appearance_role_surface">Superficie</string>
+    <string name="settings_appearance_role_surface_high">Contenedor de superficie alto</string>
+    <string name="settings_appearance_role_answer">Contestar</string>
+    <string name="settings_appearance_role_warning">Advertencia</string>
+    <string name="settings_appearance_type">Escala tipográfica</string>
+    <!-- %1$s es el nombre de un estilo de texto, %2$s su tamaño, por ejemplo "Título grande" y "22". -->
+    <string name="settings_appearance_type_sample">%1$s · %2$s</string>
+    <string name="settings_appearance_type_display_small">Display pequeño</string>
+    <string name="settings_appearance_type_headline_medium">Titular mediano</string>
+    <string name="settings_appearance_type_title_large">Título grande</string>
+    <string name="settings_appearance_type_title_medium">Título mediano</string>
+    <string name="settings_appearance_type_body_large">Cuerpo grande</string>
+    <string name="settings_appearance_type_body_medium">Cuerpo mediano</string>
+    <string name="settings_appearance_type_label_large">Etiqueta grande</string>
+    <string name="settings_appearance_type_label_small">Etiqueta pequeña</string>
+    <string name="settings_appearance_shapes">Formas en movimiento</string>
+    <string name="settings_appearance_sample_filled">Relleno</string>
+    <string name="settings_appearance_sample_tonal">Tonal</string>
+    <string name="settings_appearance_sample_answer">Contestar</string>
+    <string name="settings_appearance_sample_decline">Rechazar</string>
+    <string name="settings_appearance_sample_mute">Silenciar</string>
+    <string name="settings_appearance_sample_speaker">Altavoz</string>
+    <string name="settings_appearance_sample_hold">En espera</string>
+</resources>
