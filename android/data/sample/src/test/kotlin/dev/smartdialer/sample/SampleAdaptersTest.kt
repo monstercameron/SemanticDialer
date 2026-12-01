@@ -289,6 +289,18 @@ class SampleAdaptersTest {
     }
 
     @Test
+    fun keepsAPatternRule() = runTest {
+        val app = AppState()
+        val repositories = sample(app).repositories
+        val rule = CallRule(RuleId("sample:rule-8"), RuleMatch.Pattern("+1 900 *"), RuleAction.Block)
+
+        repositories.rules.update { it.copy(rules = it.rules + rule) }
+
+        assertEquals(rule, repositories.rules.rules().first().rules.last())
+        assertEquals("+1 900 *", app.settings.rules.last().value)
+    }
+
+    @Test
     fun everyGroupOfSettingsReadsBackWhatWasSaved() = runTest {
         val app = AppState()
         val settings = sample(app).repositories.settings

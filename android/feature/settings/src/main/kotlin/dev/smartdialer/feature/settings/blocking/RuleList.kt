@@ -9,6 +9,7 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.DragIndicator
+import androidx.compose.material.icons.rounded.Pattern
 import androidx.compose.material.icons.rounded.PersonSearch
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Repeat
@@ -53,6 +54,7 @@ private val CallRule.icon: ImageVector
     } else {
         when (match) {
             is RuleMatch.Prefix -> Icons.Rounded.Tag
+            is RuleMatch.Pattern -> Icons.Rounded.Pattern
             is RuleMatch.Country -> Icons.Rounded.Public
             RuleMatch.NotInContacts -> Icons.Rounded.PersonSearch
             is RuleMatch.Repeat -> Icons.Rounded.Repeat

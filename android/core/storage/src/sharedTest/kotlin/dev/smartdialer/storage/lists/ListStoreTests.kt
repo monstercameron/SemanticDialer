@@ -150,6 +150,29 @@ abstract class ListStoreTests {
     }
 
     @Test
+    fun aDoNotCallRegistryIsKeptApartFromSpam() = runTest {
+        val rig = newRig().open()
+        val registry = rig.imported("4155550112\n+1 900*\n", NumberListKind.DoNotCall, "registry.csv")
+
+        assertEquals(1, registry.numbers)
+        assertEquals(0, registry.prefixes)
+        assertEquals(1, registry.invalid)
+        val found = rig.identify("(415) 555-0112")
+        assertEquals(registry.id, found.doNotCall?.list)
+        assertEquals("registry.csv", found.doNotCall?.sourceName)
+        assertNull(found.spam)
+        assertNull(found.callerName)
+        assertEquals(ListedCaller.Nothing, rig.identify("4155550112", ContactStatus.Contact))
+        assertEquals(listOf(NumberListKind.DoNotCall), rig.all().map { it.kind })
+
+        rig.lists.close()
+        rig.open()
+        assertEquals(registry.id, rig.identify("4155550112").doNotCall?.list)
+        assertTrue(rig.lists.delete(registry.id))
+        assertEquals(ListedCaller.Nothing, rig.identify("4155550112"))
+    }
+
+    @Test
     fun contactsEmergencyNumbersAndShortCodesNeverMatch() = runTest {
         val rig = newRig().open()
         rig.imported("4155550112,Mum\n+1911555*\n+1112555*\n", NumberListKind.CallerNames)

@@ -55,6 +55,7 @@ internal fun RuleEditor(
     // An untouched empty field is not yet a mistake.
     val error = state.problem
         ?.takeIf { it != RuleProblem.PrefixEmpty && it != RuleProblem.CountryEmpty }
+        ?.takeIf { it != RuleProblem.PatternEmpty }
         ?.takeIf { it != RuleProblem.SameTimes }
     when (draft.match) {
         MatchKind.Prefix -> ValueField(
@@ -63,6 +64,14 @@ internal fun RuleEditor(
             error = error?.let { stringResource(R.string.settings_rule_prefix_invalid) },
             leftToRight = true,
         ) { typed -> onChange { it.copy(prefix = typed) } }
+
+        MatchKind.Pattern -> ValueField(
+            draft.pattern,
+            stringResource(R.string.settings_rule_pattern_field),
+            error = error?.patternError?.let { stringResource(it) },
+            help = stringResource(R.string.settings_rule_pattern_help),
+            leftToRight = true,
+        ) { typed -> onChange { it.copy(pattern = typed) } }
 
         MatchKind.Country -> {
             val found = countries.find(draft.country)?.let { isolate(countries.name(it)) }
@@ -172,9 +181,22 @@ private fun DeleteRule(onDelete: () -> Unit) {
 private val MatchKind.label: Int
     get() = when (this) {
         MatchKind.Prefix -> R.string.settings_rule_match_prefix
+        MatchKind.Pattern -> R.string.settings_rule_match_pattern
         MatchKind.Country -> R.string.settings_rule_match_country
         MatchKind.NotInContacts -> R.string.settings_rule_match_unknown
         MatchKind.Repeat -> R.string.settings_rule_match_repeat
+    }
+
+/** What to say under the pattern field, or null for a problem that is not the pattern's. */
+private val RuleProblem.patternError: Int?
+    get() = when (this) {
+        RuleProblem.PatternTooLong -> R.string.settings_rule_pattern_too_long
+        RuleProblem.PatternTooManyChoices -> R.string.settings_rule_pattern_too_many
+        RuleProblem.PatternCharacter -> R.string.settings_rule_pattern_character
+        RuleProblem.PatternPlus -> R.string.settings_rule_pattern_plus
+        RuleProblem.PatternSet -> R.string.settings_rule_pattern_set
+        RuleProblem.PatternNoDigit -> R.string.settings_rule_pattern_no_digit
+        else -> null
     }
 
 private val ScheduleKind.label: Int

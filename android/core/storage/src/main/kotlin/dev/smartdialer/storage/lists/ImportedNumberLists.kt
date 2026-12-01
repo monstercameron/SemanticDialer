@@ -64,6 +64,7 @@ private const val REMOVED_AT_ONCE = 5_000
 private fun code(kind: NumberListKind): Long = when (kind) {
     NumberListKind.Spam -> 1
     NumberListKind.CallerNames -> 2
+    NumberListKind.DoNotCall -> 3
 }
 
 private fun kindOf(code: Long): NumberListKind? = NumberListKind.entries.firstOrNull { code(it) == code }

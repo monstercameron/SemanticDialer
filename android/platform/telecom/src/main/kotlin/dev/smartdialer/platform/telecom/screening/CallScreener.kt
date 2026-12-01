@@ -118,6 +118,7 @@ class CallScreener(
                 likelySpam = likelySpam,
                 spamSource = listed.spam?.sourceName.takeIf { likelySpam },
                 listedName = listed.callerName,
+                doNotCall = listed.doNotCall,
             ),
         )
     }

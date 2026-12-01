@@ -14,6 +14,7 @@ import dev.smartdialer.model.UnknownCallerAction
 import dev.smartdialer.platform.telecom.CALLER
 import dev.smartdialer.platform.telecom.EMERGENCY
 import dev.smartdialer.platform.telecom.Phone
+import dev.smartdialer.platform.telecom.registered
 import dev.smartdialer.platform.telecom.spam
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
@@ -23,6 +24,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
@@ -215,6 +217,35 @@ class CallScreenerTest {
         phone.data.lists = { error("damaged") }
 
         assertEquals(CallTreatment.Ring, phone.screener.screen(phone.incoming()).treatment)
+    }
+
+    @Test
+    fun aDoNotCallMatchIsShownAndChangesNothing() = runTest {
+        // Spam blocking and warnings are on, which a registry entry must not set off.
+        val phone = phone(this, BlockingConfig())
+        phone.data.lists = { registered("registry.csv") }
+
+        val verdict = phone.screener.screen(phone.incoming())
+
+        assertEquals(CallTreatment.Ring, verdict.treatment)
+        assertEquals(RuleReason.NothingMatched, verdict.reason)
+        assertFalse(verdict.signals.likelySpam)
+        assertEquals("registry.csv", verdict.signals.doNotCall?.sourceName)
+
+        phone.contacts.add(CALLER)
+        assertNull(phone.screener.screen(phone.incoming()).signals.doNotCall)
+    }
+
+    @Test
+    fun blocksForAPatternRule() = runTest {
+        val rule = CallRule(RuleId("pattern"), RuleMatch.Pattern("+1 415 555 ????"), RuleAction.Block)
+        val phone = phone(this, BlockingConfig(rules = listOf(rule)))
+
+        val verdict = phone.screener.screen(phone.incoming())
+
+        assertEquals(CallTreatment.Block, verdict.treatment)
+        assertEquals(RuleReason.Rule(RuleId("pattern")), verdict.reason)
+        assertEquals(CallTreatment.Ring, phone.screener.screen(phone.incoming(null, hidden = true)).treatment)
     }
 
     @Test

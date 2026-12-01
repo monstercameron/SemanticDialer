@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Text of feature:settings. Every name starts with settings_. How to add text:
      docs/i18n-and-a11y.md. -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Used by several pages -->
     <string name="settings_done_action">Done</string>
     <string name="settings_save_action">Save</string>
@@ -121,22 +121,27 @@
 
     <!-- Rule titles: what a rule does and to whom. %1$s is a number prefix or a country name. -->
     <string name="settings_rule_block_prefix">Block prefix %1$s</string>
+    <string name="settings_rule_block_pattern">Block numbers like %1$s</string>
     <string name="settings_rule_block_country">Block calls from %1$s</string>
     <string name="settings_rule_block_unknown">Block unknown callers</string>
     <string name="settings_rule_block_repeat">Block repeat callers</string>
     <string name="settings_rule_screen_prefix">Screen prefix %1$s</string>
+    <string name="settings_rule_screen_pattern">Screen numbers like %1$s</string>
     <string name="settings_rule_screen_country">Screen calls from %1$s</string>
     <string name="settings_rule_screen_unknown">Screen unknown callers</string>
     <string name="settings_rule_screen_repeat">Screen repeat callers</string>
     <string name="settings_rule_message_prefix">Take a message from prefix %1$s</string>
+    <string name="settings_rule_message_pattern">Take a message from numbers like %1$s</string>
     <string name="settings_rule_message_country">Take a message from %1$s</string>
     <string name="settings_rule_message_unknown">Take a message from unknown callers</string>
     <string name="settings_rule_message_repeat">Take a message from repeat callers</string>
     <string name="settings_rule_silence_prefix">Silence prefix %1$s</string>
+    <string name="settings_rule_silence_pattern">Silence numbers like %1$s</string>
     <string name="settings_rule_silence_country">Silence calls from %1$s</string>
     <string name="settings_rule_silence_unknown">Silence unknown callers</string>
     <string name="settings_rule_silence_repeat">Silence repeat callers</string>
     <string name="settings_rule_allow_prefix">Allow prefix %1$s</string>
+    <string name="settings_rule_allow_pattern">Allow numbers like %1$s</string>
     <string name="settings_rule_allow_country">Allow calls from %1$s</string>
     <string name="settings_rule_allow_unknown">Allow unknown callers</string>
     <string name="settings_rule_allow_repeat">Allow repeat callers</string>
@@ -157,6 +162,7 @@
     <string name="settings_rule_during">During</string>
     <string name="settings_rule_then">Then</string>
     <string name="settings_rule_match_prefix">Number starts with</string>
+    <string name="settings_rule_match_pattern">Number pattern</string>
     <string name="settings_rule_match_country">Country</string>
     <string name="settings_rule_match_unknown">Not in contacts</string>
     <string name="settings_rule_match_repeat">Repeat caller</string>
@@ -170,6 +176,15 @@
     <string name="settings_rule_action_allow">Allow</string>
     <string name="settings_rule_prefix_field">Prefix</string>
     <string name="settings_rule_prefix_invalid">Use digits, with + at the start for a country code</string>
+    <string name="settings_rule_pattern_field">Pattern</string>
+    <!-- The symbols are typed as shown and are not translated. -->
+    <string name="settings_rule_pattern_help" tools:ignore="TypographyDashes">Fits the whole number. ? is one digit, * any digits, [2-4] one of these, [^0] any but these, | or. Start with + for a country code.</string>
+    <string name="settings_rule_pattern_too_long">The pattern is too long</string>
+    <string name="settings_rule_pattern_too_many">Join at most 8 patterns with |</string>
+    <string name="settings_rule_pattern_character">Use only digits, spaces, hyphens, + ? * [ ] ^ and |</string>
+    <string name="settings_rule_pattern_plus">Put + only at the start of a pattern</string>
+    <string name="settings_rule_pattern_set" tools:ignore="TypographyDashes">Between [ and ] put digits or ranges such as 2-4</string>
+    <string name="settings_rule_pattern_no_digit">Each pattern needs a digit, ? or [ ]</string>
     <string name="settings_rule_country_field">Country</string>
     <string name="settings_rule_country_unknown">No country has this name or two-letter code</string>
     <!-- %1$s is a country name. -->
@@ -330,6 +345,8 @@
     <string name="settings_data_lists">Number lists</string>
     <string name="settings_data_spam_list">Spam list</string>
     <string name="settings_data_caller_names">Caller names</string>
+    <string name="settings_data_do_not_call">Do-not-call registry</string>
+    <string name="settings_data_do_not_call_meaning">A do-not-call registry file lists numbers registered as not wanting sales calls. A match is only that fact: it does not mean a caller is spam, and it never blocks, silences or screens a call.</string>
     <string name="settings_data_none">None</string>
     <string name="settings_data_importing">Importing…</string>
     <string name="settings_data_list_unreadable">That file could not be read. Nothing changed.</string>

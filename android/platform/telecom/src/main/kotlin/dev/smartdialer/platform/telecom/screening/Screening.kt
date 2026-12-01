@@ -2,6 +2,7 @@
 
 package dev.smartdialer.platform.telecom.screening
 
+import dev.smartdialer.domain.lists.ListMatch
 import dev.smartdialer.domain.lists.ListedName
 import dev.smartdialer.domain.rules.ContactStatus
 import dev.smartdialer.domain.rules.RuleReason
@@ -64,6 +65,12 @@ data class CallSignals(
     val spamSource: String? = null,
     /** A name from an imported list. It is not a contact's name, so show its source with it. */
     val listedName: ListedName? = null,
+    /**
+     * The number is on a do-not-call registry the user imported; the match names the file. It means
+     * only that the number is registered there. It is not a spam warning, and it never changes what
+     * happens to the call. Never set for a contact.
+     */
+    val doNotCall: ListMatch? = null,
 )
 
 /** What happens to a ringing call. */

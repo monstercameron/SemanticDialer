@@ -111,6 +111,32 @@ class SettingsBehaviorTest {
     }
 
     @Test
+    fun aPatternRuleIsCheckedAndSaved() {
+        sample.show(compose, Page.Rule)
+        compose.onNodeWithText("Number pattern").performClick()
+
+        compose.onNodeWithText("Pattern").performTextReplacement("(900)*")
+        compose.onNodeWithText("Save rule").performScrollTo().assertIsNotEnabled()
+
+        compose.onNodeWithText("Pattern").performScrollTo().performTextReplacement("+1 900 *")
+        compose.onNodeWithText("Save rule").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        val saved = runBlocking { sample.data.rules.rules().first().rules }
+        assertEquals(listOf(RuleMatch.Pattern("+1 900 *")), saved.map { it.match })
+    }
+
+    @Test
+    fun theDoNotCallRegistryRowSaysWhatAMatchMeans() {
+        sample.show(compose, Page.OfflineData)
+
+        compose.onNodeWithText("Do-not-call registry").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("never blocks, silences or screens a call", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
     fun aRealPageThatIsNotEnabledOffersOnlyASample() {
         val real = SettingsPageHarness(DataOrigin.Real)
         real.show(compose, Page.Blocking)

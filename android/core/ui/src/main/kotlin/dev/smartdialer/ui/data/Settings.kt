@@ -11,6 +11,7 @@ enum class RuleMatch(val label: String) {
     Country("Country"),
     NotInContacts("Not in contacts"),
     Repeat("Repeat caller"),
+    Pattern("Number pattern"),
 }
 
 enum class RuleTime(val label: String, val note: String?) {
@@ -44,6 +45,7 @@ data class CallRule(
                 RuleMatch.Country -> "calls from $value"
                 RuleMatch.NotInContacts -> "unknown callers"
                 RuleMatch.Repeat -> "repeat callers"
+                RuleMatch.Pattern -> "numbers like $value"
             }
             // "Take a message from calls from X" would repeat itself.
             val short = if (action == RuleAction.TakeMessage) subject.removePrefix("calls from ") else subject

@@ -33,6 +33,22 @@ class RuleDraftTest {
     }
 
     @Test
+    fun aPatternIsCheckedBeforeItCanBeSaved() {
+        val draft = RuleDraft(match = MatchKind.Pattern)
+        listOf(
+            " " to RuleProblem.PatternEmpty,
+            "*" to RuleProblem.PatternNoDigit,
+            "1+900" to RuleProblem.PatternPlus,
+            "(900)*" to RuleProblem.PatternCharacter,
+            "[9-1]" to RuleProblem.PatternSet,
+            "1".repeat(101) to RuleProblem.PatternTooLong,
+            List(9) { "1" }.joinToString("|") to RuleProblem.PatternTooManyChoices,
+        ).forEach { (typed, expected) -> assertEquals(typed, expected, problem(draft.copy(pattern = typed))) }
+        val valid = rule(draft.copy(pattern = " +1 900 * | +1 976 * "))
+        assertEquals(RuleMatch.Pattern("+1 900 * | +1 976 *"), valid.match)
+    }
+
+    @Test
     fun aCountryIsFoundByNameOrCode() {
         val draft = RuleDraft(match = MatchKind.Country)
         assertEquals(RuleProblem.CountryEmpty, problem(draft))
@@ -75,6 +91,7 @@ class RuleDraftTest {
         val ownHours = RuleSchedule.Custom(TimeWindow(LocalTime.of(1, 0), LocalTime.of(2, 30)))
         val saved = listOf(
             CallRule(id, RuleMatch.Prefix("+44"), RuleAction.Silence, RuleSchedule.Nights),
+            CallRule(id, RuleMatch.Pattern("+44 7[4-5]*"), RuleAction.Block),
             CallRule(id, RuleMatch.Country(RegionCode("FR")), RuleAction.TakeMessage, RuleSchedule.WorkHours),
             CallRule(id, RuleMatch.Repeat(Duration.ofMinutes(9)), RuleAction.Allow),
             CallRule(id, RuleMatch.NotInContacts, RuleAction.Screen, ownHours),

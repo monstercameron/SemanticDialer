@@ -449,6 +449,7 @@ internal val placeLayout = Layout<Place>(
 
 private fun writeMatch(match: RuleMatch): Fields = when (match) {
     is RuleMatch.Prefix -> mapOf("type" to "prefix", "prefix" to match.prefix)
+    is RuleMatch.Pattern -> mapOf("type" to "pattern", "pattern" to match.pattern)
     is RuleMatch.Country -> mapOf("type" to "country", "country" to match.country.value)
     RuleMatch.NotInContacts -> mapOf("type" to "notInContacts")
     is RuleMatch.Repeat -> mapOf("type" to "repeat", "within" to time(match.within))
@@ -456,6 +457,7 @@ private fun writeMatch(match: RuleMatch): Fields = when (match) {
 
 private fun readMatch(fields: Fields): RuleMatch = when (fields.text("type")) {
     "prefix" -> RuleMatch.Prefix(fields.text("prefix"))
+    "pattern" -> RuleMatch.Pattern(fields.text("pattern"))
     "country" -> RuleMatch.Country(RegionCode(fields.text("country")))
     "notInContacts" -> RuleMatch.NotInContacts
     "repeat" -> RuleMatch.Repeat(fields.duration("within"))

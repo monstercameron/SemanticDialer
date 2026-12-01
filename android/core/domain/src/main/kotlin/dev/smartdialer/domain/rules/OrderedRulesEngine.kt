@@ -97,10 +97,17 @@ class OrderedRulesEngine : RulesEngine {
     private fun matches(rule: CallRule, call: IncomingCall, number: PhoneNumber?, context: RuleContext): Boolean =
         when (val match = rule.match) {
             is RuleMatch.Prefix -> number != null && startsWithPrefix(number, match.prefix, context.home)
+            is RuleMatch.Pattern -> number != null && fitsPattern(number, match.pattern, context.home)
             is RuleMatch.Country -> number != null && isFrom(number, match.country, context.home)
             RuleMatch.NotInContacts -> context.contact != ContactStatus.Contact
             is RuleMatch.Repeat -> number != null && calledBefore(call, number, match.within, context)
         }
+
+    /** Text that is not a pattern, such as one damaged in a file, fits nothing, so the call rings. */
+    private fun fitsPattern(number: PhoneNumber, text: String, home: DiallingPlan?): Boolean {
+        val read = NumberPattern.read(text) as? PatternRead.Valid ?: return false
+        return read.pattern.matches(number, home)
+    }
 
     private fun calledBefore(call: IncomingCall, number: PhoneNumber, within: Duration, context: RuleContext) =
         context.recentCalls.any {

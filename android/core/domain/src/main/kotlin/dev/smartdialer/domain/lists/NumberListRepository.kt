@@ -1,6 +1,6 @@
 /*
- * The imported spam and caller-name lists. The app bundles and downloads none: every list comes from
- * a file the user chose.
+ * The imported spam, caller-name and do-not-call lists. The app bundles and downloads none: every
+ * list comes from a file the user chose.
  */
 package dev.smartdialer.domain.lists
 
@@ -92,7 +92,15 @@ data class ListMatch(
 data class ListedName(val name: String, val source: ListMatch)
 
 /** What the enabled lists say about a caller. */
-data class ListedCaller(val spam: ListMatch? = null, val callerName: ListedName? = null) {
+data class ListedCaller(
+    val spam: ListMatch? = null,
+    val callerName: ListedName? = null,
+    /**
+     * The number is on a do-not-call registry the user imported. That is a fact about the number's
+     * registration, not a judgement of the caller: no rule looks at it.
+     */
+    val doNotCall: ListMatch? = null,
+) {
     companion object {
         val Nothing = ListedCaller()
     }
@@ -120,7 +128,8 @@ fun listedCaller(contact: ContactStatus, found: List<ListCandidate>): ListedCall
             ?.takeIf { candidate.kind == NumberListKind.CallerNames }
             ?.let { ListedName(it, candidate.match) }
     }
-    return ListedCaller(spam, name)
+    val doNotCall = ordered.firstOrNull { it.kind == NumberListKind.DoNotCall && !it.key.isPrefix }?.match
+    return ListedCaller(spam, name, doNotCall)
 }
 
 /** Looks a caller up in the enabled lists. Fast enough to be asked while the call rings. */

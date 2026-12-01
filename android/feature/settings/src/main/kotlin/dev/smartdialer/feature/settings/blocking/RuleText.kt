@@ -23,9 +23,10 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 import kotlin.math.max
 
-/** The sentences for one action: about a prefix, a country, unknown callers and repeat callers. */
+/** The sentences for one action: about a prefix, a pattern, a country, unknown and repeat callers. */
 private class Titles(
     @param:StringRes val prefix: Int,
+    @param:StringRes val pattern: Int,
     @param:StringRes val country: Int,
     @param:StringRes val unknown: Int,
     @param:StringRes val repeat: Int,
@@ -34,6 +35,7 @@ private class Titles(
 private fun titles(action: RuleAction): Titles = when (action) {
     RuleAction.Block -> Titles(
         R.string.settings_rule_block_prefix,
+        R.string.settings_rule_block_pattern,
         R.string.settings_rule_block_country,
         R.string.settings_rule_block_unknown,
         R.string.settings_rule_block_repeat,
@@ -41,6 +43,7 @@ private fun titles(action: RuleAction): Titles = when (action) {
 
     RuleAction.Screen -> Titles(
         R.string.settings_rule_screen_prefix,
+        R.string.settings_rule_screen_pattern,
         R.string.settings_rule_screen_country,
         R.string.settings_rule_screen_unknown,
         R.string.settings_rule_screen_repeat,
@@ -48,6 +51,7 @@ private fun titles(action: RuleAction): Titles = when (action) {
 
     RuleAction.TakeMessage -> Titles(
         R.string.settings_rule_message_prefix,
+        R.string.settings_rule_message_pattern,
         R.string.settings_rule_message_country,
         R.string.settings_rule_message_unknown,
         R.string.settings_rule_message_repeat,
@@ -55,6 +59,7 @@ private fun titles(action: RuleAction): Titles = when (action) {
 
     RuleAction.Silence -> Titles(
         R.string.settings_rule_silence_prefix,
+        R.string.settings_rule_silence_pattern,
         R.string.settings_rule_silence_country,
         R.string.settings_rule_silence_unknown,
         R.string.settings_rule_silence_repeat,
@@ -62,6 +67,7 @@ private fun titles(action: RuleAction): Titles = when (action) {
 
     RuleAction.Allow -> Titles(
         R.string.settings_rule_allow_prefix,
+        R.string.settings_rule_allow_pattern,
         R.string.settings_rule_allow_country,
         R.string.settings_rule_allow_unknown,
         R.string.settings_rule_allow_repeat,
@@ -74,6 +80,8 @@ internal fun ruleTitle(rule: CallRule): String {
     val titles = titles(rule.action)
     return when (val match = rule.match) {
         is RuleMatch.Prefix -> stringResource(titles.prefix, isolateLtr(match.prefix))
+
+        is RuleMatch.Pattern -> stringResource(titles.pattern, isolateLtr(match.pattern))
 
         is RuleMatch.Country -> {
             val locale = LocalConfiguration.current.locales[0]

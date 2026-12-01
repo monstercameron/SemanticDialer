@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.PhoneDisabled
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -21,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.feature.settings.R
+import dev.smartdialer.feature.settings.common.Footnote
 import dev.smartdialer.feature.settings.common.Gated
 import dev.smartdialer.feature.settings.common.notEnabledHere
 import dev.smartdialer.feature.settings.common.rememberGate
@@ -35,7 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.NumberFormat
 
-/** The spam list and the caller names, each replaced as a whole by an import. */
+/** The spam list, the caller names and the do-not-call registry, each replaced whole by an import. */
 @Composable
 internal fun NumberListsSection(model: NumberListsViewModel, navigator: Navigator) {
     val state by model.state.collectAsState()
@@ -74,7 +76,13 @@ internal fun NumberListsSection(model: NumberListsViewModel, navigator: Navigato
                     import(NumberListKind.CallerNames)
                 }
             }
+            ImportRow(
+                stringResource(R.string.settings_data_do_not_call),
+                listText(NumberListKind.DoNotCall, state),
+                Icons.Rounded.PhoneDisabled,
+            ) { import(NumberListKind.DoNotCall) }
         }
+        Footnote(stringResource(R.string.settings_data_do_not_call_meaning))
     }
     val failed = state.status.values.any { it == ListImportStatus.Unreadable }
     Announcement(if (failed) stringResource(R.string.settings_data_list_unreadable) else "")
@@ -104,10 +112,10 @@ private fun listText(kind: NumberListKind, state: NumberListsState): String {
 
         ListImportStatus.Imported, null -> when {
             imported == null || numbers == null -> stringResource(
-                if (kind == NumberListKind.Spam) {
-                    R.string.settings_data_not_imported
-                } else {
+                if (kind == NumberListKind.CallerNames) {
                     R.string.settings_data_none
+                } else {
+                    R.string.settings_data_not_imported
                 },
             )
 

@@ -3,7 +3,8 @@
  *
  * A line is a number, or a number and a name separated by a comma, semicolon, tab or `|`. Fields may
  * be quoted as in CSV, with `""` for a quote; a field cannot run over two lines. A number ending in
- * `*` is a prefix: `+1 900*` covers every number that starts so. A first line naming the columns
+ * `*` is a prefix: `+1 900*` covers every number that starts so, though a do-not-call registry
+ * takes whole numbers only. A first line naming the columns
  * ("Phone number,Name") says which are used; without one they are the first and second. Blank lines
  * and lines starting with `#` are ignored.
  *
@@ -39,6 +40,9 @@ enum class RowProblem {
 
     /** A line of a caller-name list without a name. */
     MissingName,
+
+    /** A prefix in a do-not-call registry, which lists only whole numbers. */
+    PrefixNotRegistrable,
 }
 
 /** A usable line. */
@@ -138,6 +142,7 @@ internal fun readRow(fields: List<String>, columns: Columns, kind: NumberListKin
         val broad = isPrefix && !isWellKnownEmergencyNumber(PhoneNumber(text))
         return ListLine.Unusable(if (broad) RowProblem.PrefixTooBroad else RowProblem.ShortOrEmergency)
     }
+    if (kind == NumberListKind.DoNotCall && isPrefix) return ListLine.Unusable(RowProblem.PrefixNotRegistrable)
     val label = fields.getOrNull(columns.label)?.let(::cleanLabel)
     if (kind == NumberListKind.CallerNames && label == null) return ListLine.Unusable(RowProblem.MissingName)
     return ListLine.Usable(ListRow(key, label))

@@ -236,6 +236,7 @@ internal class RealRuleRepository(
     private fun code(kind: NumberListKind): Long = when (kind) {
         NumberListKind.Spam -> 1
         NumberListKind.CallerNames -> 2
+        NumberListKind.DoNotCall -> 3
     }
 
     override suspend fun importNumberList(kind: NumberListKind, file: FileRef, sourceName: String): NumberListImport {

@@ -163,6 +163,7 @@ abstract class SavingTests : DatabaseTest() {
                     RuleAction.Allow,
                     RuleSchedule.Custom(TimeWindow(LocalTime.of(23, 15), LocalTime.of(5, 45))),
                 ),
+                CallRule(RuleId("5"), RuleMatch.Pattern("+44 7[4-5]?? *|+1 900*"), RuleAction.Block),
             ),
             blockedNumbers = listOf(PhoneNumber("2125550199")),
             blockHidden = true,

@@ -48,6 +48,12 @@ sealed interface RuleMatch {
     /** The number starts with [prefix], such as `+1 900`. */
     data class Prefix(val prefix: String) : RuleMatch
 
+    /**
+     * The whole number fits [pattern], such as `+1 900 *` or `+44 7[4-5]?? ??????`. The syntax is
+     * the rules' `NumberPattern`. Text that is not a pattern matches nothing.
+     */
+    data class Pattern(val pattern: String) : RuleMatch
+
     /** The call comes from [country]. */
     data class Country(val country: RegionCode) : RuleMatch
 
@@ -83,7 +89,16 @@ data class BlockingConfig(
 )
 
 /** What an imported list of numbers is for. */
-enum class NumberListKind { Spam, CallerNames }
+enum class NumberListKind {
+    Spam,
+    CallerNames,
+
+    /**
+     * A do-not-call registry: numbers registered as not wanting sales calls. A match is information
+     * only. It says nothing about whether a caller is spam, and never changes what happens to a call.
+     */
+    DoNotCall,
+}
 
 /** What is known about an imported list of numbers. */
 data class NumberList(

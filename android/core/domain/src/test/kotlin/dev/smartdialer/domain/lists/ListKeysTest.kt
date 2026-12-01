@@ -121,4 +121,18 @@ class ListKeysTest {
         assertEquals(ListedCaller.Nothing, listedCaller(ContactStatus.Contact, found))
         assertEquals(ListedCaller.Nothing, listedCaller(ContactStatus.Unknown, found))
     }
+
+    @Test
+    fun aRegistryEntryIsNeitherSpamNorAName() {
+        val registered = listOf(candidate(NumberListKind.DoNotCall, "+14155550112", false, 7, "2024-01-31"))
+
+        val caller = listedCaller(ContactStatus.NotContact, registered)
+
+        assertEquals(ImportedListId(7), caller.doNotCall?.list)
+        assertEquals("list7", caller.doNotCall?.sourceName)
+        assertNull(caller.spam)
+        assertNull(caller.callerName)
+        assertNull(listedCaller(ContactStatus.NotContact, found).doNotCall)
+        assertEquals(ListedCaller.Nothing, listedCaller(ContactStatus.Contact, registered))
+    }
 }

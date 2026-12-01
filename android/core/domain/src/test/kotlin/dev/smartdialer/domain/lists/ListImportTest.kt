@@ -108,6 +108,18 @@ class ListImportTest {
     }
 
     @Test
+    fun aDoNotCallRegistryListsWholeNumbersOnly() {
+        val result = read("4155550112\n+1 900*\n911\n2125550100,2024-01-31\n", NumberListKind.DoNotCall)
+
+        assertTrue(result.read is ListRead.Complete)
+        assertEquals(listOf("+14155550112", "+12125550100"), result.kept.values())
+        assertEquals(
+            mapOf(RowProblem.PrefixNotRegistrable to 1, RowProblem.ShortOrEmergency to 1),
+            result.report.problems,
+        )
+    }
+
+    @Test
     fun readsPrefixEntries() {
         val result = read("+1 900*\n1-473-*,Costly\n+4470 *\n4155550112*\n")
 

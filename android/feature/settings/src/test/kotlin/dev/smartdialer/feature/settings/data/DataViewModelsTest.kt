@@ -147,6 +147,22 @@ class DataViewModelsTest {
     }
 
     @Test
+    fun aDoNotCallRegistryIsImportedBesideTheSpamList() = runTest {
+        val time = TestTimeSource(testScheduler)
+        val rules = FakeRuleRepository { time.now() }
+        rules.addFile(file, entries = 3, rejected = 0)
+        val model = NumberListsViewModel(rules, time)
+        watch(model.state)
+
+        model.import(NumberListKind.Spam, file) { "spam.csv" }
+        model.import(NumberListKind.DoNotCall, file) { "registry.csv" }
+
+        val lists = model.state.value.lists
+        assertEquals("spam.csv", lists.getValue(NumberListKind.Spam).list.sourceName)
+        assertEquals("registry.csv", lists.getValue(NumberListKind.DoNotCall).list.sourceName)
+    }
+
+    @Test
     fun anUnreadableListChangesNothing() = runTest {
         val model = NumberListsViewModel(FakeRuleRepository(), TestTimeSource(testScheduler))
         watch(model.state)

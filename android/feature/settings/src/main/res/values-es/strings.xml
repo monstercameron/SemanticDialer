@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Texto de feature:settings. Todos los nombres empiezan por settings_. -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Usado en varias páginas -->
     <string name="settings_done_action">Hecho</string>
     <string name="settings_save_action">Guardar</string>
@@ -120,22 +120,27 @@
 
     <!-- Títulos de reglas: qué hace una regla y con quién. %1$s es un prefijo de número o un nombre de país. -->
     <string name="settings_rule_block_prefix">Bloquear prefijo %1$s</string>
+    <string name="settings_rule_block_pattern">Bloquear números como %1$s</string>
     <string name="settings_rule_block_country">Bloquear llamadas de %1$s</string>
     <string name="settings_rule_block_unknown">Bloquear desconocidos</string>
     <string name="settings_rule_block_repeat">Bloquear llamantes repetidos</string>
     <string name="settings_rule_screen_prefix">Filtrar prefijo %1$s</string>
+    <string name="settings_rule_screen_pattern">Filtrar números como %1$s</string>
     <string name="settings_rule_screen_country">Filtrar llamadas de %1$s</string>
     <string name="settings_rule_screen_unknown">Filtrar desconocidos</string>
     <string name="settings_rule_screen_repeat">Filtrar llamantes repetidos</string>
     <string name="settings_rule_message_prefix">Dejar mensaje del prefijo %1$s</string>
+    <string name="settings_rule_message_pattern">Dejar mensaje de números como %1$s</string>
     <string name="settings_rule_message_country">Dejar mensaje de %1$s</string>
     <string name="settings_rule_message_unknown">Dejar mensaje de desconocidos</string>
     <string name="settings_rule_message_repeat">Dejar mensaje de llamantes repetidos</string>
     <string name="settings_rule_silence_prefix">Silenciar prefijo %1$s</string>
+    <string name="settings_rule_silence_pattern">Silenciar números como %1$s</string>
     <string name="settings_rule_silence_country">Silenciar llamadas de %1$s</string>
     <string name="settings_rule_silence_unknown">Silenciar desconocidos</string>
     <string name="settings_rule_silence_repeat">Silenciar llamantes repetidos</string>
     <string name="settings_rule_allow_prefix">Permitir prefijo %1$s</string>
+    <string name="settings_rule_allow_pattern">Permitir números como %1$s</string>
     <string name="settings_rule_allow_country">Permitir llamadas de %1$s</string>
     <string name="settings_rule_allow_unknown">Permitir desconocidos</string>
     <string name="settings_rule_allow_repeat">Permitir llamantes repetidos</string>
@@ -157,6 +162,7 @@
     <string name="settings_rule_during">Durante</string>
     <string name="settings_rule_then">Entonces</string>
     <string name="settings_rule_match_prefix">El número empieza por</string>
+    <string name="settings_rule_match_pattern">Patrón de número</string>
     <string name="settings_rule_match_country">País</string>
     <string name="settings_rule_match_unknown">No está en contactos</string>
     <string name="settings_rule_match_repeat">Llamante repetido</string>
@@ -170,6 +176,15 @@
     <string name="settings_rule_action_allow">Permitir</string>
     <string name="settings_rule_prefix_field">Prefijo</string>
     <string name="settings_rule_prefix_invalid">Usa dígitos, con + al principio para un prefijo de país</string>
+    <string name="settings_rule_pattern_field">Patrón</string>
+    <!-- The symbols are typed as shown and are not translated. -->
+    <string name="settings_rule_pattern_help" tools:ignore="TypographyDashes">Debe abarcar todo el número. ? es un dígito, * cualquier cantidad, [2-4] uno de esos, [^0] cualquiera menos esos, | separa alternativas. Empieza con + para un prefijo de país.</string>
+    <string name="settings_rule_pattern_too_long">El patrón es demasiado largo</string>
+    <string name="settings_rule_pattern_too_many">Une como máximo 8 patrones con |</string>
+    <string name="settings_rule_pattern_character">Usa solo dígitos, espacios, guiones, + ? * [ ] ^ y |</string>
+    <string name="settings_rule_pattern_plus">Pon + solo al principio de un patrón</string>
+    <string name="settings_rule_pattern_set" tools:ignore="TypographyDashes">Entre [ y ] pon dígitos o intervalos como 2-4</string>
+    <string name="settings_rule_pattern_no_digit">Cada patrón necesita un dígito, ? o [ ]</string>
     <string name="settings_rule_country_field">País</string>
     <string name="settings_rule_country_unknown">Ningún país tiene este nombre ni este código de dos letras</string>
     <!-- %1$s es el nombre de un país. -->
@@ -331,6 +346,8 @@
     <string name="settings_data_lists">Listas de números</string>
     <string name="settings_data_spam_list">Lista de spam</string>
     <string name="settings_data_caller_names">Nombres de llamantes</string>
+    <string name="settings_data_do_not_call">Registro de no llamar</string>
+    <string name="settings_data_do_not_call_meaning">Un archivo de registro de no llamar enumera números inscritos para no recibir llamadas comerciales. Una coincidencia indica solo eso: no significa que la llamada sea spam, y nunca bloquea, silencia ni filtra una llamada.</string>
     <string name="settings_data_none">Ninguno</string>
     <string name="settings_data_importing">Importando…</string>
     <string name="settings_data_list_unreadable">No se pudo leer ese archivo. No cambió nada.</string>

@@ -79,6 +79,10 @@ internal fun spam(name: String = "list.csv") = ListedCaller(
     spam = ListMatch(ImportedListId(1), name, Instant.EPOCH, label = null, byPrefix = false),
 )
 
+internal fun registered(name: String) = ListedCaller(
+    doNotCall = ListMatch(ImportedListId(2), name, Instant.EPOCH, label = null, byPrefix = false),
+)
+
 /** Runs scheduled tasks on virtual time. */
 internal class VirtualScheduler(private val scope: CoroutineScope) : Scheduler {
     var waiting = 0

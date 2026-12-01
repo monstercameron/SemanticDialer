@@ -129,6 +129,58 @@ class OrderedRulesEngineTest {
     }
 
     @Test
+    fun aPatternRuleBlocksOnlyTheNumbersItFits() {
+        val config = BlockingConfig(listOf(rule(RuleMatch.Pattern("+1 415 555 0[1-3]??"), RuleAction.Block)))
+        assertEquals(RuleAction.Block, action(stranger, context(config)))
+        assertEquals(RuleAction.Block, action("(415) 555-0300", context(config)))
+        assertEquals(RuleAction.Allow, action("(415) 555-0400", context(config)))
+        // A withheld number fits no pattern.
+        assertEquals(RuleAction.Allow, action(null, context(config)))
+    }
+
+    @Test
+    fun noPatternReachesContactsEmergencyNumbersOrCallbacks() {
+        val everything = BlockingConfig(listOf(rule(RuleMatch.Pattern("*?|+*?"), RuleAction.Block)))
+        assertEquals(RuleAction.Block, action(stranger, context(everything)))
+        val protected = listOf(
+            context(everything, ContactStatus.Contact),
+            context(everything, ContactStatus.Unknown),
+            context(everything, emergencyCallback = true),
+            context(everything, recent = listOf(earlier("911", Duration.ofMinutes(5), CallKind.Outgoing))),
+        )
+        protected.forEach { assertEquals(RuleAction.Allow, action(stranger, it)) }
+        listOf("911", "112", "999", "000").forEach {
+            assertEquals(it, RuleReason.EmergencyNumber, engine.decide(call(it), context(everything)).reason)
+        }
+    }
+
+    @Test
+    fun patternRulesTakeTheirTurnWithTheOtherRules() {
+        val prefix = rule(RuleMatch.Prefix("+1 415"), RuleAction.Block, id = "prefix")
+        val pattern = rule(RuleMatch.Pattern("* 0112"), RuleAction.Allow, id = "pattern")
+        fun reason(config: BlockingConfig, spam: Boolean = false) =
+            engine.decide(call(stranger), context(config, spam = spam)).reason
+
+        assertEquals(RuleReason.Rule(RuleId("pattern")), reason(BlockingConfig(listOf(pattern, prefix))))
+        assertEquals(RuleReason.Rule(RuleId("prefix")), reason(BlockingConfig(listOf(prefix, pattern))))
+        // Blocked numbers come before every rule, and an Allow rule lets listed spam through.
+        val blocked = BlockingConfig(listOf(pattern), blockedNumbers = listOf(PhoneNumber(stranger)))
+        assertEquals(RuleReason.BlockedNumber, reason(blocked))
+        assertEquals(RuleReason.Rule(RuleId("pattern")), reason(BlockingConfig(listOf(pattern)), spam = true))
+        // A schedule limits a pattern as it does any rule.
+        val nights = rule(RuleMatch.Pattern("* 0112"), RuleAction.Block, RuleSchedule.Nights)
+        assertEquals(RuleReason.NothingMatched, reason(BlockingConfig(listOf(nights))))
+    }
+
+    @Test
+    fun textThatIsNotAPatternLetsTheCallRing() {
+        for (text in listOf("", "*", "^1.*", "[", "1".repeat(1_000))) {
+            val config = BlockingConfig(listOf(rule(RuleMatch.Pattern(text), RuleAction.Block)))
+            assertEquals(text, RuleAction.Allow, action(stranger, context(config)))
+        }
+    }
+
+    @Test
     fun blockedNumbersMatchEveryWayOfWritingThemAndNothingElse() {
         val config = BlockingConfig(blockedNumbers = listOf(PhoneNumber("(415) 555-0112")))
         val table = listOf(

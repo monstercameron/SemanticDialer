@@ -2,6 +2,9 @@
 
 package dev.smartdialer.feature.settings.rule
 
+import dev.smartdialer.domain.rules.NumberPattern
+import dev.smartdialer.domain.rules.PatternProblem
+import dev.smartdialer.domain.rules.PatternRead
 import dev.smartdialer.model.CallRule
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.RuleAction
@@ -13,7 +16,7 @@ import java.time.Duration
 import java.time.LocalTime
 
 /** The kinds of [RuleMatch] to choose from. */
-internal enum class MatchKind { Prefix, Country, NotInContacts, Repeat }
+internal enum class MatchKind { Prefix, Pattern, Country, NotInContacts, Repeat }
 
 /** The kinds of [RuleSchedule] to choose from. */
 internal enum class ScheduleKind { Always, Nights, WorkHours, Custom }
@@ -22,6 +25,13 @@ internal enum class ScheduleKind { Always, Nights, WorkHours, Custom }
 internal enum class RuleProblem {
     PrefixEmpty,
     PrefixNotANumber,
+    PatternEmpty,
+    PatternTooLong,
+    PatternTooManyChoices,
+    PatternCharacter,
+    PatternPlus,
+    PatternSet,
+    PatternNoDigit,
     CountryEmpty,
     CountryUnknown,
     CountryShared,
@@ -32,6 +42,7 @@ internal enum class RuleProblem {
 internal data class RuleDraft(
     val match: MatchKind = MatchKind.Prefix,
     val prefix: String = "+1 900",
+    val pattern: String = "",
     /** The country as typed. */
     val country: String = "",
     val repeatWithin: Duration = RuleMatch.Repeat().within,
@@ -50,6 +61,16 @@ internal sealed interface RuleCheck {
 
 private val prefixShape = Regex("\\+?[0-9]+")
 
+private fun PatternProblem.asRuleProblem(): RuleProblem = when (this) {
+    PatternProblem.Empty -> RuleProblem.PatternEmpty
+    PatternProblem.TooLong -> RuleProblem.PatternTooLong
+    PatternProblem.TooManyChoices -> RuleProblem.PatternTooManyChoices
+    PatternProblem.UnsupportedCharacter -> RuleProblem.PatternCharacter
+    PatternProblem.MisplacedPlus -> RuleProblem.PatternPlus
+    PatternProblem.BadSet -> RuleProblem.PatternSet
+    PatternProblem.NoDigit -> RuleProblem.PatternNoDigit
+}
+
 /** The rule this draft makes under the id [id]. */
 internal fun RuleDraft.check(id: RuleId, countries: Countries): RuleCheck {
     fun invalid(problem: RuleProblem) = RuleCheck.Invalid(problem)
@@ -61,6 +82,13 @@ internal fun RuleDraft.check(id: RuleId, countries: Countries): RuleCheck {
                 return invalid(RuleProblem.PrefixNotANumber)
             }
             RuleMatch.Prefix(typed)
+        }
+
+        MatchKind.Pattern -> {
+            val typed = pattern.trim()
+            val read = NumberPattern.read(typed)
+            if (read is PatternRead.Invalid) return invalid(read.problem.asRuleProblem())
+            RuleMatch.Pattern(typed)
         }
 
         MatchKind.Country -> {
@@ -94,6 +122,7 @@ internal fun draftOf(rule: CallRule, countries: Countries): RuleDraft {
     val blank = RuleDraft(action = rule.action)
     val matched = when (val match = rule.match) {
         is RuleMatch.Prefix -> blank.copy(match = MatchKind.Prefix, prefix = match.prefix)
+        is RuleMatch.Pattern -> blank.copy(match = MatchKind.Pattern, pattern = match.pattern)
         is RuleMatch.Country -> blank.copy(match = MatchKind.Country, country = countries.name(match.country))
         RuleMatch.NotInContacts -> blank.copy(match = MatchKind.NotInContacts)
         is RuleMatch.Repeat -> blank.copy(match = MatchKind.Repeat, repeatWithin = match.within)

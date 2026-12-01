@@ -70,6 +70,7 @@ internal class SampleRules(private val context: SampleContext) : RuleRepository 
                 UiRuleMatch.Country -> RuleMatch.Country(country(rule.value))
                 UiRuleMatch.NotInContacts -> RuleMatch.NotInContacts
                 UiRuleMatch.Repeat -> RuleMatch.Repeat()
+                UiRuleMatch.Pattern -> RuleMatch.Pattern(rule.value)
             },
             action = RuleAction.valueOf(rule.action.name),
             schedule = when (rule.time) {
@@ -90,9 +91,11 @@ internal class SampleRules(private val context: SampleContext) : RuleRepository 
                 is RuleMatch.Country -> UiRuleMatch.Country
                 RuleMatch.NotInContacts -> UiRuleMatch.NotInContacts
                 is RuleMatch.Repeat -> UiRuleMatch.Repeat
+                is RuleMatch.Pattern -> UiRuleMatch.Pattern
             },
             value = when (match) {
                 is RuleMatch.Prefix -> match.prefix
+                is RuleMatch.Pattern -> match.pattern
                 is RuleMatch.Country -> Regions.byCode(match.country.value)?.name ?: match.country.value
                 RuleMatch.NotInContacts, is RuleMatch.Repeat -> ""
             },
@@ -143,6 +146,9 @@ internal class SampleRules(private val context: SampleContext) : RuleRepository 
 
             NumberListKind.CallerNames ->
                 if (settings.namesImported) NumberList(kind, "caller-names.csv", started, 0) else seeded
+
+            // The sample starts without a registry; one imported here is kept in memory.
+            NumberListKind.DoNotCall -> seeded
         }
     }
 
@@ -165,6 +171,7 @@ internal class SampleRules(private val context: SampleContext) : RuleRepository 
                 when (kind) {
                     NumberListKind.Spam -> settings.spamListReimported = true
                     NumberListKind.CallerNames -> settings.namesImported = true
+                    NumberListKind.DoNotCall -> Unit
                 }
                 NumberListImport.Imported(list)
             }
