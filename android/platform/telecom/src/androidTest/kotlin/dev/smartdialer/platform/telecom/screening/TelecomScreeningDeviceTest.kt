@@ -73,9 +73,11 @@ internal class TestConnection : Connection() {
 class TestConnectionService : ConnectionService() {
     override fun onCreateIncomingConnection(account: PhoneAccountHandle?, request: ConnectionRequest): Connection {
         val connection = TestConnection()
-        val number = request.extras.getString(EXTRA_NUMBER)
+        // Some Android versions hand over the incoming call's extras still nested in their own bundle.
+        val details = request.extras.getBundle(TelecomManager.EXTRA_INCOMING_CALL_EXTRAS) ?: request.extras
+        val number = details.getString(EXTRA_NUMBER)
         connection.setAddress(Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null), TelecomManager.PRESENTATION_ALLOWED)
-        connection.setCallerNumberVerificationStatus(request.extras.getInt(EXTRA_VERIFICATION))
+        connection.setCallerNumberVerificationStatus(details.getInt(EXTRA_VERIFICATION))
         connection.setRinging()
         made.add(connection)
         return connection

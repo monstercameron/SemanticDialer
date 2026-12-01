@@ -376,3 +376,146 @@ No call. App on Home, build `3b65942` left installed, Smart Dialer as dialer, no
 Changed and restored: hardening override, screen lock, Do Not Disturb, ringer mode, ring and notification volume, `POST_NOTIFICATIONS`, sounds for Alice, Carol and Dan.
 
 Left behind: call log entries from this run; 86 unseen missed calls and their notifications (earlier runs included); one sent SMS to 5550193; the note `Retest note 3b65942` on Alice's 11:10 call; the `calls_blocked_spam` channel.
+
+## Retest at 2c049b0
+
+Run 2026-12-01 from about 12:10, on `emulator-5584` (AVD `OnePlus_15`, Android 17, API 37). Debug APK built from `main` at `2c049b0` with `tools\gradle.ps1 --offline assembleDebug assembleDebugAndroidTest`, installed 12:09:44 with `adb install -r`, SHA-256 on the phone `5186dcfadae1...` (same as the file). No uninstall of the app, no `pm clear`, no Gradle device task, no app source change (two test files were fixed, see [device-tests.md](device-tests.md)), no commit. Only 555-01xx numbers were rung or called by hand; the instrumented Telecom tests used invented `+1 202-555-01xx` ones. Line numbers are for `2c049b0`.
+
+Evidence is in `C:\Users\mreca\AppData\Local\Temp\claude\5eadf6a26782eae5\e8256dbf-c5c2-4cd6-9561-409f13a880b1\scratchpad\a947\logs` (`.txt` samples, `.log` logcat per call, `matrix-*.jsonl`) and `...\a947\shots`; the drivers are in `...\a947\scripts` (`drv.py`, `dnd.py`, `judge.py`, `loud.py`, `gaps.py`, `timing.py`). A reboot of the computer or a cleanup can clear that folder.
+
+**77 PASS, 6 FAIL, 1 BLOCKED** (84 checks: Do Not Disturb 62 and 3; new features 15, 3 and 1).
+
+Failures, most severe first:
+
+| Rank | Check | Failure |
+|---|---|---|
+| 1 | E1 | Every call is treated as a possible emergency callback: recording and captions are refused on ordinary calls |
+| 2 | E2 | A contact set to `Silent` rings and vibrates (same cause) |
+| 3 | N1 | The bottom navigation bar shows only `Home`: Keypad and Messages cannot be opened from it |
+| 4 | 40, 42 | Do Not Disturb with alarms off: some allowed calls close together are silent and still |
+| 5 | 40, 42 | The same path with notification volume 0 is silent (vibration only) |
+| 6 | 40, 42 | The same path follows the notification volume, so it can be much louder than the ring volume |
+
+### Failures 40 and 42: callers Do Not Disturb lets through
+
+**62 PASS, 3 FAIL** (65 checks). Fixed where alarms are allowed (the default) or where every caller and repeat callers may get through. **Still failing in some conditions when alarms are off**, on the path where Android rings from the app's notification.
+
+Judged from `dumpsys audio` (a started player and its `mutedState`), `dumpsys vibrator_manager` (the current vibration and its owner) and the track gain in `dumpsys media.audio_flinger`. Nothing was heard by ear and no real phone was used.
+
+Matrix, 54 of 54 as [telecom.md](../planning/telecom.md) says: three policies, unlocked and locked, ringer ring, vibrate and silent, and three callers (a new number, the same number again, starred Bob). Ring and notification volume 5, alarm volume 6.
+
+| Policy (priority Do Not Disturb) | New number | Repeat and starred: ringer ring | Ringer vibrate | Ringer silent |
+|---|---|---|---|---|
+| P1: alarms on, starred and repeat callers | Nothing | App player, usage ALARM, `mutedState:none`, -8.7 dB; app vibration ALARM | App vibration ALARM, no sound | Nothing |
+| P2: alarms off, starred and repeat callers | Nothing | `systemui` player, usage NOTIFICATION, `mutedState:none`; vibration by `android`, NOTIFICATION | Vibration only | Nothing |
+| P3: alarms off, anyone and repeat callers | As for repeat | App player, usage NOTIFICATION_RINGTONE, `mutedState:none`; app vibration RINGTONE | Vibration only | Nothing |
+
+| Check | Actual | Result | Evidence |
+|---|---|---|---|
+| Alarm path no louder than the ring volume (ring/alarm 5/6, 2/7, 1/7, 7/7, 7/1) | Track gain equals the ringtone's at the same ring volume (-8.7, -22, -26, 0 dB); with alarm 1 it is quieter (-30 dB) | PASS (5) | `ref-r1`, `ref-r2`, `ref-r7`, `L1` to `L4` |
+| Blocked caller: spam-listed 555-0110, twice, alarms off | `DND suppressed`; no player, no vibration | PASS | `B1`, `B2` |
+| Fallback does not cover the incoming screen | Channel importance 3, no second banner; locked, `CallActivity` stays in front | PASS | `P2-*.png` |
+| Fallback ends with the ringing | Volume down and hang-up remove the sound, vibration and notification; so did answering by headset key | PASS | `aftersilence.py` output |
+| **Fallback no louder than the ring volume** | **It plays on the notification volume.** Ring 2, notification 7: 0 dB (a ringtone at ring 2 is -22 dB). Ring 1, notification 7: -10 dB (ringtone -26 dB) | FAIL | `L5`, `L8` |
+| **Fallback heard with notification volume 0, ring volume 5** | **No player at all**, vibration only; the app reports no problem | FAIL | `L7-system-r5-n0` |
+| **Fallback heard and felt on calls close together** | **Android's notification cooldown** plays the first at -8.7 dB, later ones mostly 10 dB lower, and **some with no sound and no vibration** although the notification is posted (4 of 12 rings in these two series, each 7 to 10 s after the ring before began, 2 to 5 s after its hang-up). With cooldown off, 6 of 6 rang at full level | FAIL | `gaps.py`, `aftersilence.py` outputs |
+
+Likely causes (read from the code, no fix tried):
+
+- `feature/sound/.../device/AndroidSystemRing.kt:82-85` gives the channel the ringtone's audio attributes, but Android plays this notification as usage NOTIFICATION. So it follows the notification volume and the notification vibration setting (inferred from the player's usage and stream, `ST=5`).
+- `AndroidSystemRing.kt:61-72` returns true once posted and `ring/AppRinger.kt:199-201` reports a problem only when it returns false, so a silent post goes unnoticed.
+- The cooldown is Android's (`settings system notification_cooldown_enabled`, unset, so on). It was set to 0 for one control series and deleted again.
+- The fallback also uses the default ringtone, not the person's (as designed).
+
+```powershell
+. .\tools\android-env.ps1
+$netsim = "$env:ANDROID_HOME\emulators\latest\bin\netsim.exe"
+# Turn off "Alarms" first: Settings, Modes, Do Not Disturb, Alarms & other interruptions.
+adb -s emulator-5584 shell "cmd audio set-volume 2 2; cmd audio set-volume 5 7; cmd notification set_dnd priority"
+& $netsim gsm call 5550183; & $netsim gsm cancel 5550183      # new caller: quiet
+& $netsim gsm call 5550183                                    # repeat caller: rings on the notification volume
+adb -s emulator-5584 shell "dumpsys audio | grep state:started; dumpsys media.audio_flinger | grep ' yes '"
+& $netsim gsm cancel 5550183
+adb -s emulator-5584 shell cmd audio set-volume 5 0           # then call again: vibration only
+# Cooldown: with volume 5, call, cancel, wait 3 s and call again, a few times in a row.
+adb -s emulator-5584 shell "cmd audio set-volume 2 5; cmd audio set-volume 5 5; cmd notification set_dnd off"
+```
+
+### Time from call to sound
+
+Ten calls from starred Bob under the default priority mode (alarm path). Calls 1, 2, 6 and 7 followed `am kill`. "Call" is the device time just before `netsim gsm call` was started, so it includes the simulator.
+
+| Calls | Phone | From the call to the sound (s) | From `SET_RINGING` (s) |
+|---|---|---|---|
+| 1 to 5 | In use | 2.01, 1.09, 0.97, 2.42, 1.10 | 0.30, 0.35, 0.40, 0.76, 0.31 |
+| 6 to 10 | Locked and asleep | 4.67, **9.36**, 1.41, 1.17, 1.01 | 3.59, **6.65**, 0.88, 0.73, 0.61 |
+
+Median 1.29 s from the call, 0.68 s from `SET_RINGING`. The slow ones are a locked, newly started app: in call 7 vibration began 2.5 s after `SET_RINGING` and the sound 4 s later, while the app logged `Skipped 227 frames`. Likely, not proven: the player's start waits for the busy main thread (`device/AndroidPlayback.kt:102` and `:113`). Six more locked cold calls took 1.6 to 2.6 s from `SET_RINGING`, with Do Not Disturb on or off alike (not counted above).
+
+### New features by hand
+
+| # | Check | Actual | Result | Evidence |
+|---|---|---|---|---|
+| W1 | Favorites widget placed from the widget list | Shows Bob, the only favorite | PASS | `w07` |
+| W2 | Tap Bob in it | Call to 555-0102 starts, call screen opens | PASS | `w11` |
+| W3 | Recent calls widget placed | Shows the history; new calls appear without a restart | PASS | `w08` |
+| W4 | Tap an entry in it (555-0156) | Call starts | PASS | `w16` |
+| K1 | Speed dial: hold unset key 2, choose Bob; open the list | Picker opens; list shows Bob on key 2; `Remove` clears it | PASS | `w19` |
+| K2 | Hold key 2 | Call to Bob starts | PASS | `w20` |
+| B1 | `Export everything` through the system picker, to Downloads | `The file was written.`; 65,899 bytes starting `SDEXPORT`, no test name or number in plain text | PASS | `w24` to `w26` |
+| B2 | Remove the speed dial, then `Import a backup`, merge, through the picker | `The backup was merged.`; speed dial back; call history count unchanged | PASS | `w27` to `w29` |
+| V1 | Contacts, `Export contacts (vCard)`, picker | `contacts.vcf` with 5 cards, names and numbers right | PASS | `w30` |
+| C1 | `Captions` on a call: on and off | Panel opens, says why it cannot be used and that nothing is kept; closes again | PASS | `w13` |
+| C2 | Captions writing words | Not reachable: every call is refused (E1); also no speech model imported and no call sound on the virtual modem | BLOCKED | |
+| P1 | Photo portrait (photo picker), ring Alice locked and unlocked | Full screen picture with name, both | PASS | `PT-alice-*` |
+| P2 | Typography portrait `Poster`, ring Dan locked and unlocked | Full screen lettering with name, both | PASS | `PT-dan-*` |
+| H1 | Settings, Hearing and speech | TTY: supported; real-time text: no support reported | PASS | `w21` |
+| H2 | Its two rows that open Android screens | Phone app `TTY mode` (Off, not changed) and Android `Accessibility` open; Back returns | PASS | `w22` |
+| D1 | Note typed during a call, then `Discard call record` on its notes | Asks and lists what goes; `Keep` keeps; `Discard` removes the note (search finds nothing); call history unchanged (422 rows) | PASS | `w39` to `w42` |
+| E1 | Any call: dialing, answered and ringing, contact and unknown | `Not recording. Emergency calls and callbacks are never recorded` on every one (555-0101, -0102, -0104, -0156); captions the same | FAIL | `w12`, `w15`, `PT-*` |
+| E2 | Contact Carol set to `Silent`; ring 555-0103 | Ringtone unmuted and vibration, both from the app | FAIL | `E1-silent-carol` |
+| N1 | Home and keypad pages, phone in portrait | Only `Home` in the bar, filling its whole width; Keypad and Messages are gone. They were there at `3b65942` (`retest\shots\c07-home.png`). The keypad was opened with a dial request instead | FAIL | `w17`, `w18` |
+
+#### E1 and E2: commands and cause
+
+```powershell
+. .\tools\android-env.ps1
+$netsim = "$env:ANDROID_HOME\emulators\latest\bin\netsim.exe"
+& $netsim gsm call 5550156
+adb -s emulator-5584 shell input keyevent KEYCODE_HEADSETHOOK    # answer, then open the call screen
+& $netsim gsm cancel 5550156
+# In the app: Carol's contact page, Sound and vibration, Silent.
+& $netsim gsm call 5550103
+adb -s emulator-5584 shell "dumpsys audio | grep state:started; dumpsys vibrator_manager | grep -A14 CurrentVibration"
+& $netsim gsm cancel 5550103                                      # afterwards set Carol back to Same as everyone
+```
+
+Cause, from the code:
+
+- `app/src/main/kotlin/dev/smartdialer/phone/LiveCall.kt:113-123`: line 118 reads `emergency.standing` before the call's first decision is stored on line 120. With no decision, `phone/StickyEmergency.kt:19-20` answers `Possible` and keeps that for the rest of the call. `LiveCalls.add` (`LiveCalls.kt:116-118`) makes this the first thing done to every call.
+- Came with `90e195a`, so `3b65942` had it too; `Silent` was not tried again there. `CallEmergencyStateTest.kt` tests `StickyEmergency` alone, not this order.
+- What follows from it: recording and captions refused (`recording/LiveRecording.kt:773`, `:806`); `Silent` and requests to ring silently overridden (`feature/sound/.../ring/RingPlan.kt:61-69`); the Do Not Disturb hold never applies (`phone/CallAlerts.kt:37-38`), which is probably why row 41 still wakes a locked phone. Rules that silence a call and the assistant were not tried.
+
+#### N1: cause
+
+Likely, not proven by a fix: `app/src/main/kotlin/dev/smartdialer/AppShell.kt:227` gives the bar `Modifier.fillMaxWidth()` (added in `a36c5ab`). That minimum width reaches each item, so the first fills the bar and the others are pushed off screen: `uiautomator dump` shows one selected item at `[0,2580][1272,2772]`. `HingeShellTest` sees the same oversized item (see [device-tests.md](device-tests.md)).
+
+```powershell
+adb -s emulator-5584 shell am start -n dev.smartdialer/.MainActivity
+adb -s emulator-5584 shell "uiautomator dump /sdcard/ui.xml; grep -o 'selected=.true.[^>]*' /sdcard/ui.xml"
+```
+
+### Smaller observations (not counted)
+
+- A caller Do Not Disturb suppresses still wakes a locked phone (row 41; see E1).
+- The note taken during an outgoing call was found by search, but the contact's call history showed `No recording` and no way to open it.
+- The widget list previews both widgets as an empty card with the description only.
+- Not tried: backup `Replace` (it would overwrite the saved data), vCard import, widgets after a permission is taken away or while locked.
+
+### Phone state after this run
+
+No call. Home screen, with the app's build `2c049b0` left installed (data kept, first install time unchanged), Smart Dialer as dialer, no call screening role (as before), screen lock disabled, Do Not Disturb off with its earlier choices (alarms and media on, starred and repeat callers; Android's report of the policy now also lists the older flags `SCREEN_OFF` and `SCREEN_ON`, which it did not before, though the saved rule's visual effects read the same), ringer normal, ring and notification volume 5, alarm volume 6, notification cooldown unset, log buffer back to 256 KB, app permissions as before, five test contacts as before, all contact sounds `Same as everyone`, no portrait saved, no speed dial, no home-screen widget. Not rebooted. The instrumented tests ran in between; see [device-tests.md](device-tests.md).
+
+Changed and restored: Do Not Disturb and its alarm and caller choices, ringer mode, the three volumes, screen lock, notification cooldown, log buffer size, Carol's sound, Alice's and Dan's portraits, speed dial key 2, the two widgets.
+
+Left behind: call log entries and missed-call notifications from this run (including three `+1 202-555-015x` rows from the Telecom tests); `smart-dialer-backup` (encrypted with the test passphrase in `core/storage/src/test/.../StorageTest.kt:33`) and `contacts.vcf` in `/sdcard/Download`. The note typed for D1 was discarded.

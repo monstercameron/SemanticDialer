@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performKeyPress
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -102,8 +104,10 @@ class CallScreensTest {
         show(CallsView(front = ringing))
         val handle = compose.onNodeWithContentDescription(text(R.string.calls_incoming_swipe_description))
         handle.requestFocus()
-        // As when the press began before the screen appeared.
-        handle.performKeyInput { keyUp(Key.Enter) }
+        // As when the press began before the screen appeared. performKeyInput refuses to let go of
+        // a key it did not press, so the event is sent on its own.
+        val release = android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER)
+        handle.performKeyPress(KeyEvent(release))
         compose.runOnIdle { assertEquals(emptyList<String>(), actions.asked) }
         handle.performKeyInput { pressKey(Key.Enter) }
         compose.runOnIdle { assertEquals(listOf("answer a"), actions.asked) }

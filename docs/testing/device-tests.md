@@ -35,6 +35,118 @@ Fixed during this run:
 - Calls: the tests forced normal text size whatever the phone's setting. They now follow it, and
   at large text scroll to End call, which is not pinned then (tests).
 
+## All modules at 2c049b0
+
+Run on 2026-12-01 from about 12:52, on `emulator-5584` (AVD `OnePlus_15`, Android 17, API 37),
+debug and test APKs built from `main` at `2c049b0`. Normal text size, left to right. Each test APK
+was installed with `adb install -r -t` and run with `am instrument -w -r`. No Gradle device task;
+`dev.smartdialer` was not uninstalled or cleared.
+
+| Module | Tests | As the code is at `2c049b0` | After the test fixes below |
+|---|---|---|---|
+| `app` | 7 | 6 passed, 1 failed (B) | not changed |
+| `core:storage` | 121 | 121 passed | |
+| `data:android` | 8 | 8 passed | |
+| `platform:audio` | 7 | 7 passed | |
+| `platform:widget` | 4 | 4 passed | |
+| `platform:telecom` (with `-e telecomPath true`) | 16 | 13 passed, 1 crashed the run (T1), 2 not reached | 16 passed |
+| `feature:sound` | 19 | 19 passed | |
+| `feature:portraits` | 14 | 14 passed (R) | |
+| `feature:records` | 21 | 20 passed, 1 failed (C) | not changed |
+| `feature:settings` | 25 | 25 passed | |
+| `feature:places` | 10 | 10 passed | |
+| `feature:calls` | 48 | 45 passed, 3 failed (A, A, T2) | 46 passed, 2 failed (A) |
+| `feature:everyday` | 11 | 11 passed | |
+| `engine:speech` (local models) | 15 | 14 passed, 1 skipped (S) | |
+| `engine:summary` (local model) | 7 | 7 passed | |
+
+333 tests. As the code is at `2c049b0`: **324 passed, 6 failed, 2 not reached, 1 skipped**. With
+the two test fixes: **328 passed, 4 failed, 1 skipped**. The 4 left are A (2), B and C.
+
+`benchmark`, `core:designsystem`, `core:ui`, `data:sample` and `checks:engines` have no device
+tests.
+
+(R) The first pass ran with `--no-window-animation`, which makes `movingArtworkCanBePaused`
+(`PortraitScreensTest.kt:233`) and `aRingingPortraitIsDrawnWithTheNameAndCanBeStopped`
+(`PortraitCallScreensTest.kt:86`) fail, since there is then no motion to pause. Both passed on a
+second run without it. Do not pass that flag to library modules.
+
+### Failures
+
+**A. App bug: `Modifier.offHinge()` does not keep content off a hinge (2 tests).**
+
+- `HingeCallScreensTest.choosingASimKeepsToOneSide` (`HingeCallScreensTest.kt:219`)
+- `HingeCallScreensTest.theTranscriptKeepsOffAHorizontalHinge` (`HingeCallScreensTest.kt:260`)
+
+Cause, from the code: `core/ui/src/main/kotlin/dev/smartdialer/ui/fold/Fold.kt:93-107` acts only
+when the element's width (or height) is fixed, then narrows it with `constraints.constrainWidth`
+(or `constrainHeight`). On fixed constraints that returns the full size again, so the content is
+never narrowed; it is only moved when the second side is the larger one (`:115`). Both tests go
+through it (`SimChoiceScreen.kt:42`, `LiveTranscriptPreview.kt:121`). The bottom bar, the review
+strip, the banner in `MainActivity.kt:181`, the side rail, the no-call page and the real-time text
+page use it too. Tests of pages that arrange themselves around the hinge pass.
+
+**B. App bug: the bottom bar's first item takes the whole bar (1 test).**
+`HingeShellTest.theBottomBarKeepsItsDestinationsOffAVerticalHinge` (`HingeShellTest.kt:152`)
+finds a tab 1016 px wide on a 1272 px window. The same fault is plain in the running app, where
+only `Home` is left (check N1 in [manual-telephony.md](manual-telephony.md)). Likely cause:
+`Modifier.fillMaxWidth()` on the bar at `app/src/main/kotlin/dev/smartdialer/AppShell.kt:227`.
+The bar also relies on `offHinge()` (A).
+
+**C. Likely app bug: controls under the pinned header stay open to accessibility (1 test).**
+`CallScreensTest.discardingAsksFirstAndThenDeletesTheCallsRecords` (`records`,
+`CallScreensTest.kt:202`) reports 5 findings, targets 4 to 32dp high and one with no label, on the
+page scrolled behind the question. On the real page, `uiautomator dump` also lists rows that are
+hidden under the pinned search field and tabs (`notes/CallNotesLayouts.kt:87`, `:171-173`). The
+32dp item is in the top bar and is not explained. Checking only the dialog
+(`onNode(isDialog())`) gave the same findings, so that test change was taken out again.
+
+**Test bugs, fixed in test code only:**
+
+| | Test | What was wrong | Change |
+|---|---|---|---|
+| T1 | `TelecomScreeningDeviceTest` (all 3) | `NullPointerException` at `TelecomScreeningDeviceTest.kt:77` in the test's own `ConnectionService`: Android 17 passes the number still nested under `EXTRA_INCOMING_CALL_EXTRAS`. The crash skipped the clean-up: the test APK kept the call screening role and its calling account (both removed by hand) | Read the nested bundle when it is there |
+| T2 | `CallScreensTest.aKeyLetGoWithoutBeingPressedOnTheHandleDoesNotAnswer` (`calls`, `:106` before the change) | `keyUp` on a key the test never pressed throws `IllegalStateException` | Send the release as a key event with `performKeyPress` (`:107-110`); it passes |
+
+No test failed because of an emulator limit. One was skipped for one (below).
+
+(S) `RecordingNoticeVoiceTest.thePhonesOwnVoiceSaysTheNotice` (`RecordingNoticeVoiceTest.kt:82`)
+skips itself: the emulator image has no text-to-speech engine
+(`pm query-services -a android.intent.action.TTS_SERVICE` finds none). Emulator limit. The engine
+tests ran with the local models from the main folder's `models`, copied in as in
+[engines.md](engines.md); the copies were removed afterwards. Without them most of these tests
+skip.
+
+### Commands
+
+```powershell
+. .\tools\android-env.ps1
+.\tools\gradle.ps1 --offline assembleDebug assembleDebugAndroidTest --continue
+adb -s emulator-5584 install -r android\app\build\outputs\apk\debug\app-debug.apk
+adb -s emulator-5584 install -r android\app\build\outputs\apk\androidTest\debug\app-debug-androidTest.apk
+adb -s emulator-5584 shell am instrument -w -r dev.smartdialer.test/androidx.test.runner.AndroidJUnitRunner
+# A library module, here calls (the others: <module>/build/outputs/apk/androidTest/debug):
+adb -s emulator-5584 install -r -t android\feature\calls\build\outputs\apk\androidTest\debug\calls-debug-androidTest.apk
+adb -s emulator-5584 shell am instrument -w -r dev.smartdialer.feature.calls.test/androidx.test.runner.AndroidJUnitRunner
+# One failure:
+adb -s emulator-5584 shell "am instrument -w -r -e class 'dev.smartdialer.feature.calls.HingeCallScreensTest#choosingASimKeepsToOneSide' dev.smartdialer.feature.calls.test/androidx.test.runner.AndroidJUnitRunner"
+# Telecom, with the three tests that take the call screening role for a moment:
+adb -s emulator-5584 shell am instrument -w -r -e telecomPath true dev.smartdialer.platform.telecom.test/androidx.test.runner.AndroidJUnitRunner
+# Engines, after copying the models in (engines.md). From Git Bash set MSYS_NO_PATHCONV=1.
+adb -s emulator-5584 shell am instrument -w -r -e kokoroDir /data/user/0/dev.smartdialer.engine.speech.test/files/kokoro dev.smartdialer.engine.speech.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5584 shell am instrument -w -r dev.smartdialer.engine.summary.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+### Phone state afterwards
+
+`dev.smartdialer` still installed with its data, still the default phone app, no call screening
+role. Font size 1.0, animations on, Do Not Disturb off, ringer normal, volumes as before. The three
+test apps that were there before (`dev.smartdialer.test`, `.storage.test`, `.androiddata.test`)
+stay, updated to these builds. The twelve test apps this run added were uninstalled, and with them
+the copied models; free space is as at the start. Test side effects that stay: call history rows
+from the Telecom tests (`+1 202-555-0151` to `-0153`). See
+[manual-telephony.md](manual-telephony.md) for the rest of the phone's state.
+
 ## Earlier runs
 
 | Date | Commit | Suite | Result |
