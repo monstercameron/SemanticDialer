@@ -25,6 +25,7 @@ import dev.smartdialer.model.CallId
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.Recording
 import dev.smartdialer.model.RecordingId
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +38,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Duration
 
 /** Whether the features behind parts of the notes work. */
@@ -267,6 +269,16 @@ internal class CallNotesViewModel(
 
     fun share(title: String, text: String) {
         said.value = if (actions.share(title, text) == ActionOutcome.Unavailable) Notice.ShareFailed else null
+    }
+
+    /** [copy], with the text made by [make] off the main thread: a long transcript takes a while. */
+    fun copyMade(label: String, make: () -> String) {
+        viewModelScope.launch { copy(label, withContext(Dispatchers.Default) { make() }) }
+    }
+
+    /** [share], with the text made by [make] off the main thread. */
+    fun shareMade(title: String, make: () -> String) {
+        viewModelScope.launch { share(title, withContext(Dispatchers.Default) { make() }) }
     }
 
     fun addToCalendar(title: String, description: String) {

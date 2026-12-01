@@ -71,7 +71,7 @@ private fun ShareMenu(page: NotesPage) {
                 leadingIcon = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) },
                 onClick = {
                     open = false
-                    page.model.copy(label, export())
+                    page.model.copyMade(label, export)
                 },
             )
             DropdownMenuItem(
@@ -79,7 +79,7 @@ private fun ShareMenu(page: NotesPage) {
                 leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null) },
                 onClick = {
                     open = false
-                    page.model.share(label, export())
+                    page.model.shareMade(label, export)
                 },
             )
         }

@@ -21,8 +21,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -157,6 +159,26 @@ class CallNotesViewModelTest {
         assertEquals(Notice.ShareFailed, model.notice.value)
         model.copy("Notes", "text")
         assertEquals(CopyStatus.Blocked("text"), model.copyStatus.value)
+    }
+
+    @Test
+    fun textMadeForCopyingIsMadeOffTheMainThreadAndThenCopied() = runTest(main.dispatcher) {
+        data.addCall("one")
+        val model = with(fixture) { model("one") }
+        val mainThread = Thread.currentThread()
+        var madeOn: Thread? = null
+
+        model.copyMade("Notes") {
+            madeOn = Thread.currentThread()
+            "made text"
+        }
+        runCurrent()
+        // Copying waits for a thread that is not the main one, so give it a moment.
+        withContext(kotlinx.coroutines.Dispatchers.Default) { kotlinx.coroutines.delay(200) }
+        runCurrent()
+
+        assertEquals(CopyStatus.Copied, model.copyStatus.value)
+        assertNotEquals(mainThread, madeOn)
     }
 
     @Test
