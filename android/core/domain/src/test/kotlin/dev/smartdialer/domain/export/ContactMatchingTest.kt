@@ -89,15 +89,16 @@ class ContactMatchingTest {
         assertTrue(old.isContactKey)
     }
 
+    private fun call(number: String, at: Long, kind: HistoryKind = HistoryKind.Incoming) = HistoryCall(
+        number,
+        HistoryPresentation.Allowed,
+        kind,
+        Instant.ofEpochMilli(at),
+        Duration.ZERO,
+    )
+
     @Test
     fun aCallIsTheSameByItsMomentAndNumber() {
-        fun call(number: String, at: Long, kind: HistoryKind = HistoryKind.Incoming) = HistoryCall(
-            number,
-            HistoryPresentation.Allowed,
-            kind,
-            Instant.ofEpochMilli(at),
-            Duration.ZERO,
-        )
         val here = listOf(call("(415) 555-0112", 1_000), call("", 2_000))
         val wanted = listOf(
             call("4155550112", 1_000),
@@ -107,6 +108,14 @@ class ContactMatchingTest {
             call("2125550100", 1_000),
         )
 
-        assertEquals(listOf(wanted[2], wanted[3]), missingCalls(here, wanted))
+        // Two calls with the same pair that the file holds are two calls, so both come back.
+        assertEquals(listOf(wanted[2], wanted[3], wanted[4]), missingCalls(here, wanted))
+    }
+
+    @Test
+    fun aSecondRestoreOfTheSameFileAddsNothingAndOneThatMissesOneCallAddsOnlyThat() {
+        val wanted = listOf(call("2125550100", 1_000), call("2125550100", 1_000), call("2125550100", 1_000))
+        assertEquals(emptyList<HistoryCall>(), missingCalls(wanted, wanted))
+        assertEquals(listOf(wanted[2]), missingCalls(wanted.take(2), wanted))
     }
 }

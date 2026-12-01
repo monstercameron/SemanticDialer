@@ -79,13 +79,26 @@ interface CallHistoryStore {
 private fun identity(call: HistoryCall) = call.startedAt.toEpochMilli() to PhoneNumber(call.number).normalized()
 
 /**
- * The calls of [wanted] that are not in [here], each once. Two entries are the same call when they
- * began at the same millisecond with the same number, which is also how the app names a call, so
- * that notes and recordings find a restored call again.
+ * The calls of [wanted] that are not in [here]. Two entries are the same call when they began at the
+ * same millisecond with the same number, which is also how the app names a call, so that notes and
+ * recordings find a restored call again. Distinct calls can share that pair (two lines, or a call
+ * and its redial), so what counts is how many of each there are: with as many of a pair here as in
+ * the file, none is missing, and with fewer, the later ones in the file are. A second restore of the
+ * same file therefore adds nothing, and no call of the file is lost to another with the same pair.
  */
 fun missingCalls(here: List<HistoryCall>, wanted: List<HistoryCall>): List<HistoryCall> {
-    val seen = here.mapTo(HashSet(), ::identity)
-    return wanted.filter { seen.add(identity(it)) }
+    val have = HashMap<Pair<Long, PhoneNumber>, Int>()
+    here.forEach { have.merge(identity(it), 1, Int::plus) }
+    return wanted.filter { call ->
+        val key = identity(call)
+        val left = have[key] ?: 0
+        if (left > 0) {
+            have[key] = left - 1
+            false
+        } else {
+            true
+        }
+    }
 }
 
 /** The phone's own stores. */
