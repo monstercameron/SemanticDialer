@@ -6,6 +6,7 @@ import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.data.SoundRepository
 import dev.smartdialer.feature.sound.device.PhoneAudio
+import dev.smartdialer.feature.sound.device.RingVia
 import dev.smartdialer.feature.sound.device.RingerSwitch
 import dev.smartdialer.feature.sound.model.id
 import dev.smartdialer.feature.sound.pattern.builtInSoundCatalog
@@ -15,6 +16,7 @@ import dev.smartdialer.feature.sound.ring.RingProblem
 import dev.smartdialer.feature.sound.ring.RingingCall
 import dev.smartdialer.feature.sound.ring.START_CHECK_MILLIS
 import dev.smartdialer.feature.sound.ring.START_RECHECK_MILLIS
+import dev.smartdialer.feature.sound.ring.UNKNOWN_ALARM_SHARE
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.PatternId
@@ -63,6 +65,8 @@ class AppRingerTest {
         toneFile = { files[it] },
         onProblem = { _, problem -> problems += problem },
     )
+
+    private fun priority(via: RingVia) = PhoneAudio(doNotDisturb = true, via = via)
 
     private fun Repositories.with(sounds: SoundRepository) = Repositories(
         DataOrigin.Real, contacts, callLog, notes, transcripts, recordings,
@@ -193,7 +197,7 @@ class AppRingerTest {
         runCurrent()
         assertNull(rig.player.playing)
         assertNotNull(rig.vibrator.current)
-        assertEquals(false, rig.vibrator.throughSilent)
+        assertEquals(false, rig.vibrator.asAlarm)
         ringer.stop()
     }
 
@@ -209,9 +213,9 @@ class AppRingerTest {
             runCurrent()
 
             assertEquals(chime, rig.player.playing)
-            assertEquals(true, rig.player.throughSilent)
+            assertEquals(true, rig.player.asAlarm)
             assertNotNull(rig.vibrator.current)
-            assertEquals(true, rig.vibrator.throughSilent)
+            assertEquals(true, rig.vibrator.asAlarm)
 
             ringer.stop(call.id)
             assertNull(rig.player.playing)
@@ -229,8 +233,8 @@ class AppRingerTest {
         runCurrent()
 
         assertNotNull(rig.player.playing)
-        assertEquals(false, rig.player.throughSilent)
-        assertEquals(false, rig.vibrator.throughSilent)
+        assertEquals(false, rig.player.asAlarm)
+        assertEquals(false, rig.vibrator.asAlarm)
         ringer.stop()
     }
 
@@ -239,7 +243,7 @@ class AppRingerTest {
         val data = repositories()
         data.maya(PersonSound(ringThroughSilent = true))
         val ringer = ringer(data.repositories)
-        rig.phone.audio = PhoneAudio(ringer = RingerSwitch.Silent, doNotDisturb = true)
+        rig.phone.audio = PhoneAudio(ringer = RingerSwitch.Silent, doNotDisturb = true, via = RingVia.Alarm)
 
         // Not let through, whether the ringer asks or Android has already said so.
         ringer.ring(call)
@@ -262,8 +266,131 @@ class AppRingerTest {
         runCurrent()
 
         assertEquals(chime, rig.player.playing)
-        assertEquals(true, rig.player.throughSilent)
+        assertEquals(true, rig.player.asAlarm)
         ringer.stop()
+    }
+
+    @Test
+    fun aCallerLetThroughRingsAsAnAlarmNoLouderThanTheRingVolume() = runTest {
+        rig.phone.audio = priority(RingVia.Alarm)
+        rig.phone.alarmShare = 0.4f
+        val ringer = ringer(repositories().repositories)
+
+        ringer.ring(call.copy(suppressedByDoNotDisturb = false))
+        runCurrent()
+
+        assertEquals(true, rig.player.asAlarm)
+        assertEquals(true, rig.vibrator.asAlarm)
+        assertEquals(0.15f * 0.4f, rig.player.volume, 0.001f)
+        advanceTimeBy(10_000)
+        assertEquals(0.4f, rig.player.volume, 0.001f)
+        assertNull(rig.systemRing.ringing)
+        ringer.stop()
+        assertNull(rig.player.playing)
+        assertNull(rig.vibrator.current)
+    }
+
+    @Test
+    fun volumesThatCannotBeComparedMakeTheAlarmQuiet() = runTest {
+        rig.phone.audio = priority(RingVia.Alarm)
+        rig.phone.alarmShare = null
+        val ringer = ringer(repositories().repositories)
+
+        ringer.ring(call.copy(suppressedByDoNotDisturb = false))
+        advanceTimeBy(10_000)
+
+        assertEquals(UNKNOWN_ALARM_SHARE, rig.player.volume, 0.001f)
+        ringer.stop()
+    }
+
+    @Test
+    fun theSystemRingtoneStandingInUnderDoNotDisturbIsHeldDownToo() = runTest {
+        rig.phone.audio = priority(RingVia.Alarm)
+        rig.phone.alarmShare = 0.4f
+        rig.player.broken += chime
+        val ringer = ringer(repositories().repositories)
+
+        ringer.ring(call.copy(suppressedByDoNotDisturb = false))
+        runCurrent()
+
+        assertEquals(true, rig.backup.ringing)
+        assertEquals(true, rig.backup.asAlarm)
+        assertEquals(0.4f, rig.backup.volume, 0.001f)
+        ringer.stop()
+    }
+
+    @Test
+    fun ringingThroughSilentUnderDoNotDisturbKeepsTheAlarmVolume() = runTest {
+        val data = repositories()
+        data.maya(PersonSound(ringThroughSilent = true))
+        rig.phone.audio = priority(RingVia.Alarm).copy(ringer = RingerSwitch.Silent)
+        rig.phone.alarmShare = 0.4f
+        val ringer = ringer(data.repositories)
+
+        ringer.ring(call.copy(suppressedByDoNotDisturb = false))
+        advanceTimeBy(10_000)
+
+        assertEquals(true, rig.player.asAlarm)
+        assertEquals(1f, rig.player.volume, 0.001f)
+        ringer.stop()
+    }
+
+    @Test
+    fun whereNoAlarmGetsThroughAndroidIsAskedToRingAsThePersonChose() = runTest {
+        val data = repositories()
+        data.maya(PersonSound(mode = RingMode.Ring))
+        rig.phone.audio = priority(RingVia.System)
+        val ringer = ringer(data.repositories)
+
+        ringer.ring(call.copy(suppressedByDoNotDisturb = false))
+        advanceTimeBy(60_000)
+
+        assertEquals(FakeSystemRing.Asked(mayaNumber, sound = true, vibrate = false), rig.systemRing.ringing)
+        assertEquals(emptyList<String>(), rig.player.started)
+        assertEquals(0, rig.vibrator.starts)
+        assertEquals(false, rig.backup.ringing)
+        assertEquals(emptyList<RingProblem>(), problems)
+        ringer.stop(call.id)
+        assertNull(rig.systemRing.ringing)
+    }
+
+    @Test
+    fun silenceEndsAndroidsRinging() = runTest {
+        rig.phone.audio = priority(RingVia.System)
+        val ringer = ringer(repositories().repositories)
+        ringer.ring(call.copy(suppressedByDoNotDisturb = false))
+        runCurrent()
+
+        ringer.silence()
+
+        assertNull(rig.systemRing.ringing)
+    }
+
+    @Test
+    fun anAndroidThatCannotBeAskedIsReported() = runTest {
+        rig.phone.audio = priority(RingVia.System)
+        rig.systemRing.available = false
+
+        ringer(repositories().repositories).ring(call.copy(suppressedByDoNotDisturb = false))
+        runCurrent()
+
+        assertEquals(listOf(RingProblem.NoAlert), problems)
+    }
+
+    @Test
+    fun aBlockedCallerAsksNothingOfAndroid() = runTest {
+        rig.phone.audio = priority(RingVia.System)
+        val ringer = ringer(repositories().repositories)
+
+        ringer.ring(call.copy(suppressedByDoNotDisturb = true))
+        runCurrent()
+        rig.phone.audio = priority(RingVia.Nothing)
+        ringer.ring(call.copy(suppressedByDoNotDisturb = false))
+        runCurrent()
+
+        assertNull(rig.systemRing.ringing)
+        assertEquals(emptyList<String>(), rig.player.started)
+        assertEquals(0, rig.vibrator.starts)
     }
 
     @Test
@@ -278,7 +405,7 @@ class AppRingerTest {
         runCurrent()
 
         assertEquals(true, rig.backup.ringing)
-        assertEquals(true, rig.backup.throughSilent)
+        assertEquals(true, rig.backup.asAlarm)
         ringer.stop()
     }
 
@@ -294,7 +421,7 @@ class AppRingerTest {
         ringer.ring(call)
         runCurrent()
 
-        assertEquals(true, rig.vibrator.throughSilent)
+        assertEquals(true, rig.vibrator.asAlarm)
         assertEquals(listOf(RingProblem.SoundFailed), problems)
         ringer.stop()
     }

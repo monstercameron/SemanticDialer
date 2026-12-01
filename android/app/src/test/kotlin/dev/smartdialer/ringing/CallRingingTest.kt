@@ -165,6 +165,22 @@ class CallRingingTest {
     }
 
     @Test
+    fun theSavedChoicesAreWaitedForAlongsideTheDecision() = runTest {
+        val decision = CompletableDeferred<Boolean?>()
+        val ringing = ringing()
+        ringing.update(listOf(pending("a", decision)))
+        // The choices never come; the decision takes most of their wait.
+        advanceTimeBy(CHOICES_WAIT_MILLIS - 100)
+        decision.complete(false)
+        runCurrent()
+        assertTrue(ringer.asked.isEmpty())
+
+        advanceTimeBy(101)
+
+        assertEquals(false, ringer.asked.single().emergencyCallback)
+    }
+
+    @Test
     fun aDecisionThatDoesNotComeCountsAsPossible() = runTest {
         val ringing = ringing()
         ringing.update(listOf(pending("a", CompletableDeferred())))

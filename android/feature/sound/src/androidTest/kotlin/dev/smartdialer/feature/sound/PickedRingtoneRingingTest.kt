@@ -89,7 +89,7 @@ private fun document(vararg seconds: Int): ByteArray = wavOf(
 
 /** The phone's real player, noting what it was asked to play. */
 private class NotingPlayer(private val real: AndroidTonePlayer) : TonePlayer {
-    data class Start(val uri: String, val startMillis: Long, val throughSilent: Boolean)
+    data class Start(val uri: String, val startMillis: Long, val asAlarm: Boolean)
 
     val starts = mutableListOf<Start>()
     val position: Int? get() = real.position
@@ -101,11 +101,11 @@ private class NotingPlayer(private val real: AndroidTonePlayer) : TonePlayer {
         looping: Boolean,
         volume: Float,
         startMillis: Long,
-        throughSilent: Boolean,
+        asAlarm: Boolean,
         onEnd: (failed: Boolean) -> Unit,
     ): Boolean {
-        starts += Start(uri, startMillis, throughSilent)
-        return real.play(uri, looping, volume, startMillis, throughSilent, onEnd)
+        starts += Start(uri, startMillis, asAlarm)
+        return real.play(uri, looping, volume, startMillis, asAlarm, onEnd)
     }
 
     override fun setVolume(volume: Float) = real.setVolume(volume)
@@ -118,9 +118,9 @@ private class NotingBackup(private val real: BackupRingtone) : BackupRingtone by
     var starts = 0
         private set
 
-    override fun start(throughSilent: Boolean): Boolean {
+    override fun start(asAlarm: Boolean, volume: Float): Boolean {
         starts++
-        return real.start(throughSilent)
+        return real.start(asAlarm, volume)
     }
 }
 
@@ -129,9 +129,9 @@ private class NotingVibrator(private val real: VibrationDevice) : VibrationDevic
     var starts = 0
         private set
 
-    override fun vibrate(waveform: Waveform, repeat: Boolean, throughSilent: Boolean) {
+    override fun vibrate(waveform: Waveform, repeat: Boolean, asAlarm: Boolean) {
         starts++
-        real.vibrate(waveform, repeat, throughSilent)
+        real.vibrate(waveform, repeat, asAlarm)
     }
 }
 
@@ -350,7 +350,7 @@ class PickedRingtoneRingingTest {
     fun underPriorityDoNotDisturbACallerAndroidLetsThroughIsHeard() {
         val copy = import("priority.wav", document(LOUD, LOUD, LOUD, LOUD))
         val ringer = ringer(data.repositories)
-        // The starting policy of Do Not Disturb lets some callers through, so ringtones are not muted.
+        // The starting policy of Do Not Disturb lets some callers through and allows alarms.
         doNotDisturb("priority", NotificationManager.INTERRUPTION_FILTER_PRIORITY)
 
         onMain { ringer.ring(call.copy(suppressedByDoNotDisturb = true)) }
@@ -366,6 +366,8 @@ class PickedRingtoneRingingTest {
 
         await("the sound to be heard") { player.position != null }
         assertEquals(copy, player.starts.single().uri)
+        // A ringtone would be muted, so it is played as an alarm.
+        assertTrue(player.starts.single().asAlarm)
         assertEquals(1, vibrator.starts)
         answer(ringer)
     }

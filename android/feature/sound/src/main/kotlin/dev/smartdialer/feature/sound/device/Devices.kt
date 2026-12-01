@@ -45,30 +45,30 @@ internal fun interface BuiltInAudio {
 
 /**
  * Plays one sound at a time as a ringtone, so that the phone's ring volume and silent mode apply,
- * unless asked to play through them.
+ * unless asked to play it as an alarm.
  */
 internal interface TonePlayer {
     /**
      * Starts [uri] at [startMillis], replacing what played before; each repeat starts there too. A
      * sound that is shorter starts at its beginning. [onEnd] runs later, once, if the sound
-     * finishes or fails, but not after [stop]. [throughSilent] plays it as an alarm, at the alarm
-     * volume, which silent mode does not mute. False when it cannot be played at all. True only
-     * says that it is starting: look at [isPlaying] to know that it did. Audio focus is asked for,
-     * but neither a refusal nor a loss of it stops the sound.
+     * finishes or fails, but not after [stop]. [asAlarm] plays it on the alarm volume, which
+     * neither silent mode nor a Do Not Disturb that allows alarms mutes. False when it cannot be
+     * played at all. True only says that it is starting: look at [isPlaying] to know that it did.
+     * Audio focus is asked for, but neither a refusal nor a loss of it stops the sound.
      */
     fun play(
         uri: String,
         looping: Boolean,
         volume: Float,
         startMillis: Long = 0,
-        throughSilent: Boolean = false,
+        asAlarm: Boolean = false,
         onEnd: (failed: Boolean) -> Unit,
     ): Boolean
 
     /** Whether the sound is running now. */
     val isPlaying: Boolean
 
-    /** Changes the volume of what is playing, from 0 to 1 of the ring volume. */
+    /** Changes the volume of what is playing, from 0 to 1 of the volume it plays on. */
     fun setVolume(volume: Float)
 
     fun stop()
@@ -82,10 +82,10 @@ internal interface VibrationDevice {
     val strengthControl: Boolean
 
     /**
-     * Starts [waveform], over and over when [repeat] is true. [throughSilent] vibrates as an alarm
-     * does, which silent mode does not stop.
+     * Starts [waveform], over and over when [repeat] is true. [asAlarm] vibrates as an alarm does,
+     * which neither silent mode nor a Do Not Disturb that allows alarms stops.
      */
-    fun vibrate(waveform: Waveform, repeat: Boolean, throughSilent: Boolean = false)
+    fun vibrate(waveform: Waveform, repeat: Boolean, asAlarm: Boolean = false)
 
     /** Stops what this object started. It leaves alone a vibration started by another since. */
     fun cancel()
@@ -100,6 +100,8 @@ internal data class PhoneAudio(
     /** Do Not Disturb is on, in any of its forms. */
     val doNotDisturb: Boolean = false,
     val ringVolumeZero: Boolean = false,
+    /** What can announce a call that Do Not Disturb does not hold back. */
+    val via: RingVia = RingVia.Ringtone,
 )
 
 /** The phone's silent and Do Not Disturb settings. */
@@ -111,6 +113,9 @@ internal interface PhoneSoundState {
      * be found out. It can take seconds. Main-safe.
      */
     suspend fun doNotDisturbAllows(number: PhoneNumber?): Boolean
+
+    /** The share of full volume at which an alarm's sound is no louder than a ringtone's. */
+    fun alarmShareOfRing(): Float
 }
 
 /** The ringtones set for single contacts in the phone's contacts. */
@@ -122,10 +127,10 @@ internal fun interface ContactRingtones {
 /** The phone's default ringtone on the system's own ringtone player, for when the app's fails. */
 internal interface BackupRingtone {
     /**
-     * Starts it, as an alarm when [throughSilent]. False when it cannot be started; look at
-     * [isPlaying] to know that it did.
+     * Starts it, as an alarm when [asAlarm], at [volume] from 0 to 1. False when it cannot be
+     * started; look at [isPlaying] to know that it did.
      */
-    fun start(throughSilent: Boolean): Boolean
+    fun start(asAlarm: Boolean, volume: Float): Boolean
 
     val isPlaying: Boolean
 
@@ -140,6 +145,7 @@ internal class PlaybackDevices(
     val phone: PhoneSoundState,
     val defaultTone: String,
     val builtIn: BuiltInAudio,
+    val systemRing: SystemRing = NoSystemRing,
 )
 
 /** How loud a sound is over time, found without playing it. */

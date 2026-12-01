@@ -35,10 +35,11 @@ internal class AndroidBackupRingtone(private val context: Context) : BackupRingt
 
     override val isPlaying: Boolean get() = ringtone?.isPlaying == true
 
-    override fun start(throughSilent: Boolean): Boolean {
+    override fun start(asAlarm: Boolean, volume: Float): Boolean {
         cancel()
         val next = RingtoneManager.getRingtone(context, Settings.System.DEFAULT_RINGTONE_URI) ?: return false
-        next.audioAttributes = if (throughSilent) throughSilentAudio else ringtoneAudio
+        next.audioAttributes = if (asAlarm) alarmAudio else ringtoneAudio
+        next.volume = volume
         next.isLooping = true
         ringtone = next
         next.play()

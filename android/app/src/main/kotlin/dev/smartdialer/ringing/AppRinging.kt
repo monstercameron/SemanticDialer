@@ -20,6 +20,9 @@ import android.telecom.Call
 import android.util.Log
 import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.platform.AppDispatchers
+import dev.smartdialer.feature.sound.device.DoNotDisturbRinging
+import dev.smartdialer.feature.sound.device.RingVia
+import dev.smartdialer.feature.sound.device.androidSystemRing
 import dev.smartdialer.feature.sound.device.ringerModeBySwitch
 import dev.smartdialer.feature.sound.ring.RingProblem
 import dev.smartdialer.feature.sound.ring.Ringer
@@ -37,6 +40,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val TAG = "SmartDialerRinging"
+
+/** How loud an alarm that stands in for a ringtone is when the volumes cannot be compared. */
+private const val UNKNOWN_ALARM_SHARE = 0.1f
 
 /** The longest an ordinary call waits for the saved ringing choices before it rings. */
 internal const val CHOICES_WAIT_MILLIS = 1_000L
@@ -200,8 +206,11 @@ internal class CallRinging(
             return
         }
         val job = scope.launch {
+            // Waited for at the same time as the decision, so that a cold start waits only once.
+            val choices = launch { waitForChoices() }
             val answer = if (decision == null) callback else decided(decision)
-            if (answer == false) waitForChoices()
+            // A call that may be a callback after an emergency does without them.
+            if (answer == false) choices.join() else choices.cancel()
             if (facts.id !in ringing || facts.id in silenced) return@launch
             val asked = request.copy(emergencyCallback = answer)
             ringing[facts.id] = asked
@@ -263,10 +272,16 @@ internal data class PhoneSettingsNow(
     /** `NotificationManager.getCurrentInterruptionFilter`. */
     val interruptionFilter: Int?,
     val ringVolumeZero: Boolean = false,
+    /** What can announce a call that Do Not Disturb does not hold back. */
+    val via: RingVia = RingVia.Ringtone,
 )
 
-/** What the last-resort ringer does for a call. */
-internal data class LastResort(val vibrate: Boolean = false, val sound: Boolean = false)
+/** What the last-resort ringer does for a call, and [via] what. */
+internal data class LastResort(
+    val vibrate: Boolean = false,
+    val sound: Boolean = false,
+    val via: RingVia = RingVia.Ringtone,
+)
 
 private val doNotDisturbFilters = setOf(
     NotificationManager.INTERRUPTION_FILTER_PRIORITY,
@@ -277,7 +292,8 @@ private val doNotDisturbFilters = setOf(
 /**
  * Whether the last-resort ringer vibrates and sounds for [call]. Under Do Not Disturb it rings only
  * a caller Android says is let through, and by the ringer switch, which Android may then report as
- * silent. A request to ring silently counts only where the call cannot be an emergency callback.
+ * silent; [PhoneSettingsNow.via] says what such a caller is announced with, as for the app's ringer.
+ * A request to ring silently counts only where the call cannot be an emergency callback.
  */
 internal fun lastResort(call: RingingCall, phone: PhoneSettingsNow): LastResort {
     val doNotDisturb = phone.interruptionFilter in doNotDisturbFilters
@@ -286,12 +302,10 @@ internal fun lastResort(call: RingingCall, phone: PhoneSettingsNow): LastResort 
         call.suppressedByDoNotDisturb == true ||
         (doNotDisturb && call.suppressedByDoNotDisturb != false) ||
         (call.silentRingingRequested && maySilence)
-    if (quiet) return LastResort()
+    if (quiet || phone.via == RingVia.Nothing) return LastResort()
     val mode = ringerModeBySwitch(phone.reportedMode, phone.savedMode, doNotDisturb, phone.ringVolumeZero)
-    return LastResort(
-        vibrate = mode != AudioManager.RINGER_MODE_SILENT,
-        sound = mode == AudioManager.RINGER_MODE_NORMAL,
-    )
+    if (mode == AudioManager.RINGER_MODE_SILENT) return LastResort()
+    return LastResort(vibrate = true, sound = mode == AudioManager.RINGER_MODE_NORMAL, via = phone.via)
 }
 
 /**
@@ -303,6 +317,8 @@ internal class SystemRinger(context: Context) : Ringer {
     private val audio = app.getSystemService(AudioManager::class.java)
     private val notifications = app.getSystemService(NotificationManager::class.java)
     private val vibrator = app.getSystemService(VibratorManager::class.java)?.defaultVibrator
+    private val doNotDisturb = DoNotDisturbRinging(app)
+    private val systemRing = androidSystemRing(app)
     private var current: CallId? = null
     private var tone: Ringtone? = null
 
@@ -311,11 +327,18 @@ internal class SystemRinger(context: Context) : Ringer {
         val does = lastResort(call, phoneNow())
         if (!does.vibrate && !does.sound) return
         current = call.id
+        if (does.via == RingVia.System) {
+            attempt { systemRing.start(call.number, does.sound, does.vibrate) }
+            return
+        }
+        val asAlarm = does.via == RingVia.Alarm
         if (does.vibrate) {
             attempt {
                 vibrator?.vibrate(
                     VibrationEffect.createWaveform(longArrayOf(0, 1_000, 1_000), 0),
-                    VibrationAttributes.createForUsage(VibrationAttributes.USAGE_RINGTONE),
+                    VibrationAttributes.createForUsage(
+                        if (asAlarm) VibrationAttributes.USAGE_ALARM else VibrationAttributes.USAGE_RINGTONE,
+                    ),
                 )
             }
         }
@@ -324,9 +347,12 @@ internal class SystemRinger(context: Context) : Ringer {
             val address: Uri = Settings.System.DEFAULT_RINGTONE_URI
             tone = RingtoneManager.getRingtone(app, address)?.apply {
                 audioAttributes = AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                    .setUsage(
+                        if (asAlarm) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION_RINGTONE,
+                    )
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .build()
+                if (asAlarm) volume = attempt { doNotDisturb.alarmShareOfRing() } ?: UNKNOWN_ALARM_SHARE
                 isLooping = true
                 play()
             }
@@ -337,6 +363,7 @@ internal class SystemRinger(context: Context) : Ringer {
         attempt { tone?.stop() }
         tone = null
         attempt { vibrator?.cancel() }
+        attempt { systemRing.cancel() }
     }
 
     override fun stop(call: CallId?) {
@@ -351,6 +378,7 @@ internal class SystemRinger(context: Context) : Ringer {
         savedMode = attempt { Settings.Global.getInt(app.contentResolver, Settings.Global.MODE_RINGER) },
         interruptionFilter = attempt { notifications?.currentInterruptionFilter },
         ringVolumeZero = attempt { audio?.getStreamVolume(AudioManager.STREAM_RING) == 0 } == true,
+        via = attempt { doNotDisturb.via() } ?: RingVia.Ringtone,
     )
 
     @Suppress("TooGenericExceptionCaught")

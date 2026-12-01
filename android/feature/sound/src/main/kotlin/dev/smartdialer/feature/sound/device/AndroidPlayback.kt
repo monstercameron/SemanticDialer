@@ -23,8 +23,11 @@ internal val ringtoneAudio: AudioAttributes = AudioAttributes.Builder()
     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
     .build()
 
-/** For a call that rings through silent: the alarm volume is not muted by silent mode. */
-internal val throughSilentAudio: AudioAttributes = AudioAttributes.Builder()
+/**
+ * For a call that rings through silent, or past a Do Not Disturb that lets the caller through: the
+ * alarm volume is muted by neither silent mode nor a Do Not Disturb that allows alarms.
+ */
+internal val alarmAudio: AudioAttributes = AudioAttributes.Builder()
     .setUsage(AudioAttributes.USAGE_ALARM)
     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
     .build()
@@ -40,13 +43,14 @@ internal fun androidPlayback(context: Context, dispatchers: AppDispatchers) = Pl
     phone = AndroidPhoneSound(context, dispatchers),
     defaultTone = Settings.System.DEFAULT_RINGTONE_URI.toString(),
     builtIn = GeneratedTones(File(context.filesDir, "sounds/built-in"), dispatchers.io),
+    systemRing = androidSystemRing(context),
 )
 
 /** [TonePlayer] with the platform's media player. */
 internal class AndroidTonePlayer(private val context: Context) : TonePlayer {
     private val audio = context.getSystemService(AudioManager::class.java)
     private val ringFocus = focusFor(ringtoneAudio)
-    private val throughFocus = focusFor(throughSilentAudio)
+    private val alarmFocus = focusFor(alarmAudio)
 
     /** The focus asked for by what plays now. */
     private var focus = ringFocus
@@ -64,12 +68,12 @@ internal class AndroidTonePlayer(private val context: Context) : TonePlayer {
         looping: Boolean,
         volume: Float,
         startMillis: Long,
-        throughSilent: Boolean,
+        asAlarm: Boolean,
         onEnd: (failed: Boolean) -> Unit,
     ): Boolean {
         stop()
         val next = MediaPlayer()
-        focus = if (throughSilent) throughFocus else ringFocus
+        focus = if (asAlarm) alarmFocus else ringFocus
 
         fun end(failed: Boolean) {
             if (player !== next) return
@@ -91,7 +95,7 @@ internal class AndroidTonePlayer(private val context: Context) : TonePlayer {
             }
         }
         return try {
-            next.setAudioAttributes(if (throughSilent) throughSilentAudio else ringtoneAudio)
+            next.setAudioAttributes(if (asAlarm) alarmAudio else ringtoneAudio)
             next.setDataSource(context, Uri.parse(uri))
             next.isLooping = looping && startMillis <= 0
             next.setVolume(volume, volume)
@@ -136,15 +140,16 @@ internal class AndroidVibration(context: Context) : VibrationDevice {
 
     override val strengthControl: Boolean get() = vibrator?.hasAmplitudeControl() == true
 
-    override fun vibrate(waveform: Waveform, repeat: Boolean, throughSilent: Boolean) {
+    override fun vibrate(waveform: Waveform, repeat: Boolean, asAlarm: Boolean) {
         val effect = VibrationEffect.createWaveform(
             waveform.timings.toLongArray(),
             waveform.amplitudes.toIntArray(),
             if (repeat) 0 else -1,
         )
         owner = this
-        // Android drops ringtone vibration on a silent phone, and keeps an alarm's.
-        val usage = if (throughSilent) VibrationAttributes.USAGE_ALARM else VibrationAttributes.USAGE_RINGTONE
+        // Android drops ringtone vibration on a silent phone, and under priority Do Not Disturb,
+        // where it can keep an alarm's.
+        val usage = if (asAlarm) VibrationAttributes.USAGE_ALARM else VibrationAttributes.USAGE_RINGTONE
         vibrator?.vibrate(effect, VibrationAttributes.createForUsage(usage))
     }
 
@@ -166,6 +171,9 @@ internal class AndroidPhoneSound(context: Context, private val dispatchers: AppD
     private val resolver = context.contentResolver
     private val audio = context.getSystemService(AudioManager::class.java)
     private val notifications = context.getSystemService(NotificationManager::class.java)
+    private val ringing = DoNotDisturbRinging(context)
+
+    override fun alarmShareOfRing(): Float = ringing.alarmShareOfRing()
 
     override fun now(): PhoneAudio {
         val doNotDisturb = when (notifications?.currentInterruptionFilter) {
@@ -181,6 +189,7 @@ internal class AndroidPhoneSound(context: Context, private val dispatchers: AppD
             ringer = ringerSwitch(audio?.ringerMode, savedRingerMode(), doNotDisturb, volumeZero),
             doNotDisturb = doNotDisturb,
             ringVolumeZero = volumeZero,
+            via = ringing.via(),
         )
     }
 

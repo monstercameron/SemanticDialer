@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Vibration melodies, in previews and for ringing calls. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Asking Android to ring for a caller Do Not Disturb lets through. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- The ringtone set for a contact. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
 </manifest>

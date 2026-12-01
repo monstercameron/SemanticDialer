@@ -48,6 +48,11 @@ enum class RingProblem {
  * while the phone is silent or on vibrate, but never past Do Not Disturb. Make one with
  * [androidRinger]; call it on the main thread.
  *
+ * In priority mode a caller Do Not Disturb lets through is played and vibrated as an alarm, no
+ * louder than the ring volume, because Android may drop an app's ringtone. Where an alarm would not
+ * do either, Android is asked to ring, with the default ringtone. See
+ * [dev.smartdialer.feature.sound.device.RingVia].
+ *
  * What the call service must do, all of it. The service builds each [RingingCall]:
  * 1. Declare `android.telecom.IN_CALL_SERVICE_RINGING` = true on the service. Until then Android
  *    rings, and this must not be called, or the phone rings twice. Give the incoming call
@@ -64,10 +69,10 @@ enum class RingProblem {
  *    call type) before [ring]; without it Android drops the sound without saying so, which the
  *    ringer cannot notice.
  *
- * The ringer plays on the ringtone stream at the ring volume and goes on whether or not it gets
- * audio focus. A ringtone that cannot start, does not start or fails is replaced by the system's
- * default ringtone, and when that does not play either, the phone vibrates. It posts no
- * notification.
+ * Otherwise the ringer plays on the ringtone stream at the ring volume. It goes on whether or not
+ * it gets audio focus. A ringtone that cannot start, does not start or fails is replaced by the system's
+ * default ringtone, and when that does not play either, the phone vibrates. It posts a
+ * notification only to ask Android to ring under Do Not Disturb.
  */
 interface Ringer {
     /** Starts ringing for [call]. Does nothing while another call is already ringing here. */

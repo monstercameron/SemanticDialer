@@ -159,6 +159,14 @@
     <string name="sound_editor_save">Save and use</string>
     <string name="sound_editor_delete">Delete melody</string>
 
+    <!-- The notification that has Android ring for a caller Do Not Disturb lets through, and the
+         names of its channels in Android's settings. -->
+    <string name="sound_system_ring_title">Incoming call</string>
+    <string name="sound_system_ring_text">Android is ringing for a caller Do Not Disturb lets through.</string>
+    <string name="sound_system_ring_channel">Do Not Disturb callers: ring and vibrate</string>
+    <string name="sound_system_ring_channel_sound">Do Not Disturb callers: ring only</string>
+    <string name="sound_system_ring_channel_vibrate">Do Not Disturb callers: vibrate only</string>
+
     <!-- A file added in a sample preview, which copies nothing. -->
     <string name="sound_preview_file">Sample sound file (not copied)</string>
 </resources>

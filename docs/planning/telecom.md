@@ -473,6 +473,64 @@ app-private file or ungranted FileProvider URI probably fails; add it to MediaSt
   our binding has it, so a foreground service from `onCallAdded` may work **[infer]**). Letting a
   notification channel play the sound avoids app playback but gives only per-channel sounds.
 
+**Do Not Disturb, as built (option B).** Unlike the rest of this file this is in the code, but the
+new routes have **not** been tried on a phone.
+
+Seen on Android 17: in priority mode the sound and vibration of ringtone usage were ignored from
+every package but four system ones, also for callers Android let through. The player still said it
+was playing, so no fallback ran. AOSP `ZenModeHelper.applyRestrictions` (a `master` mirror) mutes
+call usages in priority mode unless calls from anyone **and** repeat callers are allowed, mutes
+alarm usages there only when alarms are not allowed, and exempts the packages only in priority mode
+**[AOSP]** [S44]. `getConsolidatedNotificationPolicy` needs no policy access **[AOSP]** [S44].
+
+Whether a caller is let through is asked first
+(`EXTRA_IS_SUPPRESSED_BY_DO_NOT_DISTURB`, else `matchesCallFilter`); a blocked caller gets
+nothing. For an allowed caller (`ringVia`):
+
+| Interruption filter and policy | Sound and vibration |
+|---|---|
+| Off (`ALL`) or unknown | Ringtone usage, as ever |
+| Priority, alarms allowed (or policy unreadable) | Alarm usage for both; the sound held to the ring volume |
+| Priority, no alarms, calls from anyone and repeat callers | Ringtone usage, which is then not muted |
+| Priority, no alarms, otherwise | Android is asked to ring (`SystemRing`) |
+| Alarms only, total silence | Nothing |
+
+"No alarms" includes an alarm volume of nothing, and a ringer switch that cannot be read while
+the ring volume is nothing (an alarm could then shake a silent phone).
+
+| Ringer switch | Person's mode Both | Ring only | Vibrate only | Silent |
+|---|---|---|---|---|
+| Ring | Sound, vibration | Sound | Vibration | Nothing |
+| Vibrate | Vibration | Vibration | Vibration | Nothing |
+| Silent | Nothing | Nothing | Nothing | Nothing |
+
+As without Do Not Disturb: a ring volume of nothing leaves only vibration; a possible emergency
+callback treats a mode of Silent as Both. "Ring through silent" sets aside the switch and ring
+volume only where an alarm gets through, and then plays at the full alarm volume.
+
+- **Held to the ring volume:** the player is turned down by the gain difference of the two volume
+  steps on the speaker (`getStreamVolumeDb`; without it, an assumed 60 dB span). A quieter alarm
+  volume stays quieter. No volume setting is changed. A change of volume during the ring is not
+  followed.
+- **Alarm vibration** obeys the phone's alarm vibration setting, not its ring vibration setting
+  **[infer]**.
+- **`SystemRing`** posts a call-category notification, with the caller's number as its person, on
+  a default-importance channel (no banner over the call screen), repeating until the ringing
+  stops. Android itself plays the sound and vibrates, so its Do Not Disturb exemption applies
+  **[AOSP]** [S44]. It rings with the **default** ringtone and a plain vibration, not the person's;
+  nothing tells the app whether it is heard; it fails, and is reported, when notifications or the
+  channel are off. Whether it is heard on a real build is **[open]**: an earlier backup
+  notification, on a high-importance channel, often made no sound.
+- The last-resort `SystemRinger` follows the same rules.
+
+**Late start of ringing.** Six sampled calls started their sound 1.4 to 3.6 s after
+`SET_RINGING`, the worst while the call screen was drawing. Likely cause **[infer]**, not
+measured: each step of the ringer went back to the busy main thread. Now the saved choices and
+the tone are read off it (one return each), and the waits for the emergency decision and for the
+saved choices run side by side instead of one after the other. The player's own "prepared"
+callback still arrives on the main thread, and the first ring after an install may still have to
+make the built-in tone. Re-time on the phone.
+
 **Ring through silent.** Silent mode mutes ring audio. Changing ringer mode needs Do Not Disturb
 access and is also hardened; using the alarm stream would misuse it and bypass user intent
 **[infer]**. Treat as **[open]**; vibrate-only mode is a safer first promise.
@@ -620,3 +678,6 @@ AOSP mirror base: `https://raw.githubusercontent.com/LineageOS/` written as `LOS
 - S41 DA/training/cars/communication/calling
 - S42 Press, not official: https://www.androidauthority.com/android-auto-dialer-app--3488295/
 - S43 DA/training/wearables/notifications/bridger
+- S44 https://github.com/aosp-mirror/platform_frameworks_base (`master`):
+  `services/core/java/com/android/server/notification/ZenModeHelper.java`,
+  `NotificationManagerService.java` and `NotificationAttentionHelper.java`

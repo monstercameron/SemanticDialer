@@ -3,6 +3,7 @@ package dev.smartdialer.ringing
 import android.app.NotificationManager
 import android.media.AudioManager
 import android.telecom.Call
+import dev.smartdialer.feature.sound.device.RingVia
 import dev.smartdialer.feature.sound.ring.Ringer
 import dev.smartdialer.feature.sound.ring.RingingCall
 import dev.smartdialer.model.CallId
@@ -61,6 +62,21 @@ class AlertRingingTest {
         // Not told whether the caller is let through.
         assertEquals(nothing, lastResort(call(suppressed = null), phone))
         assertEquals(nothing, lastResort(call(suppressed = true, callback = null), phone))
+    }
+
+    @Test
+    fun aCallerLetThroughIsAnnouncedByWhatGetsThrough() {
+        val phone = doNotDisturb(AudioManager.RINGER_MODE_NORMAL)
+        val onVibrate = doNotDisturb(AudioManager.RINGER_MODE_VIBRATE)
+        val silent = doNotDisturb(AudioManager.RINGER_MODE_SILENT)
+        listOf(RingVia.Alarm, RingVia.System, RingVia.Ringtone).forEach { via ->
+            assertEquals(both.copy(via = via), lastResort(call(), phone.copy(via = via)))
+            assertEquals(LastResort(vibrate = true, via = via), lastResort(call(), onVibrate.copy(via = via)))
+            assertEquals(nothing, lastResort(call(), silent.copy(via = via)))
+            assertEquals(nothing, lastResort(call(suppressed = true), phone.copy(via = via)))
+            assertEquals(nothing, lastResort(call(suppressed = null), phone.copy(via = via)))
+        }
+        assertEquals(nothing, lastResort(call(), phone.copy(via = RingVia.Nothing)))
     }
 
     @Test

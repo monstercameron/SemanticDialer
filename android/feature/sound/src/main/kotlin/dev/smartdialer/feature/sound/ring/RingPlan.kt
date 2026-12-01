@@ -3,19 +3,28 @@
 package dev.smartdialer.feature.sound.ring
 
 import dev.smartdialer.feature.sound.device.PhoneAudio
+import dev.smartdialer.feature.sound.device.RingVia
 import dev.smartdialer.feature.sound.device.RingerSwitch
 import dev.smartdialer.model.RingMode
 
 /**
- * Whether a call sounds, vibrates, both or neither. [throughSilent] says that the phone's silent
- * switch or ring volume would stop it, and the person is allowed to ring all the same.
+ * Whether a call sounds, vibrates, both or neither, and [via] what. [throughSilent] says that the
+ * phone's silent switch or ring volume would stop it, and the person is allowed to ring all the
+ * same, as an alarm at the alarm volume.
  */
 internal data class RingPlan(
     val sound: Boolean = false,
     val vibrate: Boolean = false,
     val throughSilent: Boolean = false,
+    val via: RingVia = RingVia.Ringtone,
 ) {
     val quiet: Boolean get() = !sound && !vibrate
+
+    /** Whether the app's own sound and vibration are an alarm's. */
+    val asAlarm: Boolean get() = throughSilent || via == RingVia.Alarm
+
+    /** An alarm that stands in for a ringtone is held to the ring volume. */
+    val heldToRingVolume: Boolean get() = via == RingVia.Alarm && !throughSilent
 }
 
 internal val RingMode.sounds: Boolean get() = this == RingMode.Both || this == RingMode.Ring
@@ -34,7 +43,11 @@ internal val RingMode.vibrates: Boolean get() = this == RingMode.Both || this ==
  *
  * [ringThroughSilent] is the person's own opt-in. It sets aside the silent switch, vibrate and a
  * ring volume of nothing, so that [mode] alone decides. It never sets aside Do Not Disturb, another
- * call, a request to ring silently or a [mode] of Silent.
+ * call, a request to ring silently or a [mode] of Silent. Under Do Not Disturb it works only where
+ * alarms get through.
+ *
+ * While Do Not Disturb is on, [PhoneAudio.via] says what a caller it lets through is announced
+ * with; the ringer switch and the mode decide as ever.
  */
 internal fun planRing(
     mode: RingMode,
@@ -48,14 +61,23 @@ internal fun planRing(
     val maySilence = emergencyCallback == false
     val chosen = if (mode == RingMode.Silent && !maySilence) RingMode.Both else mode
     val muted = phone.ringer != RingerSwitch.Normal || phone.ringVolumeZero
+    val via = phone.via
+    val alarmsGetThrough = !phone.doNotDisturb || via == RingVia.Alarm
     return when {
-        otherCall || !allowedByDoNotDisturb -> RingPlan()
+        otherCall || !allowedByDoNotDisturb || via == RingVia.Nothing -> RingPlan()
+
         silentRequested && maySilence -> RingPlan()
+
         chosen == RingMode.Silent -> RingPlan()
-        ringThroughSilent && muted -> RingPlan(chosen.sounds, chosen.vibrates, throughSilent = true)
+
+        ringThroughSilent && muted && alarmsGetThrough ->
+            RingPlan(chosen.sounds, chosen.vibrates, throughSilent = true, via = via)
+
         phone.ringer == RingerSwitch.Silent -> RingPlan()
-        phone.ringer == RingerSwitch.Vibrate -> RingPlan(vibrate = true)
-        else -> RingPlan(sound = chosen.sounds && !phone.ringVolumeZero, vibrate = chosen.vibrates)
+
+        phone.ringer == RingerSwitch.Vibrate -> RingPlan(vibrate = true, via = via)
+
+        else -> RingPlan(chosen.sounds && !phone.ringVolumeZero, chosen.vibrates, via = via)
     }
 }
 

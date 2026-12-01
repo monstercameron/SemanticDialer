@@ -10,6 +10,7 @@ import dev.smartdialer.feature.sound.device.PhoneAudio
 import dev.smartdialer.feature.sound.device.PhoneSoundState
 import dev.smartdialer.feature.sound.device.PlaybackDevices
 import dev.smartdialer.feature.sound.device.SoundDevices
+import dev.smartdialer.feature.sound.device.SystemRing
 import dev.smartdialer.feature.sound.device.ToneOrigin
 import dev.smartdialer.feature.sound.device.TonePlayer
 import dev.smartdialer.feature.sound.device.VibrationDevice
@@ -50,7 +51,7 @@ internal class FakeTonePlayer : TonePlayer {
     override val isPlaying: Boolean get() = playing?.let { it !in stalls } == true
     var startMillis = 0L
         private set
-    var throughSilent = false
+    var asAlarm = false
         private set
     val started = mutableListOf<String>()
     var playing: String? = null
@@ -66,13 +67,13 @@ internal class FakeTonePlayer : TonePlayer {
         looping: Boolean,
         volume: Float,
         startMillis: Long,
-        throughSilent: Boolean,
+        asAlarm: Boolean,
         onEnd: (failed: Boolean) -> Unit,
     ): Boolean {
         stop()
         if (uri in broken) return false
         this.startMillis = startMillis
-        this.throughSilent = throughSilent
+        this.asAlarm = asAlarm
         started += uri
         playing = uri
         this.looping = looping
@@ -106,12 +107,12 @@ internal class FakeVibration(override var present: Boolean = true, override var 
         private set
     var starts = 0
         private set
-    var throughSilent = false
+    var asAlarm = false
         private set
 
-    override fun vibrate(waveform: Waveform, repeat: Boolean, throughSilent: Boolean) {
+    override fun vibrate(waveform: Waveform, repeat: Boolean, asAlarm: Boolean) {
         current = waveform
-        this.throughSilent = throughSilent
+        this.asAlarm = asAlarm
         repeating = repeat
         starts++
     }
@@ -129,10 +130,15 @@ internal class FakePhoneSound(var audio: PhoneAudio = PhoneAudio()) : PhoneSound
     /** Whether the settings cannot be read. */
     var fails = false
 
+    /** What an alarm is held to; null cannot be read. */
+    var alarmShare: Float? = 1f
+
     override fun now(): PhoneAudio {
         check(!fails) { "No audio service" }
         return audio
     }
+
+    override fun alarmShareOfRing(): Float = checkNotNull(alarmShare) { "No volumes" }
 
     override suspend fun doNotDisturbAllows(number: PhoneNumber?): Boolean {
         asked = number
@@ -161,18 +167,40 @@ internal class FakeBackupRingtone : BackupRingtone {
     var mute = false
     var ringing = false
         private set
-    var throughSilent = false
+    var asAlarm = false
+        private set
+    var volume = 0f
         private set
     override val isPlaying: Boolean get() = ringing && !mute
 
-    override fun start(throughSilent: Boolean): Boolean {
+    override fun start(asAlarm: Boolean, volume: Float): Boolean {
         ringing = available
-        this.throughSilent = throughSilent
+        this.asAlarm = asAlarm
+        this.volume = volume
         return available
     }
 
     override fun cancel() {
         ringing = false
+    }
+}
+
+internal class FakeSystemRing : SystemRing {
+    data class Asked(val number: PhoneNumber?, val sound: Boolean, val vibrate: Boolean)
+
+    var available = true
+
+    /** What Android is ringing for now. */
+    var ringing: Asked? = null
+        private set
+
+    override fun start(number: PhoneNumber?, sound: Boolean, vibrate: Boolean): Boolean {
+        ringing = Asked(number, sound, vibrate).takeIf { available }
+        return available
+    }
+
+    override fun cancel() {
+        ringing = null
     }
 }
 
@@ -235,7 +263,8 @@ internal class Rig {
     val contactTones = FakeContactRingtones()
     val backup = FakeBackupRingtone()
     val builtIn = FakeBuiltInAudio()
-    val playback = PlaybackDevices(player, vibrator, phone, DEFAULT_TONE, builtIn)
+    val systemRing = FakeSystemRing()
+    val playback = PlaybackDevices(player, vibrator, phone, DEFAULT_TONE, builtIn, systemRing)
     val loudness = FakeLoudness()
     val devices = SoundDevices(tones, playback, loudness)
 }

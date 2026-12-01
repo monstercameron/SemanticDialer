@@ -1,6 +1,7 @@
 package dev.smartdialer.feature.sound
 
 import dev.smartdialer.feature.sound.device.PhoneAudio
+import dev.smartdialer.feature.sound.device.RingVia
 import dev.smartdialer.feature.sound.device.RingerSwitch
 import dev.smartdialer.feature.sound.device.ringerSwitch
 import dev.smartdialer.feature.sound.ring.RAMP_MILLIS
@@ -114,7 +115,7 @@ class RingPlanTest {
 
     @Test
     fun ringingThroughSilentNeverPassesDoNotDisturbASecondCallOrARequestForSilence() {
-        val silent = PhoneAudio(ringer = RingerSwitch.Silent, doNotDisturb = true)
+        val silent = PhoneAudio(ringer = RingerSwitch.Silent, doNotDisturb = true, via = RingVia.Alarm)
 
         fun plan(allowed: Boolean = true, otherCall: Boolean = false, asked: Boolean = false) = planRing(
             RingMode.Both,
@@ -129,7 +130,7 @@ class RingPlanTest {
         assertEquals(nothing, plan(allowed = false))
         assertEquals(nothing, plan(otherCall = true))
         assertEquals(nothing, plan(asked = true))
-        assertEquals(both.copy(throughSilent = true), plan())
+        assertEquals(both.copy(throughSilent = true, via = RingVia.Alarm), plan())
     }
 
     @Test

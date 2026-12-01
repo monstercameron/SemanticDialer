@@ -133,4 +133,10 @@
 
     <!-- Un archivo añadido en una vista de ejemplo, que no copia nada. -->
     <string name="sound_preview_file">Archivo de sonido de ejemplo (no copiado)</string>
+
+    <string name="sound_system_ring_title">Llamada entrante</string>
+    <string name="sound_system_ring_text">Android está sonando por una persona que No molestar deja pasar.</string>
+    <string name="sound_system_ring_channel">Llamadas con No molestar: sonido y vibración</string>
+    <string name="sound_system_ring_channel_sound">Llamadas con No molestar: solo sonido</string>
+    <string name="sound_system_ring_channel_vibrate">Llamadas con No molestar: solo vibración</string>
 </resources>
