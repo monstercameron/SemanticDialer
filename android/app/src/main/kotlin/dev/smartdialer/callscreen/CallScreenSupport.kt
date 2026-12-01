@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 
@@ -68,20 +69,36 @@ internal suspend fun knownCaller(contacts: ContactRepository, number: PhoneNumbe
     null
 }
 
+/** A saved portrait that is used for a caller, and the name it draws. */
+internal data class ChosenPortrait(val portrait: Portrait, val name: String)
+
 /**
- * The saved portrait of whoever has [number], as it is now: null first, and whenever there is none
- * or it cannot be read. [picture] makes what the screen draws.
+ * The saved portrait used for whoever has [number], as it is now: the contact's own, else one saved
+ * for the number itself, which also serves while the contacts cannot be read. Null where there is
+ * none, and when the portraits cannot be read.
  */
+internal fun chosenPortrait(
+    contacts: ContactRepository,
+    portraits: PortraitRepository,
+    number: PhoneNumber,
+): Flow<ChosenPortrait?> = flow<ChosenPortrait?> {
+    val person = knownCaller(contacts, number)
+    val ids = listOfNotNull(person?.person, PersonId.ofNumber(number))
+    emitAll(
+        portraits.saved().map { saved ->
+            ids.firstNotNullOfOrNull { saved[it] }?.let { ChosenPortrait(it, person?.name ?: number.raw) }
+        },
+    )
+}.catch { emit(null) }.distinctUntilChanged()
+
+/** What the call screen draws for [chosenPortrait]; [picture] makes it. */
 internal fun savedPicture(
     contacts: ContactRepository,
     portraits: PortraitRepository,
     number: PhoneNumber,
     picture: (Portrait, String) -> CallerPicture,
-): Flow<CallerPicture?> = flow<CallerPicture?> {
-    val person = contacts.lookup(number)
-    val id = person?.id ?: PersonId.ofNumber(number)
-    emitAll(portraits.saved().map { saved -> saved[id]?.let { picture(it, person?.name ?: number.raw) } })
-}.catch { emit(null) }.onStart { emit(null) }
+): Flow<CallerPicture?> =
+    chosenPortrait(contacts, portraits, number).map { chosen -> chosen?.let { picture(it.portrait, it.name) } }
 
 /** A portrait drawn by [renderer]. */
 internal fun callerPicture(renderer: CallPortraitRenderer, portrait: Portrait, name: String) =
@@ -89,13 +106,18 @@ internal fun callerPicture(renderer: CallPortraitRenderer, portrait: Portrait, n
         renderer.CallPortrait(portrait, name, playing, modifier) { onNameInPicture(it == CallArtwork.Name) }
     }
 
-/** What is known about each of [calls]. A conference has neither signals nor a portrait. */
+/**
+ * What is known about each of [calls]. A conference has neither signals nor a portrait. Nothing
+ * waits for [picture]: a call is listed without one until it arrives, and keeps the one it has
+ * while the calls change around it.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun liveCallers(
     calls: Flow<List<PhoneCall>>,
     signals: Flow<Map<CallId, CallSignals>>,
     picture: (PhoneNumber) -> Flow<CallerPicture?>,
 ): Flow<Map<CallId, LiveCaller>> {
+    val shown = HashMap<CallId, CallerPicture?>()
     val pictures = calls
         .map { all ->
             all.filterNot { it.isConference }
@@ -106,7 +128,10 @@ internal fun liveCallers(
             if (numbered.isEmpty()) {
                 flowOf(emptyMap())
             } else {
-                combine(numbered.map { (id, number) -> picture(number).map { id to it } }) { it.toMap() }
+                val each = numbered.map { (id, number) ->
+                    picture(number).onStart { emit(shown[id]) }.map { id to it }
+                }
+                combine(each) { it.toMap() }.onEach { shown.putAll(it) }
             }
         }
     return combine(pictures, signals) { drawn, found ->

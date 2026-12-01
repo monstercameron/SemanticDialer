@@ -96,6 +96,9 @@ class AndroidPortraitMedia(
     suspend fun animation(file: FileRef, widthPx: Int, heightPx: Int): Drawable? =
         decoder.animation(file, widthPx, heightPx)
 
+    /** Gives back the memory of the decoded pictures kept for reuse, as when calls end. */
+    fun trim() = decoder.clear()
+
     /** The copy of a video, for a player, or null when it is missing. */
     suspend fun videoFile(file: FileRef): File? = withContext(dispatchers.io) { folder.find(file) }
 }

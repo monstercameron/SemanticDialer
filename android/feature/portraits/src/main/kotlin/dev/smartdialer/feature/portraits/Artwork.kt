@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import dev.smartdialer.model.FileRef
+import dev.smartdialer.model.Playback
 import dev.smartdialer.model.Portrait
 import dev.smartdialer.model.PortraitType
 import dev.smartdialer.model.ScreenShape
@@ -81,7 +82,7 @@ internal fun PortraitArtwork(
                     filterQuality = FilterQuality.Medium,
                 )
             }
-            if (portrait.type == PortraitType.Gif || portrait.type == PortraitType.Video) {
+            if (portrait.type.playback != Playback.Still) {
                 MovingPicture(
                     type = portrait.type,
                     media = media,

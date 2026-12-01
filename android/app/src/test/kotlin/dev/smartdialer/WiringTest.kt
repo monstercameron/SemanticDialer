@@ -1,11 +1,15 @@
 package dev.smartdialer
 
 import android.telecom.Call
+import dev.smartdialer.callscreen.chosenPortrait
 import dev.smartdialer.callscreen.knownCaller
 import dev.smartdialer.callscreen.liveCallers
 import dev.smartdialer.callscreen.savedPicture
+import dev.smartdialer.domain.data.ContactRepository
+import dev.smartdialer.domain.data.PortraitRepository
 import dev.smartdialer.domain.speech.ImportResult
 import dev.smartdialer.feature.calls.CallerPicture
+import dev.smartdialer.feature.calls.LiveCaller
 import dev.smartdialer.model.AppearanceSettings
 import dev.smartdialer.model.CallDirection
 import dev.smartdialer.model.CallId
@@ -16,6 +20,7 @@ import dev.smartdialer.model.Contact
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.ModelKind
 import dev.smartdialer.model.Party
+import dev.smartdialer.model.Person
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonNumber
 import dev.smartdialer.model.PhoneCall
@@ -35,15 +40,24 @@ import dev.smartdialer.phone.foregroundOf
 import dev.smartdialer.platform.telecom.screening.CallSignals
 import dev.smartdialer.testing.data.FakeRepositories
 import dev.smartdialer.testing.speech.InMemoryModelStore
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class CallScreenSupportTest {
     private val data = FakeRepositories()
     private val number = PhoneNumber("+15550100")
@@ -70,6 +84,63 @@ class CallScreenSupportTest {
         val shown = pictures.first { it != null }
         assertEquals("Ada", shown?.name)
         assertEquals(true, shown?.portrait?.nameAtBottom)
+    }
+
+    @Test
+    fun theContactsPortraitComesBeforeOneSavedForTheNumber() = runTest {
+        data.contacts.put(Contact(person, "Ada", listOf(PersonNumber(number))))
+        val chosen = chosenPortrait(data.repositories.contacts, data.repositories.portraits, number)
+        val byNumber = Portrait(PersonId.ofNumber(number), seedColor = 1)
+        data.portraits.save(byNumber)
+        assertEquals(byNumber, chosen.first()?.portrait)
+        data.portraits.save(Portrait(person, seedColor = 2))
+        assertEquals(2L, chosen.first()?.portrait?.seedColor)
+        data.portraits.reset(person)
+        data.portraits.reset(byNumber.person)
+        assertNull(chosen.first())
+    }
+
+    @Test
+    fun aNumbersPortraitIsShownWhileTheContactsCannotBeRead() = runTest {
+        val closed = object : ContactRepository by data.repositories.contacts {
+            override suspend fun lookup(number: PhoneNumber): Person? = throw SecurityException("no access")
+        }
+        data.portraits.save(Portrait(PersonId.ofNumber(number)))
+        val chosen = chosenPortrait(closed, data.repositories.portraits, number).first()
+        assertEquals(number.raw, chosen?.name)
+    }
+
+    @Test
+    fun portraitsThatCannotBeReadLeaveTheCallWithoutOne() = runTest {
+        val broken = object : PortraitRepository by data.repositories.portraits {
+            override fun saved(): Flow<Map<PersonId, Portrait>> = flow { error("unreadable") }
+        }
+        assertNull(chosenPortrait(data.repositories.contacts, broken, number).first())
+    }
+
+    @Test
+    fun aCallIsListedBeforeItsPictureAndKeepsItWhileAnotherCallArrives() = runTest {
+        val first = picture(Portrait(person), "Ada")
+        val second = call.copy(id = CallId("b"), party = Party.Known(PhoneNumber("+15550101")))
+        val calls = MutableStateFlow(listOf(call))
+        val slow = CompletableDeferred<CallerPicture>()
+        val seen = mutableListOf<Map<CallId, LiveCaller>>()
+        val signals = flowOf(mapOf(call.id to CallSignals()))
+        val job = launch {
+            liveCallers(calls, signals) { asked -> flow { emit(if (asked == number) slow.await() else null) } }
+                .collect { seen += it }
+        }
+        runCurrent()
+        assertNull(seen.last().getValue(call.id).picture)
+        slow.complete(first)
+        runCurrent()
+        assertSame(first, seen.last().getValue(call.id).picture)
+        seen.clear()
+        calls.value = listOf(call, second)
+        runCurrent()
+        assertTrue(seen.isNotEmpty())
+        assertTrue(seen.all { it.getValue(call.id).picture === first })
+        job.cancel()
     }
 
     @Test

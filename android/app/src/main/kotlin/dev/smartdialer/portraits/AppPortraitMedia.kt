@@ -1,5 +1,6 @@
 package dev.smartdialer.portraits
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import dev.smartdialer.androiddata.media.AndroidPortraitMedia
@@ -13,6 +14,14 @@ import dev.smartdialer.feature.portraits.PortraitMediaStore
 import dev.smartdialer.model.FileRef
 import java.io.File
 import java.time.Duration
+
+/** More than a notification shows, and small enough to be sent to the system. */
+private const val NOTIFICATION_PICTURE_MAX = 256
+
+/** How large, in pixels each way, the picture in a call notification is made. */
+internal fun notificationPictureSide(context: Context): Int = context.resources
+    .getDimensionPixelSize(android.R.dimen.notification_large_icon_width)
+    .coerceAtMost(NOTIFICATION_PICTURE_MAX)
 
 internal fun pictureDetails(details: MediaDetails) =
     PictureDetails(details.type, details.width, details.height, details.duration)
@@ -52,4 +61,7 @@ internal class AppPortraitMedia(private val media: AndroidPortraitMedia) : Portr
         media.animation(file, widthPx, heightPx)
 
     override suspend fun videoFile(file: FileRef): File? = media.videoFile(file)
+
+    /** Gives back the memory of decoded pictures. */
+    fun trim() = media.trim()
 }

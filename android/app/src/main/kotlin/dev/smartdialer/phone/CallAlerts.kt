@@ -1,5 +1,6 @@
 package dev.smartdialer.phone
 
+import android.graphics.Bitmap
 import android.telecom.Call
 import dev.smartdialer.platform.telecom.screening.EmergencyStanding
 
@@ -21,6 +22,10 @@ internal data class CallSnapshot(
     val name: String? = null,
     /** Do Not Disturb keeps this call from opening the call screen; see [heldByDoNotDisturb]. */
     val held: Boolean = false,
+    /** The still picture of the caller's saved portrait, once it is decoded. */
+    val picture: Bitmap? = null,
+    /** The caller's saved portrait asks for the whole screen while the phone is in use. */
+    val fillsScreen: Boolean = false,
 )
 
 /**
@@ -40,6 +45,8 @@ internal data class ScreenSituation(
     val interactive: Boolean,
     /** The lock screen is up. */
     val locked: Boolean,
+    /** Do Not Disturb is on in some form. */
+    val doNotDisturb: Boolean = false,
 )
 
 /**
@@ -106,7 +113,10 @@ internal fun planAlerts(
  * missing permission or the user's settings can stop the notification from opening it, without the
  * app being told. No banner shows there, and opening the screen twice shows it once. On a phone in
  * use the banner is enough, and the screen would only cover it, so it is opened only when there can
- * be no banner. A caller whom Do Not Disturb keeps out does not get the screen opened.
+ * be no banner, or when the caller's portrait asks for the whole screen. The portrait is read
+ * while the call already rings, so the screen opens when that is first known, and only once; never
+ * for this reason while Do Not Disturb is on. A caller whom Do Not Disturb keeps out does not get
+ * the screen opened.
  */
 internal fun mustOpenScreen(
     previous: AlertPlan?,
@@ -114,11 +124,13 @@ internal fun mustOpenScreen(
     screen: ScreenSituation,
     canAlert: Boolean,
 ): Boolean {
-    val ringing = plan.incoming ?: return false
-    if (screen.callScreenShown || ringing.call.held) return false
-    val before = previous?.incoming?.call
-    if (before != null && before.key == ringing.call.key && !before.held) return false
-    return !canAlert || screen.locked || !screen.interactive
+    val ringing = plan.incoming?.call ?: return false
+    if (screen.callScreenShown || ringing.held) return false
+    // A call that was held until now counts as new.
+    val before = previous?.incoming?.call?.takeIf { it.key == ringing.key && !it.held }
+    if (before == null && (!canAlert || screen.locked || !screen.interactive)) return true
+    val inUse = screen.interactive && !screen.locked && !screen.doNotDisturb
+    return inUse && ringing.fillsScreen && before?.fillsScreen != true
 }
 
 /** Which notification the call service runs in the foreground with. */

@@ -8,11 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -37,9 +31,7 @@ import androidx.compose.ui.unit.sp
 import dev.smartdialer.feature.calls.R
 import dev.smartdialer.model.LetterStyle
 import dev.smartdialer.model.NumberKind
-import dev.smartdialer.model.Portrait
 import dev.smartdialer.model.PortraitType
-import dev.smartdialer.model.TypeLayout
 import dev.smartdialer.ui.components.PortraitView
 import dev.smartdialer.ui.format.isolate
 
@@ -71,16 +63,8 @@ internal fun PortraitIncoming(
                 draw(playing, Modifier.fillMaxSize()) { nameDrawn = it }
             }
             // Fixed overlay strengths over artwork, so that text stays readable on any picture.
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        0f to scrim.copy(alpha = 0.55f),
-                        0.32f to Color.Transparent,
-                        0.55f to Color.Transparent,
-                        1f to scrim.copy(alpha = 0.65f),
-                    ),
-                ),
-            )
+            val veil = PortraitScrim.ringing.map { (at, share) -> at to scrim.copy(alpha = share) }
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(*veil.toTypedArray())))
             CallLayout(
                 modifier = Modifier.safeDrawingPadding(),
                 placement = if (artwork.portrait.nameAtBottom && !typography) {
@@ -124,27 +108,16 @@ internal fun PortraitIncoming(
                 pinned = { controls(it) },
             )
             // A way to stop what moves.
-            if (draw != null && artwork.portrait.mayMove()) {
-                IconButton(
-                    onClick = { playing = !playing },
+            if (draw != null) {
+                PortraitPauseButton(
+                    artwork.portrait,
+                    playing,
+                    onToggle = { playing = !playing },
                     modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(4.dp),
-                ) {
-                    Icon(
-                        if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = stringResource(
-                            if (playing) R.string.calls_portrait_pause else R.string.calls_portrait_play,
-                        ),
-                    )
-                }
+                )
             }
         }
     }
-}
-
-private fun Portrait.mayMove(): Boolean = when (type) {
-    PortraitType.Gif, PortraitType.Video, PortraitType.Preset -> true
-    PortraitType.Typography -> layout == TypeLayout.Flow
-    PortraitType.Photo -> false
 }
 
 private fun kindName(kind: NumberKind): Int? = when (kind) {
@@ -169,7 +142,7 @@ private fun Name(artwork: CallerArtwork, typography: Boolean, size: CallSize) {
         }
         return
     }
-    OnArtwork(alpha = 0.35f) {
+    OnArtwork(alpha = PortraitScrim.NAME_PILL) {
         val big = if (size.short) 40.sp else 64.sp
         val full = isolate(artwork.name)
         // Only the first name is drawn large; a screen reader hears the whole name.
@@ -193,7 +166,11 @@ private fun Name(artwork: CallerArtwork, typography: Boolean, size: CallSize) {
 
 /** A dark pill that keeps text readable over any artwork. */
 @Composable
-private fun OnArtwork(modifier: Modifier = Modifier, alpha: Float = 0.6f, content: @Composable () -> Unit) {
+private fun OnArtwork(
+    modifier: Modifier = Modifier,
+    alpha: Float = PortraitScrim.PILL,
+    content: @Composable () -> Unit,
+) {
     Surface(
         modifier,
         shape = RoundedCornerShape(24.dp),

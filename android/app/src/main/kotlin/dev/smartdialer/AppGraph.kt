@@ -2,6 +2,7 @@ package dev.smartdialer
 
 import android.app.Application
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -31,8 +32,10 @@ import dev.smartdialer.assistant.RingingAlert
 import dev.smartdialer.assistant.StrandedCalls
 import dev.smartdialer.assistant.StrandedWorld
 import dev.smartdialer.callscreen.AppLiveNotes
+import dev.smartdialer.callscreen.CallLooks
 import dev.smartdialer.callscreen.CallNames
 import dev.smartdialer.callscreen.CallScreenViewModel
+import dev.smartdialer.callscreen.chosenPortrait
 import dev.smartdialer.data.AppFiles
 import dev.smartdialer.data.AppMedia
 import dev.smartdialer.data.AppVoicemailAudio
@@ -71,6 +74,7 @@ import dev.smartdialer.feature.calls.recording.CallRecorder
 import dev.smartdialer.feature.places.PlacesDevice
 import dev.smartdialer.feature.portraits.PortraitMediaStore
 import dev.smartdialer.feature.portraits.callPortraitRenderer
+import dev.smartdialer.feature.portraits.portraitStill
 import dev.smartdialer.feature.records.SealedAudio
 import dev.smartdialer.feature.settings.ports.SettingsPorts
 import dev.smartdialer.features.CallAudioProbes
@@ -96,6 +100,7 @@ import dev.smartdialer.platform.telecom.CallModule
 import dev.smartdialer.platform.telecom.CallModuleOwner
 import dev.smartdialer.platform.telecom.screening.ScreeningRole
 import dev.smartdialer.portraits.AppPortraitMedia
+import dev.smartdialer.portraits.notificationPictureSide
 import dev.smartdialer.recording.AssistantOnCalls
 import dev.smartdialer.recording.RecordingHub
 import dev.smartdialer.recording.RecordingParts
@@ -136,6 +141,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import dev.smartdialer.sample.sampleTelecom as newSampleTelecom
 
 /**
@@ -264,6 +270,33 @@ internal class AppGraph(private val app: Application) {
         )
     }
 
+    private val lazyCallLooks = lazy {
+        CallLooks(
+            chosen = { number ->
+                val data = realData.repositories
+                chosenPortrait(data.contacts, data.portraits, number).map { it?.portrait }
+            },
+            still = { portrait ->
+                // Off the main thread from the first step: even making the media store looks at folders.
+                withContext(dispatchers.io) {
+                    portraitStill(portrait, realPortraits, notificationPictureSide(app), dispatchers.compute)
+                }
+            },
+            scope = mainScope,
+            // Posted, so that a notification is never changed while it is being made.
+            changed = { mainHandler.post { LiveCalls.changed() } },
+        )
+    }
+
+    /** What saved portraits add to the call notifications. Main thread only. */
+    val callLooks: CallLooks<Bitmap> by lazyCallLooks
+
+    /** The calls are over: their pictures are let go of. Main thread only. */
+    fun callPicturesGone() {
+        if (lazyCallLooks.isInitialized()) callLooks.clear()
+        if (lazyRealPortraits.isInitialized()) realPortraits.trim()
+    }
+
     /** The notes typed during real calls. Main thread only. */
     val liveNotes by lazy {
         AppLiveNotes(
@@ -332,7 +365,9 @@ internal class AppGraph(private val app: Application) {
     fun sealedAudio(): SealedAudio =
         AppVoicemailAudio(app.contentResolver, SealedRecordings(app.filesDir, recordingFiles(app)))
 
-    private val realPortraits by lazy { AppPortraitMedia(AndroidPortraitMedia(app, dispatchers)) }
+    private val lazyRealPortraits = lazy { AppPortraitMedia(AndroidPortraitMedia(app, dispatchers)) }
+
+    private val realPortraits: AppPortraitMedia get() = lazyRealPortraits.value
 
     private val samplePortraits by lazy { AppPortraitMedia(AndroidPortraitMedia(app, dispatchers, sample = true)) }
 

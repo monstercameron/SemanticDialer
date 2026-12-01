@@ -1,11 +1,13 @@
 package dev.smartdialer.phone
 
+import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
 import android.telecom.Call
 import android.telecom.VideoProfile
 import android.util.Log
 import dev.smartdialer.androiddata.sims.simIdOf
+import dev.smartdialer.callscreen.CallLook
 import dev.smartdialer.domain.telecom.KeypadState
 import dev.smartdialer.model.CallBearer
 import dev.smartdialer.model.PhoneNumber
@@ -145,8 +147,11 @@ internal class LiveCall(
         emergencyDecision = { emergencyPossible() },
     )
 
-    /** What the notifications need to know about this call, with the contact's [name] if known. */
-    fun snapshot(name: String? = null) = CallSnapshot(
+    /**
+     * What the notifications need to know about this call, with the contact's [name] and the [look]
+     * of their saved portrait, as far as they are known.
+     */
+    fun snapshot(name: String? = null, look: CallLook<Bitmap>? = null) = CallSnapshot(
         key = key,
         state = state,
         number = number,
@@ -156,6 +161,8 @@ internal class LiveCall(
         name = name.takeUnless { isConference },
         held = state == Call.STATE_RINGING &&
             heldByDoNotDisturb(asRinging().suppressedByDoNotDisturb, emergency.standing),
+        picture = look?.still.takeUnless { isConference },
+        fillsScreen = !isConference && look?.fillsScreen == true,
     )
 
     override fun raw() = RawCall(

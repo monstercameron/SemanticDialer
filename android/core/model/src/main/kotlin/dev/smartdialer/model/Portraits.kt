@@ -2,13 +2,28 @@ package dev.smartdialer.model
 
 import java.time.Duration
 
-/** What fills a portrait. Types that [usesFile] show a file the user picked. */
-enum class PortraitType(val usesFile: Boolean) {
+/** How the file of a portrait moves, over the still picture that stands for it. */
+enum class Playback {
+    /** It does not: there is no file, or the still picture is all of it. */
+    Still,
+
+    /** An animated image. */
+    Animation,
+
+    /** A video without sound, looping from the chosen moment. */
+    Video,
+}
+
+/**
+ * What fills a portrait. Types that [usesFile] show a file the user picked. What the screens need
+ * to know about a kind is declared here, so that they ask the kind instead of listing the kinds.
+ */
+enum class PortraitType(val usesFile: Boolean, val playback: Playback = Playback.Still) {
     Typography(false),
     Preset(false),
     Photo(true),
-    Gif(true),
-    Video(true),
+    Gif(true, Playback.Animation),
+    Video(true, Playback.Video),
 }
 
 /** How the name is laid out. */
@@ -17,8 +32,8 @@ enum class TypeLayout { Initials, Stack, Poster, Vertical, Flow }
 /** The style of the portrait's letters. */
 enum class LetterStyle { Wide, Bold, Light }
 
-/** A built-in background. The UI knows its colors. */
-enum class PresetArt { Dusk, Lagoon, Plum, Slate, Aurora }
+/** A built-in background. The UI knows its colors. A background that [moves] is animated. */
+enum class PresetArt(val moves: Boolean = false) { Dusk, Lagoon, Plum, Slate, Aurora(moves = true) }
 
 /** A screen shape that a picture is framed for separately. */
 enum class ScreenShape { Phone, FoldClosed, FoldOpen }
@@ -66,3 +81,11 @@ data class Portrait(
         require(!type.usesFile || media != null) { "A $type portrait needs a file." }
     }
 }
+
+/** Whether anything in this portrait can move, and so needs a way to stop it. */
+val Portrait.mayMove: Boolean
+    get() = when (type) {
+        PortraitType.Typography -> layout == TypeLayout.Flow
+        PortraitType.Preset -> preset.moves
+        PortraitType.Photo, PortraitType.Gif, PortraitType.Video -> type.playback != Playback.Still
+    }

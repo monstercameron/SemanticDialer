@@ -8,6 +8,7 @@ import android.util.LruCache
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.PortraitType
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -53,7 +54,11 @@ internal class MediaDecoder(
                     val details = importer.details(ref) ?: return@guarded null
                     val size = coverSize(PixelSize(details.width, details.height), width, height, DECODE_PIXELS)
                     if (details.type == PortraitType.Video) frame(file, size, at) else bitmap(file, size)
-                }?.also { cache.put(key, it) }
+                }?.also {
+                    // Nobody waits for a cancelled decode, so nothing of it is kept.
+                    ensureActive()
+                    cache.put(key, it)
+                }
             }
         }
     }
@@ -74,6 +79,9 @@ internal class MediaDecoder(
             }
         }
     }
+
+    /** Drops every kept picture, to give the memory back. A screen still drawing one keeps it. */
+    fun clear() = cache.evictAll()
 
     /** Drops what is kept of a deleted file. */
     fun forget(ref: FileRef) {

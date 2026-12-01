@@ -123,10 +123,14 @@ class DialerInCallService : InCallService() {
         proximity?.update(LiveCalls.calls.map { it.state }, LiveCalls.route)
         // The service is in the foreground before it rings.
         val names = appGraph.callNames
+        val looks = appGraph.callLooks
         notifications?.update(
-            LiveCalls.separate.map { live -> live.snapshot(live.number?.let(names::nameOf)) },
+            LiveCalls.separate.map { live ->
+                live.snapshot(live.number?.let(names::nameOf), live.number?.let(looks::of))
+            },
             LiveCalls.callScreenShown,
         )
+        if (LiveCalls.calls.isEmpty()) appGraph.callPicturesGone()
         // A call the assistant is taking does not ring; should it fail to, the call rings again.
         val toRing = LiveCalls.separate.filterNot { appGraph.assistantHoldsRinging(callId(it.key)) }
         ringing.update(toRing.map { it.asRinging() })
@@ -160,6 +164,7 @@ class DialerInCallService : InCallService() {
         LiveCalls.clear()
         LiveCalls.emergencyOf = null
         appGraph.callNames.clear()
+        appGraph.callPicturesGone()
         appGraph.assistantCallsGone()
         appGraph.callActive.value = false
     }

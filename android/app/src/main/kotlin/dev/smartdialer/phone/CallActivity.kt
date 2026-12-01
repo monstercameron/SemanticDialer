@@ -19,6 +19,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringArrayResource
 import androidx.lifecycle.viewmodel.initializer
@@ -33,7 +36,6 @@ import dev.smartdialer.domain.telecom.CallAction
 import dev.smartdialer.feature.calls.LiveCallScreen
 import dev.smartdialer.feature.calls.LocalLiveCallSupport
 import dev.smartdialer.model.CallId
-import dev.smartdialer.model.CallState
 import dev.smartdialer.theme
 import dev.smartdialer.ui.fold.DeviceHinge
 
@@ -66,11 +68,8 @@ class CallActivity : ComponentActivity() {
             val theme = look.theme()
             SmartDialerTheme(theme) {
                 val calls by gateway.calls.collectAsState()
-                val callers by shown.support.callers.collectAsState()
                 // A portrait that fills the screen is dark whatever the theme.
-                val portrait = calls.any {
-                    it.state == CallState.Ringing && callers[it.id]?.picture?.portrait?.fullScreen == true
-                }
+                var portrait by remember { mutableStateOf(false) }
                 SystemBarIcons(dark = portrait || theme.isDark())
                 val over = calls.isEmpty()
                 LaunchedEffect(over) {
@@ -101,6 +100,8 @@ class CallActivity : ComponentActivity() {
                                         defaultReplies = stringArrayResource(
                                             dev.smartdialer.feature.settings.R.array.settings_default_replies,
                                         ).toList(),
+                                        theme = theme,
+                                        onPortrait = { portrait = it },
                                     )
                                 }
                             }

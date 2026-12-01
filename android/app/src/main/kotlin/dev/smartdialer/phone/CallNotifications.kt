@@ -10,6 +10,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.PowerManager
 import android.telecom.Connection
@@ -62,7 +63,12 @@ internal class CallNotifications(private val service: Service) {
 
     /** Brings the notifications up to date, and opens the call screen if only that can show a call. */
     fun update(calls: List<CallSnapshot>, callScreenShown: Boolean) {
-        val screen = ScreenSituation(callScreenShown, power.isInteractive, keyguard.isKeyguardLocked)
+        val screen = ScreenSituation(
+            callScreenShown,
+            power.isInteractive,
+            keyguard.isKeyguardLocked,
+            doNotDisturb = manager.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL,
+        )
         val canAlert = incomingCanAlert()
         val before = shown
         val plan = planAlerts(calls, screen, before, canAlert)
@@ -242,6 +248,8 @@ internal class CallNotifications(private val service: Service) {
         val person = Person.Builder().setName(callerName(call)).setImportant(true)
         // The address is the number as it is; only what is shown is formatted.
         call.number?.let { person.setUri(Uri.fromParts(PhoneAccount.SCHEME_TEL, it, null).toString()) }
+        // The still picture of their portrait. The public version of a notification never has it.
+        call.picture?.let { person.setIcon(Icon.createWithBitmap(it)) }
         return person.build()
     }
 

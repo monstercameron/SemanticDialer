@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
+import dev.smartdialer.model.Playback
 import dev.smartdialer.model.PortraitMedia
 import dev.smartdialer.model.PortraitType
 import dev.smartdialer.ui.a11y.rememberAnimationsRemoved
@@ -39,10 +40,10 @@ internal fun MovingPicture(
     LaunchedEffect(media.file, playing) { if (playing) wanted = true }
     // Asked only once movement is wanted, so that a list of stills watches no system setting.
     if (!wanted || rememberAnimationsRemoved()) return
-    if (type == PortraitType.Video) {
-        LoopingVideo(media, pictures, at, playing)
-    } else {
-        LoopingImage(media, pictures, at, decodeSize, playing)
+    when (type.playback) {
+        Playback.Still -> Unit
+        Playback.Animation -> LoopingImage(media, pictures, at, decodeSize, playing)
+        Playback.Video -> LoopingVideo(media, pictures, at, playing)
     }
 }
 

@@ -78,6 +78,32 @@ class CallAlertsTest {
     }
 
     @Test
+    fun aPortraitThatAsksForTheScreenOpensItOnAPhoneInUseOnceItIsKnown() {
+        val before = plan(listOf(ringing), inUse)
+        val known = plan(listOf(ringing.copy(fillsScreen = true)), inUse, before)
+        assertTrue(mustOpenScreen(before, known, inUse, canAlert = true))
+        // Once only: not again for the picture, and not after the user has left the screen.
+        val again = plan(listOf(ringing.copy(fillsScreen = true, name = "Ada")), inUse, known)
+        assertFalse(mustOpenScreen(known, again, inUse, canAlert = true))
+        assertFalse(mustOpenScreen(known, known, onCallScreen, canAlert = true))
+    }
+
+    @Test
+    fun aPortraitKnownFromTheStartOpensTheScreenAtOnce() {
+        val first = plan(listOf(ringing.copy(fillsScreen = true)), inUse)
+        assertTrue(mustOpenScreen(null, first, inUse, canAlert = true))
+    }
+
+    @Test
+    fun doNotDisturbKeepsAPortraitFromTakingTheScreen() {
+        val quiet = inUse.copy(doNotDisturb = true)
+        val first = plan(listOf(ringing.copy(fillsScreen = true)), quiet)
+        assertFalse(mustOpenScreen(null, first, quiet, canAlert = true))
+        // A locked phone gets the call screen as ever.
+        assertTrue(mustOpenScreen(null, first, asleep.copy(doNotDisturb = true), canAlert = true))
+    }
+
+    @Test
     fun theScreenIsOpenedOnlyOnceForACall() {
         val first = plan(listOf(ringing), asleep)
         assertFalse(mustOpenScreen(first, first, asleep, canAlert = true))

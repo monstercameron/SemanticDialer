@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.MaterialTheme
@@ -23,8 +24,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import dev.smartdialer.designsystem.SmartDialerTheme
-import dev.smartdialer.designsystem.ThemeMode
 import dev.smartdialer.designsystem.ThemeSettings
 import dev.smartdialer.domain.assistant.AssistantState
 import dev.smartdialer.domain.assistant.TypeRefusal
@@ -55,8 +54,12 @@ import dev.smartdialer.feature.calls.ui.CallSurface
 import dev.smartdialer.feature.calls.ui.CallerArtwork
 import dev.smartdialer.feature.calls.ui.IncomingExtras
 import dev.smartdialer.feature.calls.ui.LocalCallClock
+import dev.smartdialer.feature.calls.ui.PortraitBackdrop
+import dev.smartdialer.feature.calls.ui.PortraitPauseButton
+import dev.smartdialer.feature.calls.ui.PortraitThemed
 import dev.smartdialer.feature.calls.ui.ReplyChoices
 import dev.smartdialer.feature.calls.ui.TouchGuard
+import dev.smartdialer.feature.calls.ui.portraitTheme
 import dev.smartdialer.model.AnswerStyle
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
@@ -92,6 +95,10 @@ fun LiveCallScreen(
     onAddCall: ((CallId) -> Unit)? = null,
     /** The text replies offered where the user has written none of their own. */
     defaultReplies: List<String> = emptyList(),
+    /** The user's theme, from which that of a page filled by a portrait is made. */
+    theme: ThemeSettings = ThemeSettings(),
+    /** Told whether a portrait fills the screen, which is then dark. */
+    onPortrait: (Boolean) -> Unit = {},
 ) {
     val live = LocalLiveCallSupport.current ?: remember { LiveCallSupport() }
     val model = viewModel(key = "calls/live") {
@@ -128,15 +135,25 @@ fun LiveCallScreen(
     val callback = gateway.calls.collectAsState().value
         .any { it.id == view.front?.id && it.emergencyCallback }
     val caller = liveExtras(view.front?.let { callers[it.id] }, ringing, covered && !callback)
+    // While the assistant has the call in front, its page stands for the call screens. Not while
+    // something covers a ringing phone: the ringing screen then ignores touches.
+    val taken = assisted?.takeIf { front != null && it.call == front.id && !it.isOver }
+    val handedOver = front != null && assistant != null && taken != null && !(ringing && covered && !callback)
+    val transcriptShown = reading && !ringing && front != null && (transcripts != null || assistant != null)
+    // The portrait that fills the screen now, behind the ringing or the in-call page.
+    val filling = front?.let { callers[it.id] }
+        ?.takeUnless { handedOver || transcriptShown }
+        ?.let { fillingPicture(it, ringing) }
+    val portraitShown = filling != null
+    LaunchedEffect(portraitShown) { onPortrait(portraitShown) }
+    // Movement behind a call under way, stopped by the user for that call.
+    var stillBehind by rememberSaveable(front?.id?.value) { mutableStateOf(false) }
     CompositionLocalProvider(LocalCallClock provides time) {
-        // While the assistant has the call in front, its page stands for the call screens. Not
-        // while something covers a ringing phone: the ringing screen then ignores touches.
-        val taken = assisted?.takeIf { front != null && it.call == front.id && !it.isOver }
-        if (front != null && assistant != null && taken != null && !(ringing && covered && !callback)) {
+        if (handedOver && front != null && assistant != null && taken != null) {
             AssistantScreen(front, taken, assistant, modifier.then(insets))
             return@CompositionLocalProvider
         }
-        if (reading && !ringing && front != null && (transcripts != null || assistant != null)) {
+        if (transcriptShown && front != null) {
             val typing = assistant?.let { Typist(it, typed.filter { line -> line.call == front.id }) }
             RealTranscript(
                 front,
@@ -209,27 +226,36 @@ fun LiveCallScreen(
             )
         }
         if (problem != null && ringing) shown = shown.withWarning(problem)
-        Box {
-            // While the choices lie over the page, a screen reader meets only them.
-            val behind = if (replying) Modifier.clearAndSetSemantics {} else Modifier
-            // A portrait that fills the screen is always shown in a dark theme.
-            if (shown.incoming.artwork != null) {
-                SmartDialerTheme(ThemeSettings(mode = ThemeMode.Dark)) { screens(modifier.then(behind)) }
-            } else {
-                screens(modifier.then(insets).then(behind))
-            }
-            val replyFor = front?.id?.takeIf { replying }
-            if (replyFor != null) {
-                TouchGuard(covered && !callback) {
-                    ReplyChoices(
-                        replies,
-                        onSend = { message ->
-                            if (!model.replyWithText(replyFor, message)) replyProblem = R.string.calls_reply_failed
-                            replyingTo = null
-                        },
-                        onCancel = { replyingTo = null },
-                        modifier = insets,
+        PortraitThemed(filling?.let { portraitTheme(theme, it.portrait) }) {
+            Box {
+                // While the choices lie over the page, a screen reader meets only them.
+                val behind = if (replying) Modifier.clearAndSetSemantics {} else Modifier
+                val backdrop = filling?.takeUnless { ringing }
+                if (backdrop != null) PortraitBackdrop(backdrop, playing = !stillBehind, Modifier.matchParentSize())
+                // A ringing portrait is full bleed and keeps its own text clear of the system bars.
+                val place = if (shown.incoming.artwork != null) modifier else modifier.then(insets)
+                screens(place.then(behind))
+                if (backdrop?.draw != null) {
+                    PortraitPauseButton(
+                        backdrop.portrait,
+                        playing = !stillBehind,
+                        onToggle = { stillBehind = !stillBehind },
+                        modifier = Modifier.align(Alignment.TopStart).then(insets).padding(4.dp),
                     )
+                }
+                val replyFor = front?.id?.takeIf { replying }
+                if (replyFor != null) {
+                    TouchGuard(covered && !callback) {
+                        ReplyChoices(
+                            replies,
+                            onSend = { message ->
+                                if (!model.replyWithText(replyFor, message)) replyProblem = R.string.calls_reply_failed
+                                replyingTo = null
+                            },
+                            onCancel = { replyingTo = null },
+                            modifier = insets,
+                        )
+                    }
                 }
             }
         }
@@ -413,17 +439,23 @@ private fun RealTranscript(
     )
 }
 
+/**
+ * The saved portrait that fills the screen for [caller]: always while the call rings, and afterwards
+ * where it is to be kept behind the call. Whether a portrait asks for the full screen decides only
+ * whether a phone in use opens this screen at all, which the call notifications see to.
+ */
+internal fun fillingPicture(caller: LiveCaller, ringing: Boolean): CallerPicture? =
+    caller.picture?.takeIf { ringing || it.portrait.keepDuringCall }
+
 /** What the call screens show for [caller] beyond the phone's own facts. */
 internal fun liveExtras(caller: LiveCaller?, ringing: Boolean, covered: Boolean): CallExtras {
-    val picture = caller?.picture
-    val fills = ringing && picture != null && picture.portrait.fullScreen
-    // Smaller, in place of the avatar: a portrait that does not fill the screen, or one kept on.
-    val small = picture?.takeIf { if (ringing) !fills else it.portrait.keepDuringCall }
+    val picture = caller?.let { fillingPicture(it, ringing) }
     return CallExtras(
-        picture = small,
+        // Behind a call under way the portrait also stands, small and still, for the avatar.
+        picture = picture.takeUnless { ringing },
         incoming = IncomingExtras(
             signals = caller?.signals,
-            artwork = if (fills) CallerArtwork(picture.portrait, picture.name, null, picture.draw) else null,
+            artwork = picture?.takeIf { ringing }?.let { CallerArtwork(it.portrait, it.name, null, it.draw) },
             touchBlocked = ringing && covered,
         ),
     )
