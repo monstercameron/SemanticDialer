@@ -12,10 +12,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    // Resource names are shared by the whole app, so this module's names carry a prefix.
+    resourcePrefix = "ui_"
 }
 
 dependencies {
     api(project(":core:designsystem"))
+    // The capability notice and the formatters take domain and model types.
+    api(project(":core:domain"))
     api(libs.compose.icons)
     api(libs.compose.tooling.preview)
     debugImplementation(libs.compose.tooling)
