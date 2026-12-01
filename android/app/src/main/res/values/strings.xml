@@ -1,4 +1,41 @@
 <resources>
     <string name="app_name">Smart Dialer</string>
-    <string name="preview_no_calls">Preview only. Smart Dialer can’t place calls yet.</string>
+
+    <!-- Placing calls -->
+    <string name="keypad_blocked">Calls from the keypad are preview only. %1$s</string>
+    <string name="preview_not_default">Smart Dialer is not the default phone app.</string>
+    <string name="preview_no_permission">The phone permission is off for Smart Dialer.</string>
+    <string name="call_failed">The call could not be placed. For an emergency, use your phone’s emergency call button on the lock screen.</string>
+    <string name="voicemail_not_set">No voicemail number is set.</string>
+    <string name="voicemail_failed">Voicemail could not be called.</string>
+    <string name="return_to_call">Return to call</string>
+
+    <!-- Call notifications -->
+    <string name="channel_incoming_calls">Incoming calls</string>
+    <string name="channel_current_calls">Current calls</string>
+    <string name="channel_missed_calls">Missed calls</string>
+    <string name="notification_choose_sim">Choose a SIM</string>
+    <string name="notification_calling">Calling…</string>
+    <string name="notification_on_call">On call</string>
+    <string name="notification_on_hold">On hold</string>
+    <!-- Stands for the caller on a lock screen that hides sensitive content. -->
+    <string name="notification_private_caller">Phone call</string>
+    <plurals name="missed_calls">
+        <item quantity="one">Missed call</item>
+        <item quantity="other">%1$d missed calls</item>
+    </plurals>
+    <string name="missed_call_no_number">Hidden or unknown number</string>
+    <string name="missed_call_back">Call back</string>
+
+    <!-- Choosing a SIM -->
+    <string name="sim_choice_title">Choose a SIM</string>
+    <string name="sim_choice_unnamed">SIM %1$d</string>
+    <string name="sim_choice_none">No SIM is available for this call.</string>
+    <string name="sim_choice_cancel">Cancel call</string>
+
+    <!-- Setup -->
+    <string name="full_screen_title">Full-screen incoming calls</string>
+    <string name="full_screen_text">Android is not letting Smart Dialer open a ringing call over the locked screen. Allow full-screen notifications in the next screen.</string>
+    <string name="full_screen_open">Open settings</string>
+    <string name="full_screen_later">Not now</string>
 </resources>

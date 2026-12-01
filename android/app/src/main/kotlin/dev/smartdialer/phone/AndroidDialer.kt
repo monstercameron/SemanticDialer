@@ -1,0 +1,130 @@
+package dev.smartdialer.phone
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Bundle
+import android.telecom.PhoneAccount
+import android.telecom.PhoneAccountHandle
+import android.telecom.TelecomManager
+import android.telephony.TelephonyManager
+import android.util.Log
+import dev.smartdialer.MainActivity
+import dev.smartdialer.R
+import dev.smartdialer.feature.everyday.DialAnswer
+import dev.smartdialer.feature.everyday.KeypadDialer
+
+// Numbers are never written to the log.
+private const val TAG = "SmartDialerDial"
+
+/** Places real calls for the keypad, when this app is allowed to. */
+internal class AndroidDialer(private val context: Context) : KeypadDialer {
+    private val system = AndroidCallSystem(context)
+    private val calls = OutgoingCalls(system) { number ->
+        checkNotNull(context.getSystemService(TelephonyManager::class.java)).isEmergencyNumber(number)
+    }
+
+    /** Why calls cannot be placed, in words for the user, or null when they can. */
+    fun blockedReason(): String? = system.blocker()?.let(::reason)
+
+    override fun call(number: String): DialAnswer = when (val outcome = calls.dial(number)) {
+        DialOutcome.Placed -> DialAnswer.Placed
+        DialOutcome.SystemDialer -> DialAnswer.Stayed()
+        is DialOutcome.Preview -> DialAnswer.Preview(reason(outcome.blocker))
+        DialOutcome.Failed -> DialAnswer.Stayed(context.getString(R.string.call_failed))
+    }
+
+    override fun voicemail(): DialAnswer {
+        system.blocker()?.let { return DialAnswer.Preview(reason(it)) }
+        return when (val step = system.voicemailStep()) {
+            VoicemailStep.Call ->
+                if (system.placeVoicemail()) DialAnswer.Placed
+                else DialAnswer.Stayed(context.getString(R.string.voicemail_failed))
+            is VoicemailStep.SetUp ->
+                if (system.openVoicemailSettings(step.account)) {
+                    DialAnswer.Stayed(context.getString(R.string.voicemail_not_set))
+                } else {
+                    DialAnswer.Stayed(context.getString(R.string.voicemail_failed))
+                }
+        }
+    }
+
+    private fun reason(blocker: CallBlocker): String = context.getString(
+        when (blocker) {
+            CallBlocker.NotDefaultDialer -> R.string.preview_not_default
+            CallBlocker.NoPhonePermission -> R.string.preview_no_permission
+        },
+    )
+}
+
+/** [CallSystem] on a real device. */
+internal class AndroidCallSystem(private val context: Context) : CallSystem {
+    private val telecom = context.getSystemService(TelecomManager::class.java)
+
+    override fun blocker(): CallBlocker? = when {
+        telecom?.defaultDialerPackage != context.packageName -> CallBlocker.NotDefaultDialer
+        context.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED ->
+            CallBlocker.NoPhonePermission
+        else -> null
+    }
+
+    // Built from parts, so that # is not read as the start of a fragment.
+    override fun place(number: String): Boolean = request(Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null))
+
+    fun placeVoicemail(): Boolean = request(Uri.fromParts(PhoneAccount.SCHEME_VOICEMAIL, "", null))
+
+    /** No account is named, so Android uses the default one or asks the call screen to choose. */
+    @SuppressLint("MissingPermission")
+    private fun request(address: Uri): Boolean = try {
+        checkNotNull(telecom).placeCall(address, Bundle())
+        true
+    } catch (refused: RuntimeException) {
+        Log.w(TAG, "Android refused a call: ${refused.javaClass.simpleName}")
+        false
+    }
+
+    override fun openSystemDialer(number: String): Boolean {
+        val dial = Intent(Intent.ACTION_DIAL, Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null))
+        val preloaded = telecom?.systemDialerPackage?.takeIf { it != context.packageName }
+        if (preloaded != null && start(Intent(dial).setPackage(preloaded))) return true
+        // Any other app that dials, but not this one, which could only send the number round again.
+        val choice = Intent.createChooser(dial, null).putExtra(
+            Intent.EXTRA_EXCLUDE_COMPONENTS,
+            arrayOf(ComponentName(context, MainActivity::class.java)),
+        )
+        return start(choice)
+    }
+
+    @SuppressLint("MissingPermission")
+    fun voicemailStep(): VoicemailStep<PhoneAccountHandle> = try {
+        val telecom = checkNotNull(telecom)
+        voicemailStep(
+            telecom.getDefaultOutgoingPhoneAccount(PhoneAccount.SCHEME_VOICEMAIL),
+            telecom.callCapablePhoneAccounts,
+            telecom::getVoiceMailNumber,
+        )
+    } catch (unreadable: RuntimeException) {
+        // The numbers cannot be read, so Android is left to deal with it.
+        VoicemailStep.Call
+    }
+
+    fun openVoicemailSettings(account: PhoneAccountHandle?): Boolean {
+        val settings = Intent(TelephonyManager.ACTION_CONFIGURE_VOICEMAIL)
+        if (account != null) settings.putExtra(TelephonyManager.EXTRA_PHONE_ACCOUNT_HANDLE, account)
+        return start(settings)
+    }
+
+    private fun start(intent: Intent): Boolean = try {
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (missing: ActivityNotFoundException) {
+        false
+    } catch (refused: SecurityException) {
+        false
+    }
+}

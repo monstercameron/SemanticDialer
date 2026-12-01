@@ -1,6 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- No permissions. The app's pages show sample data only. Never add INTERNET. -->
+    <!-- Only what real calls need. Never add INTERNET. The runtime permissions here come with the
+         default phone app role. -->
+    <!-- Incoming, ongoing and missed call notifications. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- A ringing call may open its screen over the lock screen. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- The ongoing call notification belongs to a phone call foreground service. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+    <!-- Screen off while the phone is at the ear. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Placing calls from the keypad and calling voicemail. -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- SIM choice, the voicemail number and Android's missed call broadcast. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- Showing who was missed and marking those calls as seen, which Android leaves to the phone
+         app. -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
+    <!-- Lets the phone's own dialer be found, to hand an emergency call to it. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+        </intent>
+    </queries>
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -38,6 +62,7 @@
         <service
             android:name=".phone.DialerInCallService"
             android:exported="true"
+            android:foregroundServiceType="phoneCall"
             android:permission="android.permission.BIND_INCALL_SERVICE">
             <meta-data
                 android:name="android.telecom.IN_CALL_SERVICE_UI"
@@ -46,5 +71,28 @@
                 <action android:name="android.telecom.InCallService" />
             </intent-filter>
         </service>
+        <!-- Decline and Hang up in call notifications. -->
+        <receiver
+            android:name=".phone.CallActionReceiver"
+            android:exported="false" />
+        <!-- Android leaves missed call notifications to the default phone app. The action is a
+             protected broadcast, so only the system can send it. -->
+        <receiver
+            android:name=".phone.MissedCallReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.telecom.action.SHOW_MISSED_CALLS_NOTIFICATION" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".phone.MissedCallDismissedReceiver"
+            android:exported="false" />
+        <!-- Taps on the missed call notification. Not exported: it can place a call. -->
+        <activity
+            android:name=".phone.MissedCallActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
     </application>
 </manifest>

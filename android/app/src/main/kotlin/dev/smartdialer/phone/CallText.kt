@@ -3,6 +3,8 @@ package dev.smartdialer.phone
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.Connection
+import android.telecom.DisconnectCause
+import android.telecom.TelecomManager
 import dev.smartdialer.feature.calls.AudioRoute
 import dev.smartdialer.feature.calls.RouteKind
 import dev.smartdialer.ui.data.Regions
@@ -11,6 +13,10 @@ import dev.smartdialer.ui.data.Regions
 // they can be tested without a phone.
 
 internal const val HIDDEN_NUMBER = "Hidden number"
+
+/** The [number] to show for a call, or null when its [presentation] does not allow showing one. */
+internal fun shownNumber(number: String?, presentation: Int): String? =
+    number?.takeIf { presentation == TelecomManager.PRESENTATION_ALLOWED && it.isNotBlank() }
 
 /** The index of the call that needs attention first, or null when there is none. */
 internal fun frontIndex(states: List<Int>): Int? {
@@ -40,8 +46,19 @@ internal fun callStatus(state: Int, seconds: Int?): String = when (state) {
     Call.STATE_DIALING, Call.STATE_CONNECTING -> "Calling…"
     Call.STATE_ACTIVE -> seconds?.let(::timer) ?: "On call"
     Call.STATE_HOLDING -> withDetail("On hold", seconds?.let(::timer))
-    Call.STATE_SELECT_PHONE_ACCOUNT -> "Needs a SIM choice, which this app can’t show yet"
+    Call.STATE_SELECT_PHONE_ACCOUNT -> "Choose a SIM"
     else -> "Ending call"
+}
+
+/**
+ * What to say when a call ends because it failed, from Android's reason for it, or null for an
+ * ordinary ending or when Android gives no words.
+ */
+internal fun failureMessage(code: Int, label: CharSequence?, description: CharSequence?): String? {
+    val failed = code == DisconnectCause.ERROR || code == DisconnectCause.RESTRICTED ||
+        code == DisconnectCause.BUSY
+    if (!failed) return null
+    return listOfNotNull(description, label).map { it.toString() }.firstOrNull { it.isNotBlank() }
 }
 
 /** What a call listed under the one in front is doing. */

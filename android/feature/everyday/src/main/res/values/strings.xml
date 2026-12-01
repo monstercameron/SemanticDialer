@@ -1,0 +1,7 @@
+<resources>
+    <string name="keypad_preview">Preview only. No call is placed. %1$s</string>
+    <string name="keypad_no_voicemail">Voicemail was not called. %1$s</string>
+    <string name="keypad_type_plus">Type plus</string>
+    <string name="keypad_call_voicemail">Call voicemail</string>
+    <string name="keypad_voicemail">Voicemail</string>
+</resources>

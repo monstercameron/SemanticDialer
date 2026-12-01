@@ -1,0 +1,41 @@
+# Backlog found while building
+
+Items reported by the audits and build agents that are not yet fixed. Feature-by-feature status is
+in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Safety and privacy
+
+- [ ] Real recording must treat "can speak the notice" as unproven (false) until a probe on the
+      phone says otherwise. `canSpeakNotice` is true only for the preview.
+- [ ] Real calls must never use the preview's timed notice (`NoticeEffect`).
+- [ ] If saved recording rules or places cannot be read, block recording instead of falling back to
+      the looser defaults.
+- [ ] Opening the Screening preview saves a consent record.
+- [ ] Device-to-device transfer may copy stored data without its Keystore key; set data
+      extraction rules.
+- [ ] The exported activity accepts screenshot extras in release builds.
+- [ ] People are identified by display name (history and message deletions, per-person settings).
+- [ ] A ringing call opens the call screen on a locked phone even when Do Not Disturb would block
+      that caller (chosen so a callback is never hidden). Once contacts access exists, respect Do Not
+      Disturb for blocked callers.
+
+## Third-party obligations
+
+- [ ] Show third-party notices: sherpa-onnx (Apache-2.0) and ONNX Runtime (MIT) ship no license
+      files in the AAR; Parakeet needs CC BY 4.0 attribution; Moonshine needs its MIT notice.
+- [ ] Do not ship Kokoro's `espeak-ng-data` (GPL-3.0). Without it, numbers and unknown words are
+      reportedly skipped: normalize text first or choose another voice path.
+- [ ] Moonshine's library asks for INTERNET: remove it in manifest merging and keep the build check.
+- [ ] LiteRT-LM pulls proprietary Play libraries: exclude them and prove summaries still run.
+
+## Quality
+
+- [ ] Keypad keys can shrink below 48 dp and clip at large text sizes.
+- [ ] Shape animations ignore the reduced-motion setting.
+- [ ] At least 357 interface strings are not in resources; some displayed text drives logic.
+- [ ] Mockup: in-call notes for sample people without a record are saved to Ada's call.
+
+## Verification gaps
+
+- [ ] Hold dropped some calls on the virtual phone; resume and speaker-off are unverified.
+- [ ] Nothing has run on a real phone.

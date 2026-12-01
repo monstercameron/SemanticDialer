@@ -20,11 +20,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import dev.smartdialer.designsystem.SmartDialerTheme
 import dev.smartdialer.designsystem.ThemeMode
+import dev.smartdialer.feature.everyday.LocalKeypadDialer
+import dev.smartdialer.phone.AndroidDialer
 import dev.smartdialer.phone.DialerInCallService
 import dev.smartdialer.phone.LiveCalls
+import dev.smartdialer.phone.PhoneSetup
+import dev.smartdialer.phone.clearCallNotifications
 import dev.smartdialer.storage.AppStorage
 import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.ActionSize
@@ -41,19 +46,24 @@ class ShellViewModel : ViewModel() {
 class MainActivity : ComponentActivity() {
     private val model by viewModels<ShellViewModel>()
     private val storage by lazy { AppStorage.get(this) }
+    private val dialer by lazy { AndroidDialer(this) }
+    private val setup = PhoneSetup(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // A process that ended during a call may have left its notifications behind.
+        if (LiveCalls.calls.isEmpty()) clearCallNotifications(this)
         // A recreated activity keeps where the user is; only a fresh start reads the intent.
-        if (savedInstanceState == null) applyWhenReady(intent)
+        if (savedInstanceState == null) follow(intent)
         setContent {
             val state = storage.state
-            CompositionLocalProvider(LocalAppState provides state) {
+            CompositionLocalProvider(LocalAppState provides state, LocalKeypadDialer provides dialer) {
                 SmartDialerTheme(state.shownTheme) {
                     // Reading the saved data takes a moment. Until it is in place the window
                     // shows only its background, so nothing can be changed and then replaced.
-                    if (!storage.ready) {
+                    // The keypad changes nothing saved, and calling must not wait for it.
+                    if (!storage.ready && model.navigator.current != Page.Keypad) {
                         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {}
                     } else {
                         Box {
@@ -61,7 +71,7 @@ class MainActivity : ComponentActivity() {
                             // A real call stays reachable from anywhere in the app.
                             if (LiveCalls.calls.isNotEmpty()) {
                                 ActionButton(
-                                    "Return to call",
+                                    stringResource(R.string.return_to_call),
                                     { DialerInCallService.showCall(this@MainActivity) },
                                     Modifier.align(Alignment.TopCenter).statusBarsPadding(),
                                     icon = Icons.Rounded.Call,
@@ -71,6 +81,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         StorageNotice(storage)
+                        setup.Dialog()
                     }
                 }
             }
@@ -79,13 +90,25 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        applyWhenReady(intent)
+        // What the activity was last opened for decides whether setup questions may be asked.
+        setIntent(intent)
+        follow(intent)
     }
 
-    private fun applyWhenReady(intent: Intent) = storage.whenReady { apply(intent) }
+    override fun onResume() {
+        super.onResume()
+        val dialing = intent.action == Intent.ACTION_DIAL || model.navigator.current == Page.Keypad
+        setup.offer(busy = dialing || LiveCalls.calls.isNotEmpty())
+    }
 
-    private fun apply(intent: Intent) {
-        if (intent.action == Intent.ACTION_DIAL) openKeypad(intent) else applyExtras(intent)
+    /** A dial request is shown at once; anything else waits for the saved data. */
+    private fun follow(intent: Intent) {
+        if (intent.action == Intent.ACTION_DIAL) {
+            setup.stepAside()
+            openKeypad(intent)
+        } else {
+            storage.whenReady { applyExtras(intent) }
+        }
     }
 
     /** A dial request from a link or another app. It fills in the keypad and never calls. */
@@ -96,7 +119,9 @@ class MainActivity : ComponentActivity() {
             .filter { it in "0123456789*#+" }
         if (number.isNotEmpty()) storage.state.dialRequest = number
         model.navigator.switchTab(Page.Keypad)
-        Toast.makeText(this, R.string.preview_no_calls, Toast.LENGTH_LONG).show()
+        dialer.blockedReason()?.let {
+            Toast.makeText(this, getString(R.string.keypad_blocked, it), Toast.LENGTH_LONG).show()
+        }
     }
 
     /**

@@ -1,0 +1,147 @@
+package dev.smartdialer.phone
+
+import android.telecom.Call
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CallAlertsTest {
+    private val inUse = ScreenSituation(callScreenShown = false, interactive = true, locked = false)
+    private val asleep = ScreenSituation(callScreenShown = false, interactive = false, locked = true)
+    private val lockedButAwake = ScreenSituation(callScreenShown = false, interactive = true, locked = true)
+    private val onCallScreen = ScreenSituation(callScreenShown = true, interactive = true, locked = false)
+
+    private fun call(key: Int, state: Int) = CallSnapshot(key, state, "5550134")
+
+    private val ringing = call(1, Call.STATE_RINGING)
+
+    private fun plan(
+        calls: List<CallSnapshot>,
+        screen: ScreenSituation,
+        previous: AlertPlan? = null,
+        canAlert: Boolean = true,
+    ) = planAlerts(calls, screen, previous, canAlert)
+
+    private fun opens(screen: ScreenSituation, canAlert: Boolean = true) =
+        mustOpenScreen(null, plan(listOf(ringing), screen, canAlert = canAlert), screen, canAlert)
+
+    @Test
+    fun onAPhoneInUseTheBannerAloneAnnouncesACall() {
+        val plan = plan(listOf(ringing), inUse)
+        assertEquals(IncomingAlert(ringing, loud = true), plan.incoming)
+        assertNull(plan.ongoing)
+        assertFalse(opens(inUse))
+    }
+
+    @Test
+    fun aLockedOrSleepingPhoneAlwaysGetsTheCallScreen() {
+        // Whatever the notification is allowed to do, since Do Not Disturb can still stop it.
+        for (screen in listOf(asleep, lockedButAwake, inUse.copy(interactive = false))) {
+            assertTrue(opens(screen))
+            assertTrue(opens(screen, canAlert = false))
+        }
+        assertTrue(plan(listOf(ringing), asleep).incoming!!.loud)
+    }
+
+    @Test
+    fun theScreenIsOpenedOnlyOnceForACall() {
+        val first = plan(listOf(ringing), asleep)
+        assertFalse(mustOpenScreen(first, first, asleep, canAlert = true))
+    }
+
+    @Test
+    fun noBannerDropsOverTheCallScreen() {
+        assertFalse(plan(listOf(ringing), onCallScreen).incoming!!.loud)
+        assertFalse(opens(onCallScreen, canAlert = false))
+    }
+
+    @Test
+    fun theBannerGivesWayToTheScreenAndReturnsWhenTheUserLeavesIt() {
+        val first = plan(listOf(ringing), inUse)
+        val opened = plan(listOf(ringing), onCallScreen, first)
+        assertFalse(opened.incoming!!.loud)
+        assertTrue(plan(listOf(ringing), inUse, opened).incoming!!.loud)
+    }
+
+    @Test
+    fun thePowerButtonDoesNotWakeThePhoneAgain() {
+        val opened = plan(listOf(ringing), onCallScreen)
+        val off = plan(listOf(ringing), asleep, opened)
+        assertFalse(off.incoming!!.loud)
+        assertFalse(plan(listOf(ringing), lockedButAwake, off).incoming!!.loud)
+        assertFalse(mustOpenScreen(off, off, asleep, canAlert = true))
+    }
+
+    @Test
+    fun unlockingAfterLeavingALockedRingingScreenBringsTheBannerBack() {
+        val opened = plan(listOf(ringing), onCallScreen)
+        val left = plan(listOf(ringing), lockedButAwake, opened)
+        assertFalse(left.incoming!!.loud)
+        val unlocked = plan(listOf(ringing), inUse, left)
+        assertTrue(unlocked.incoming!!.loud)
+        assertFalse(mustOpenScreen(left, unlocked, inUse, canAlert = true))
+    }
+
+    @Test
+    fun aChannelThatCannotAlertIsNeverUsed() {
+        val first = plan(listOf(ringing), inUse, canAlert = false)
+        assertFalse(first.incoming!!.loud)
+        assertTrue(opens(inUse, canAlert = false))
+        // Leaving the screen on an unlocked phone keeps the notification on the quiet channel.
+        val opened = plan(listOf(ringing), onCallScreen, first, canAlert = false)
+        assertFalse(plan(listOf(ringing), inUse, opened, canAlert = false).incoming!!.loud)
+    }
+
+    @Test
+    fun aChannelTurnedOffMidCallMovesTheNotification() {
+        val first = plan(listOf(ringing), inUse)
+        assertFalse(plan(listOf(ringing), inUse, first, canAlert = false).incoming!!.loud)
+    }
+
+    @Test
+    fun aNewCallerIsAnnouncedAfresh() {
+        val quiet = plan(listOf(ringing), onCallScreen)
+        val next = call(2, Call.STATE_RINGING)
+        assertTrue(plan(listOf(next), asleep, quiet).incoming!!.loud)
+    }
+
+    @Test
+    fun aSecondCallRingsBesideTheOngoingOne() {
+        val active = call(1, Call.STATE_ACTIVE)
+        val waiting = call(2, Call.STATE_RINGING)
+        val plan = plan(listOf(active, waiting), inUse)
+        assertEquals(2, plan.incoming!!.call.key)
+        assertEquals(OngoingAlert(active, OngoingStatus.Active), plan.ongoing)
+    }
+
+    @Test
+    fun theOngoingNotificationFollowsTheCall() {
+        fun status(state: Int) = plan(listOf(call(1, state)), inUse).ongoing?.status
+        assertEquals(OngoingStatus.ChooseSim, status(Call.STATE_SELECT_PHONE_ACCOUNT))
+        assertEquals(OngoingStatus.Calling, status(Call.STATE_DIALING))
+        assertEquals(OngoingStatus.Calling, status(Call.STATE_CONNECTING))
+        assertEquals(OngoingStatus.Active, status(Call.STATE_ACTIVE))
+        assertEquals(OngoingStatus.OnHold, status(Call.STATE_HOLDING))
+        assertNull(status(Call.STATE_DISCONNECTING))
+        assertNull(status(Call.STATE_DISCONNECTED))
+        val two = listOf(call(1, Call.STATE_HOLDING), call(2, Call.STATE_ACTIVE))
+        assertEquals(2, plan(two, inUse).ongoing!!.call.key)
+    }
+
+    @Test
+    fun nothingStaysUpWithoutCalls() {
+        assertEquals(AlertPlan(), plan(emptyList(), inUse, plan(listOf(ringing), inUse)))
+    }
+
+    @Test
+    fun aLateDeclineNeverEndsAnAnsweredCall() {
+        assertTrue(stillApplies(NotificationAction.Decline, Call.STATE_RINGING))
+        assertFalse(stillApplies(NotificationAction.Decline, Call.STATE_ACTIVE))
+        assertTrue(stillApplies(NotificationAction.HangUp, Call.STATE_ACTIVE))
+        assertTrue(stillApplies(NotificationAction.HangUp, Call.STATE_DIALING))
+        assertFalse(stillApplies(NotificationAction.HangUp, Call.STATE_RINGING))
+        assertFalse(stillApplies(NotificationAction.HangUp, Call.STATE_DISCONNECTED))
+    }
+}

@@ -14,6 +14,9 @@ import androidx.compose.runtime.setValue
 /** One real call, mirrored into Compose state so the screen redraws when it changes. */
 @Stable
 internal class LiveCall(val call: Call) {
+    /** Names this call in notification buttons. */
+    val key = LiveCalls.newKey()
+
     var details by mutableStateOf(call.details)
         private set
     var state by mutableStateOf(call.details.state)
@@ -47,19 +50,23 @@ internal class LiveCall(val call: Call) {
         override fun onStateChanged(call: Call, state: Int) {
             this@LiveCall.state = state
             details = call.details
+            LiveCalls.changed()
         }
 
         override fun onDetailsChanged(call: Call, details: Call.Details) {
             this@LiveCall.details = details
             state = details.state
+            LiveCalls.changed()
         }
 
         override fun onParentChanged(call: Call, parent: Call?) {
             this@LiveCall.parent = parent
+            LiveCalls.changed()
         }
 
         override fun onChildrenChanged(call: Call, children: List<Call>) {
             this@LiveCall.children = children.toList()
+            LiveCalls.changed()
         }
 
         override fun onConferenceableCallsChanged(call: Call, conferenceableCalls: List<Call>) {
@@ -81,9 +88,7 @@ internal class LiveCall(val call: Call) {
 
     /** The other party's number, or null when it is withheld or unknown. */
     val number: String?
-        get() = details.handle?.schemeSpecificPart?.takeIf {
-            details.handlePresentation == TelecomManager.PRESENTATION_ALLOWED && it.isNotBlank()
-        }
+        get() = shownNumber(details.handle?.schemeSpecificPart, details.handlePresentation)
 
     /** What to call the other end: the number, or why there is none. */
     val caller: String
@@ -92,6 +97,16 @@ internal class LiveCall(val call: Call) {
         } else {
             number ?: HIDDEN_NUMBER
         }
+
+    /** What the notifications need to know about this call. */
+    fun snapshot() = CallSnapshot(
+        key = key,
+        state = state,
+        caller = caller,
+        connectedAt = details.connectTimeMillis,
+        verification = verificationText(details.callerNumberVerificationStatus),
+        number = number,
+    )
 }
 
 /** The calls Android has handed to this app. Nothing here is sample data. */
@@ -100,6 +115,33 @@ internal object LiveCalls {
     var audio by mutableStateOf<CallAudioState?>(null)
         private set
     var service: DialerInCallService? = null
+
+    /** Told after anything about the calls changes, so that more than the screen can follow. */
+    var onChanged: (() -> Unit)? = null
+
+    /** Whether the real-call screen is in front. */
+    var callScreenShown = false
+        private set
+
+    /** The audio output in use, or null before Android has said. */
+    @Suppress("DEPRECATION")
+    val route: Int? get() = audio?.route
+
+    // Starts from the clock, so a button left over from an earlier process matches no call.
+    private var lastKey = (System.currentTimeMillis() / 1000).toInt()
+
+    fun newKey(): Int = ++lastKey
+
+    fun byKey(key: Int): LiveCall? = calls.firstOrNull { it.key == key }
+
+    fun changed() {
+        onChanged?.invoke()
+    }
+
+    fun showingCallScreen(shown: Boolean) {
+        callScreenShown = shown
+        changed()
+    }
 
     /** The last audio output other than the speaker, which the Speaker button goes back to. */
     private var routeBeforeSpeaker: Int? = null
@@ -118,8 +160,9 @@ internal object LiveCalls {
     fun membersOf(conference: LiveCall): List<LiveCall> =
         conference.children.mapNotNull { child -> calls.firstOrNull { it.call == child } }
 
-    fun add(call: Call) {
-        calls.add(LiveCall(call).also { it.watch() })
+    fun add(call: Call): LiveCall = LiveCall(call).also {
+        it.watch()
+        calls.add(it)
     }
 
     fun remove(call: Call) {
@@ -134,6 +177,7 @@ internal object LiveCalls {
     fun heard(state: CallAudioState) {
         if (state.route != CallAudioState.ROUTE_SPEAKER) routeBeforeSpeaker = state.route
         audio = state
+        changed()
     }
 
     @Suppress("DEPRECATION")

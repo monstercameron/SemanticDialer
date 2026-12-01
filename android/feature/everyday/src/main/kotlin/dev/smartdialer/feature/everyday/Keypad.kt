@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,11 +91,35 @@ internal fun KeypadPage(navigator: Navigator, modifier: Modifier = Modifier) {
         }
     }
     val typed = store.dialed
-    val context = LocalContext.current
     val matches = matchContacts(typed, SampleData.contacts).take(3)
     val open: (String, Page) -> Unit = { name, page ->
         app.person = name
         navigator.open(page)
+    }
+    val context = LocalContext.current
+    val dialer = LocalKeypadDialer.current
+    val say: (String) -> Unit = { Toast.makeText(context, it.trim(), Toast.LENGTH_LONG).show() }
+    val call: () -> Unit = {
+        // The number as it is now, not as it was when this was last drawn.
+        val number = store.dialed
+        if (number.isNotEmpty()) {
+            when (val answer = dialer.call(number)) {
+                DialAnswer.Placed -> store.dialed = ""
+                is DialAnswer.Stayed -> answer.message?.let(say)
+                is DialAnswer.Preview -> {
+                    say(context.getString(R.string.keypad_preview, answer.reason.orEmpty()))
+                    open(contactWithNumber(number, SampleData.contacts)?.name ?: number, Page.InCall)
+                }
+            }
+        }
+    }
+    val voicemail: () -> Unit = {
+        when (val answer = dialer.voicemail()) {
+            DialAnswer.Placed -> Unit
+            is DialAnswer.Stayed -> answer.message?.let(say)
+            is DialAnswer.Preview ->
+                say(context.getString(R.string.keypad_no_voicemail, answer.reason.orEmpty()))
+        }
     }
 
     BoxWithConstraints(modifier.fillMaxSize()) {
@@ -103,14 +128,16 @@ internal fun KeypadPage(navigator: Navigator, modifier: Modifier = Modifier) {
 
         val dialing: @Composable () -> Unit = {
             Dialed(typed, sizes.dialed, onDelete = { store.dialed = store.dialed.dropLast(1) })
-            Keys(sizes, onType = { if (store.dialed.length < MaxDigits) store.dialed += it })
+            Keys(
+                sizes,
+                onType = { if (store.dialed.length < MaxDigits) store.dialed += it },
+                // Holding 1 means voicemail only before a number has been started.
+                onVoicemail = voicemail.takeIf { typed.isEmpty() },
+            )
             Box(Modifier.fillMaxWidth().padding(top = sizes.callGap), contentAlignment = Alignment.Center) {
                 ActionButton(
                     text = "Call",
-                    onClick = {
-                        Toast.makeText(context, "Preview only. No call is placed.", Toast.LENGTH_SHORT).show()
-                        open(contactWithNumber(typed, SampleData.contacts)?.name ?: typed, Page.InCall)
-                    },
+                    onClick = call,
                     modifier = Modifier.fillMaxWidth(0.66f),
                     icon = Icons.Rounded.Call,
                     style = ActionStyle.Call,
@@ -196,19 +223,28 @@ private fun Dialed(typed: String, height: Dp, onDelete: () -> Unit) {
 }
 
 @Composable
-private fun Keys(sizes: DialSizes, onType: (Char) -> Unit) {
+private fun Keys(sizes: DialSizes, onType: (Char) -> Unit, onVoicemail: (() -> Unit)?) {
     Column(verticalArrangement = Arrangement.spacedBy(sizes.gap)) {
         DialKeys.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { key -> Key(key, sizes.key, onType, Modifier.weight(1f)) }
+                row.forEach { key ->
+                    val hold = onVoicemail.takeIf { key.digit == '1' }
+                    Key(key, sizes.key, onType, hold, Modifier.weight(1f))
+                }
             }
         }
     }
 }
 
-/** A round key that turns squarer while pressed. Holding 0 types a plus. */
+/** A round key that turns squarer while pressed. Holding 0 types a plus; holding 1 calls voicemail. */
 @Composable
-private fun Key(key: DialKey, height: Dp, onType: (Char) -> Unit, modifier: Modifier = Modifier) {
+private fun Key(
+    key: DialKey,
+    height: Dp,
+    onType: (Char) -> Unit,
+    onVoicemail: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     val interactions = remember { MutableInteractionSource() }
     val pressed by interactions.collectIsPressedAsState()
     val corner by animateDpAsState(
@@ -220,6 +256,11 @@ private fun Key(key: DialKey, height: Dp, onType: (Char) -> Unit, modifier: Modi
     // Room for a digit and its letters at the current font size.
     val tall = with(LocalDensity.current) { height >= 36.sp.toDp() + 16.sp.toDp() }
     val plus = key.digit == '0'
+    val holdLabel = when {
+        plus -> stringResource(R.string.keypad_type_plus)
+        onVoicemail != null -> stringResource(R.string.keypad_call_voicemail)
+        else -> null
+    }
     Column(
         modifier
             .height(height)
@@ -229,8 +270,8 @@ private fun Key(key: DialKey, height: Dp, onType: (Char) -> Unit, modifier: Modi
                 interactionSource = interactions,
                 indication = ripple(),
                 role = Role.Button,
-                onLongClickLabel = if (plus) "Type plus" else null,
-                onLongClick = if (plus) ({ onType('+') }) else null,
+                onLongClickLabel = holdLabel,
+                onLongClick = if (plus) ({ onType('+') }) else onVoicemail,
                 onClick = { onType(key.digit) },
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -246,7 +287,12 @@ private fun Key(key: DialKey, height: Dp, onType: (Char) -> Unit, modifier: Modi
         if (tall) {
             val muted = if (pressed) colors.onSecondaryContainer else colors.onSurfaceVariant
             if (key.digit == '1') {
-                Icon(Icons.Rounded.Voicemail, contentDescription = null, Modifier.size(14.dp), tint = muted)
+                Icon(
+                    Icons.Rounded.Voicemail,
+                    contentDescription = stringResource(R.string.keypad_voicemail),
+                    Modifier.size(14.dp),
+                    tint = muted,
+                )
             } else {
                 Text(
                     key.letters.ifEmpty { " " },
