@@ -104,6 +104,9 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
 - [ ] Recording, transcripts and summaries: audio platform and the summary engine are not wired.
 - [ ] Screening, Take a Message and type-to-speak have no real behaviour; their rules just ring.
 - [ ] No place tagging, background-location request, media encryption or third-party notices.
+- [ ] Assistant wiring: implement `AssistantArchive`, `AssistantHistory` and `UserAlert`; the audio
+      recorder accepts the assistant's audio; app recording skips calls the assistant owns; injectors
+      share `SpeechTurns`; per-person greetings do not exist (only the contacts greeting).
 - [ ] Removing a ringtone in the sample preview deletes the real copied file.
 - [ ] Voicemail: wire `AndroidVoicemailRepository` (`CombinedMessages`, inbox states, audio uri in
       the records player, mark read, delete); enable the feature only after phone and carrier checks.

@@ -136,6 +136,14 @@ All **Claude's call**.
 | Merge | This phone's version wins, except stricter recording restrictions are taken from the file |
 | Replace | Local recordings and transcripts stay when the file leaves them out |
 
+## Claude's calls: the call assistant
+
+| Situation | Decision |
+|---|---|
+| You take over | Recording stops |
+| An unknown caller says nothing | Your phone rings; a likely-spam caller is hung up on |
+| Screening gets no answer from you | It takes a message, if messages for missed calls are on |
+
 ## Still to be checked, not decided
 
 Whether each phone allows call capture and speech into calls, whether the app can tell that the
