@@ -73,6 +73,11 @@ in [REQUIREMENTS.md](REQUIREMENTS.md); the build order is in [ARCHITECTURE.md](A
 - [ ] Settings: provide `LocalSettingsPorts` (model store with a foreground service for long
       imports, `BackupFiles` over the export, voice list); real rules and settings stores. Decide the
       backup passphrase policy. The sample Home Shizuku banner can no longer be cleared from Setup.
+- [ ] Everyday: `SampleRouteBridge` must clear `dialRequest`; the sample keypad still uses
+      `KeypadDialer` so real and emergency calls never reach the simulated phone (keep that true).
+      Missing: video, history menu, screening reason, note provenance, email, results for favorite and
+      delete writes, a `CallId` from placing a call, a lazy segmented list; `core:ui` hardcodes
+      "Back", "Clear" and "Likely spam".
 - [ ] The sample "cannot speak notice" switch still lives in `AppState`.
 
 ## Third-party obligations
