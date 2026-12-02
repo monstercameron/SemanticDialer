@@ -39,7 +39,7 @@ internal class SensitiveClipboard(private val real: Clipboard, private val trunc
                 label.handoffPrefix(HANDOFF_LABEL_LIMIT),
                 text.toString().handoffText(truncationNotice),
             )
-            bounded.description.extras = clip.description.extras
+            clip.description.extras?.let { bounded.description.extras = PersistableBundle(it) }
             real.setClipEntry(ClipEntry(bounded.markSensitive()))
         } else {
             real.setClipEntry(ClipEntry(clip.markSensitive()))
