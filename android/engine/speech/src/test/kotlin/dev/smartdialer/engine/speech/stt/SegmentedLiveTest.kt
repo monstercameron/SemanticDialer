@@ -180,10 +180,10 @@ class SegmentedLiveTest {
 
         val events = engine(model).live(audio, Speaker.Them, Language.Spanish).toList()
 
-        // 24 seconds of speech, cut every 12 s by the cutter's own rule, one line for each part.
+        // 24 seconds of speech, cut every 4 s by the cutter's own rule, one line for each part.
         val lines = events.map { (it as TranscriptEvent.Final).line }
-        assertEquals(listOf("said 1", "said 1"), lines.map { it.text })
-        assertEquals(listOf(0L, 12_000L), lines.map { it.at.toMillis() })
+        assertEquals(List(6) { "said 1" }, lines.map { it.text })
+        assertEquals(listOf(0L, 4_000L, 8_000L, 12_000L, 16_000L, 20_000L), lines.map { it.at.toMillis() })
     }
 
     @Test

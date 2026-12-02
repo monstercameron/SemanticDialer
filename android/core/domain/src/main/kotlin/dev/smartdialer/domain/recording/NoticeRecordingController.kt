@@ -169,7 +169,10 @@ class NoticeRecordingController(
             return
         }
         val decision = policy.evaluate(conditions.consent.copy(occasion = wanted))
-        if (decision.action == ConsentAction.Off) {
+        // Ephemeral live captions (keeps == false) save zero audio and zero text; only emergency
+        // calls block them, and no spoken recording notice is required.
+        val ephemeralCaptions = !session.keeps && !conditions.consent.emergency
+        if (!ephemeralCaptions && decision.action == ConsentAction.Off) {
             session.wanted = null
             invalidate(session)
             if (!session.ended && session.wanted == null) session.state.value = RecordingState.Blocked(decision)
@@ -183,10 +186,13 @@ class NoticeRecordingController(
         if (session.wanted != wanted || session.conditions !== conditions) return
         if (session.attempt != null || session.grant != null) return
         session.basis = basis
-        // Checked again here: without a notice, every single side has to be one-party.
-        val silent = decision.action == ConsentAction.Quiet &&
-            decision.sides.isNotEmpty() &&
-            decision.sides.all { it.rule == ConsentRule.One }
+        // Checked again here: without a notice, every single side has to be one-party (unless
+        // this is an ephemeral captions-only grant that keeps nothing).
+        val silent = ephemeralCaptions || (
+            decision.action == ConsentAction.Quiet &&
+                decision.sides.isNotEmpty() &&
+                decision.sides.all { it.rule == ConsentRule.One }
+            )
         if (silent) {
             issue(session, ConsentRecord.NoNotice(elapsed(conditions.connectedAt), decision.sides), decision)
         } else {

@@ -19,7 +19,7 @@ import java.util.UUID
 internal const val VAD_WINDOW = 512
 
 /** Speech without a pause is cut after this much, so that its words do not keep the reader waiting. */
-internal const val LONGEST_SEGMENT_SAMPLES = 12L * SPEECH_RATE
+internal const val LONGEST_SEGMENT_SAMPLES = 4L * SPEECH_RATE
 
 /** A stretch of speech: its sound, and where it starts in the sound that was given. */
 internal class SpeechSegment(val start: Long, val samples: FloatArray)

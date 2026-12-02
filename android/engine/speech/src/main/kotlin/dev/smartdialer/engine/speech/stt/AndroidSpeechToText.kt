@@ -50,5 +50,20 @@ fun androidSpeechToText(
         loadRecorded = { ParakeetModel.load(prepare(ModelKind.Transcription)) },
         recordings = recordings,
         dispatchers = dispatchers,
+        preferSegmentedLive = cpuAdvertisesSme(),
     )
 }
+
+/**
+ * Moonshine's bundled ONNX Runtime 1.23.2 enables KleidiAI SME kernels on CPUs advertising `sme`
+ * (such as Snapdragon 8 Elite Gen 5), which traps with SIGILL on Android. Fall back to Parakeet
+ * TDT + Silero VAD (statically linked without SME) on those devices.
+ */
+private fun cpuAdvertisesSme(): Boolean = runCatching {
+    File("/proc/cpuinfo").useLines { lines ->
+        lines.any { line ->
+            line.startsWith("Features") &&
+                line.substringAfter(':').split(' ', '\t').any { it == "sme" }
+        }
+    }
+}.getOrDefault(false)

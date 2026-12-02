@@ -61,20 +61,30 @@ internal class OnDeviceSpeechToText(
     private val maxBacklogSamples: Int = LIVE_BACKLOG_SECONDS * SPEECH_RATE,
     private val rules: ChunkRules = ChunkRules(),
     private val maxSegmentedBacklogSamples: Int = SEGMENTED_BACKLOG_SECONDS * SPEECH_RATE,
+    private val preferSegmentedLive: Boolean = false,
 ) : SpeechToText {
     private val liveSlot = ModelSlot(ModelKind.LiveTranscription, loadLive)
     private val recordedSlot = ModelSlot(ModelKind.Transcription, loadRecorded)
     private val segmentedSlot = ModelSlot(ModelKind.Transcription, servesCall = true, loadRecorded)
 
-    override fun live(audio: Flow<AudioChunk>, speaker: Speaker): Flow<TranscriptEvent> = channelFlow {
-        val backlog = LiveBacklog(maxBacklogSamples)
-        // Listening starts at once and goes on while the model loads and works.
-        launch(start = CoroutineStart.UNDISPATCHED) { listen(audio, backlog) }
-        coordinator.use(liveSlot) { model -> write(model, backlog, speaker) }
-    }.flowOn(dispatchers.compute)
+    override fun live(audio: Flow<AudioChunk>, speaker: Speaker): Flow<TranscriptEvent> =
+        if (preferSegmentedLive) {
+            segmented(audio, speaker)
+        } else {
+            channelFlow {
+                val backlog = LiveBacklog(maxBacklogSamples)
+                // Listening starts at once and goes on while the model loads and works.
+                launch(start = CoroutineStart.UNDISPATCHED) { listen(audio, backlog) }
+                coordinator.use(liveSlot) { model -> write(model, backlog, speaker) }
+            }.flowOn(dispatchers.compute)
+        }
 
     override fun live(audio: Flow<AudioChunk>, speaker: Speaker, language: Language): Flow<TranscriptEvent> =
-        if (language.captionModel == ModelKind.LiveTranscription) live(audio, speaker) else segmented(audio, speaker)
+        if (!preferSegmentedLive && language.captionModel == ModelKind.LiveTranscription) {
+            live(audio, speaker)
+        } else {
+            segmented(audio, speaker)
+        }
 
     /** The model tells the language by itself, so it is not told which one was chosen. */
     private fun segmented(audio: Flow<AudioChunk>, speaker: Speaker): Flow<TranscriptEvent> = channelFlow {
