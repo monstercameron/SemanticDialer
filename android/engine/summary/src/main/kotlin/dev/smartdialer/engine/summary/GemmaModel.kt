@@ -53,7 +53,7 @@ fun gemmaSummarizer(
     context: Context,
     coordinator: ModelCoordinator,
     modelDirectory: () -> File?,
-    useGpu: () -> Boolean = { false },
+    useGpu: () -> Boolean = { true },
     limits: SummaryLimits = SummaryLimits(),
 ): TranscriptSummarizer {
     val app = context.applicationContext
@@ -78,7 +78,7 @@ fun gemmaTranslator(
     context: Context,
     coordinator: ModelCoordinator,
     modelDirectory: () -> File?,
-    useGpu: () -> Boolean = { false },
+    useGpu: () -> Boolean = { true },
 ): TextTranslator {
     val app = context.applicationContext
     fun file() = modelDirectory()?.resolve(GEMMA_FILE)?.takeIf { it.isFile }

@@ -52,6 +52,13 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.SmartDialer">
+        <!-- Optional GPU libraries for LiteRT-LM (Gemma 4 E2B) on Adreno/Mali GPUs. -->
+        <uses-native-library
+            android:name="libOpenCL.so"
+            android:required="false" />
+        <uses-native-library
+            android:name="libvndksupport.so"
+            android:required="false" />
         <!-- singleTop delivers dial requests, and in debug builds screenshot extras, to the
              running activity; adjustResize reports the keyboard as an inset, which the app
              shell applies. -->
