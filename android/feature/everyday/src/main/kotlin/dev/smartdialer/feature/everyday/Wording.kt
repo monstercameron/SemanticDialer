@@ -10,13 +10,16 @@ import androidx.compose.material.icons.automirrored.rounded.CallReceived
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.SupportAgent
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import dev.smartdialer.designsystem.LocalCallColors
 import dev.smartdialer.model.CallKind
 import dev.smartdialer.ui.format.CallTimeFormat
 import dev.smartdialer.ui.format.PhoneNumberFormat
@@ -36,6 +39,19 @@ internal val CallKind.icon: ImageVector
         CallKind.Screened -> Icons.Rounded.SupportAgent
         CallKind.Blocked -> Icons.Rounded.Block
     }
+
+@Composable
+internal fun CallKind.iconColor(spam: Boolean = false): Color {
+    val scheme = MaterialTheme.colorScheme
+    val call = LocalCallColors.current
+    return when (this) {
+        CallKind.Missed, CallKind.Blocked -> scheme.error
+        CallKind.Rejected -> call.warn
+        CallKind.Incoming -> if (spam) call.warn else call.call
+        CallKind.Outgoing -> scheme.primary
+        CallKind.Screened -> scheme.tertiary
+    }
+}
 
 @get:StringRes
 internal val CallKind.title: Int

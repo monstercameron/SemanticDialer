@@ -68,6 +68,9 @@ internal fun CallRow(
     spam: Boolean = false,
     /** Whose picture the avatar shows, where there is one. */
     avatarSubject: AvatarSubject? = null,
+    iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    detailIconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    detailColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -91,7 +94,7 @@ internal fun CallRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (avatarName != null) Avatar(avatarName, spam = spam, subject = avatarSubject)
-                if (icon != null) Icon(icon, contentDescription = iconLabel, tint = colors.onSurfaceVariant)
+                if (icon != null) Icon(icon, contentDescription = iconLabel, tint = iconTint)
                 Column(Modifier.weight(1f)) {
                     Text(
                         title,
@@ -110,10 +113,10 @@ internal fun CallRow(
                                     detailIcon,
                                     contentDescription = detailIconLabel,
                                     Modifier.padding(end = 4.dp).size(16.dp),
-                                    tint = colors.onSurfaceVariant,
+                                    tint = detailIconTint,
                                 )
                             }
-                            Text(detail, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                            Text(detail, style = MaterialTheme.typography.bodyMedium, color = detailColor)
                         }
                         if (place != null) PlaceTag(place)
                     }

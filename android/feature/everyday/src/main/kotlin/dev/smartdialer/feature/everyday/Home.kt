@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -16,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.smartdialer.designsystem.LocalCallColors
 import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.domain.data.HistoryEnd
 import dev.smartdialer.model.CallKind
@@ -159,6 +161,15 @@ private fun RecentCallRow(
     val who = row.who
     val shown = who.shownName(numbers)
     val person = who.id
+    val scheme = MaterialTheme.colorScheme
+    val callColors = LocalCallColors.current
+    val isAlert = row.kind == CallKind.Missed || row.kind == CallKind.Blocked || who.spam
+    val kindTint = row.kind.iconColor(who.spam)
+    val detailTint = when {
+        row.kind == CallKind.Missed || row.kind == CallKind.Blocked -> scheme.error
+        who.spam || row.kind == CallKind.Rejected -> callColors.warn
+        else -> scheme.onSurfaceVariant
+    }
     CallRow(
         title = if (row.count > 1) stringResource(R.string.everyday_home_name_count, shown, row.count) else shown,
         detail = stringResource(R.string.everyday_home_detail, row.happened(numbers), times.inList(row.at)),
@@ -167,8 +178,10 @@ private fun RecentCallRow(
         spam = who.spam,
         detailIcon = row.kind.icon,
         detailIconLabel = stringResource(row.kind.title),
+        detailIconTint = kindTint,
+        detailColor = detailTint,
         place = row.place,
-        alert = row.kind == CallKind.Missed || row.kind == CallKind.Blocked,
+        alert = isAlert,
         onClickLabel = stringResource(R.string.everyday_home_history_action),
         onClick = person?.let { { navigator.open(Destination.History(it)) } },
         action = if (who.number == null) {
@@ -179,6 +192,11 @@ private fun RecentCallRow(
                     Icon(
                         Icons.Rounded.Call,
                         contentDescription = stringResource(R.string.everyday_call_action, isolate(shown)),
+                        tint = if (row.kind == CallKind.Blocked || who.spam) {
+                            scheme.onSurfaceVariant
+                        } else {
+                            callColors.call
+                        },
                     )
                 }
             }
