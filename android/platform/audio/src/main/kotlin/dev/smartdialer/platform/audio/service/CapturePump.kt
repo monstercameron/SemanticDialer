@@ -18,6 +18,8 @@ internal class CapturePump(
     private val sink: OutputStream,
     private val chunkBytes: Int,
     private val clock: PumpClock = PumpClock.Real,
+    private val allowedModes: Set<Int> = CALL_AUDIO_MODES,
+    private val acceptsDevice: (Int) -> Boolean = { it == TELEPHONY_DEVICE },
 ) {
     @Volatile
     var stopRequested = false
@@ -31,7 +33,7 @@ internal class CapturePump(
 
     /** Null when it was asked to stop, or the reader went away. */
     fun run(): AudioFailure? = try {
-        if (platform.audioMode() !in CALL_AUDIO_MODES) {
+        if (platform.audioMode() !in allowedModes) {
             AudioFailure.WrongAudioMode
         } else if (stopRequested) {
             null
@@ -53,13 +55,13 @@ internal class CapturePump(
         val deadline = clock.millis() + ROUTE_TIMEOUT_MILLIS
         var verified = false
         while (!stopRequested) {
-            if (platform.audioMode() !in CALL_AUDIO_MODES) return AudioFailure.WrongAudioMode
+            if (platform.audioMode() !in allowedModes) return AudioFailure.WrongAudioMode
             val read = recorder.read(buffer)
             if (stopRequested) break
             if (read < 0) return AudioFailure.Failed
             // Asked after reading: what was read is passed on only if the route is still right.
             val device = recorder.routedDeviceType()
-            if (device != null && device != TELEPHONY_DEVICE) {
+            if (device != null && !acceptsDevice(device)) {
                 return if (verified) AudioFailure.RouteChanged else AudioFailure.RouteNotTelephony
             }
             if (recorder.silenced()) return AudioFailure.Silenced

@@ -5,6 +5,7 @@ import dev.smartdialer.platform.audio.privileged.CaptureSide
 import dev.smartdialer.platform.audio.privileged.Measurement
 import dev.smartdialer.platform.audio.privileged.ServiceCheck
 import dev.smartdialer.platform.audio.privileged.SpeechRoute
+import dev.smartdialer.platform.audio.service.COMMUNICATION_AUDIO_MODE
 import dev.smartdialer.platform.audio.service.CallAudioPlatform
 import dev.smartdialer.platform.audio.service.CallAudioSessions
 import dev.smartdialer.platform.audio.service.CapturePump
@@ -12,6 +13,7 @@ import dev.smartdialer.platform.audio.service.LevelMeter
 import dev.smartdialer.platform.audio.service.PlatformPlayer
 import dev.smartdialer.platform.audio.service.PlatformRecorder
 import dev.smartdialer.platform.audio.service.PumpClock
+import dev.smartdialer.platform.audio.service.REMOTE_SUBMIX_DEVICE
 import dev.smartdialer.platform.audio.service.SpeechPump
 import dev.smartdialer.platform.audio.service.TELEPHONY_DEVICE
 import org.junit.Assert.assertArrayEquals
@@ -410,6 +412,36 @@ class CallAudioSessionsTest {
         val measured = sessions.measure(CaptureSide.Caller, CaptureRoute.Direct, 10, 8_000, owner)
         assertNotNull(measured.failure)
         assertEquals(AudioFailure.Stalled, measured.failure)
+    }
+
+    @Test
+    fun communicationLoopbackWorksInCommunicationModeAndRejectsMicForCaller() {
+        platform.mode = COMMUNICATION_AUDIO_MODE
+        val sessions = CallAudioSessions(platform, Clock())
+
+        // PSTN routes report Unsupported (not WrongAudioMode) so the probe advances to CommunicationLoopback.
+        assertEquals(
+            AudioFailure.Unsupported,
+            sessions.measure(CaptureSide.Caller, CaptureRoute.Redirect, 100, 8_000, owner).failure,
+        )
+
+        // Caller side requires REMOTE_SUBMIX_DEVICE; microphone is rejected.
+        platform.recorder = { Recorder(reads = Int.MAX_VALUE).apply { route = { MICROPHONE } } }
+        assertEquals(
+            AudioFailure.RouteNotTelephony,
+            sessions.measure(CaptureSide.Caller, CaptureRoute.CommunicationLoopback, 100, 8_000, owner).failure,
+        )
+
+        platform.recorder = { Recorder(reads = Int.MAX_VALUE).apply { route = { REMOTE_SUBMIX_DEVICE } } }
+        val callerMeasured = sessions.measure(CaptureSide.Caller, CaptureRoute.CommunicationLoopback, 100, 8_000, owner)
+        assertNull(callerMeasured.failure)
+        assertTrue(callerMeasured.loudDb > Measurement.SILENT_DB)
+
+        // Own side accepts microphone and rejects remote submix.
+        platform.recorder = { Recorder(reads = Int.MAX_VALUE).apply { route = { MICROPHONE } } }
+        val ownMeasured = sessions.measure(CaptureSide.Own, CaptureRoute.CommunicationLoopback, 100, 8_000, owner)
+        assertNull(ownMeasured.failure)
+        assertTrue(ownMeasured.loudDb > Measurement.SILENT_DB)
     }
 }
 

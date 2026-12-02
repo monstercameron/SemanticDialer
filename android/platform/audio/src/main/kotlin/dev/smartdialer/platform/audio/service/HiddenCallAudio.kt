@@ -58,7 +58,7 @@ private fun redirectToPhoneNetwork(builder: Any) = builder.callHidden(
 
 internal class HiddenCallAudio(context: Context) : CallAudioPlatform {
     private val shell = ShellContext(context)
-    private val audio = checkNotNull(context.getSystemService(AudioManager::class.java))
+    private val audio = checkNotNull(shell.getSystemService(AudioManager::class.java))
     private val packages: PackageManager = context.packageManager
     private val callbacks by lazy { Handler(HandlerThread("call-audio-routing").apply { start() }.looper) }
 
@@ -89,6 +89,9 @@ internal class HiddenCallAudio(context: Context) : CallAudioPlatform {
         if (route == CaptureRoute.Redirect && side != CaptureSide.Caller) {
             throw CallAudioException(AudioFailure.Unsupported)
         }
+        if (route == CaptureRoute.CommunicationLoopback && side == CaptureSide.Caller) {
+            return communicationLoopbackRecorder(sampleRate)
+        }
         val format = AudioFormat.Builder()
             .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
             .setSampleRate(sampleRate)
@@ -99,9 +102,10 @@ internal class HiddenCallAudio(context: Context) : CallAudioPlatform {
             AudioFormat.CHANNEL_IN_MONO,
             AudioFormat.ENCODING_PCM_16BIT,
         )
-        val source = when (side) {
-            CaptureSide.Caller -> MediaRecorder.AudioSource.VOICE_DOWNLINK
-            CaptureSide.Own -> MediaRecorder.AudioSource.VOICE_UPLINK
+        val source = when {
+            route == CaptureRoute.CommunicationLoopback -> MediaRecorder.AudioSource.VOICE_COMMUNICATION
+            side == CaptureSide.Caller -> MediaRecorder.AudioSource.VOICE_DOWNLINK
+            else -> MediaRecorder.AudioSource.VOICE_UPLINK
         }
         // With redirection this is what AudioManager.getCallDownlinkExtractionAudioRecord builds,
         // plus the shell's identity, which that function gives no way to state.
@@ -118,6 +122,90 @@ internal class HiddenCallAudio(context: Context) : CallAudioPlatform {
             throw CallAudioException(AudioFailure.OpenFailed)
         }
         return Recorder(record)
+    }
+
+    /**
+     * Taps `USAGE_VOICE_COMMUNICATION` playback via an `AudioPolicy` loopback-render mix so that
+     * Wi-Fi calling stacks running in `MODE_IN_COMMUNICATION` (such as Google Fi) can be heard
+     * without muting the earpiece or speaker and without ever falling back to the microphone.
+     */
+    @SuppressLint("MissingPermission")
+    private fun communicationLoopbackRecorder(sampleRate: Int): PlatformRecorder {
+        val ruleClass = Class.forName("android.media.audiopolicy.AudioMixingRule")
+        val ruleBuilderClass = Class.forName("android.media.audiopolicy.AudioMixingRule\$Builder")
+        val mixClass = Class.forName("android.media.audiopolicy.AudioMix")
+        val mixBuilderClass = Class.forName("android.media.audiopolicy.AudioMix\$Builder")
+        val policyClass = Class.forName("android.media.audiopolicy.AudioPolicy")
+        val policyBuilderClass = Class.forName("android.media.audiopolicy.AudioPolicy\$Builder")
+
+        val attrs = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+            .build()
+        val matchUsage = constant(ruleClass, "RULE_MATCH_ATTRIBUTE_USAGE", 0x1)
+        val ruleBuilder = ruleBuilderClass.getConstructor().newInstance()
+        ruleBuilderClass.getMethod("addRule", AudioAttributes::class.java, Int::class.javaPrimitiveType)
+            .invoke(ruleBuilder, attrs, matchUsage)
+        val rule = ruleBuilderClass.getMethod("build").invoke(ruleBuilder)
+
+        val mixFormat = AudioFormat.Builder()
+            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+            .setSampleRate(sampleRate)
+            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+            .build()
+        val routeFlags = constant(mixClass, "ROUTE_FLAG_LOOP_BACK", 0x2) or
+            constant(mixClass, "ROUTE_FLAG_RENDER", 0x1)
+        val mixBuilder = mixBuilderClass.getConstructor(ruleClass).newInstance(rule)
+        mixBuilderClass.getMethod("setFormat", AudioFormat::class.java).invoke(mixBuilder, mixFormat)
+        mixBuilderClass.getMethod("setRouteFlags", Int::class.javaPrimitiveType).invoke(mixBuilder, routeFlags)
+        val mix = mixBuilderClass.getMethod("build").invoke(mixBuilder)
+
+        val policyBuilder = policyBuilderClass.getConstructor(Context::class.java).newInstance(shell)
+        policyBuilderClass.getMethod("addMix", mixClass).invoke(policyBuilder, mix)
+        val policy = policyBuilderClass.getMethod("build").invoke(policyBuilder)
+
+        val register = AudioManager::class.java.getMethod("registerAudioPolicy", policyClass)
+        val unregister = AudioManager::class.java.getMethod("unregisterAudioPolicyAsync", policyClass)
+        val status = register.invoke(audio, policy) as Int
+        if (status != constant(AudioManager::class.java, "SUCCESS", 0)) {
+            throw CallAudioException(AudioFailure.OpenFailed)
+        }
+        val record = try {
+            val registration = mixClass.getMethod("getRegistration").invoke(mix) as String
+            val recordAttrsBuilder = AudioAttributes.Builder()
+            AudioAttributes.Builder::class.java
+                .getMethod("setInternalCapturePreset", Int::class.javaPrimitiveType)
+                .invoke(recordAttrsBuilder, MediaRecorder.AudioSource.REMOTE_SUBMIX)
+            val addTag = AudioAttributes.Builder::class.java.getMethod("addTag", String::class.java)
+            addTag.invoke(recordAttrsBuilder, "addr=$registration")
+            addTag.invoke(recordAttrsBuilder, "fixedVolume")
+            val recordFormat = AudioFormat.Builder()
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(sampleRate)
+                .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
+                .build()
+            val smallest = AudioRecord.getMinBufferSize(
+                sampleRate,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+            )
+            val recordBuilder = AudioRecord.Builder()
+                .setAudioFormat(recordFormat)
+                .setBufferSizeInBytes(maxOf(smallest * 2, sampleRate / 5 * 2))
+                .setContext(shell)
+            AudioRecord.Builder::class.java
+                .getMethod("setAudioAttributes", AudioAttributes::class.java)
+                .invoke(recordBuilder, recordAttrsBuilder.build())
+            recordBuilder.build()
+        } catch (failed: Exception) {
+            runCatching { unregister.invoke(audio, policy) }
+            throw failed
+        }
+        if (record.state != AudioRecord.STATE_INITIALIZED) {
+            record.release()
+            runCatching { unregister.invoke(audio, policy) }
+            throw CallAudioException(AudioFailure.OpenFailed)
+        }
+        return Recorder(record) { runCatching { unregister.invoke(audio, policy) } }
     }
 
     override fun player(route: SpeechRoute, sampleRate: Int, channels: Int): PlatformPlayer {
@@ -162,7 +250,10 @@ internal class HiddenCallAudio(context: Context) : CallAudioPlatform {
     }
 }
 
-private class Recorder(private val record: AudioRecord) : PlatformRecorder {
+private class Recorder(
+    private val record: AudioRecord,
+    private val onRelease: () -> Unit = {},
+) : PlatformRecorder {
     private var released = false
 
     override fun start() {
@@ -185,7 +276,11 @@ private class Recorder(private val record: AudioRecord) : PlatformRecorder {
     override fun release() {
         if (!released) {
             released = true
-            record.release()
+            try {
+                record.release()
+            } finally {
+                onRelease()
+            }
         }
     }
 }

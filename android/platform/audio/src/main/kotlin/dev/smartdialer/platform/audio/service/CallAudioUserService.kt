@@ -29,6 +29,15 @@ class CallAudioUserService(context: Context) : ICallAudioService.Stub() {
         if (caller != appUid && caller != Process.myUid()) throw SecurityException("Not this app.")
     }
 
+    private inline fun <T> asShell(block: () -> T): T {
+        val token = Binder.clearCallingIdentity()
+        return try {
+            block()
+        } finally {
+            Binder.restoreCallingIdentity(token)
+        }
+    }
+
     /** Ends this client's sessions if its process dies. False when it is already dead. */
     private fun watch(client: IBinder): Boolean = synchronized(watched) {
         if (client in watched) return true
@@ -55,7 +64,7 @@ class CallAudioUserService(context: Context) : ICallAudioService.Stub() {
 
     override fun check(): Bundle {
         requireApp()
-        return Wire.check(sessions.check())
+        return asShell { Wire.check(sessions.check()) }
     }
 
     override fun openCapture(
@@ -66,14 +75,16 @@ class CallAudioUserService(context: Context) : ICallAudioService.Stub() {
         client: IBinder,
     ): Bundle {
         requireApp()
-        val stream = ParcelFileDescriptor.AutoCloseOutputStream(sink)
-        if (!watch(client)) {
-            stream.close()
-            return Wire.opened(Opened(0, AudioFailure.ServiceLost))
+        return asShell {
+            val stream = ParcelFileDescriptor.AutoCloseOutputStream(sink)
+            if (!watch(client)) {
+                stream.close()
+                return@asShell Wire.opened(Opened(0, AudioFailure.ServiceLost))
+            }
+            Wire.opened(
+                sessions.openCapture(CaptureSide.entries[side], CaptureRoute.entries[route], sampleRate, stream, client),
+            )
         }
-        return Wire.opened(
-            sessions.openCapture(CaptureSide.entries[side], CaptureRoute.entries[route], sampleRate, stream, client),
-        )
     }
 
     override fun openSpeech(
@@ -84,12 +95,14 @@ class CallAudioUserService(context: Context) : ICallAudioService.Stub() {
         client: IBinder,
     ): Bundle {
         requireApp()
-        val stream = ParcelFileDescriptor.AutoCloseInputStream(source)
-        if (!watch(client)) {
-            stream.close()
-            return Wire.opened(Opened(0, AudioFailure.ServiceLost))
+        return asShell {
+            val stream = ParcelFileDescriptor.AutoCloseInputStream(source)
+            if (!watch(client)) {
+                stream.close()
+                return@asShell Wire.opened(Opened(0, AudioFailure.ServiceLost))
+            }
+            Wire.opened(sessions.openSpeech(SpeechRoute.entries[route], sampleRate, channels, stream, client))
         }
-        return Wire.opened(sessions.openSpeech(SpeechRoute.entries[route], sampleRate, channels, stream, client))
     }
 
     override fun awaitEnd(session: Int, expectedBytes: Long): String {
@@ -99,20 +112,22 @@ class CallAudioUserService(context: Context) : ICallAudioService.Stub() {
 
     override fun close(session: Int) {
         requireApp()
-        sessions.close(session)
+        asShell { sessions.close(session) }
     }
 
     override fun measure(side: Int, route: Int, millis: Int, client: IBinder): Bundle {
         requireApp()
-        if (!watch(client)) return Wire.measurement(AudioFailure.ServiceLost)
-        return Wire.measurement(
-            sessions.measure(
-                CaptureSide.entries[side],
-                CaptureRoute.entries[route],
-                millis.coerceIn(1, MAX_MEASURE_MILLIS),
-                CAPTURE_RATE,
-                client,
-            ),
-        )
+        return asShell {
+            if (!watch(client)) return@asShell Wire.measurement(AudioFailure.ServiceLost)
+            Wire.measurement(
+                sessions.measure(
+                    CaptureSide.entries[side],
+                    CaptureRoute.entries[route],
+                    millis.coerceIn(1, MAX_MEASURE_MILLIS),
+                    CAPTURE_RATE,
+                    client,
+                ),
+            )
+        }
     }
 }

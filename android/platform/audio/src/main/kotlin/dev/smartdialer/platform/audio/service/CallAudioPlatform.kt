@@ -9,11 +9,30 @@ import dev.smartdialer.platform.audio.privileged.CaptureSide
 import dev.smartdialer.platform.audio.privileged.ServiceCheck
 import dev.smartdialer.platform.audio.privileged.SpeechRoute
 
-/** `AudioDeviceInfo.TYPE_TELEPHONY`: the only device call audio may be connected to. */
+/** `AudioDeviceInfo.TYPE_TELEPHONY`: the only device PSTN call audio may be connected to. */
 internal const val TELEPHONY_DEVICE = 18
+
+/** `AudioDeviceInfo.TYPE_REMOTE_SUBMIX`: the loopback mix device for communication-mode calls. */
+internal const val REMOTE_SUBMIX_DEVICE = 25
 
 /** `AudioManager`'s modes in which a phone call's audio can be redirected: in call, screening, redirect. */
 internal val CALL_AUDIO_MODES = setOf(2, 4, 5)
+
+/** `AudioManager.MODE_IN_COMMUNICATION`, used by Wi-Fi calling stacks such as Google Fi. */
+internal const val COMMUNICATION_AUDIO_MODE = 3
+
+internal fun CaptureRoute.allowedAudioModes(): Set<Int> = when (this) {
+    CaptureRoute.Redirect, CaptureRoute.Direct -> CALL_AUDIO_MODES
+    CaptureRoute.CommunicationLoopback -> setOf(COMMUNICATION_AUDIO_MODE)
+}
+
+internal fun CaptureRoute.acceptsDevice(side: CaptureSide, deviceType: Int): Boolean = when (this) {
+    CaptureRoute.Redirect, CaptureRoute.Direct -> deviceType == TELEPHONY_DEVICE
+    CaptureRoute.CommunicationLoopback -> when (side) {
+        CaptureSide.Caller -> deviceType == REMOTE_SUBMIX_DEVICE
+        CaptureSide.Own -> deviceType != REMOTE_SUBMIX_DEVICE && deviceType != TELEPHONY_DEVICE
+    }
+}
 
 /** One open capture stream. [read] blocks; [stop] may be called from another thread to end it. */
 internal interface PlatformRecorder {

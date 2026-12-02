@@ -171,8 +171,14 @@ class AudioProbeTest {
 
     @Test
     fun aMicrophoneInPlaceOfTheCallerIsNotProof() = runTest {
-        // Both captures hear whoever speaks.
-        audio.measurement = { _, _ -> Measurement(null, -20.0) }
+        // Both PSTN captures hear whoever speaks; software loopback is not used in PSTN mode.
+        audio.measurement = { _, route ->
+            if (route == CaptureRoute.CommunicationLoopback) {
+                Measurement(AudioFailure.Unsupported)
+            } else {
+                Measurement(null, -20.0)
+            }
+        }
         val probe = probe()
         assertNull(probe.begin(CALL, SURE, voice))
         step(probe)
@@ -189,7 +195,7 @@ class AudioProbeTest {
         step(probe)
         step(probe)
         assertTrue(audio.captures.isEmpty())
-        assertEquals(6, audio.measured.size)
+        assertEquals(10, audio.measured.size)
     }
 
     @Test

@@ -19,6 +19,9 @@ internal enum class CaptureRoute {
 
     /** The voice downlink or uplink source. */
     Direct,
+
+    /** AudioPolicy loopback-render for MODE_IN_COMMUNICATION calls (such as Wi-Fi calling). */
+    CommunicationLoopback,
 }
 
 /** How speech is sent into a call. */
@@ -32,8 +35,8 @@ internal enum class SpeechRoute {
 
 /** The capture routes worth trying for [side], the preferred one first. */
 internal fun captureRoutes(side: CaptureSide): List<CaptureRoute> = when (side) {
-    CaptureSide.Caller -> listOf(CaptureRoute.Redirect, CaptureRoute.Direct)
-    CaptureSide.Own -> listOf(CaptureRoute.Direct)
+    CaptureSide.Caller -> listOf(CaptureRoute.Redirect, CaptureRoute.Direct, CaptureRoute.CommunicationLoopback)
+    CaptureSide.Own -> listOf(CaptureRoute.Direct, CaptureRoute.CommunicationLoopback)
 }
 
 /** What the user service and the phone report without a call. A null answer means it is not known. */

@@ -10,6 +10,7 @@ import dev.smartdialer.platform.audio.privileged.SpeechRoute
 import java.io.Closeable
 import java.io.InputStream
 import java.io.OutputStream
+import java.lang.reflect.InvocationTargetException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -59,6 +60,17 @@ internal class CallAudioSessions(
         else -> null
     }
 
+    private fun captureBlocker(sampleRate: Int, route: CaptureRoute): AudioFailure? {
+        val mode = platform.audioMode()
+        return when {
+            !platform.isShell() -> AudioFailure.NotShell
+            sampleRate !in SAMPLE_RATES -> AudioFailure.BadAudio
+            mode !in CALL_AUDIO_MODES && mode != COMMUNICATION_AUDIO_MODE -> AudioFailure.WrongAudioMode
+            mode !in route.allowedAudioModes() -> AudioFailure.Unsupported
+            else -> null
+        }
+    }
+
     private fun slotOf(side: CaptureSide) = if (side == CaptureSide.Caller) Slot.Caller else Slot.Own
 
     /** A slot is free again as soon as its session has ended, collected or not. */
@@ -68,7 +80,7 @@ internal class CallAudioSessions(
     fun openCapture(side: CaptureSide, route: CaptureRoute, sampleRate: Int, sink: OutputStream, owner: Any): Opened =
         synchronized(lock) {
             val slot = slotOf(side)
-            val blocker = blocker(sampleRate) ?: AudioFailure.Busy.takeIf { busy(slot) }
+            val blocker = captureBlocker(sampleRate, route) ?: AudioFailure.Busy.takeIf { busy(slot) }
             if (blocker != null) return@synchronized refused(blocker).also { sink.closeQuietly() }
             val recorder = try {
                 platform.recorder(side, route, sampleRate)
@@ -76,7 +88,15 @@ internal class CallAudioSessions(
                 sink.closeQuietly()
                 return@synchronized refused(failureOf(failed))
             }
-            val pump = CapturePump(platform, recorder, sink, chunkBytes(sampleRate), clock)
+            val pump = CapturePump(
+                platform = platform,
+                recorder = recorder,
+                sink = sink,
+                chunkBytes = chunkBytes(sampleRate),
+                clock = clock,
+                allowedModes = route.allowedAudioModes(),
+                acceptsDevice = { route.acceptsDevice(side, it) },
+            )
             start(slot, owner, stop = { pump.requestStop() }) { session ->
                 try {
                     session.failure = pump.run()
@@ -165,14 +185,22 @@ internal class CallAudioSessions(
         var started: Session? = null
         val opened = synchronized(lock) {
             val slot = slotOf(side)
-            val blocker = blocker(sampleRate) ?: AudioFailure.Busy.takeIf { busy(slot) }
+            val blocker = captureBlocker(sampleRate, route) ?: AudioFailure.Busy.takeIf { busy(slot) }
             if (blocker != null) return@synchronized refused(blocker)
             val recorder = try {
                 platform.recorder(side, route, sampleRate)
             } catch (failed: Exception) {
                 return@synchronized refused(failureOf(failed))
             }
-            val made = CapturePump(platform, recorder, meter, chunkBytes(sampleRate), clock)
+            val made = CapturePump(
+                platform = platform,
+                recorder = recorder,
+                sink = meter,
+                chunkBytes = chunkBytes(sampleRate),
+                clock = clock,
+                allowedModes = route.allowedAudioModes(),
+                acceptsDevice = { route.acceptsDevice(side, it) },
+            )
             pump = made
             start(slot, owner, stop = { made.requestStop() }) { it.failure = made.run() }
                 .also { started = sessions[it.session] }
@@ -197,9 +225,10 @@ internal class CallAudioSessions(
 }
 
 /** What an exception from opening a stream means. */
-internal fun failureOf(failed: Exception): AudioFailure = when (failed) {
-    is CallAudioException -> failed.failure
-    is SecurityException -> AudioFailure.PermissionMissing
-    is UnsupportedOperationException, is ReflectiveOperationException -> AudioFailure.Unsupported
-    else -> AudioFailure.OpenFailed
-}
+internal fun failureOf(failed: Exception): AudioFailure =
+    when (val root = (failed as? InvocationTargetException)?.targetException ?: failed) {
+        is CallAudioException -> root.failure
+        is SecurityException -> AudioFailure.PermissionMissing
+        is UnsupportedOperationException, is ReflectiveOperationException -> AudioFailure.Unsupported
+        else -> AudioFailure.OpenFailed
+    }

@@ -157,12 +157,19 @@ internal fun AudioFailure.isAboutThePhone(): Boolean = this in setOf(
 
 /**
  * Null when a side is proven: heard while its person spoke, and clearly quieter while the other one
- * did. A microphone recorded in place of the caller fails the second part.
+ * did. A microphone recorded in place of the caller fails the second part. Software playback
+ * loopback ([CaptureRoute.CommunicationLoopback] on [CaptureSide.Caller]) is already verified by
+ * [CapturePump] to come from `TYPE_REMOTE_SUBMIX` rather than the microphone, so [requireSeparation]
+ * is false for it.
  */
-internal fun judge(whileSpeaking: Measurement, whileSilent: Measurement): AudioFailure? =
+internal fun judge(
+    whileSpeaking: Measurement,
+    whileSilent: Measurement,
+    requireSeparation: Boolean = true,
+): AudioFailure? =
     whileSpeaking.failure ?: whileSilent.failure ?: when {
         whileSpeaking.loudDb < LOUD_DB -> AudioFailure.NoSound
-        whileSpeaking.loudDb - whileSilent.loudDb < SEPARATION_DB -> AudioFailure.SidesNotSeparate
+        requireSeparation && whileSpeaking.loudDb - whileSilent.loudDb < SEPARATION_DB -> AudioFailure.SidesNotSeparate
         else -> null
     }
 
@@ -334,11 +341,13 @@ class AudioProbe internal constructor(
         val found = LinkedHashMap<Pair<CaptureSide, CaptureRoute>, Measurement>()
         val callerRoutes = captureRoutes(CaptureSide.Caller)
         coroutineScope {
-            val own = captureRoutes(CaptureSide.Own).map { route ->
-                route to async { measure(audio, CaptureSide.Own, route) }
+            val own = async {
+                captureRoutes(CaptureSide.Own).map { route ->
+                    route to measure(audio, CaptureSide.Own, route)
+                }
             }
             for (route in callerRoutes) found[CaptureSide.Caller to route] = measure(audio, CaptureSide.Caller, route)
-            for ((route, measurement) in own) found[CaptureSide.Own to route] = measurement.await()
+            for ((route, measurement) in own.await()) found[CaptureSide.Own to route] = measurement
         }
         check(test)
         return found
@@ -373,10 +382,16 @@ class AudioProbe internal constructor(
 
     private fun conclude(test: Run, ability: AudioAbility, side: CaptureSide, speaking: Listening, silent: Listening) {
         val judged = captureRoutes(side).map { route ->
-            route to judge(speaking.getValue(side to route), silent.getValue(side to route))
+            val requireSeparation = !(side == CaptureSide.Caller && route == CaptureRoute.CommunicationLoopback)
+            route to judge(speaking.getValue(side to route), silent.getValue(side to route), requireSeparation)
         }
         val working = judged.firstOrNull { it.second == null }
-        save(test, ability, working?.first?.name, if (working != null) null else judged.first().second)
+        val failure = if (working != null) {
+            null
+        } else {
+            judged.firstOrNull { it.second != AudioFailure.Unsupported }?.second ?: judged.first().second
+        }
+        save(test, ability, working?.first?.name, failure)
     }
 
     private fun save(test: Run, ability: AudioAbility, route: String?, failure: AudioFailure?) {
