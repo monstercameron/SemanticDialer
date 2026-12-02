@@ -159,6 +159,7 @@ class LiveTranslatingTest {
 
         // Captions active in English, caller speaks English -> translate EN to ES.
         captions.value = mapOf(call to CaptionsUi.On(recording = false, noticeGiven = true))
+        runCurrent()
         live.choose(call, pair)
         runCurrent()
         assertEquals(1, loaded)
@@ -181,6 +182,7 @@ class LiveTranslatingTest {
                 languages = mapOf(LineId("2") to Language.Spanish),
             ),
         )
+        runCurrent()
         live.choose(call, esToEn)
         runCurrent()
         assertEquals(1, loaded)
@@ -190,7 +192,7 @@ class LiveTranslatingTest {
         assertNull(live.translations.value[call]?.lines?.get(LineId("1")))
 
         // Turning captions to a non-hearing state refuses replies and releases the model.
-        captions.value = mapOf(call to CaptionsUi.Paused)
+        captions.value = mapOf(call to CaptionsUi.Telling)
         runCurrent()
         assertEquals(0, loaded)
         assertEquals(false, live.reply(call, "Should not send"))
