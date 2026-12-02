@@ -190,8 +190,12 @@
     <string name="calls_screening_report_spam">Reportar spam</string>
     <string name="calls_screening_reply_who">¿Quién es?</string>
     <string name="calls_screening_reply_urgent">¿Es urgente?</string>
+    <string name="calls_screening_reply_more">Cuéntame más</string>
+    <string name="calls_screening_reply_moment">Un momento</string>
     <string name="calls_screening_reply_call_back">Te devuelvo la llamada</string>
     <string name="calls_screening_reply_message">Deja un mensaje, por favor</string>
+    <string name="calls_screening_type_hint">Escribe una respuesta para hablar…</string>
+    <string name="calls_screening_type_send">Decir respuesta</string>
 
     <!-- Transcripción en vivo (vista previa) -->
     <string name="calls_transcript_back_description">Volver a la llamada</string>

@@ -95,6 +95,8 @@ private fun failureText(failure: AssistantFailure): String = stringResource(
 internal fun replyLabel(reply: Reply): Int = when (reply) {
     Reply.WhoIsThis -> R.string.calls_screening_reply_who
     Reply.IsItUrgent -> R.string.calls_screening_reply_urgent
+    Reply.TellMeMore -> R.string.calls_screening_reply_more
+    Reply.OneMoment -> R.string.calls_screening_reply_moment
     Reply.CallYouBack -> R.string.calls_screening_reply_call_back
     Reply.LeaveMessage -> R.string.calls_screening_reply_message
 }

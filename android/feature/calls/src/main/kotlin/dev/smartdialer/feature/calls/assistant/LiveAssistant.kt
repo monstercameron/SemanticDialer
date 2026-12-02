@@ -36,6 +36,9 @@ interface LiveAssistant {
 
     fun reply(call: CallId, reply: Reply)
 
+    /** Speaks a custom typed TTS response into a screened call. */
+    fun sayCustom(call: CallId, text: String): Boolean = false
+
     /** Why nothing can be typed to [call] now, or null when it can. */
     fun typingRefusal(call: CallId): TypeRefusal?
 

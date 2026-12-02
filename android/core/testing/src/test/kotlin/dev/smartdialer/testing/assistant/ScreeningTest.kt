@@ -469,4 +469,31 @@ class ScreeningTest {
         assertEquals(AssistantOutcome.Failed(AssistantFailure.SpeechFailed), untilOver())
         assertQuiet()
     }
+
+    @Test
+    fun `custom typed TTS reply is spoken during screening and recorded as Me`() = everyWiring {
+        screen()
+        untilListening()
+        assertFalse(assistant.sayCustom(CALL, "   "))
+        assertTrue(assistant.sayCustom(CALL, "Leave the package by the side gate."))
+        run()
+        untilListening()
+        assertEquals("Leave the package by the side gate.", voice.texts.last())
+        assertEquals("Leave the package by the side gate.", saved().last().text)
+        assertEquals(Speaker.Me, saved().last().speaker)
+        assertTrue(phone.muted)
+    }
+
+    @Test
+    fun `TellMeMore and OneMoment follow-up buttons speak and keep listening`() = rig {
+        screen()
+        untilListening()
+        assertTrue(assistant.reply(CALL, Reply.TellMeMore))
+        assertTrue(assistant.reply(CALL, Reply.OneMoment))
+        run()
+        untilListening()
+        seconds(2)
+        assertEquals(listOf(script.tellMeMore, script.oneMoment), voice.texts.takeLast(2))
+        assertTrue(assistant.owns(CALL))
+    }
 }

@@ -28,12 +28,12 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** Everything said to callers. English first (DECISIONS.md). */
 data class AssistantScript(
-    val screeningGreeting: String = "Hi, this call is being screened.",
-    val screeningRefusal: String = "Hi, this call is being screened. I won’t record it.",
+    val screeningGreeting: String = "Hi, you are being screened.",
+    val screeningRefusal: String = "Hi, you are being screened. I won’t record this call.",
     val messageGreeting: String = "Hi, I can’t take your call.",
     val messageRefusal: String =
         "Hi, I can’t take your call. I can’t record a message. Please send a text or call back. Goodbye.",
-    val screeningInvitation: String = "Who’s calling, and why?",
+    val screeningInvitation: String = "Why are you calling?",
     val messageInvitation: String = "Please say your message now.",
     val stillThere: String = "Are you still there?",
     val pleaseHold: String = "Please hold on.",
@@ -44,12 +44,16 @@ data class AssistantScript(
     val timeUpGoodbye: String = "That is all the time there is. Goodbye.",
     val whoIsThis: String = "Who is this?",
     val isItUrgent: String = "Is it urgent?",
+    val tellMeMore: String = "Can you tell me more?",
+    val oneMoment: String = "Just a moment, please hold.",
     val callYouBack: String = "I’ll call you back. Goodbye.",
     val leaveMessage: String = "Please leave a message.",
 ) {
     fun of(reply: Reply): String = when (reply) {
         Reply.WhoIsThis -> whoIsThis
         Reply.IsItUrgent -> isItUrgent
+        Reply.TellMeMore -> tellMeMore
+        Reply.OneMoment -> oneMoment
         Reply.CallYouBack -> callYouBack
         Reply.LeaveMessage -> leaveMessage
     }

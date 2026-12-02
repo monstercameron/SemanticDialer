@@ -1,39 +1,68 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.smartdialer.feature.calls.assistant
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MicOff
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.RingVolume
 import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.smartdialer.designsystem.LocalCallColors
 import dev.smartdialer.domain.assistant.AssistantLine
 import dev.smartdialer.domain.assistant.AssistantMode
 import dev.smartdialer.domain.assistant.AssistantPhase
@@ -68,9 +97,9 @@ import dev.smartdialer.ui.format.rememberDurationFormat
 import java.time.Duration
 
 /**
- * A real call that the assistant has: what is said, read along as it happens, the reply buttons of
- * screening, Report spam, and Answer and Hang up, which always work. One column on narrow windows;
- * on wide ones the conversation stands beside the rest. A hinge divides the page between the two.
+ * A real call that the assistant has: live screening transcript in a spacious canvas, instant
+ * 1-tap follow-up chips, an inline type-to-respond TTS bar, Report spam, and Answer / Hang up.
+ * One column on narrow windows; on wide ones the conversation stands beside the controls.
  */
 @Composable
 internal fun AssistantScreen(
@@ -81,7 +110,7 @@ internal fun AssistantScreen(
 ) {
     val large = largeText()
     val fold = rememberFoldArea()
-    CallSurface(modifier) {
+    CallSurface(modifier.imePadding()) {
         BoxWithConstraints(Modifier.fillMaxSize().then(fold.tracking)) {
             val size = CallSize(maxWidth, maxHeight, large)
             val gap = Arrangement.spacedBy(size.gap)
@@ -94,9 +123,10 @@ internal fun AssistantScreen(
                         Header(call, assisted)
                         Column(
                             Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.Center,
+                            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
                         ) {
                             Replies(assisted, assistant)
+                            TypeReplyBar(assisted, assistant)
                             if (large) Buttons(assisted, assistant, size)
                         }
                         if (!large) Buttons(assisted, assistant, size)
@@ -111,6 +141,7 @@ internal fun AssistantScreen(
                     Header(call, assisted)
                     Conversation(assisted, Modifier.fillMaxWidth(), scrolls = false)
                     Replies(assisted, assistant)
+                    TypeReplyBar(assisted, assistant)
                     Buttons(assisted, assistant, size)
                 }
             } else {
@@ -118,6 +149,7 @@ internal fun AssistantScreen(
                     Header(call, assisted)
                     Conversation(assisted, Modifier.weight(1f).fillMaxWidth())
                     Replies(assisted, assistant)
+                    TypeReplyBar(assisted, assistant)
                     Buttons(assisted, assistant, size)
                 }
             }
@@ -167,14 +199,15 @@ private fun FoldedAssistant(
     )
 }
 
-/** The replies, and the buttons that stay in place except with large text. */
+/** The replies, inline TTS composer, and action buttons. */
 @Composable
 private fun ColumnScope.Answers(assisted: AssistantState, assistant: LiveAssistant, size: CallSize) {
     Column(
         Modifier.weight(1f).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
     ) {
         Replies(assisted, assistant)
+        TypeReplyBar(assisted, assistant)
         if (size.largeText) Buttons(assisted, assistant, size)
     }
     if (!size.largeText) Buttons(assisted, assistant, size)
@@ -193,68 +226,96 @@ private fun Header(call: CallerView, assisted: AssistantState) {
         },
         rememberDurationFormat().clock(elapsed ?: Duration.ZERO),
     )
+    val colors = MaterialTheme.colorScheme
+    val live = !assisted.isOver
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Avatar(call.title.avatarName, spam = call.spam)
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 titleText(call.title),
                 Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val muted = MaterialTheme.colorScheme.onSurfaceVariant
-                Icon(Icons.Rounded.SupportAgent, contentDescription = null, Modifier.size(16.dp), tint = muted)
-                Text(status, style = MaterialTheme.typography.bodyMedium, color = muted)
+                if (live) {
+                    val dotColor = if (assisted.recording) colors.error else LocalCallColors.current.call
+                    Box(Modifier.size(8.dp).background(dotColor, CircleShape))
+                }
+                Icon(
+                    Icons.Rounded.SupportAgent,
+                    contentDescription = null,
+                    Modifier.size(16.dp),
+                    tint = colors.onSurfaceVariant,
+                )
+                Text(
+                    status,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
 }
 
-/** What was said, newest at the bottom, and where the assistant is. */
+/** Spacious rounded conversation canvas showing what was said and where the assistant is. */
 @Composable
 private fun Conversation(assisted: AssistantState, modifier: Modifier, scrolls: Boolean = true) {
     val scroll = rememberScrollState()
     val removed = rememberAnimationsRemoved()
+    val colors = MaterialTheme.colorScheme
     LaunchedEffect(assisted.lines, assisted.phase, scroll.maxValue) {
         if (removed) scroll.scrollTo(scroll.maxValue) else scroll.animateScrollTo(scroll.maxValue)
     }
-    Column(
-        if (scrolls) modifier.verticalScroll(scroll) else modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(26.dp),
+        color = colors.surfaceContainerLow,
+        contentColor = colors.onSurface,
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.25f)),
     ) {
-        if (!assisted.showTranscript) {
-            Banner(
-                stringResource(R.string.calls_assistant_transcript_off),
-                Icons.Rounded.Info,
-            )
+        Column(
+            (if (scrolls) Modifier.fillMaxSize().verticalScroll(scroll) else Modifier.fillMaxWidth())
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (!assisted.showTranscript) {
+                Banner(
+                    stringResource(R.string.calls_assistant_transcript_off),
+                    Icons.Rounded.Info,
+                )
+            }
+            assisted.lines
+                .filter { assisted.showTranscript || it.speaker != Speaker.Them }
+                .forEach { Line(it) }
+            assisted.refusal?.let {
+                Banner(
+                    stringResource(R.string.calls_assistant_not_recording, reasonText(it)),
+                    Icons.Rounded.MicOff,
+                    kind = BannerKind.Warning,
+                )
+            }
+            if (assisted.transcriptFailed) {
+                Banner(
+                    stringResource(R.string.calls_assistant_failed_transcript),
+                    Icons.Rounded.MicOff,
+                    Modifier.announceChanges(),
+                    kind = BannerKind.Warning,
+                )
+            }
+            Phase(assisted.phase)
         }
-        assisted.lines
-            .filter { assisted.showTranscript || it.speaker != Speaker.Them }
-            .forEach { Line(it) }
-        assisted.refusal?.let {
-            Banner(
-                stringResource(R.string.calls_assistant_not_recording, reasonText(it)),
-                Icons.Rounded.MicOff,
-                kind = BannerKind.Warning,
-            )
-        }
-        if (assisted.transcriptFailed) {
-            Banner(
-                stringResource(R.string.calls_assistant_failed_transcript),
-                Icons.Rounded.MicOff,
-                Modifier.announceChanges(),
-                kind = BannerKind.Warning,
-            )
-        }
-        Phase(assisted.phase)
     }
 }
 
@@ -290,7 +351,7 @@ private fun Phase(phase: AssistantPhase) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            LoadingShape(size = 32.dp)
+            LoadingShape(size = 28.dp)
             Quiet(stringResource(R.string.calls_screening_listening))
         }
 
@@ -300,7 +361,18 @@ private fun Phase(phase: AssistantPhase) {
 
         AssistantPhase.GivingNotice -> Quiet(stringResource(R.string.calls_screening_waiting_detail))
 
-        AssistantPhase.Speaking -> Quiet(stringResource(R.string.calls_assistant_speaking))
+        AssistantPhase.Speaking -> Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Rounded.RecordVoiceOver,
+                contentDescription = null,
+                Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Quiet(stringResource(R.string.calls_assistant_speaking))
+        }
 
         AssistantPhase.Ending -> Quiet(stringResource(R.string.calls_status_ending))
 
@@ -322,23 +394,105 @@ private fun Quiet(text: String) {
 private val AssistantState.isLeftToUser: Boolean
     get() = phase == AssistantPhase.RingingUser(RingReason.Emergency)
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Single-row horizontal quick follow-up chips + Report spam so vertical space stays clean. */
 @Composable
 private fun Replies(assisted: AssistantState, assistant: LiveAssistant) {
     if (assisted.isLeftToUser) return
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (assisted.repliesAllowed && assisted.mode == AssistantMode.Screening) {
-            Reply.entries.forEach { reply ->
+    val colors = MaterialTheme.colorScheme
+    val canReply = assisted.repliesAllowed && assisted.mode == AssistantMode.Screening
+    LazyRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = 2.dp),
+    ) {
+        if (canReply) {
+            items(Reply.entries) { reply ->
                 AssistChip(
                     onClick = { assistant.reply(assisted.call, reply) },
                     label = { Text(stringResource(replyLabel(reply))) },
+                    shape = RoundedCornerShape(14.dp),
                 )
             }
         }
-        AssistChip(
-            onClick = { assistant.reportSpam(assisted.call) },
-            label = { Text(stringResource(R.string.calls_screening_report_spam)) },
+        item(key = "report-spam") {
+            AssistChip(
+                onClick = { assistant.reportSpam(assisted.call) },
+                label = { Text(stringResource(R.string.calls_screening_report_spam)) },
+                leadingIcon = {
+                    Icon(
+                        Icons.Rounded.Block,
+                        contentDescription = null,
+                        Modifier.size(AssistChipDefaults.IconSize),
+                        tint = colors.error,
+                    )
+                },
+                shape = RoundedCornerShape(14.dp),
+            )
+        }
+    }
+}
+
+/** Inline type-to-respond TTS composer for speaking any custom reply directly into the screened call. */
+@Composable
+private fun TypeReplyBar(assisted: AssistantState, assistant: LiveAssistant) {
+    if (assisted.isLeftToUser || !assisted.repliesAllowed || assisted.mode != AssistantMode.Screening) return
+    var draft by rememberSaveable(assisted.call.value) { mutableStateOf("") }
+    val colors = MaterialTheme.colorScheme
+    val canSend = draft.isNotBlank()
+
+    fun send() {
+        val text = draft.trim()
+        if (text.isNotEmpty() && assistant.sayCustom(assisted.call, text)) {
+            draft = ""
+        }
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextField(
+            value = draft,
+            onValueChange = { draft = it.take(240) },
+            modifier = Modifier.weight(1f),
+            placeholder = {
+                Text(
+                    stringResource(R.string.calls_screening_type_hint),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(26.dp),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = colors.surfaceContainerHigh,
+                unfocusedContainerColor = colors.surfaceContainerHigh,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
+            ),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = ImeAction.Send,
+            ),
+            keyboardActions = KeyboardActions(onSend = { send() }),
         )
+        FilledIconButton(
+            onClick = ::send,
+            enabled = canSend,
+            modifier = Modifier.size(52.dp),
+            shape = CircleShape,
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = colors.primary,
+                contentColor = colors.onPrimary,
+            ),
+        ) {
+            Icon(
+                Icons.Rounded.RecordVoiceOver,
+                contentDescription = stringResource(R.string.calls_screening_type_send),
+            )
+        }
     }
 }
 

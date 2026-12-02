@@ -192,8 +192,12 @@
     <string name="calls_screening_report_spam">Report spam</string>
     <string name="calls_screening_reply_who">Who is this?</string>
     <string name="calls_screening_reply_urgent">Is it urgent?</string>
+    <string name="calls_screening_reply_more">Tell me more</string>
+    <string name="calls_screening_reply_moment">One moment</string>
     <string name="calls_screening_reply_call_back">I’ll call you back</string>
     <string name="calls_screening_reply_message">Please leave a message</string>
+    <string name="calls_screening_type_hint">Type a reply to speak…</string>
+    <string name="calls_screening_type_send">Speak reply</string>
 
     <!-- Live transcript (preview) -->
     <string name="calls_transcript_back_description">Back to call</string>

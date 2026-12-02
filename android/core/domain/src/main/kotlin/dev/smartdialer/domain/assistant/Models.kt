@@ -53,6 +53,8 @@ data class CallerFacts(
 enum class Reply {
     WhoIsThis,
     IsItUrgent,
+    TellMeMore,
+    OneMoment,
 
     /** Says so and ends the call. */
     CallYouBack,

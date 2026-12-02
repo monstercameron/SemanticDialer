@@ -401,6 +401,8 @@ internal class AssistantCoordinator(
         assistant.reply(call, reply)
     }
 
+    override fun sayCustom(call: CallId, text: String): Boolean = assistant.sayCustom(call, text)
+
     override fun typingRefusal(call: CallId): TypeRefusal? = typing.unavailable(call)
 
     override fun type(call: CallId, text: String): TypeResult = typing.say(call, text)

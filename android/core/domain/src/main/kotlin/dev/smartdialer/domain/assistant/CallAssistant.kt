@@ -122,6 +122,9 @@ class CallAssistant(private val ports: AssistantPorts, private val scope: Corout
     /** A reply button. False when replies are not possible now. */
     fun reply(call: CallId, reply: Reply): Boolean = session(call)?.reply(reply) == true
 
+    /** Custom typed TTS reply during screening. False when replies are not possible now or text is blank. */
+    fun sayCustom(call: CallId, text: String): Boolean = session(call)?.sayCustom(text) == true
+
     private fun session(call: CallId) = current?.takeIf { it.call == call }
 
     private fun find(call: CallId): PhoneCall? = ports.telecom.calls.value.firstOrNull { it.id == call }

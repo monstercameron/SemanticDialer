@@ -63,13 +63,21 @@ private sealed interface Permission {
     data class Refused(val reason: ConsentReason) : Permission
 }
 
+/** Maximum length of a custom typed screening response. */
+private const val MAX_CUSTOM_REPLY_CHARS = 240
+
+private sealed interface QueuedReply {
+    data class Preset(val reply: Reply) : QueuedReply
+    data class Custom(val text: String) : QueuedReply
+}
+
 /** What ended a stretch of listening. */
 private sealed interface Heard {
     data class Quiet(val callerSpoke: Boolean) : Heard
 
     data object TimeUp : Heard
 
-    data class Pressed(val reply: Reply) : Heard
+    data class Prompted(val action: QueuedReply) : Heard
 }
 
 internal class AssistantSession(
@@ -123,7 +131,7 @@ internal class AssistantSession(
     private var ending: AssistantOutcome? = null
     private var failure: AssistantFailure? = null
 
-    private val replies = ArrayDeque<Reply>()
+    private val replies = ArrayDeque<QueuedReply>()
     private var broke: AssistantFailure? = null
     private val wake = Channel<Unit>(Channel.CONFLATED)
 
@@ -172,7 +180,16 @@ internal class AssistantSession(
 
     fun reply(reply: Reply): Boolean {
         if (isOver || state.value?.repliesAllowed != true) return false
-        replies.addLast(reply)
+        replies.addLast(QueuedReply.Preset(reply))
+        wake.trySend(Unit)
+        return true
+    }
+
+    fun sayCustom(text: String): Boolean {
+        if (isOver || state.value?.repliesAllowed != true) return false
+        val clean = text.trim().take(MAX_CUSTOM_REPLY_CHARS)
+        if (clean.isEmpty()) return false
+        replies.addLast(QueuedReply.Custom(clean))
         wake.trySend(Unit)
         return true
     }
@@ -544,8 +561,8 @@ internal class AssistantSession(
                 }
             }
             when (heard) {
-                is Heard.Pressed -> {
-                    if (react(heard.reply)) return
+                is Heard.Prompted -> {
+                    if (reactTo(heard.action)) return
                     watched = true
                     askedAt = null
                 }
@@ -573,12 +590,24 @@ internal class AssistantSession(
         }
     }
 
+    /** Says what a preset reply or custom typed prompt stands for. True when screening is over. */
+    private suspend fun reactTo(action: QueuedReply): Boolean = when (action) {
+        is QueuedReply.Preset -> react(action.reply)
+
+        is QueuedReply.Custom -> {
+            phase(AssistantPhase.Speaking)
+            mustSay(action.text, speaker = Speaker.Me)
+            false
+        }
+    }
+
     /** Says what a reply button stands for. True when the screening is over with it. */
     private suspend fun react(reply: Reply): Boolean {
         when (reply) {
             Reply.CallYouBack -> {
                 noMoreReplies()
                 stopAlert()
+                phase(AssistantPhase.Speaking)
                 mustSay(script.of(reply))
                 close(null, AssistantOutcome.EndedByReply)
                 return true
@@ -593,7 +622,8 @@ internal class AssistantSession(
                 return true
             }
 
-            Reply.WhoIsThis, Reply.IsItUrgent -> {
+            Reply.WhoIsThis, Reply.IsItUrgent, Reply.TellMeMore, Reply.OneMoment -> {
+                phase(AssistantPhase.Speaking)
                 mustSay(script.of(reply))
                 return false
             }
@@ -610,8 +640,8 @@ internal class AssistantSession(
             val mark = hearing.activity
             while (true) {
                 val heard = listen(mark, until, AssistantPhase.RingingUser(reason)) { null }
-                if (heard !is Heard.Pressed) break
-                if (react(heard.reply)) return
+                if (heard !is Heard.Prompted) break
+                if (reactTo(heard.action)) return
             }
         }
         stillOn()
@@ -655,7 +685,7 @@ internal class AssistantSession(
                     return close(script.messageGoodbye, outcome())
                 }
 
-                is Heard.Pressed -> Unit
+                is Heard.Prompted -> Unit
             }
         }
     }
@@ -677,7 +707,7 @@ internal class AssistantSession(
             stillOn()
             if (!hearing.permission.isActive) throw Broken(AssistantFailure.RecordingStopped)
             broke?.let { throw Broken(it) }
-            replies.removeFirstOrNull()?.let { return Heard.Pressed(it) }
+            replies.removeFirstOrNull()?.let { return Heard.Prompted(it) }
             val now = ports.time.elapsed()
             val spoke = hearing.activity > mark
             val silentAt = silence(spoke)?.let { maxOf(from, hearing.lastActivity).plus(it) }
@@ -706,7 +736,7 @@ internal class AssistantSession(
     // ---- Speaking -------------------------------------------------------------------------------
 
     /** Says [text] to the caller. True only when all of it played. */
-    private suspend fun say(text: String): Boolean {
+    private suspend fun say(text: String, speaker: Speaker = Speaker.Assistant): Boolean {
         currentCoroutineContext().ensureActive()
         val at = intoCall()
         val audio = ports.voice.callAudio(text, ports.screening.value.value.voice)
@@ -715,7 +745,7 @@ internal class AssistantSession(
         keepMuted()
         currentCoroutineContext().ensureActive()
         if (result != InjectResult.Played) return false
-        val said = newLine(Speaker.Assistant, text, at)
+        val said = newLine(speaker, text, at)
         line(said)
         val hearing = hearing
         if (hearing != null && hearing.permission.isActive) {
@@ -725,8 +755,8 @@ internal class AssistantSession(
         return true
     }
 
-    private suspend fun mustSay(text: String) {
-        if (!say(text)) throw Broken(AssistantFailure.SpeechFailed)
+    private suspend fun mustSay(text: String, speaker: Speaker = Speaker.Assistant) {
+        if (!say(text, speaker)) throw Broken(AssistantFailure.SpeechFailed)
     }
 
     // ---- Ending ---------------------------------------------------------------------------------
