@@ -47,6 +47,7 @@ internal suspend fun openRealData(
                 callPlaces = storage.callPlaces,
                 voicemailTexts = storage.voicemailTexts,
                 contactPictureOwner = storage::contactPictureOwner,
+                contactPictureJournal = storage.contactPictureJournal,
             )
         }
 

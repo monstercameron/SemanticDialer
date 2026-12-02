@@ -231,6 +231,8 @@ internal val lineLayout = Layout<SavedLine>(
             "speaker" to saved.line.speaker.name,
             "text" to saved.line.text,
             "correction" to saved.line.correction,
+            "length" to saved.line.length?.let(::time),
+            "sourceRecording" to saved.line.sourceRecording?.value,
         )
     },
     {
@@ -242,6 +244,8 @@ internal val lineLayout = Layout<SavedLine>(
                 it.choice<Speaker>("speaker"),
                 it.text("text"),
                 it.textOrNull("correction"),
+                it["length"]?.let { _ -> it.duration("length") },
+                (it["sourceRecording"] as String?)?.let(::RecordingId),
             ),
         )
     },

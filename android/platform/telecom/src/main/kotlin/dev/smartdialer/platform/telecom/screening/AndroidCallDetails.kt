@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.telecom.Call
 import android.telecom.Connection
 import android.telecom.PhoneAccount
+import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import dev.smartdialer.model.CallerVerification
 import dev.smartdialer.model.PhoneNumber
@@ -27,6 +28,7 @@ internal fun screenedCall(details: Call.Details, now: Instant): ScreenedCall {
             details.hasProperty(Call.Details.PROPERTY_NETWORK_IDENTIFIED_EMERGENCY_CALL),
         lastEmergencyCallbackAt = lastCallback,
         now = now,
+        account = details.accountHandle,
     )
 }
 
@@ -51,6 +53,7 @@ internal fun screenedCall(
     emergency: Boolean,
     lastEmergencyCallbackAt: Long?,
     now: Instant,
+    account: PhoneAccountHandle? = null,
 ): ScreenedCall {
     val hidden = presentation in withheld
     val number = address
@@ -72,5 +75,6 @@ internal fun screenedCall(
         createdAt = if (createdAt > 0) Instant.ofEpochMilli(createdAt) else now,
         emergencyCallbackMode = emergency,
         lastEmergencyCallbackAt = lastEmergencyCallbackAt?.let(Instant::ofEpochMilli),
+        account = account,
     )
 }

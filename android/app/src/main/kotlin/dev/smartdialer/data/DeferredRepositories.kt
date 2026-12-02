@@ -159,6 +159,8 @@ internal class DeferredRepositories(
     private inner class Transcripts : TranscriptRepository {
         override fun lines(id: CallId) = later { transcripts.lines(id) }
 
+        override fun lineBatches(id: CallId) = later { transcripts.lineBatches(id) }
+
         override suspend fun append(id: CallId, line: TranscriptLine, proof: TranscriptProof) =
             saved().transcripts.append(id, line, proof)
 

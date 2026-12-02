@@ -49,14 +49,15 @@ internal sealed interface ContactChange {
     data class RemoveData(val rowId: Long) : ContactChange
 
     /** Adds a photo row, binds its ownership to its new id and checks it before committing. */
-    data class AddPortraitPhoto(val key: PortraitPhotoKey, val picture: ByteArray) : ContactChange {
+    data class AddPortraitPhoto(val key: PortraitPhotoKey, val picture: ByteArray, val operation: String? = null) :
+        ContactChange {
         val values: Map<String, Any>
             get() = mapOf(
                 PORTRAIT_PHOTO_TAG to key.tag,
                 Photo.PHOTO to picture,
                 Data.IS_PRIMARY to 1,
                 Data.IS_SUPER_PRIMARY to 1,
-            )
+            ) + operation?.let { mapOf(PORTRAIT_PHOTO_OPERATION to it) }.orEmpty()
     }
 
     /** Deletes only the same unchanged row, even if Contacts changed since we read it. */
@@ -71,6 +72,7 @@ internal data class PortraitPhotoKey(val contact: Long, val rawContact: Long, va
 
 // AOSP rewrites DATA14 (PHOTO_FILE_ID) while processing the photo. Use an unassigned photo column.
 internal const val PORTRAIT_PHOTO_TAG = Data.DATA12
+internal const val PORTRAIT_PHOTO_OPERATION = Data.DATA11
 
 // AOSP starts a row at version 0. The primary and super-primary updates during insertion and
 // our ownership back-reference each increment it. Assert this before committing a new photo.

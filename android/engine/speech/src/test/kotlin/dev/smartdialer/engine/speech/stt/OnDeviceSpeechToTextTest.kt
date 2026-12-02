@@ -162,7 +162,7 @@ class OnDeviceSpeechToTextTest {
     fun writesBothSidesInOrderWithTheirSpeakers() = runTest {
         val reports = mutableListOf<TranscriptionProgress>()
 
-        val lines = engine().transcribe(source, onProgress = reports::add)
+        val lines = engine().transcribe(source) { reports += it }
 
         assertEquals(lines.map { it.at }.sorted(), lines.map { it.at })
         assertTrue(lines.all { it.text.startsWith(if (it.speaker == Speaker.Me) "me" else "them") })
@@ -184,7 +184,7 @@ class OnDeviceSpeechToTextTest {
     @Test
     fun resumingAfterAnyReportGivesTheSameTranscript() = runTest {
         val reports = mutableListOf<TranscriptionProgress>()
-        val whole = engine().transcribe(source, onProgress = reports::add)
+        val whole = engine().transcribe(source) { reports += it }
         val pieces = recorded.single().recognized
         assertEquals(pieces, reports.size)
 
@@ -192,7 +192,7 @@ class OnDeviceSpeechToTextTest {
         for (report in reports) {
             saved += report.lines
             val later = mutableListOf<TranscriptionProgress>()
-            val rest = engine().transcribe(source, report.doneUpTo, later::add)
+            val rest = engine().transcribe(source, report.doneUpTo) { later += it }
 
             assertEquals(whole, saved + rest)
             assertTrue(later.all { it.doneUpTo >= report.doneUpTo })
@@ -206,7 +206,7 @@ class OnDeviceSpeechToTextTest {
     fun resumingAtTheEndReportsThatItIsDone() = runTest {
         val reports = mutableListOf<TranscriptionProgress>()
 
-        val lines = engine().transcribe(source, Duration.ofSeconds(90), reports::add)
+        val lines = engine().transcribe(source, Duration.ofSeconds(90)) { reports += it }
 
         assertEquals(emptyList<TranscriptLine>(), lines)
         assertEquals(listOf(TranscriptionProgress(1f, Duration.ofSeconds(70), emptyList())), reports)
@@ -225,7 +225,7 @@ class OnDeviceSpeechToTextTest {
         )
         val reports = mutableListOf<TranscriptionProgress>()
 
-        assertEquals(emptyList<TranscriptLine>(), engine.transcribe(quiet, onProgress = reports::add))
+        assertEquals(emptyList<TranscriptLine>(), engine.transcribe(quiet) { reports += it })
         assertEquals(1f, reports.single().fraction)
     }
 
@@ -234,7 +234,7 @@ class OnDeviceSpeechToTextTest {
         val engine = engine()
         val reports = mutableListOf<TranscriptionProgress>()
         var interrupted: EngineProblem? = null
-        launch { interrupted = problemOf { engine.transcribe(source, onProgress = reports::add) }.problem }
+        launch { interrupted = problemOf { engine.transcribe(source) { reports += it } }.problem }
         advanceTimeBy(2_500)
 
         callActive.value = true

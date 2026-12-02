@@ -216,7 +216,13 @@ internal class Hearing(
         transcriptBroke = true
         if (!grant.isActive || range.length.isZero) return
         val id = LineId("$GAP_LINE_PREFIX$gapKey-${range.from.toNanos()}")
-        val line = TranscriptLine(id, range.from + offset, Speaker.Them, ports.missedWords(range.length))
+        val line = TranscriptLine(
+            id,
+            range.from + offset,
+            Speaker.Them,
+            ports.missedWords(range.length),
+            length = range.length,
+        )
         show(AssistantLine(line.id, line.speaker, line.text, line.at))
         // Adjacent drops extend the same marker. Capture and recognition never wait for the disk.
         gaps[id] = line
@@ -235,14 +241,14 @@ internal class Hearing(
 
     private suspend fun take(heard: TranscriptLine, final: Boolean) {
         if (!grant.isActive || heard.text.isBlank()) return
-        val at = timeline.place(heard.at)
-        val line = heard.copy(at = at + offset)
+        val placed = timeline.place(heard)
+        val line = placed.copy(at = placed.at + offset)
         show(AssistantLine(line.id, line.speaker, line.text, line.at, final))
         unfinished += line.id
         heard()
         if (final && save(line)) {
             unfinished -= line.id
-            writtenTo = maxOf(writtenTo, at)
+            writtenTo = maxOf(writtenTo, line.at)
             saved[line.id] = line
         }
     }

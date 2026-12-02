@@ -9,10 +9,12 @@ import dev.smartdialer.platform.telecom.EMERGENCY
 import dev.smartdialer.platform.telecom.Phone
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -119,7 +121,58 @@ class EmergencyDecisionsTest {
         val phone = Phone(this)
         phone.historyCoversEmergencyCalls = false
 
-        assertEquals(EmergencyFinding.Unknown, phone.decisions.of(phone.incoming()).finding())
+        assertEquals(EmergencyFinding.AccountUnknown, phone.decisions.of(phone.incoming()).finding())
+    }
+
+    @Test
+    fun anIncompatibleSubscriptionDoesNotVetoTheCallsOwnSubscription() {
+        val active = { listOf(10, 20) }
+        val covers: (Int) -> Boolean = { it == 10 }
+
+        assertTrue(historyCoversSubscription(10, active, covers))
+        assertFalse(historyCoversSubscription(20, active, covers))
+        assertFalse(historyCoversSubscription(null, active, covers))
+        assertTrue(historyCoversSubscription(null, active) { true })
+        assertFalse(historyCoversSubscription(null, { emptyList() }) { true })
+    }
+
+    @Test
+    fun anAccountCanRefineAMissingAccountButCannotClearAnAndroidMark() = runTest {
+        val decision = CallEmergency()
+        decision.settle(EmergencyFinding.AccountUnknown)
+        assertEquals(EmergencyStanding.Possible, decision.standing)
+        assertFalse(decision.permanentlyPossible)
+
+        decision.checkAccount(backgroundScope) { EmergencyFinding.RuledOut }
+        assertEquals(EmergencyFinding.RuledOut, decision.finding())
+        assertEquals(EmergencyStanding.RuledOut, decision.standing)
+
+        val marked = CallEmergency()
+        marked.settle(EmergencyFinding.AccountUnknown)
+        marked.checkAccount(backgroundScope) {
+            delay(1)
+            EmergencyFinding.RuledOut
+        }
+        marked.mark()
+        advanceTimeBy(2)
+        assertEquals(EmergencyFinding.Callback, marked.finding())
+        assertTrue(marked.permanentlyPossible)
+    }
+
+    @Test
+    fun delayedHistoryStillProtectsAnUnflaggedCallbackBeforeRulesCanBlockIt() = runTest {
+        val phone = Phone(this)
+        phone.data.config = { BlockingConfig(blockedNumbers = listOf(CALLER)) }
+        phone.historyCoversEmergencyCalls = false
+        phone.history = {
+            delay(300)
+            listOf(phone.dialed(EMERGENCY, Duration.ofMinutes(10)))
+        }
+
+        val verdict = phone.screener.screen(phone.incoming())
+
+        assertEquals(CallTreatment.Ring, verdict.treatment)
+        assertEquals(RuleReason.EmergencyCallback, verdict.reason)
     }
 
     @Test

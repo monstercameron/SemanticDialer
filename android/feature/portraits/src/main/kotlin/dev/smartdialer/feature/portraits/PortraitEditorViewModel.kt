@@ -4,7 +4,8 @@ package dev.smartdialer.feature.portraits
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.smartdialer.domain.data.ContactChangeResult
+import dev.smartdialer.domain.data.ContactPictureSync
+import dev.smartdialer.domain.data.ContactPictureWrite
 import dev.smartdialer.domain.data.ContactProblem
 import dev.smartdialer.domain.data.ContactRepository
 import dev.smartdialer.domain.data.PortraitRepository
@@ -59,6 +60,7 @@ internal class PortraitEditorViewModel(
     private val portraits: PortraitRepository,
     private val files: PortraitFiles?,
     private val sample: Boolean = false,
+    private val contactPictures: ContactPictureSync? = null,
     private val callColor: (suspend (FileRef, Duration) -> Long?)? = null,
     private val contactStill: suspend (Portrait, String) -> ByteArray? = { _, _ -> null },
 ) : ViewModel(),
@@ -116,7 +118,7 @@ internal class PortraitEditorViewModel(
 
     // Keep the switch available to turn off even if its source file is gone.
     private fun offersContactPicture(who: Person?, portrait: Portrait, status: PictureStatus): Boolean =
-        (sample || contacts.manager != null) && who is Contact &&
+        (sample || contactPictures != null) && who is Contact &&
             (
                 portrait.useAsContactPicture ||
                     (
@@ -156,19 +158,9 @@ internal class PortraitEditorViewModel(
         }
         if (sample) {
             portraits.save(after)
-        } else if (enabled) {
-            val picture = stillForContact(before)
-            // Keep the choice durable before writing to the separate Contacts database.
-            portraits.save(after)
-            try {
-                changeContactPicture(picture)
-            } catch (failed: Exception) {
-                portraits.save(before)
-                throw failed
-            }
         } else {
-            changeContactPicture(null)
-            portraits.save(after)
+            val picture = if (enabled) stillForContact(before) else null
+            changeContactPicture(before, after, picture)
         }
     }
 
@@ -180,11 +172,25 @@ internal class PortraitEditorViewModel(
         return contactStill(portrait, who.name) ?: throw PictureChangeRefused(ContactPictureProblem.NoPicture)
     }
 
-    private suspend fun changeContactPicture(picture: ByteArray?, onlyIfOwned: Boolean = false) {
-        if (sample) return
-        val manager = contacts.manager ?: throw PictureChangeRefused(ContactPictureProblem.Failed)
-        val result = manager.setPicture(person, picture, onlyIfOwned)
-        if (result is ContactChangeResult.Refused) throw PictureChangeRefused(contactPictureProblem(result.problem))
+    private suspend fun changeContactPicture(
+        before: Portrait,
+        after: Portrait?,
+        picture: ByteArray?,
+        onlyIfOwned: Boolean = false,
+    ) {
+        val sync = contactPictures ?: throw PictureChangeRefused(ContactPictureProblem.Failed)
+        requireApplied(sync.change(before, after, picture, onlyIfOwned))
+    }
+
+    private fun requireApplied(result: ContactPictureWrite) {
+        when (result) {
+            ContactPictureWrite.Applied -> Unit
+
+            ContactPictureWrite.OwnershipChanged, ContactPictureWrite.Uncertain ->
+                throw PictureChangeRefused(ContactPictureProblem.Failed)
+
+            is ContactPictureWrite.Refused -> throw PictureChangeRefused(contactPictureProblem(result.problem))
+        }
     }
 
     private fun failed(problem: ContactPictureProblem) = ContactPictureStatus.Failed(problem)
@@ -245,14 +251,18 @@ internal class PortraitEditorViewModel(
     }
 
     private suspend fun savePortrait(before: Portrait, after: Portrait) {
-        if (!before.useAsContactPicture) {
-            portraits.save(after)
-        } else if (after.type == PortraitType.Typography) {
-            changeContactPicture(null)
-            portraits.save(after.copy(useAsContactPicture = false))
-        } else {
-            portraits.save(after)
-            if (!sample && before.stillChanged(after)) refreshContactPicture(after)
+        val next = if (after.type == PortraitType.Typography) after.copy(useAsContactPicture = false) else after
+        when {
+            sample || !before.useAsContactPicture -> portraits.save(next)
+
+            !next.useAsContactPicture -> changeContactPicture(before, next, null)
+
+            before.stillChanged(next) -> {
+                changeContactPicture(before, next, stillForContact(next), onlyIfOwned = true)
+                contactResult(ContactPictureStatus.Saved(enabled = true))
+            }
+
+            else -> portraits.save(next)
         }
     }
 
@@ -263,20 +273,6 @@ internal class PortraitEditorViewModel(
         val new = requireNotNull(after.media)
         return old.file != new.file || old.showAll != new.showAll || old.videoStart != new.videoStart ||
             old.framingFor(ScreenShape.Phone) != new.framingFor(ScreenShape.Phone)
-    }
-
-    /** Keep the newly saved portrait and tell the user if Contacts could not be refreshed. */
-    private suspend fun refreshContactPicture(portrait: Portrait) {
-        try {
-            changeContactPicture(stillForContact(portrait), onlyIfOwned = true)
-            contactResult(ContactPictureStatus.Saved(enabled = true))
-        } catch (stopped: CancellationException) {
-            throw stopped
-        } catch (refused: PictureChangeRefused) {
-            contactResult(failed(refused.problem))
-        } catch (_: Exception) {
-            contactResult(failed(ContactPictureProblem.Failed))
-        }
     }
 
     override fun previewFraming(framing: Framing) = preview { Draft(it.file, framing, it.videoStart) }
@@ -339,6 +335,7 @@ internal class PortraitEditorViewModel(
     private suspend fun attach(store: PortraitFiles, copy: ImportOutcome.Imported) {
         val media = PortraitMedia(copy.file, fileName = copy.name)
         val color: Long?
+        var keepPending = false
         try {
             color = colorOf(media)
             val before = current()
@@ -347,9 +344,11 @@ internal class PortraitEditorViewModel(
                 media = media,
                 seedColor = color ?: before.seedColor,
             )
-            dropping(before.media?.file) { savePortrait(before, after) }
+            keepPending = !sample && before.useAsContactPicture
+            dropping(before.media?.file, keepPending) { savePortrait(before, after) }
         } catch (failed: Exception) {
-            store.delete(copy.file)
+            // A journaled change may still need this copy at the next start.
+            if (!keepPending) store.delete(copy.file)
             throw failed
         }
         store.settle(copy.file)
@@ -363,21 +362,26 @@ internal class PortraitEditorViewModel(
         val type = if (shown) PortraitType.Typography else before.type
         // The picture's color goes with it.
         val color = if (shown) defaultPortrait(person).seedColor else before.seedColor
-        dropping(file) { savePortrait(before, before.copy(type = type, media = null, seedColor = color)) }
+        dropping(file, !sample && before.useAsContactPicture) {
+            savePortrait(before, before.copy(type = type, media = null, seedColor = color))
+        }
     }
 
     override fun reset() = act {
         val before = current()
-        dropping(before.media?.file) {
-            if (before.useAsContactPicture) changeContactPicture(null)
-            portraits.reset(person)
+        dropping(before.media?.file, !sample && before.useAsContactPicture) {
+            if (!sample && before.useAsContactPicture) {
+                changeContactPicture(before, null, null)
+            } else {
+                portraits.reset(person)
+            }
         }
     }
 
     override fun togglePause() = local.update { it.copy(paused = !it.paused) }
 
     /** Saves a change that lets go of the file [old], and deletes it afterwards. */
-    private suspend fun dropping(old: FileRef?, save: suspend () -> Unit) {
+    private suspend fun dropping(old: FileRef?, keepPending: Boolean, save: suspend () -> Unit) {
         val store = files
         if (old == null || store == null) {
             save()
@@ -387,13 +391,20 @@ internal class PortraitEditorViewModel(
         try {
             save()
         } catch (failed: Exception) {
-            store.settle(old)
+            if (!keepPending) store.settle(old)
             throw failed
         }
-        store.delete(old)
+        if (portraits.saved().first().values.none { it.media?.file == old }) {
+            store.delete(old)
+        } else {
+            store.settle(old)
+        }
     }
 
-    private suspend fun current(): Portrait = portraits.portrait(person).first()
+    private suspend fun current(): Portrait {
+        if (!sample) contactPictures?.reconcile(person)?.let(::requireApplied)
+        return portraits.portrait(person).first()
+    }
 
     /** Runs one change after the others, to its end, and reports when it fails. */
     private fun act(change: suspend () -> Unit) {

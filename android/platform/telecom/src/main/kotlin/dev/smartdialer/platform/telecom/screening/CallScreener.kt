@@ -65,11 +65,11 @@ class CallScreener(
         val party = call.party
         if (call.direction != ScreenedDirection.Incoming || party == null) return rings
 
-        emergency.noteCallback(call)
         val emergencyDecision = decisions.of(call)
         val finding = emergencyDecision.finding()
         if (finding == EmergencyFinding.Callback) return rings.copy(reason = RuleReason.EmergencyCallback)
         if (finding == EmergencyFinding.Number) return rings.copy(reason = RuleReason.EmergencyNumber)
+        if (finding == EmergencyFinding.AccountUnknown) return rings.copy(outcome = ScreeningOutcome.AwaitingAccount)
 
         // A hidden caller cannot be a contact the app could know of.
         val contact = if (number == null) ContactStatus.Unknown else contacts.check(number)

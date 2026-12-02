@@ -26,6 +26,10 @@ data class TranscriptLine(
     val text: String,
     /** The user's corrected wording. */
     val correction: String? = null,
+    /** The span supported by timing evidence, when available. */
+    val length: Duration? = null,
+    /** The recording that supplied this line, for after-call reconciliation. */
+    val sourceRecording: RecordingId? = null,
 ) {
     /** The wording to show and search. */
     val shownText: String get() = correction ?: text

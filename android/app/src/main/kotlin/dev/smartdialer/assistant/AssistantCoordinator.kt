@@ -188,9 +188,9 @@ internal class AssistantCoordinator(
         for (call in calls) {
             known.add(call.id)
             if (call.id in deciding && call.state != CallState.Ringing) release(call.id)
-            // Once, when it is first seen to ring, however it was first heard of, and it is known
-            // whether it may be a callback after an emergency.
-            if (!call.emergencyUndecided && ringing(call.id) != null && arrived.add(call.id)) arrive(call)
+            // Start only after clearance, which can come later when Telecom supplies the account.
+            if (call.emergencyUndecided || ringing(call.id) == null || isEmergency(call)) continue
+            if (arrived.add(call.id)) arrive(call)
         }
     }
 

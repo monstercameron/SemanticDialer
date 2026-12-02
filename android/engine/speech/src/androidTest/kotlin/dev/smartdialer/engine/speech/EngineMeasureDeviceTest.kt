@@ -163,7 +163,7 @@ class EngineMeasureDeviceTest {
         val engine = speechToText()
         val reports = mutableListOf<TranscriptionProgress>()
         val memory = MemoryWatch("Parakeet, two sides")
-        val (lines, ms) = timed { withTimeout(10.minutes) { engine.transcribe(audio, onProgress = reports::add) } }
+        val (lines, ms) = timed { withTimeout(10.minutes) { engine.transcribe(audio) { reports += it } } }
         memory.close()
         val seconds = WavRecording(File(out, CALL_THEM)).use { it.frameCount.toDouble() / it.sampleRate }
         log("Parakeet two sides: ${format(seconds)} s each, $ms ms with loading, ${reports.size} reports")

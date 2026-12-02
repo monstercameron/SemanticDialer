@@ -1,5 +1,6 @@
 package dev.smartdialer.platform.telecom.incall
 
+import android.telecom.PhoneAccountHandle
 import dev.smartdialer.model.GestureSettings
 import dev.smartdialer.platform.telecom.gestures.CallGestures
 import dev.smartdialer.platform.telecom.screening.CallSignals
@@ -13,6 +14,7 @@ import dev.smartdialer.platform.telecom.screening.SCREENING_LIMIT
 import dev.smartdialer.platform.telecom.screening.ScreenedCall
 import dev.smartdialer.platform.telecom.screening.ScreenedDirection
 import dev.smartdialer.platform.telecom.screening.ScreeningJournal
+import dev.smartdialer.platform.telecom.screening.ScreeningOutcome
 import dev.smartdialer.platform.telecom.screening.ScreeningSource
 import dev.smartdialer.platform.telecom.screening.ScreeningVerdict
 import dev.smartdialer.platform.telecom.within
@@ -40,7 +42,7 @@ internal interface ObservedCall<K : Any> {
 }
 
 /** What the sensors were last set up for. */
-private data class Watched<K>(val first: K?, val ringing: Set<K>, val marked: Boolean)
+private data class Watched<K>(val first: K?, val ringing: Map<K, PhoneAccountHandle?>, val marked: Boolean)
 
 /**
  * What happens to calls once they reach the in-call service: hidden callers, whom screening never
@@ -69,8 +71,9 @@ internal class InCallCoordinator<K : Any>(
 ) {
     private val calls = LinkedHashMap<K, ObservedCall<K>>()
     private val arrived = mutableSetOf<K>()
+    private val awaitingAccount = mutableSetOf<K>()
     private val silenced = mutableSetOf<K>()
-    private var watched = Watched<K>(null, emptySet(), marked = false)
+    private var watched = Watched<K>(null, emptyMap(), marked = false)
     private var settingsLoad: Job? = null
 
     private val known = MutableStateFlow<Map<K, CallSignals>>(emptyMap())
@@ -92,6 +95,7 @@ internal class InCallCoordinator<K : Any>(
     fun removed(key: K) {
         calls.remove(key)
         arrived.remove(key)
+        awaitingAccount.remove(key)
         silenced.remove(key)
         known.update { it - key }
         refresh()
@@ -99,7 +103,7 @@ internal class InCallCoordinator<K : Any>(
 
     /** The user silenced the ringing, with a key or by turning the phone over. */
     fun silenced() {
-        silenced.addAll(watched.ringing)
+        silenced.addAll(watched.ringing.keys)
         gestures.flipNotNeeded()
     }
 
@@ -113,8 +117,9 @@ internal class InCallCoordinator<K : Any>(
     fun release() {
         calls.clear()
         arrived.clear()
+        awaitingAccount.clear()
         silenced.clear()
-        watched = Watched(null, emptySet(), marked = false)
+        watched = Watched(null, emptyMap(), marked = false)
         settingsLoad?.cancel()
         gestures.stop()
         known.value = emptyMap()
@@ -125,9 +130,10 @@ internal class InCallCoordinator<K : Any>(
         // A call whose caller cannot be read yet is looked at again when it changes.
         ringingCalls.filter { it.facts().call.party != null && arrived.add(it.key) }.forEach(::arrive)
         val standing = ringingCalls.map { decisions.of(it.facts().call) }
+        ringingCalls.forEach(::screenWithAccount)
         val now = Watched(
             ringingCalls.firstOrNull()?.key,
-            ringingCalls.map { it.key }.toSet(),
+            ringingCalls.associate { it.key to it.facts().call.account },
             standing.any { it.standing == EmergencyStanding.Possible },
         )
         if (now == watched) return
@@ -147,7 +153,7 @@ internal class InCallCoordinator<K : Any>(
     }
 
     private fun stopFlipIfAllSilent() {
-        if (silenced.containsAll(watched.ringing)) gestures.flipNotNeeded()
+        if (silenced.containsAll(watched.ringing.keys)) gestures.flipNotNeeded()
     }
 
     private fun arrive(call: ObservedCall<K>) {
@@ -156,17 +162,18 @@ internal class InCallCoordinator<K : Any>(
         decisions.of(facts)
         val fresh = journal.findFresh(facts.createdAt, facts.number)
         publish(call.key, fresh?.signals ?: CallSignals(facts.verification))
-        if (fresh != null) return
+        if (fresh != null) {
+            useRemembered(call, fresh)
+            return
+        }
         scope.launch {
             // What an earlier process decided is on disk.
             val saved = lookUp("journal") { Saved(journal.find(facts.createdAt, facts.number)) }?.call
             if (call.key !in calls) return@launch
             when {
-                saved != null -> publish(call.key, saved.signals)
+                saved != null -> useRemembered(call, saved)
 
-                facts.hidden -> screening.start(facts, ScreeningSource.InCall) { verdict ->
-                    scope.launch { apply(call.key, verdict) }
-                }
+                facts.hidden -> screen(call.key, facts)
 
                 facts.number != null -> {
                     val found = lookUp("caller") { signalsFor(facts) } ?: return@launch
@@ -176,12 +183,45 @@ internal class InCallCoordinator<K : Any>(
         }
     }
 
-    /** Acts on the decision about a hidden caller, if the call still rings. */
-    private fun apply(key: K, verdict: ScreeningVerdict) {
+    private fun useRemembered(call: ObservedCall<K>, saved: RememberedCall) {
+        publish(call.key, saved.signals)
+        if (saved.record.outcome == ScreeningOutcome.AwaitingAccount &&
+            saved.record.createdAt == call.facts().call.createdAt
+        ) {
+            awaitingAccount += call.key
+            screenWithAccount(call)
+        }
+    }
+
+    private fun screenWithAccount(call: ObservedCall<K>) {
+        val facts = call.facts()
+        if (facts.ringingIn && facts.call.account != null && awaitingAccount.remove(call.key)) {
+            screen(call.key, facts.call)
+        }
+    }
+
+    private fun screen(key: K, facts: ScreenedCall) {
+        screening.start(facts, ScreeningSource.InCall) { verdict ->
+            scope.launch {
+                val call = calls[key] ?: return@launch
+                if (verdict.outcome == ScreeningOutcome.AwaitingAccount) {
+                    awaitingAccount += key
+                    screenWithAccount(call)
+                } else {
+                    apply(key, facts, verdict)
+                }
+            }
+        }
+    }
+
+    /** Acts on the decision once there is enough evidence, if the call still rings. */
+    private fun apply(key: K, screened: ScreenedCall, verdict: ScreeningVerdict) {
         val call = calls[key]?.takeIf { it.facts().ringingIn } ?: return
+        val now = call.facts().call
+        if (now.createdAt != screened.createdAt || now.party != screened.party) return
         publish(key, verdict.signals)
         // No rule touches a call that is, or may be, an emergency callback.
-        if (decisions.of(call.facts().call).standing != EmergencyStanding.RuledOut) return
+        if (decisions.of(now).standing != EmergencyStanding.RuledOut) return
         when (verdict.treatment) {
             CallTreatment.Block -> call.rejectUnwanted()
 

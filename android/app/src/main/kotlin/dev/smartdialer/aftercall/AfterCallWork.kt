@@ -19,7 +19,6 @@ import dev.smartdialer.domain.speech.EngineException
 import dev.smartdialer.domain.speech.EngineProblem
 import dev.smartdialer.domain.speech.SpeechToText
 import dev.smartdialer.domain.speech.Summarizer
-import dev.smartdialer.domain.speech.TranscriptionProgress
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.ModelKind
 import dev.smartdialer.model.NextStep
@@ -29,7 +28,9 @@ import dev.smartdialer.model.RecordingSettings
 import dev.smartdialer.model.SavedCall
 import dev.smartdialer.model.Speaker
 import dev.smartdialer.model.StepId
+import dev.smartdialer.model.endIn
 import dev.smartdialer.model.holding
+import dev.smartdialer.model.startIn
 import dev.smartdialer.models.KeepAlive
 import dev.smartdialer.recording.RecordingsInHand
 import kotlinx.coroutines.CancellationException
@@ -322,25 +323,14 @@ internal class AfterCallWork(
             ?: Duration.ZERO
         val proof = TranscriptProof.StoredRecording(recording.id)
         begun(job)
-        coroutineScope {
-            val reports = Channel<TranscriptionProgress>(Channel.UNLIMITED)
-            val saving = launch {
-                for (report in reports) {
-                    report.lines.forEach {
-                        from.transcripts.append(job.call, it.copy(at = it.at + offset), proof)
-                    }
-                    // Saved after its lines, so that resuming never skips any.
-                    store.update(job.recording) { it.copy(doneUpTo = report.doneUpTo, attempts = 0) }
-                    current.value = WorkProgress(job.call, WorkStage.Transcribe, report.fraction.coerceIn(0f, 1f))
-                }
+        speech().transcribe(recordedSides(recording), job.doneUpTo, keepLines = false) { report ->
+            report.lines.forEach {
+                val line = it.copy(at = it.at + offset, sourceRecording = recording.id)
+                from.transcripts.append(job.call, line, proof)
             }
-            try {
-                speech().transcribe(recordedSides(recording), job.doneUpTo) { reports.trySend(it) }
-            } finally {
-                reports.close()
-                // What was heard before a failure is kept.
-                saving.join()
-            }
+            // An interrupted batch is replayed by line id. Only a fully saved batch moves the cursor.
+            store.update(job.recording) { it.copy(doneUpTo = maxOf(it.doneUpTo, report.doneUpTo), attempts = 0) }
+            current.value = WorkProgress(job.call, WorkStage.Transcribe, report.fraction.coerceIn(0f, 1f))
         }
         // Deleted while it was being written down: there is nothing to go on with or to announce.
         if (recording(job, from) == null) {
@@ -358,11 +348,20 @@ internal class AfterCallWork(
         }
     }
 
-    /**
-     * The rough lines heard live during one recording give way to those made from it, if there are
-     * any. The marks of what was missed live go in any case: all of the recording has now been
-     * written down. Lines of the call's other recordings stay until their own are made.
-     */
+    private data class Span(val from: Duration, val until: Duration)
+
+    private fun List<Span>.joined(): List<Span> = buildList {
+        for (span in this@joined.sortedBy { it.from }) {
+            val previous = lastOrNull()
+            if (previous != null && span.from <= previous.until) {
+                this[lastIndex] = previous.copy(until = maxOf(previous.until, span.until))
+            } else {
+                add(span)
+            }
+        }
+    }
+
+    /** Drops live lines only where this recording supplied timed words from the same speaker. */
     private suspend fun dropLiveLines(
         call: CallId,
         recording: Recording,
@@ -370,14 +369,37 @@ internal class AfterCallWork(
         from: WorkData,
         proof: TranscriptProof.StoredRecording,
     ) {
-        val lines = from.transcripts.lines(call).first()
-        val (live, written) = lines.partition { it.id.value.startsWith(LIVE_LINE) }
-        val covered = written.any { recording.audio.value in it.id.value }
-        val old = live.filter { (covered || it.isGap) && it.correction == null }
-        if (old.isEmpty()) return
+        val start = recording.startIn(callStart)
+        val end = recording.endIn(callStart) ?: return
+        val spans = mutableMapOf<Speaker, MutableList<Span>>()
+        from.transcripts.lineBatches(call).collect { batch ->
+            for (line in batch) {
+                val length = line.length ?: continue
+                if (line.sourceRecording != recording.id || line.isGap || line.text.isBlank()) continue
+                if (length <= Duration.ZERO || line.at !in start..<end) continue
+                spans.getOrPut(line.speaker) { mutableListOf() } += Span(line.at, minOf(end, line.at + length))
+            }
+        }
+        if (spans.isEmpty()) return
+
+        val coverage = spans.mapValues { (_, ranges) -> ranges.joined() }
         val recordings = from.recordings.forCall(call).first()
-        val replaced = old.filter { recordings.holding(it.at, callStart)?.id == recording.id }
-        if (replaced.isNotEmpty()) from.transcripts.removeSuperseded(call, replaced, proof)
+        from.transcripts.lineBatches(call).collect { batch ->
+            val replaced = batch.filter { line ->
+                if (!line.id.value.startsWith(LIVE_LINE) || line.correction != null) return@filter false
+                val length = line.length ?: return@filter false
+                if (length <= Duration.ZERO) return@filter false
+                val ranges = coverage[line.speaker] ?: return@filter false
+                val index = ranges.binarySearchBy(line.at) { it.from }.let { if (it >= 0) it else -it - 2 }
+                val range = ranges.getOrNull(index) ?: return@filter false
+                val until = line.at + length
+                if (line.at >= range.until || until > range.until) return@filter false
+                val last = until.minusNanos(1)
+                recordings.holding(line.at, callStart)?.id == recording.id &&
+                    recordings.holding(last, callStart)?.id == recording.id
+            }
+            if (replaced.isNotEmpty()) from.transcripts.removeSuperseded(call, replaced, proof)
+        }
     }
 
     private suspend fun summarize(job: AfterCallJob, from: WorkData, chosen: RecordingSettings) {

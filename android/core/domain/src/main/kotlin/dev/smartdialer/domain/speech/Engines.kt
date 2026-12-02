@@ -83,12 +83,14 @@ interface SpeechToText {
 
     /**
      * Writes down a recording and returns its lines from [resumeAt] on, oldest first. Line ids stay
-     * unique across resumed runs. [onProgress] may be called on any thread.
+     * unique across resumed runs. Set [keepLines] to false to receive only progress reports and
+     * return an empty list. Each [onProgress] completes before the engine proceeds.
      */
     suspend fun transcribe(
         audio: AudioSource,
         resumeAt: Duration = Duration.ZERO,
-        onProgress: (TranscriptionProgress) -> Unit = {},
+        keepLines: Boolean = true,
+        onProgress: suspend (TranscriptionProgress) -> Unit = {},
     ): List<TranscriptLine>
 }
 

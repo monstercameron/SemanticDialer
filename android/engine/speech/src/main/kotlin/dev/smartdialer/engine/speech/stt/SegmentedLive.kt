@@ -136,7 +136,9 @@ internal suspend fun writeSegments(
             val text = engineWork { model.recognize(segment.samples) }.text.tidy()
             if (text.isEmpty()) continue
             val at = timeOf(timeline.arrived(segment.start))
-            send(TranscriptEvent.Final(TranscriptLine(LineId("$prefix-${number++}"), at, speaker, text)))
+            val length = timeOf(segment.samples.size.toLong())
+            val line = TranscriptLine(LineId("$prefix-${number++}"), at, speaker, text, length = length)
+            send(TranscriptEvent.Final(line))
         }
     }
 

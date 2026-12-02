@@ -24,7 +24,7 @@ internal class Recognized(
 )
 
 /** Words that start at sample [at] of the recording. */
-internal data class TimedText(val at: Long, val text: String)
+internal data class TimedText(val at: Long, val text: String, val until: Long? = null)
 
 /** A word starting at least this long after the one before it begins a new line. */
 private const val PAUSE_SECONDS = 1f
@@ -45,27 +45,30 @@ internal fun splitLines(heard: Recognized, chunk: Span): List<TimedText> {
         (chunk.start + (seconds * SPEECH_RATE).roundToLong()).coerceIn(chunk.start, maxOf(chunk.start, chunk.end - 1))
 
     val times = heard.tokenSeconds
-    val timed = times.isNotEmpty() && times.size == heard.tokens.size
+    val timed = times.isNotEmpty() && times.size == heard.tokens.size &&
+        times.all { it.isFinite() && it >= 0f } && (1 until times.size).all { times[it - 1] <= times[it] }
     val whole = listOf(TimedText(if (timed) at(times[0]) else chunk.start, text))
     if (!timed || heard.tokens.joinToString("").tidy() != text) return whole
+    if (times.last() * SPEECH_RATE > chunk.length) return whole
 
     val lines = mutableListOf<TimedText>()
     val line = StringBuilder()
     var startedAt = times[0]
+    // Coverage ends at the last timed spoken token. There is no timing evidence for its tail.
     // When the last token with a letter or digit started. Punctuation does not count: the model
     // often gives a sentence's full stop only when speech goes on, after the pause.
     var spokenAt = times[0]
     heard.tokens.forEachIndexed { index, token ->
         val startsWord = token.startsWith(' ') || token.startsWith('▁')
         if (startsWord && line.isNotBlank() && times[index] - spokenAt >= PAUSE_SECONDS) {
-            lines += TimedText(at(startedAt), line.toString().tidy())
+            lines += TimedText(at(startedAt), line.toString().tidy(), at(spokenAt) + 1)
             line.clear()
             startedAt = times[index]
         }
         line.append(token)
         if (token.any(Char::isLetterOrDigit)) spokenAt = times[index]
     }
-    if (line.isNotBlank()) lines += TimedText(at(startedAt), line.toString().tidy())
+    if (line.isNotBlank()) lines += TimedText(at(startedAt), line.toString().tidy(), at(spokenAt) + 1)
     return lines
 }
 
@@ -77,6 +80,7 @@ internal data class Heard(
     val startSeconds: Float,
     val text: String,
     val isFinal: Boolean,
+    val durationSeconds: Float? = null,
 )
 
 /** Relates times in the sound given to the recognizer to times in the sound that arrived. */
@@ -129,9 +133,10 @@ internal class LiveLines(
         val text = heard.text.tidy()
         // Nothing to say about a line that never had words, or whose words did not change.
         if (!heard.isFinal && (text.isEmpty() || text == shown?.text)) return null
+        val start = (heard.startSeconds * SPEECH_RATE).roundToLong().coerceAtLeast(0)
         val line = shown?.copy(text = text) ?: TranscriptLine(
             LineId("$idPrefix-${heard.key}"),
-            timeOf(timeline.arrived((heard.startSeconds * SPEECH_RATE).roundToLong().coerceAtLeast(0))),
+            timeOf(timeline.arrived(start)),
             speaker,
             text,
         )
@@ -142,6 +147,12 @@ internal class LiveLines(
         open.remove(heard.key)
         finished += heard.key
         // An empty final line takes back words that were shown.
-        return if (text.isEmpty() && shown == null) null else TranscriptEvent.Final(line)
+        if (text.isEmpty() && shown == null) return null
+        val sameStart = timeOf(timeline.arrived(start)) == line.at
+        val length = heard.durationSeconds?.takeIf { sameStart && it.isFinite() && it > 0 }?.let {
+            val end = start + (it * SPEECH_RATE).roundToLong().coerceAtLeast(1)
+            timeOf(timeline.arrived(end - 1) + 1) - line.at
+        }
+        return TranscriptEvent.Final(line.copy(length = length))
     }
 }

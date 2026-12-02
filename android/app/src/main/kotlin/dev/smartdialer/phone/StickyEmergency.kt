@@ -7,7 +7,7 @@ import dev.smartdialer.platform.telecom.screening.EmergencyStanding
 
 /**
  * One call's standing: the decision [take] was last given, and what has been seen of it. Once the
- * call has been possible it stays so, also should the decision be asked for anew. A call that was
+ * call has been possible it stays so, except while waiting for a missing account. A call that was
  * asked about and for which no decision could be had counts as possible. A call that has not yet
  * been asked about counts as possible too, but that is not remembered: it only means "not yet", and
  * must never make an ordinary call a possible callback for the rest of its life.
@@ -23,7 +23,10 @@ internal class StickyEmergency {
             if (possible) return EmergencyStanding.Possible
             val current = decision ?: return EmergencyStanding.Possible
             val now = current.standing
-            if (now == EmergencyStanding.Possible) possible = true
+            if (current.permanentlyPossible) {
+                possible = true
+                return EmergencyStanding.Possible
+            }
             return now
         }
 

@@ -316,7 +316,7 @@ internal class LiveWords(
     }
 
     private fun Session.placed(timeline: SoundTimeline, line: TranscriptLine) =
-        line.copy(at = inCall(timeline.place(line.at)))
+        timeline.place(line).let { it.copy(at = inCall(it.at)) }
 
     /** Marks [missed] sound of [speaker]. A longer stretch from the same start replaces a shorter one. */
     private fun missed(session: Session, speaker: Speaker, missed: Missed, show: Boolean = true) {
@@ -328,7 +328,13 @@ internal class LiveWords(
 
     private fun Session.gapLine(id: LineId): TranscriptLine {
         val gap = gaps.getValue(id)
-        return TranscriptLine(id, inCall(gap.missed.from), gap.speaker, missedText(gap.missed.length))
+        return TranscriptLine(
+            id,
+            inCall(gap.missed.from),
+            gap.speaker,
+            missedText(gap.missed.length),
+            length = gap.missed.length,
+        )
     }
 
     /**

@@ -5,6 +5,9 @@ package dev.smartdialer.feature.portraits
 import dev.smartdialer.domain.data.ContactChangeResult
 import dev.smartdialer.domain.data.ContactDraft
 import dev.smartdialer.domain.data.ContactManager
+import dev.smartdialer.domain.data.ContactPictureIntent
+import dev.smartdialer.domain.data.ContactPictureJournal
+import dev.smartdialer.domain.data.ContactPictureSync
 import dev.smartdialer.domain.data.ContactProblem
 import dev.smartdialer.domain.data.ContactRepository
 import dev.smartdialer.domain.data.VcardExport
@@ -57,6 +60,31 @@ class ContactPictureTest : EditorHarness() {
 
     private val book = Book()
 
+    private val journal = object : ContactPictureJournal {
+        private var intent: ContactPictureIntent? = null
+
+        override suspend fun pending() = listOfNotNull(intent?.person)
+
+        override suspend fun read(person: PersonId) = intent?.takeIf { it.person == person }
+
+        override suspend fun begin(intent: ContactPictureIntent, expected: Portrait) {
+            check(this.intent == null && saved() == expected)
+            this.intent = intent
+        }
+
+        override suspend fun finish(intent: ContactPictureIntent) {
+            val portrait = intent.portrait
+            if (portrait == null) portraits.reset(intent.person) else portraits.save(portrait)
+            discard(intent)
+        }
+
+        override suspend fun discard(intent: ContactPictureIntent) {
+            check(this.intent === intent)
+            this.intent = null
+        }
+    }
+    private val sync = ContactPictureSync({ journal }, book)
+
     private fun TestScope.model(changeable: Boolean = true, sample: Boolean = false): PortraitEditorViewModel {
         val contacts = if (changeable) {
             object : ContactRepository by repositories.contacts {
@@ -65,7 +93,14 @@ class ContactPictureTest : EditorHarness() {
         } else {
             repositories.contacts
         }
-        val model = PortraitEditorViewModel(ada.id, contacts, portraits, files, sample = sample) { portrait, name ->
+        val model = PortraitEditorViewModel(
+            ada.id,
+            contacts,
+            portraits,
+            files,
+            sample = sample,
+            contactPictures = sync.takeIf { changeable },
+        ) { portrait, name ->
             drawn += portrait to name
             made
         }
@@ -201,13 +236,14 @@ class ContactPictureTest : EditorHarness() {
             assertFalse(saved().useAsContactPicture)
         }
 
-        book.broken = true
-        model.setContactPicture(true)
-        assertEquals(ContactPictureProblem.Failed, shown())
-
         made = null
         model.setContactPicture(true)
         assertEquals(ContactPictureProblem.NoPicture, shown())
+
+        made = still
+        book.broken = true
+        model.setContactPicture(true)
+        assertEquals(ContactPictureProblem.Failed, shown())
 
         model.contactAccessRefused()
         assertEquals(ContactPictureProblem.NoPermission, shown())

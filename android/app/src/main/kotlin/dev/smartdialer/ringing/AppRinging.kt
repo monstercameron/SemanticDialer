@@ -148,6 +148,11 @@ internal class CallRinging(
             forget(it.id)
             if (ruleSilenced.remove(it.id)) silenced.remove(it.id)
         }
+        // Telecom can now identify the line carrying a call that was ringing protectively.
+        now.filter {
+            val previous = ringing[it.id] ?: return@filter false
+            it.id !in silenced && it.id !in waiting && previous.emergencyCallback != false && callbackOf(it) == false
+        }.forEach { forget(it.id) }
         // What was known when a call began to ring may have changed: a call that waited behind
         // another is now the only one, or Do Not Disturb changed its mind. It rings anew, unless
         // the user silenced it.

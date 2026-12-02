@@ -1,6 +1,7 @@
 package dev.smartdialer.data
 
 import dev.smartdialer.domain.data.CallLogRepository
+import dev.smartdialer.domain.data.ContactPictureJournal
 import dev.smartdialer.domain.data.ContactRepository
 import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.export.DataTransfer
@@ -39,6 +40,7 @@ internal class RealBundle(
     val voicemailTexts: VoicemailTextStore? = null,
     /** Looks up or saves the private tag for a photo this install writes in Contacts. */
     val contactPictureOwner: (suspend (Long, Boolean) -> String?)? = null,
+    val contactPictureJournal: ContactPictureJournal? = null,
 )
 
 /** The bundle for saved data that cannot be used: contacts and call history still work. */

@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.FeatureId
+import dev.smartdialer.domain.data.ContactPictureSync
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.ui.components.CapabilityNotice
 import dev.smartdialer.ui.components.DialerTopBar
@@ -52,6 +54,9 @@ internal val PageWidth = 632.dp
 
 /** Pages lower than this are short, such as a phone on its side. */
 internal val ShortPage = 480.dp
+
+/** The real editor and startup use the same contact-picture journal. */
+val LocalContactPictureSync = staticCompositionLocalOf<ContactPictureSync?> { null }
 
 /** Draws every page whose area is Portraits. */
 @Composable
@@ -75,8 +80,9 @@ fun PortraitsPage(page: Page, navigator: Navigator, modifier: Modifier = Modifie
 private fun GalleryRoute(navigator: Navigator, modifier: Modifier) {
     val repositories = LocalRepositories.current
     val media = LocalPortraitMedia.current
+    val sync = LocalContactPictureSync.current
     val viewModel = viewModel(key = LocalRoute.current.key) {
-        PortraitGalleryViewModel(repositories.contacts, repositories.portraits, media)
+        PortraitGalleryViewModel(repositories.contacts, repositories.portraits, media, contactPictures = sync)
     }
     val state by viewModel.state.collectAsState()
     val pane = LocalPaneInfo.current
@@ -103,6 +109,7 @@ private fun EditorRoute(navigator: Navigator, modifier: Modifier) {
     val repositories = LocalRepositories.current
     val media = LocalPortraitMedia.current
     val sample = route.origin == DataOrigin.Sample
+    val contactPictures = LocalContactPictureSync.current
     val viewModel = viewModel(key = route.key) {
         PortraitEditorViewModel(
             person,
@@ -110,6 +117,7 @@ private fun EditorRoute(navigator: Navigator, modifier: Modifier) {
             repositories.portraits,
             media,
             sample = sample,
+            contactPictures = contactPictures,
             callColor = media?.let { store -> { file, at -> pictureColor(store, file, at, Dispatchers.Default) } },
         ) { portrait, name -> contactPictureFile(portrait, name, media, Dispatchers.Default) }
     }

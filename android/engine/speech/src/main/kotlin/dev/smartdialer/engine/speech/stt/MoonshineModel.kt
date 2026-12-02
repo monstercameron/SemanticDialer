@@ -41,7 +41,7 @@ internal class MoonshineModel private constructor(private val native: OnOwnThrea
         }
 
         private fun add(line: TranscriptLine) {
-            heard += Heard(line.id, line.startTime, line.text.orEmpty(), line.isComplete)
+            heard += Heard(line.id, line.startTime, line.text.orEmpty(), line.isComplete, line.duration)
         }
 
         private fun taken(): List<Heard> {

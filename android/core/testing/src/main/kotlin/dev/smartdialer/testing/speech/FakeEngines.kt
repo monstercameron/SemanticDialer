@@ -84,7 +84,8 @@ class FakeSpeechToText(
     override suspend fun transcribe(
         audio: AudioSource,
         resumeAt: Duration,
-        onProgress: (TranscriptionProgress) -> Unit,
+        keepLines: Boolean,
+        onProgress: suspend (TranscriptionProgress) -> Unit,
     ): List<TranscriptLine> {
         failIfAsked()
         val speakers = audio.sides.map { it.speaker }.toSet()
@@ -96,7 +97,7 @@ class FakeSpeechToText(
             val next = moments.getOrNull(index + 1)?.key ?: at.plusSeconds(1)
             onProgress(TranscriptionProgress((index + 1f) / moments.size, next, lines))
         }
-        return all.filter { it.at >= resumeAt }
+        return if (keepLines) all.filter { it.at >= resumeAt } else emptyList()
     }
 
     private fun failIfAsked() {

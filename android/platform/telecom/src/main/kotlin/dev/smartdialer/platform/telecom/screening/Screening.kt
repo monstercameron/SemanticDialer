@@ -2,6 +2,7 @@
 
 package dev.smartdialer.platform.telecom.screening
 
+import android.telecom.PhoneAccountHandle
 import dev.smartdialer.domain.lists.ListMatch
 import dev.smartdialer.domain.lists.ListedName
 import dev.smartdialer.domain.rules.ContactStatus
@@ -28,6 +29,8 @@ data class ScreenedCall(
     val emergencyCallbackMode: Boolean = false,
     /** When Android last saw an emergency callback, if it says. */
     val lastEmergencyCallbackAt: Instant? = null,
+    /** The account carrying the call, when Telecom provides it. */
+    val account: PhoneAccountHandle? = null,
 ) {
     /** Who is calling, or null when that could not be read, and nothing may be done to the call. */
     val party: Party?
@@ -77,7 +80,7 @@ data class CallSignals(
 enum class CallTreatment { Ring, Silence, Block }
 
 /** How a decision came about. Anything but [Decided] means the call was let through unexamined. */
-enum class ScreeningOutcome { Decided, TimedOut, Failed }
+enum class ScreeningOutcome { Decided, TimedOut, Failed, AwaitingAccount }
 
 /** The answer for one call. */
 data class ScreeningVerdict(

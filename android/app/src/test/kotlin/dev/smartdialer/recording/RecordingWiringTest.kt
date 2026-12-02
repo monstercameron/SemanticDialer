@@ -195,7 +195,8 @@ class RecordingWiringTest {
         override suspend fun transcribe(
             audio: AudioSource,
             resumeAt: Duration,
-            onProgress: (TranscriptionProgress) -> Unit,
+            keepLines: Boolean,
+            onProgress: suspend (TranscriptionProgress) -> Unit,
         ): List<TranscriptLine> = emptyList()
     }
 
@@ -241,7 +242,8 @@ class RecordingWiringTest {
         override suspend fun transcribe(
             audio: AudioSource,
             resumeAt: Duration,
-            onProgress: (TranscriptionProgress) -> Unit,
+            keepLines: Boolean,
+            onProgress: suspend (TranscriptionProgress) -> Unit,
         ): List<TranscriptLine> = emptyList()
     }
 
@@ -443,7 +445,8 @@ class RecordingWiringTest {
         override suspend fun transcribe(
             audio: AudioSource,
             resumeAt: Duration,
-            onProgress: (TranscriptionProgress) -> Unit,
+            keepLines: Boolean,
+            onProgress: suspend (TranscriptionProgress) -> Unit,
         ): List<TranscriptLine> = emptyList()
     }
 

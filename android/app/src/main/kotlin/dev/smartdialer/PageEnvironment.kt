@@ -13,6 +13,7 @@ import dev.smartdialer.feature.calls.LocalCallPreviewSupport
 import dev.smartdialer.feature.calls.LocalLiveCallSupport
 import dev.smartdialer.feature.everyday.LocalSpamCheck
 import dev.smartdialer.feature.everyday.SpamCheck
+import dev.smartdialer.feature.portraits.LocalContactPictureSync
 import dev.smartdialer.feature.portraits.LocalPortraitMedia
 import dev.smartdialer.feature.records.LocalCallWork
 import dev.smartdialer.feature.records.LocalSealedAudio
@@ -72,6 +73,7 @@ internal fun PageEnvironment(graph: AppGraph, route: Route, content: @Composable
         LocalTelecom provides graph.telecom(route.origin),
         LocalIds provides graph.ids(route.origin),
         LocalPortraitMedia provides graph.portraitMedia(route.origin),
+        LocalContactPictureSync provides (if (route.origin == DataOrigin.Real) graph.contactPictures else null),
         LocalLiveCallSupport provides calls,
         LocalSpamCheck provides if (route.origin == DataOrigin.Real) graph.spamCheck else SpamCheck.None,
         content = content,

@@ -4,6 +4,7 @@
 package dev.smartdialer.domain.speech
 
 import dev.smartdialer.domain.recording.CallAudioChunk
+import dev.smartdialer.model.TranscriptLine
 import kotlinx.coroutines.channels.Channel
 import java.time.Duration
 
@@ -178,6 +179,16 @@ class SoundTimeline {
     fun place(heard: Duration): Duration {
         val shift = shifts.lastOrNull { it.from <= heard } ?: shifts.firstOrNull()
         return heard + (shift?.by ?: Duration.ZERO)
+    }
+
+    /** Places the whole utterance, including any missing audio between its first and last sample. */
+    @Synchronized
+    fun place(line: TranscriptLine): TranscriptLine {
+        val at = place(line.at)
+        val length = line.length?.takeIf { it > Duration.ZERO }?.let {
+            place(line.at + it - Duration.ofNanos(1)).plusNanos(1) - at
+        }
+        return line.copy(at = at, length = length)
     }
 
     /** Places each part of an engine-reported gap on its own side of any input gap. */

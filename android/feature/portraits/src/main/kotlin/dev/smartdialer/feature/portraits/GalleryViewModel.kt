@@ -3,6 +3,7 @@ package dev.smartdialer.feature.portraits
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.smartdialer.domain.data.ContactPictureSync
 import dev.smartdialer.domain.data.ContactRepository
 import dev.smartdialer.domain.data.PortraitRepository
 import dev.smartdialer.domain.data.defaultPortrait
@@ -37,6 +38,7 @@ internal class PortraitGalleryViewModel(
     portraits: PortraitRepository,
     files: PortraitFiles?,
     compute: CoroutineDispatcher = Dispatchers.Default,
+    contactPictures: ContactPictureSync? = null,
 ) : ViewModel() {
     val state: StateFlow<GalleryState> =
         combine(contacts.contacts(), portraits.saved()) { people, saved ->
@@ -51,8 +53,11 @@ internal class PortraitGalleryViewModel(
             viewModelScope.launch {
                 try {
                     // Only after the saved portraits were read, so that nothing in use is removed.
-                    val used = portraits.saved().first().values.mapNotNull { it.media?.file }.toSet()
-                    files.sweep(used)
+                    val sweep: suspend () -> Unit = {
+                        val used = portraits.saved().first().values.mapNotNull { it.media?.file }.toSet()
+                        files.sweep(used)
+                    }
+                    if (contactPictures == null) sweep() else contactPictures.whenIdle(sweep)
                 } catch (stopped: CancellationException) {
                     throw stopped
                 } catch (_: Exception) {

@@ -55,6 +55,7 @@ import dev.smartdialer.domain.capability.DefaultFeatureRegistry
 import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.domain.capability.FeatureRegistry
 import dev.smartdialer.domain.data.CallFilter
+import dev.smartdialer.domain.data.ContactPictureSync
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.data.followRenamed
@@ -289,6 +290,10 @@ internal class AppGraph(private val app: Application) {
         RealData(appScope, androidData.contacts, androidData.callLog) {
             openRealData(app, androidData, dispatchers, time, media, ::lists, voicemail) { simDiallingPlan(app) }
         }
+    }
+
+    val contactPictures by lazy {
+        ContactPictureSync({ realData.await().contactPictureJournal }, androidData.contacts.manager)
     }
 
     private val sample by lazy { SampleRepositories(storage.state, time, dispatchers.main).repositories }
@@ -817,16 +822,18 @@ internal class AppGraph(private val app: Application) {
         app.getSystemService(TelecomManager::class.java)?.defaultDialerPackage == app.packageName
 
     /**
-     * Moves what is kept about contacts whose id Android has changed, as after a rename in the
-     * contacts app, to their new ids. It never fails: what could not be moved is tried again the
-     * next time.
+     * Finishes interrupted contact picture edits before moving saved choices to contacts' new
+     * lookup keys. A change that cannot be made is tried again on the next resume.
      */
     @Suppress("TooGenericExceptionCaught")
     fun followRenamedContacts() {
         appScope.launch {
             try {
                 val saved = realData.await()
-                if (saved.unavailable == null) saved.repositories.followRenamed()
+                if (saved.unavailable == null) {
+                    contactPictures.reconcile()
+                    saved.repositories.followRenamed()
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failed: Exception) {

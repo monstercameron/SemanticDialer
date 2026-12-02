@@ -11,6 +11,8 @@ import dev.smartdialer.model.RecordingId
 import dev.smartdialer.model.TranscriptLine
 import dev.smartdialer.model.VoiceMessage
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 
 /**
  * Why words of a call may be saved. Nothing is written down without the notice given where one is
@@ -49,6 +51,11 @@ fun TranscriptProof.requireFor(call: CallId, callOf: (RecordingId) -> CallId?) {
 interface TranscriptRepository {
     /** All lines of one call in time order; lines at the same moment keep the order they arrived. */
     fun lines(id: CallId): Flow<List<TranscriptLine>>
+
+    /** One scan of the lines, in batches with no ordering guarantee. */
+    fun lineBatches(id: CallId): Flow<List<TranscriptLine>> = flow {
+        lines(id).first().chunked(200).forEach { emit(it) }
+    }
 
     /**
      * Adds a line. A line with an id the call already has replaces its time, speaker and wording

@@ -220,7 +220,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Permissions and the phone app role may have been changed while the app was away.
         graph.deviceChanged()
-        // So may a contact's name, which can change its id.
+        // Resume interrupted picture edits and follow any renamed contacts.
         graph.followRenamedContacts()
         // Asked again when the answer is in, as a call may have come meanwhile.
         setup.offer { isDial(intent) || model.navigator.current == Page.Keypad || LiveCalls.calls.isNotEmpty() }

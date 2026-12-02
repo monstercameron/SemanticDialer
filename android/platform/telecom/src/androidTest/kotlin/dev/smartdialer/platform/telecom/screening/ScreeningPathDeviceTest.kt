@@ -1,11 +1,13 @@
 package dev.smartdialer.platform.telecom.screening
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.ContentProviderOperation
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.ContactsContract.Data
@@ -14,10 +16,12 @@ import android.telecom.Call
 import android.telecom.CallScreeningService.CallResponse
 import android.telecom.Connection
 import android.telecom.PhoneAccount
+import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import dev.smartdialer.domain.platform.SystemTimeSource
 import dev.smartdialer.domain.rules.ContactStatus
 import dev.smartdialer.domain.rules.RuleReason
 import dev.smartdialer.model.BlockingConfig
@@ -29,13 +33,17 @@ import dev.smartdialer.model.RuleAction
 import dev.smartdialer.model.RuleId
 import dev.smartdialer.model.RuleMatch
 import dev.smartdialer.platform.telecom.CallModule
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -137,6 +145,28 @@ class ScreeningPathDeviceTest {
             lastEmergencyCallbackAt = null,
             now = now,
         )
+    }
+
+    @Test
+    fun aLaterTelecomAccountClearsOnlyTheCompatibleSim() = runBlocking {
+        val component = ComponentName(context.packageName, "TestPhoneAccount")
+        val compatible = PhoneAccountHandle(component, "compatible")
+        val incompatible = PhoneAccountHandle(component, "incompatible")
+        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        val time = SystemTimeSource(SystemClock::elapsedRealtimeNanos)
+        val guard = EmergencyGuard(PreferencesStore(context, "platform_telecom"), { false }, time)
+        val decisions = EmergencyDecisions(guard, { emptyList() }, time, scope, { it == compatible })
+        val first = call(PATTERNED)
+        val second = call(SPAM)
+        try {
+            val pending = decisions.of(first)
+            assertEquals(EmergencyFinding.AccountUnknown, pending.finding())
+            assertSame(pending, decisions.of(first.copy(account = compatible)))
+            assertEquals(EmergencyFinding.RuledOut, pending.finding())
+            assertEquals(EmergencyFinding.Unknown, decisions.of(second.copy(account = incompatible)).finding())
+        } finally {
+            scope.cancel()
+        }
     }
 
     /** What the screening service answers Android about [call]. */

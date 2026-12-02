@@ -22,7 +22,7 @@ class HeardTest {
         val heard = recognized(" Hel" to 0.5f, "lo" to 0.7f, " there." to 1.0f, " Bye" to 4.0f, " now" to 4.3f)
 
         assertEquals(
-            listOf(TimedText(24_000, "Hello there."), TimedText(80_000, "Bye now")),
+            listOf(TimedText(24_000, "Hello there.", 32_001), TimedText(80_000, "Bye now", 84_801)),
             splitLines(heard, chunk),
         )
     }
@@ -33,7 +33,7 @@ class HeardTest {
         val heard = recognized(" now" to 3.92f, "." to 9.68f, " The" to 10.08f, " end" to 10.4f, "." to 10.5f)
 
         assertEquals(
-            listOf(TimedText(16_000 + 62_720, "now."), TimedText(16_000 + 161_280, "The end.")),
+            listOf(TimedText(78_720, "now.", 78_721), TimedText(177_280, "The end.", 182_401)),
             splitLines(heard, chunk),
         )
     }
@@ -42,7 +42,7 @@ class HeardTest {
     fun aWordIsNeverCutInTwo() {
         val heard = recognized("▁Slo" to 0f, "wly" to 2f)
 
-        assertEquals(listOf(TimedText(16_000, "Slowly")), splitLines(heard, chunk))
+        assertEquals(listOf(TimedText(16_000, "Slowly", 48_001)), splitLines(heard, chunk))
     }
 
     @Test
@@ -71,6 +71,21 @@ class HeardTest {
         assertEquals(15_999, timeline.arrived(15_999))
         assertEquals(48_000, timeline.arrived(16_000))
         assertEquals(72_000, timeline.arrived(32_000))
+    }
+
+    @Test
+    fun aFinalLiveLineKeepsTheFullSpanAcrossSkippedSound() {
+        val timeline = LiveTimeline()
+        timeline.fed(16_000)
+        timeline.skip(16_000)
+        timeline.fed(16_000)
+        val live = LiveLines("live-test", Speaker.Them, timeline)
+
+        val heard = Heard(1, 0.5f, "Hello", isFinal = true, durationSeconds = 1f)
+        val line = (live.events(listOf(heard)).single() as TranscriptEvent.Final).line
+
+        assertEquals(Duration.ofMillis(500), line.at)
+        assertEquals(Duration.ofSeconds(2), line.length)
     }
 
     @Test

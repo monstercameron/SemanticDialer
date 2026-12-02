@@ -4,6 +4,7 @@
 
 package dev.smartdialer.platform.telecom.screening
 
+import android.telecom.PhoneAccountHandle
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.platform.telecom.within
@@ -35,6 +36,9 @@ enum class EmergencyFinding {
 
     /** A check could not be made. The call counts as one that may be a callback. */
     Unknown,
+
+    /** The log was negative, but Telecom has not supplied the account and coverage is uncertain. */
+    AccountUnknown,
 }
 
 /** Where a call's decision stands. Anything but [RuledOut] protects the call. */
@@ -47,8 +51,8 @@ enum class EmergencyStanding {
 
 /**
  * One call's decision. It only ever becomes stricter: once [standing] is
- * [EmergencyStanding.Possible] it stays so. Safe to use from any thread, and [standing] never
- * waits or reads anything.
+ * [EmergencyStanding.Possible] it stays so, except when Telecom supplies a missing account.
+ * Safe to use from any thread, and [standing] never waits or reads anything.
  */
 class CallEmergency {
     private val settled = CompletableDeferred<EmergencyFinding>()
@@ -57,10 +61,25 @@ class CallEmergency {
     @Volatile
     private var protection: EmergencyFinding? = null
 
+    @Volatile
+    private var accountCheck: CompletableDeferred<EmergencyFinding>? = null
+
+    /** Whether this decision protects the call for the rest of its lifetime. */
+    val permanentlyPossible: Boolean
+        get() = protection != null || when (accountResult ?: result) {
+            EmergencyFinding.Callback, EmergencyFinding.Number, EmergencyFinding.Unknown -> true
+            null, EmergencyFinding.AccountUnknown, EmergencyFinding.RuledOut -> false
+        }
+
+    @Volatile
+    private var accountResult: EmergencyFinding? = null
+
     val standing: EmergencyStanding
         get() = when {
             protection != null -> EmergencyStanding.Possible
             !settled.isCompleted -> EmergencyStanding.Undecided
+            permanentlyPossible -> EmergencyStanding.Possible
+            accountCheck?.isCompleted == false -> EmergencyStanding.Undecided
             found() == EmergencyFinding.RuledOut -> EmergencyStanding.RuledOut
             else -> EmergencyStanding.Possible
         }
@@ -69,7 +88,7 @@ class CallEmergency {
     private var result: EmergencyFinding? = null
 
     // Set before [settled] completes, so it is there whenever that is completed.
-    private fun found(): EmergencyFinding = result ?: EmergencyFinding.Unknown
+    private fun found(): EmergencyFinding = accountResult ?: result ?: EmergencyFinding.Unknown
 
     /** Marks a callback that was confirmed after this decision was created. */
     fun mark(): Boolean = protect(EmergencyFinding.Callback)
@@ -82,24 +101,31 @@ class CallEmergency {
     private fun protect(answer: EmergencyFinding): Boolean {
         val notify = synchronized(this) {
             if (protection == EmergencyFinding.Callback || protection == answer) return false
+            if (answer == EmergencyFinding.Unknown && permanentlyPossible) return false
             protection = answer
             settled.isCompleted
         }
-        if (notify) listeners.forEach { it() }
+        accountCheck?.complete(answer)
+        if (notify) {
+            listeners.forEach { it() }
+        } else {
+            settle(answer)
+        }
         return true
     }
 
     /** The finding, waiting for it unless Android has already marked the call. */
     suspend fun finding(): EmergencyFinding {
         protection?.let { return it }
-        val answer = settled.await()
+        val initial = settled.await()
+        val answer = if (initial.canCheckAccount()) accountCheck?.await() ?: initial else initial
         return protection ?: answer
     }
 
     /** Whether the call may be an emergency call or callback, once that has been decided. */
     suspend fun possible(): Boolean = finding() != EmergencyFinding.RuledOut
 
-    /** Reports completion and any later protection. Returns a function that removes the listener. */
+    /** Reports the initial result and later changes. Returns a function that removes the listener. */
     fun onChecked(action: () -> Unit): () -> Unit {
         listeners.add(action)
         val initial = settled.invokeOnCompletion { action() }
@@ -109,7 +135,28 @@ class CallEmergency {
         }
     }
 
-    /** The checks are done. Only the first answer counts. */
+    private fun EmergencyFinding.canCheckAccount() =
+        this == EmergencyFinding.AccountUnknown || this == EmergencyFinding.RuledOut
+
+    /** Installs one bounded recheck for an account that was absent at the first check. */
+    internal fun checkAccount(scope: CoroutineScope, check: suspend () -> EmergencyFinding) {
+        val pending = CompletableDeferred<EmergencyFinding>()
+        accountCheck = pending
+        scope.launch {
+            val initial = settled.await()
+            val recheck = initial.canCheckAccount()
+            if (recheck && !pending.isCompleted) accountResult = check()
+            if (pending.complete(accountResult ?: initial) && recheck) listeners.forEach { it() }
+        }.invokeOnCompletion {
+            if (!pending.isCompleted) {
+                accountResult = EmergencyFinding.Unknown
+                pending.complete(EmergencyFinding.Unknown)
+                listeners.forEach { it() }
+            }
+        }
+    }
+
+    /** The initial checks are done. Only the first answer counts. */
     fun settle(answer: EmergencyFinding) {
         synchronized(this) {
             if (result != null) return
@@ -131,13 +178,15 @@ class EmergencyDecisions(
     /** Where the saved values and the history are read: off the main thread, with a supervisor job. */
     private val scope: CoroutineScope,
     /** Some carriers exclude emergency calls from the log even when a query succeeds. */
-    private val historyCoversEmergencyCalls: () -> Boolean,
+    private val historyCoversEmergencyCalls: (PhoneAccountHandle?) -> Boolean,
     private val limit: Duration = EMERGENCY_LOOKUP_LIMIT,
 ) {
     /** Android's creation time and the number name a call to both of Android's services. */
     private data class Identity(val createdAt: Instant, val number: PhoneNumber?, val hidden: Boolean)
 
-    private val known = LinkedHashMap<Identity, CallEmergency>()
+    private class Known(val decision: CallEmergency, var account: PhoneAccountHandle?)
+
+    private val known = LinkedHashMap<Identity, Known>()
 
     /**
      * The decision about [call]. Returns at once and reads nothing on the calling thread. Whatever
@@ -148,10 +197,23 @@ class EmergencyDecisions(
         val identity = Identity(call.createdAt, number, call.hidden)
         var fresh = false
         val decision = synchronized(known) {
-            known[identity] ?: CallEmergency().also {
+            val previous = known[identity]
+            if (previous == null) {
                 fresh = true
-                known[identity] = it
+                val first = CallEmergency()
+                known[identity] = Known(first, call.account)
                 while (known.size > REMEMBERED) known.remove(known.keys.first())
+                first
+            } else {
+                val account = call.account
+                if (account != null && previous.account == null) {
+                    previous.account = account
+                    previous.decision.checkAccount(scope) { check(call) }
+                } else if (account != null && account != previous.account) {
+                    // An account switch invalidates the earlier clearance.
+                    previous.decision.uncertain()
+                }
+                previous.decision
             }
         }
         if (guard.markedAsCallback(call) && decision.mark()) {
@@ -182,7 +244,11 @@ class EmergencyDecisions(
         val now = time.now()
         val found = guard.latestInHistory(recentCalls.since(now - guard.window), now)
         if (found == null) {
-            return if (historyCoversEmergencyCalls()) EmergencyFinding.RuledOut else EmergencyFinding.Unknown
+            return when {
+                historyCoversEmergencyCalls(call.account) -> EmergencyFinding.RuledOut
+                call.account == null -> EmergencyFinding.AccountUnknown
+                else -> EmergencyFinding.Unknown
+            }
         }
         guard.noteFound(found.startedAt)
         return EmergencyFinding.Callback

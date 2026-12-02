@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.telecom.Call
+import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import android.util.Log
 import dev.smartdialer.domain.platform.SystemTimeSource
@@ -62,10 +63,10 @@ data class CallJudgement(val verdict: ScreeningVerdict, val contact: ContactStat
 class CallModule internal constructor(
     context: Context,
     private val data: CallData,
-    historyCoversEmergencyCalls: () -> Boolean,
+    historyCoversEmergencyCalls: (PhoneAccountHandle?) -> Boolean,
 ) {
     constructor(context: Context, data: CallData) :
-        this(context, data, { emergencyCallsAreLogged(context.applicationContext) })
+        this(context, data, { emergencyCallsAreLogged(context.applicationContext, it) })
 
     private val app = context.applicationContext
     internal val time: TimeSource = SystemTimeSource(SystemClock::elapsedRealtimeNanos)

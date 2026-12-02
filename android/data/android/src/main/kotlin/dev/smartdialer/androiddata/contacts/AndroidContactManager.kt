@@ -13,6 +13,7 @@ import dev.smartdialer.androiddata.DataResult
 import dev.smartdialer.androiddata.UnavailableReason
 import dev.smartdialer.androiddata.provider.ContactChange
 import dev.smartdialer.androiddata.provider.PAGE_ROWS
+import dev.smartdialer.androiddata.provider.PORTRAIT_PHOTO_OPERATION
 import dev.smartdialer.androiddata.provider.PORTRAIT_PHOTO_TAG
 import dev.smartdialer.androiddata.provider.PORTRAIT_PHOTO_VERSION
 import dev.smartdialer.androiddata.provider.PortraitPhotoKey
@@ -25,6 +26,8 @@ import dev.smartdialer.androiddata.provider.readEvery
 import dev.smartdialer.domain.data.ContactChangeResult
 import dev.smartdialer.domain.data.ContactDraft
 import dev.smartdialer.domain.data.ContactManager
+import dev.smartdialer.domain.data.ContactPictureIntent
+import dev.smartdialer.domain.data.ContactPictureWrite
 import dev.smartdialer.domain.data.ContactProblem
 import dev.smartdialer.domain.data.EditableEmail
 import dev.smartdialer.domain.data.EditableNumber
@@ -67,6 +70,7 @@ private fun fieldsOf(contact: Long, column: String, value: String) = ProviderQue
         Data.DATA1,
         Data.DATA2,
         Data.DATA3,
+        PORTRAIT_PHOTO_OPERATION,
         PORTRAIT_PHOTO_TAG,
         Data.DATA13,
         Data.DATA_VERSION,
@@ -86,6 +90,7 @@ private data class Field(
     val label: String?,
     val pictureRow: Long?,
     val pictureTag: String?,
+    val pictureOperation: String?,
     val version: Long?,
     val superPrimary: Boolean,
 )
@@ -102,6 +107,7 @@ private fun field(row: Row): Field? {
         label = row.text(Data.DATA3),
         pictureRow = if (photo) row.text(Data.DATA13)?.toLongOrNull() else null,
         pictureTag = if (photo) row.text(PORTRAIT_PHOTO_TAG) else null,
+        pictureOperation = if (photo) row.text(PORTRAIT_PHOTO_OPERATION) else null,
         version = row.number(Data.DATA_VERSION),
         superPrimary = row.number(Data.IS_SUPER_PRIMARY) == 1L,
     )
@@ -133,7 +139,7 @@ private fun nameValues(name: String) = mapOf(
 )
 
 /** Ends a step of a change with why it cannot go on. */
-private class Stop(val problem: ContactProblem) : Exception()
+private class Stop(val problem: ContactProblem, val externalPicture: Boolean = false) : Exception()
 
 private fun problemOf(reason: UnavailableReason) = when (reason) {
     is UnavailableReason.PermissionMissing -> ContactProblem.NoPermission
@@ -328,19 +334,60 @@ internal class AndroidContactManager(
                 if (picture?.isEmpty() == true) throw Stop(ContactProblem.Empty)
                 gateway.blocker(Table.Contacts, write = true)?.let { throw Stop(problemOf(it)) }
                 val stored = stored(id)
-                changePicture(stored, picture, onlyIfOwned)
+                val changes = pictureChanges(stored, picture, onlyIfOwned)
+                if (changes.isNotEmpty()) apply(changes)
                 PersonId(stored.row.lookupKey)
             }
         }
 
-    private suspend fun changePicture(stored: Stored, picture: ByteArray?, onlyIfOwned: Boolean) {
+    override suspend fun writePortraitPicture(intent: ContactPictureIntent): ContactPictureWrite =
+        changingPicture.withLock {
+            withContext(dispatchers.io) {
+                val changes = try {
+                    if (intent.picture?.isEmpty() == true) throw Stop(ContactProblem.Empty)
+                    gateway.blocker(Table.Contacts, write = true)?.let { throw Stop(problemOf(it)) }
+                    pictureChanges(stored(intent.person), intent.picture, intent.onlyIfOwned, intent.operation)
+                } catch (stop: Stop) {
+                    return@withContext if (stop.externalPicture) {
+                        ContactPictureWrite.OwnershipChanged
+                    } else {
+                        ContactPictureWrite.Refused(stop.problem)
+                    }
+                }
+                if (changes.isNotEmpty()) {
+                    if (gateway.apply(changes) is DataResult.Unavailable) {
+                        return@withContext ContactPictureWrite.Uncertain
+                    }
+                    contacts.changed()
+                }
+                ContactPictureWrite.Applied
+            }
+        }
+
+    private suspend fun pictureChanges(
+        stored: Stored,
+        picture: ByteArray?,
+        onlyIfOwned: Boolean,
+        operation: String? = null,
+    ): List<ContactChange> {
         val contact = stored.row.rowId
         val photos = fieldsOf(contact, Data.MIMETYPE, Photo.CONTENT_ITEM_TYPE)
         val fields = gateway.readEvery(photos, Data._ID, ::field).orStop()
-        val owned = fields.filter { field ->
-            field.pictureRow == field.id && field.pictureTag != null && field.version == PORTRAIT_PHOTO_VERSION &&
+        val ours = fields.filter { field ->
+            field.pictureRow == field.id && field.pictureTag != null &&
                 field.pictureTag == pictureOwner(field.rawContact, false)
         }
+        // A replay must not insert another row or retake precedence from an external photo.
+        if (operation != null) {
+            val applied = ours.firstOrNull { it.pictureOperation == operation }
+            if (applied != null) {
+                if (!applied.superPrimary || applied.version != PORTRAIT_PHOTO_VERSION) {
+                    throw Stop(ContactProblem.Failed, externalPicture = true)
+                }
+                return emptyList()
+            }
+        }
+        val owned = ours.filter { it.version == PORTRAIT_PHOTO_VERSION }
         val changes = owned.mapTo(mutableListOf<ContactChange>()) {
             ContactChange.RemovePortraitPhoto(
                 it.id,
@@ -349,13 +396,13 @@ internal class AndroidContactManager(
         }
         if (picture != null) {
             val visible = owned.firstOrNull { it.superPrimary }
-            if (onlyIfOwned && visible == null) throw Stop(ContactProblem.Failed)
+            if (onlyIfOwned && visible == null) throw Stop(ContactProblem.Failed, externalPicture = true)
             val target = visible?.rawContact ?: stored.target ?: throw Stop(ContactProblem.ReadOnly)
             val tag = pictureOwner(target, true) ?: throw Stop(ContactProblem.Failed)
             // Keep the previous photo row and let Contacts choose it again when our row goes away.
-            changes += ContactChange.AddPortraitPhoto(PortraitPhotoKey(contact, target, tag), picture)
+            changes += ContactChange.AddPortraitPhoto(PortraitPhotoKey(contact, target, tag), picture, operation)
         }
-        if (changes.isNotEmpty()) apply(changes)
+        return changes
     }
 
     private suspend fun change(work: suspend () -> PersonId?): ContactChangeResult = withContext(dispatchers.io) {

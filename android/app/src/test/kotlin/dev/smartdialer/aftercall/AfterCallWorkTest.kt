@@ -35,6 +35,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -70,6 +71,9 @@ class AfterCallWorkTest {
 
         /** Nobody says anything in the recordings. */
         var silent = false
+        var reports = 2
+        var linesPerReport = 1
+        var generated = 0
 
         /** The run stops here, after the first piece, while set. */
         var stuck: CompletableDeferred<Unit>? = null
@@ -80,7 +84,8 @@ class AfterCallWorkTest {
         override suspend fun transcribe(
             audio: AudioSource,
             resumeAt: Duration,
-            onProgress: (TranscriptionProgress) -> Unit,
+            keepLines: Boolean,
+            onProgress: suspend (TranscriptionProgress) -> Unit,
         ): List<TranscriptLine> {
             problem?.let { throw EngineException(it) }
             resumed += resumeAt
@@ -88,16 +93,22 @@ class AfterCallWorkTest {
             val file = audio.sides.first().file.value
             failing.entries.firstOrNull { it.key + "#" in file }?.let { throw EngineException(it.value) }
             if (silent) return emptyList()
-            val lines = listOf(0L, 10L).mapIndexed { index, at ->
-                TranscriptLine(LineId("stt-$index-$file"), Duration.ofSeconds(at), Speaker.Them, "piece $index")
-            }
-            lines.forEachIndexed { index, line ->
-                if (line.at < resumeAt) return@forEachIndexed
-                val upTo = line.at.plusSeconds(10)
-                onProgress(TranscriptionProgress((index + 1) / 2f, upTo, listOf(line)))
+            val kept = mutableListOf<TranscriptLine>()
+            repeat(reports) { index ->
+                val at = Duration.ofSeconds(index * 10L)
+                if (at < resumeAt) return@repeat
+                val batch = List(linesPerReport) { part ->
+                    val speaker = if (part == 0) Speaker.Them else Speaker.Me
+                    val id = if (part == 0) "stt-$index-$file" else "stt-$index-$part-$file"
+                    val text = if (part == 0) "piece $index" else "piece $index/$part"
+                    TranscriptLine(LineId(id), at, speaker, text, length = Duration.ofSeconds(5))
+                }
+                generated++
+                onProgress(TranscriptionProgress((index + 1f) / reports, at.plusSeconds(10), batch))
+                if (keepLines) kept += batch
                 if (index == 0) stuck?.await()
             }
-            return lines.filter { it.at >= resumeAt }
+            return kept
         }
     }
 
@@ -169,14 +180,14 @@ class AfterCallWorkTest {
         return work to backgroundScope.launch { work.run() }
     }
 
-    private suspend fun recorded(id: RecordingId = RECORDING, after: Long = 5) {
+    private suspend fun recorded(id: RecordingId = RECORDING, after: Long = 5, seconds: Long = 20) {
         data.notes.create(CALL, SavedCall(Party.Hidden, START, Duration.ZERO))
         data.recordings.put(
             Recording(
                 id,
                 CALL,
                 START.plusSeconds(after),
-                Duration.ofSeconds(20),
+                Duration.ofSeconds(seconds),
                 FileRef("sealed-recording-${id.value}"),
                 ConsentRecord.NoNotice(Duration.ZERO),
             ),
@@ -252,6 +263,41 @@ class AfterCallWorkTest {
         assertEquals(listOf(Duration.ZERO, Duration.ofSeconds(10)), speech.resumed)
         assertEquals(listOf("piece 0", "piece 1"), lines().map { it.text })
         assertEquals(listOf("They called"), notes().summary)
+        assertTrue(JobStore(disk).jobs.value.isEmpty())
+    }
+
+    @Test
+    fun aSlowWriterHoldsBackLongAudioAndAnInterruptedBatchReplaysWithoutDuplicates() = runTest {
+        recorded(seconds = 1_000)
+        speech.reports = 100
+        speech.linesPerReport = 2
+        settings = Reading.Value(RecordingSettings(summarize = false))
+        val blocked = CompletableDeferred<Unit>()
+        val slow = object : TranscriptRepository by data.transcripts {
+            override suspend fun append(id: CallId, line: TranscriptLine, proof: TranscriptProof) {
+                delay(20)
+                if (line.text == "piece 1/1") blocked.await()
+                data.transcripts.append(id, line, proof)
+            }
+        }
+        val (work, first) = process(slow)
+        work.add(RECORDING, CALL)
+        runCurrent()
+        assertEquals(1, speech.generated)
+        assertEquals(Duration.ZERO, JobStore(disk).find(RECORDING)?.doneUpTo)
+        advanceTimeBy(100)
+        runCurrent()
+        assertEquals(2, speech.generated)
+        assertEquals(Duration.ofSeconds(10), JobStore(disk).find(RECORDING)?.doneUpTo)
+        assertEquals(listOf("piece 0", "piece 0/1", "piece 1"), lines().map { it.text })
+
+        first.cancel()
+        runCurrent()
+        process()
+        runCurrent()
+        assertEquals(listOf(Duration.ZERO, Duration.ofSeconds(10)), speech.resumed)
+        assertEquals(101, speech.generated)
+        assertEquals((0 until 100).flatMap { listOf("piece $it", "piece $it/1") }, lines().map { it.text })
         assertTrue(JobStore(disk).jobs.value.isEmpty())
     }
 
@@ -393,7 +439,13 @@ class AfterCallWorkTest {
         recorded()
         recorded(SECOND, after = 40)
         listOf("live-first" to 6L, "live-second" to 42L).forEach { (id, at) ->
-            val heard = TranscriptLine(LineId(id), Duration.ofSeconds(at), Speaker.Them, id)
+            val heard = TranscriptLine(
+                LineId(id),
+                Duration.ofSeconds(at),
+                Speaker.Them,
+                id,
+                length = Duration.ofSeconds(1),
+            )
             data.transcripts.append(CALL, heard, TranscriptProof.StoredRecording(RECORDING))
         }
         speech.failing[SECOND.value] = EngineProblem.UnreadableAudio
@@ -429,16 +481,18 @@ class AfterCallWorkTest {
         heardLive("live-obsolete", 8)
         val corrected = LineId("live-corrected")
         val marked = LineId("live-marked")
-        var edited = false
+        var scans = 0
         val duringRead = object : TranscriptRepository by data.transcripts {
-            override fun lines(id: CallId): Flow<List<TranscriptLine>> = data.transcripts.lines(id).map { snapshot ->
-                if (!edited && snapshot.any { it.text == "piece 0" }) {
-                    edited = true
-                    assertTrue(data.transcripts.correct(CALL, corrected, "my correction"))
-                    assertTrue(data.notes.apply(CALL, NotesEdit.SetHighlight(marked, true)))
-                    heardLive("live-concurrent", 9)
+            override fun lineBatches(id: CallId): Flow<List<TranscriptLine>> {
+                val isCandidateScan = ++scans == 2
+                return data.transcripts.lineBatches(id).map { snapshot ->
+                    if (isCandidateScan) {
+                        assertTrue(data.transcripts.correct(CALL, corrected, "my correction"))
+                        assertTrue(data.notes.apply(CALL, NotesEdit.SetHighlight(marked, true)))
+                        heardLive("live-concurrent", 9)
+                    }
+                    snapshot
                 }
-                snapshot
             }
         }
         val (work, _) = process(duringRead)
@@ -452,39 +506,66 @@ class AfterCallWorkTest {
         assertEquals(setOf(marked), notes().highlights)
     }
 
-    private suspend fun heardLive(id: String, at: Long) {
-        val line = TranscriptLine(LineId(id), Duration.ofSeconds(at), Speaker.Them, id)
+    private suspend fun heardLive(id: String, at: Long, speaker: Speaker = Speaker.Them, seconds: Long? = 1) {
+        val line = TranscriptLine(
+            LineId(id),
+            Duration.ofSeconds(at),
+            speaker,
+            id,
+            length = seconds?.let(Duration::ofSeconds),
+        )
         data.transcripts.append(CALL, line, TranscriptProof.StoredRecording(RECORDING))
     }
 
     @Test
-    fun speechMissedLiveIsFilledInFromItsRecording() = runTest {
+    fun sparseResultsOnlyReplaceCoveredLinesOnTheSameSideBeforeSummary() = runTest {
         recorded()
-        recorded(SECOND, after = 40)
-        heardLive("${GAP_LINE_PREFIX}first", 6)
-        heardLive("${GAP_LINE_PREFIX}second", 42)
-        speech.failing[SECOND.value] = EngineProblem.UnreadableAudio
+        heardLive("live-covered", 6)
+        heardLive("live-overhang", 9, seconds = 2)
+        heardLive("live-other-side", 6, Speaker.Me)
+        heardLive("live-between", 10)
+        heardLive("live-after", 21)
+        heardLive("live-before", 4)
+        heardLive("${GAP_LINE_PREFIX}covered", 6, seconds = 2)
+        heardLive("${GAP_LINE_PREFIX}long", 6, seconds = 10)
+        heardLive("${GAP_LINE_PREFIX}other-side", 6, Speaker.Me, seconds = 1)
+        heardLive("${GAP_LINE_PREFIX}old-without-length", 6, seconds = null)
+        heardLive("live-old-without-length", 6, seconds = null)
         val (work, _) = process()
         work.add(RECORDING, CALL)
-        work.add(SECOND, CALL)
         runCurrent()
 
-        // The mark of the recording that could not be read stays, and is summed up by nobody.
-        assertEquals(listOf("piece 0", "piece 1", "${GAP_LINE_PREFIX}second"), lines().map { it.text })
-        assertEquals(listOf("transcribe", "transcribe", "summarize 2"), log)
+        assertEquals(
+            listOf(
+                "live-before",
+                "piece 0",
+                "live-other-side",
+                "${GAP_LINE_PREFIX}long",
+                "${GAP_LINE_PREFIX}other-side",
+                "${GAP_LINE_PREFIX}old-without-length",
+                "live-old-without-length",
+                "live-overhang",
+                "live-between",
+                "piece 1",
+                "live-after",
+            ),
+            lines().map { it.text },
+        )
+        assertEquals(listOf("transcribe", "summarize 8"), log)
     }
 
     @Test
-    fun aMarkGoesOnceItsRecordingIsWrittenDownEvenWithNothingSaid() = runTest {
+    fun anEmptyRecognitionKeepsLiveWordsAndTheGap() = runTest {
         recorded()
         heardLive("live-words", 6)
-        heardLive("${GAP_LINE_PREFIX}first", 8)
+        heardLive("${GAP_LINE_PREFIX}first", 8, seconds = 2)
         speech.silent = true
         val (work, _) = process()
         work.add(RECORDING, CALL)
         runCurrent()
 
-        assertEquals(listOf("live-words"), lines().map { it.text })
+        assertEquals(listOf("live-words", "${GAP_LINE_PREFIX}first"), lines().map { it.text })
+        assertEquals(listOf("transcribe", "summarize 1"), log)
     }
 
     @Test

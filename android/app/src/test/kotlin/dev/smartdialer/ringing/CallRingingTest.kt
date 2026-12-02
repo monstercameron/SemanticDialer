@@ -171,6 +171,20 @@ class CallRingingTest {
     }
 
     @Test
+    fun aCallClearedAfterItsAccountAppearsUsesItsOrdinaryRingPlan() = runTest {
+        ready.complete(Unit)
+        val ringing = ringing()
+        val mark = Marking(callback = true)
+        ringing.update(listOf(marking("a", mark)))
+
+        mark.callback = false
+        ringing.update(listOf(marking("a", mark)))
+
+        assertEquals(listOf("ring a", "stop a", "ring a"), ringer.done)
+        assertEquals(listOf(true, false), ringer.asked.map { it.emergencyCallback })
+    }
+
+    @Test
     fun aRuleThatSilencedACallDoesNotKeepItQuietOnceItIsMarked() = runTest {
         ready.complete(Unit)
         val ringing = ringing()

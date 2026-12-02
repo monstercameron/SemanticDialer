@@ -166,7 +166,8 @@ private class Engine : SpeechToText {
     override suspend fun transcribe(
         audio: AudioSource,
         resumeAt: Duration,
-        onProgress: (TranscriptionProgress) -> Unit,
+        keepLines: Boolean,
+        onProgress: suspend (TranscriptionProgress) -> Unit,
     ): List<TranscriptLine> {
         heard += audio
         check(!crash)
@@ -177,7 +178,7 @@ private class Engine : SpeechToText {
         } finally {
             if (stuck?.isCompleted == false) cancelled++
         }
-        if (silent) return emptyList()
+        if (silent || !keepLines) return emptyList()
         return listOf(10L to "call me back.", 0L to "It is Ana,").map { (at, text) ->
             TranscriptLine(LineId("line-$at"), Duration.ofSeconds(at), Speaker.Them, text)
         }

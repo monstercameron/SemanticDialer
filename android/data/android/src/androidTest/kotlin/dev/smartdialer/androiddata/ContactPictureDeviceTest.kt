@@ -14,7 +14,8 @@ import android.provider.ContactsContract.RawContacts
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
-import dev.smartdialer.domain.data.ContactChangeResult
+import dev.smartdialer.domain.data.ContactPictureIntent
+import dev.smartdialer.domain.data.ContactPictureWrite
 import dev.smartdialer.domain.platform.AppDispatchers
 import dev.smartdialer.model.PersonId
 import kotlinx.coroutines.Dispatchers
@@ -71,9 +72,23 @@ class ContactPictureDeviceTest {
                 if (create) owners.getOrPut(row) { UUID.randomUUID().toString() } else owners[row]
             }).use { phone ->
                 val manager = phone.contacts.manager
-                assertEquals(ContactChangeResult.Done(id), manager.setPicture(id, photo(Color.RED)))
-                assertNotEquals(originalId, selectedPhoto(lookup))
-                assertEquals(ContactChangeResult.Done(id), manager.setPicture(id, null))
+                val enable = ContactPictureIntent(UUID.randomUUID().toString(), id, null, photo(Color.RED), false)
+                assertEquals(ContactPictureWrite.Applied, manager.writePortraitPicture(enable))
+                val enabledPhoto = selectedPhoto(lookup)
+                assertNotEquals(originalId, enabledPhoto)
+                assertEquals(ContactPictureWrite.Applied, manager.writePortraitPicture(enable))
+                assertEquals(enabledPhoto, selectedPhoto(lookup))
+
+                val replace = ContactPictureIntent(UUID.randomUUID().toString(), id, null, photo(Color.BLUE), true)
+                assertEquals(ContactPictureWrite.Applied, manager.writePortraitPicture(replace))
+                val replacedPhoto = selectedPhoto(lookup)
+                assertNotEquals(enabledPhoto, replacedPhoto)
+                assertEquals(ContactPictureWrite.Applied, manager.writePortraitPicture(replace))
+                assertEquals(replacedPhoto, selectedPhoto(lookup))
+
+                val remove = ContactPictureIntent(UUID.randomUUID().toString(), id, null, null, false)
+                assertEquals(ContactPictureWrite.Applied, manager.writePortraitPicture(remove))
+                assertEquals(ContactPictureWrite.Applied, manager.writePortraitPicture(remove))
                 assertEquals(originalId, selectedPhoto(lookup))
             }
         } finally {

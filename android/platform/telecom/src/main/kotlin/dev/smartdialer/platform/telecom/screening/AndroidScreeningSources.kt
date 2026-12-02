@@ -3,6 +3,7 @@
 package dev.smartdialer.platform.telecom.screening
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.AppOpsManager
 import android.content.Context
 import android.content.pm.PackageManager
@@ -12,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.CallLog.Calls
 import android.provider.ContactsContract.PhoneLookup
+import android.telecom.PhoneAccountHandle
 import android.telephony.CarrierConfigManager
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
@@ -63,24 +65,44 @@ internal class AndroidEmergencyNumbers(private val context: Context) : Emergency
         checkNotNull(context.getSystemService(TelephonyManager::class.java)).isEmergencyNumber(number.raw)
 }
 
-/** A negative log search is useful only when the active lines can log emergency calls. */
+/** A negative history search can clear a call whose subscription includes emergencies in the log. */
 @Suppress("DEPRECATION")
-internal fun emergencyCallsAreLogged(context: Context): Boolean {
-    if (context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
-        return false
-    }
-    val subscriptions = context.getSystemService(SubscriptionManager::class.java)
-        ?.activeSubscriptionInfoList.orEmpty()
+@SuppressLint("MissingPermission")
+internal fun emergencyCallsAreLogged(context: Context, account: PhoneAccountHandle?): Boolean {
+    if (!context.has(Manifest.permission.READ_PHONE_STATE)) return false
     val carrier = context.getSystemService(CarrierConfigManager::class.java) ?: return false
     val key = CarrierConfigManager.KEY_ALLOW_EMERGENCY_NUMBERS_IN_CALL_LOG_BOOL
-    return subscriptions.isNotEmpty() && subscriptions.all {
+    val subscription = if (account != null) {
+        val phone = context.getSystemService(TelephonyManager::class.java) ?: return false
+        phone.getSubscriptionId(account).takeIf(SubscriptionManager::isUsableSubscriptionId) ?: return false
+    } else {
+        null
+    }
+    return historyCoversSubscription(
+        subscription = subscription,
+        active = {
+            context.getSystemService(SubscriptionManager::class.java)
+                ?.activeSubscriptionInfoList.orEmpty().map { it.subscriptionId }
+        },
+    ) {
         val config = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            carrier.getConfigForSubId(it.subscriptionId, key)
+            carrier.getConfigForSubId(it, key)
         } else {
-            carrier.getConfigForSubId(it.subscriptionId)
+            carrier.getConfigForSubId(it)
         }
         config?.getBoolean(key) == true && CarrierConfigManager.isConfigForIdentifiedCarrier(config)
     }
+}
+
+/** Without an account, only a negative result that covers every possible SIM can be trusted. */
+internal fun historyCoversSubscription(
+    subscription: Int?,
+    active: () -> List<Int>,
+    logsEmergencies: (Int) -> Boolean,
+): Boolean {
+    if (subscription != null) return logsEmergencies(subscription)
+    val possible = active()
+    return possible.isNotEmpty() && possible.all(logsEmergencies)
 }
 
 internal class AndroidRecentCalls(private val context: Context, private val io: CoroutineDispatcher) : RecentCalls {

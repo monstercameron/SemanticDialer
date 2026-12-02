@@ -15,6 +15,8 @@ import dev.smartdialer.androiddata.provider.ProviderQuery
 import dev.smartdialer.androiddata.provider.Table
 import dev.smartdialer.domain.data.ContactChangeResult
 import dev.smartdialer.domain.data.ContactDraft
+import dev.smartdialer.domain.data.ContactPictureIntent
+import dev.smartdialer.domain.data.ContactPictureWrite
 import dev.smartdialer.domain.data.ContactProblem
 import dev.smartdialer.domain.data.EditableEmail
 import dev.smartdialer.domain.data.EditableNumber
@@ -343,6 +345,22 @@ class ContactManagerTest {
         phone.beforeContactBatch = {}
         assertEquals(ContactChangeResult.Refused(ContactProblem.Failed), manager.setPicture(id, theirs, true))
         assertEquals(ContactChangeResult.Done(id), manager.setPicture(id, null))
+        assertSame(theirs, phone.fields.single()[Photo.PHOTO])
+    }
+
+    @Test
+    fun replayDoesNotOverwriteAnExternalEditToTheCommittedPhoto() = runTest {
+        phone.addRaw(add("ada", "Ada", "1"))
+        val id = PersonId("ada")
+        val edit = ContactPictureIntent("enable", id, null, byteArrayOf(1), false)
+        assertEquals(ContactPictureWrite.Applied, manager().writePortraitPicture(edit))
+        val theirs = byteArrayOf(42)
+        phone.fields.single().apply {
+            put(Photo.PHOTO, theirs)
+            put(Data.DATA_VERSION, PORTRAIT_PHOTO_VERSION + 1)
+        }
+
+        assertEquals(ContactPictureWrite.OwnershipChanged, manager().writePortraitPicture(edit))
         assertSame(theirs, phone.fields.single()[Photo.PHOTO])
     }
 

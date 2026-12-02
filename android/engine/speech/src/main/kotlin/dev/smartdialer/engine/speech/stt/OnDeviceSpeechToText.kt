@@ -126,7 +126,8 @@ internal class OnDeviceSpeechToText(
     override suspend fun transcribe(
         audio: AudioSource,
         resumeAt: Duration,
-        onProgress: (TranscriptionProgress) -> Unit,
+        keepLines: Boolean,
+        onProgress: suspend (TranscriptionProgress) -> Unit,
     ): List<TranscriptLine> {
         require(!resumeAt.isNegative) { "A recording cannot be resumed before its start." }
         val sides = mutableListOf<SpeechAudio>()
@@ -140,7 +141,7 @@ internal class OnDeviceSpeechToText(
                 return emptyList()
             }
             return coordinator.use(recordedSlot) { model ->
-                recognizeAll(model, audio, sides, length, resume, onProgress)
+                recognizeAll(model, audio, sides, length, resume, keepLines, onProgress)
             }
         } finally {
             withContext(NonCancellable + dispatchers.io) { sides.forEach { runCatching { it.close() } } }
@@ -169,7 +170,8 @@ internal class OnDeviceSpeechToText(
         sides: List<SpeechAudio>,
         length: Long,
         resume: Long,
-        onProgress: (TranscriptionProgress) -> Unit,
+        keepLines: Boolean,
+        onProgress: suspend (TranscriptionProgress) -> Unit,
     ): List<TranscriptLine> {
         val plan = sides.flatMapIndexed { side, sound ->
             val speech = engineWork { model.findSpeech(sound) }
@@ -199,13 +201,19 @@ internal class OnDeviceSpeechToText(
             held += splitLines(heard, work.chunk).mapIndexedNotNull { number, line ->
                 if (line.at < resume) return@mapIndexedNotNull null
                 val id = LineId("stt-${work.side}-${work.chunk.start}-$number-${side.file.value}")
-                TranscriptLine(id, timeOf(line.at), side.speaker, line.text)
+                TranscriptLine(
+                    id,
+                    timeOf(line.at),
+                    side.speaker,
+                    line.text,
+                    length = line.until?.let { timeOf(it - line.at) },
+                )
             }
             val upTo = left.getOrNull(index + 1)?.let { maxOf(it.chunk.start, resume) } ?: length
             val (ready, later) = held.partition { it.at < timeOf(upTo) }
             held = later
             val oldestFirst = ready.sortedBy { it.at }
-            done += oldestFirst
+            if (keepLines) done += oldestFirst
             onProgress(TranscriptionProgress(upTo.toFloat() / length, timeOf(upTo), oldestFirst))
         }
         return done

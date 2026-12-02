@@ -108,7 +108,7 @@ class SpeechToTextDeviceTest {
         val reports = mutableListOf<TranscriptionProgress>()
         val engine = engine(root)
 
-        val lines = withTimeout(TIMEOUT_MILLIS) { engine.transcribe(audio, onProgress = reports::add) }
+        val lines = withTimeout(TIMEOUT_MILLIS) { engine.transcribe(audio) { reports += it } }
 
         Log.i(TAG, "Parakeet: ${lines.joinToString(" | ") { it.text }}")
         assertTrue("Heard: $lines", lines.joinToString(" ") { it.text }.split(' ').size >= 3)

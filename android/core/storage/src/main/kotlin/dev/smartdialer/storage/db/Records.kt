@@ -32,6 +32,7 @@ import dev.smartdialer.model.SavedCall
 import dev.smartdialer.model.TranscriptLine
 import dev.smartdialer.model.VoiceMessage
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import java.time.Duration
 import java.time.Instant
 
@@ -323,6 +324,24 @@ internal class RealTranscriptRepository(private val core: Core, private val tabl
     // Oldest row first, so a stable sort keeps lines of the same moment as they arrived.
     override fun lines(id: CallId): Flow<List<TranscriptLine>> = core.watch(Tables.LINE) {
         saved.list(of(id)).map { it.line }.sortedBy { it.at }
+    }
+
+    override fun lineBatches(id: CallId): Flow<List<TranscriptLine>> = flow {
+        var before = Long.MAX_VALUE
+        while (true) {
+            val (last, batch) = core.read {
+                val rows = core.db.select(
+                    Tables.LINE,
+                    of(id) + mapOf("live" to 1L, "id" to Before(before, before)),
+                    listOf(Order("id", descending = true)),
+                    limit = 200,
+                )
+                rows.lastOrNull()?.id to rows.mapNotNull { saved.read(it)?.line }
+            }
+            if (last == null) break
+            before = last
+            if (batch.isNotEmpty()) emit(batch)
+        }
     }
 
     override suspend fun append(id: CallId, line: TranscriptLine, proof: TranscriptProof) = writeWords(id, proof) {

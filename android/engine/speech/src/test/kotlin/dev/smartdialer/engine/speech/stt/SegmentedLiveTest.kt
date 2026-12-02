@@ -320,7 +320,8 @@ class SegmentedLiveTest {
             override suspend fun transcribe(
                 audio: AudioSource,
                 resumeAt: Duration,
-                onProgress: (TranscriptionProgress) -> Unit,
+                keepLines: Boolean,
+                onProgress: suspend (TranscriptionProgress) -> Unit,
             ) = emptyList<TranscriptLine>()
         }
         plain.live(seconds(), Speaker.Them, Language.English).toList()

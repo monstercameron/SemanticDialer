@@ -514,6 +514,21 @@ class AssistantCoordinatorTest {
     }
 
     @Test
+    fun aRingingCallCanBeJudgedWhenTelecomLaterClearsItsAccount() = everyDispatcher {
+        emergencies += CALL
+        ring()
+        assertTrue(lookup.asked.isEmpty())
+        rig.phone.change(CALL) { it.copy(emergencyCallback = true) }
+        rig.run()
+
+        emergencies -= CALL
+        rig.phone.change(CALL) { it.copy(emergencyCallback = false) }
+        rig.run()
+
+        assertEquals(listOf(CALL), lookup.asked)
+    }
+
+    @Test
     fun `a call that may be an emergency callback is left to the user`() = everyDispatcher {
         lookup.judgement = Judgement(STRANGER, SCREEN)
         ring()

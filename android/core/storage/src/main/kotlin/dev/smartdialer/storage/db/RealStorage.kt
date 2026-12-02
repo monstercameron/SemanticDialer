@@ -1,6 +1,7 @@
 package dev.smartdialer.storage.db
 
 import dev.smartdialer.domain.data.CallLogRepository
+import dev.smartdialer.domain.data.ContactPictureJournal
 import dev.smartdialer.domain.data.ContactRepository
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.data.Repositories
@@ -54,6 +55,7 @@ class RealStorage private constructor(
     cipher: ColumnCipher,
     problemLog: Problems,
     parts: StorageParts,
+    hasContactPictureIntents: Boolean,
 ) : AutoCloseable {
     private val core = Core(database, cipher, problemLog, parts.dispatchers, parts.ids, parts.media)
     private val settings = RealSettings(core)
@@ -69,12 +71,13 @@ class RealStorage private constructor(
     private val personPrefs = RealPersonPrefsRepository(core, choiceTables, search)
     private val rules = RealRuleRepository(core, choiceTables, parts.importing, parts.time)
     private val places = RealPlaceRepository(core, choiceTables, settings)
-    private val portraits = RealPortraitRepository(core, choiceTables)
+    private val portraits = RealPortraitRepository(core, choiceTables, hasContactPictureIntents)
     private val sounds = RealSoundRepository(core, choiceTables, recordTables, settings, parts.builtInSounds)
 
     val recordingWriter: RecordingWriter = recordings
     val messageWriter: MessageWriter = messages
     val toneWriter: ToneWriter = sounds
+    val contactPictureJournal: ContactPictureJournal = ContactPictureIntents(core, choiceTables)
     val callPlaces: CallPlaceStore = RealCallPlaces(core)
     val voicemailTexts: VoicemailTextStore = RealVoicemailTexts(core)
     val numbers: NumberLookup = rules
@@ -143,7 +146,10 @@ class RealStorage private constructor(
                 reason = UnavailableReason.KeyUnavailable
                 val cipher = opened.transaction { ColumnCipher(dataKey(opened, wrapper, migrations)) }
                 reason = UnavailableReason.DatabaseUnreadable
-                val storage = RealStorage(opened, cipher, Problems(log), parts)
+                val hasPictureIntents = migrations.any { migration ->
+                    migration.steps.any { it is SchemaStep.CreateTable && it.table == Tables.CONTACT_PICTURE_INTENT }
+                }
+                val storage = RealStorage(opened, cipher, Problems(log), parts, hasPictureIntents)
                 storage.settings.refresh()
                 storage.core.removeFiles()
                 OpenResult.Ready(storage)

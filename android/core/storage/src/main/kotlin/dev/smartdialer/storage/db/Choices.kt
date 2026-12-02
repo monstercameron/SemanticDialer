@@ -89,7 +89,11 @@ internal class RealPersonPrefsRepository(
     override suspend fun searchNotes(text: String, limit: Int): List<PersonPrefs> = this.text.people(text, limit)
 }
 
-internal class RealPortraitRepository(private val core: Core, private val tables: ChoiceTables) : PortraitRepository {
+internal class RealPortraitRepository(
+    private val core: Core,
+    private val tables: ChoiceTables,
+    private val hasContactPictureIntents: Boolean,
+) : PortraitRepository {
     override fun portrait(id: PersonId): Flow<Portrait> = core.watch(Tables.PORTRAIT) {
         tables.portraits.find(tables.personKey(id)) ?: defaultPortrait(id)
     }
@@ -98,11 +102,21 @@ internal class RealPortraitRepository(private val core: Core, private val tables
         core.watch(Tables.PORTRAIT) { tables.portraits.list().associateBy { it.person } }
 
     override suspend fun save(portrait: Portrait) {
-        core.write { tables.portraits.put(portrait) }
+        core.write {
+            requireNoPictureEdit(portrait.person)
+            tables.portraits.put(portrait)
+        }
     }
 
     override suspend fun reset(id: PersonId) = core.write {
+        requireNoPictureEdit(id)
         tables.portraits.erase(mapOf("item" to tables.personKey(id)))
+    }
+
+    private fun requireNoPictureEdit(id: PersonId) {
+        if (!hasContactPictureIntents) return
+        val where = mapOf("item" to tables.personKey(id), "live" to 1L)
+        check(core.db.select(Tables.CONTACT_PICTURE_INTENT, where).isEmpty()) { "A contact picture edit is pending." }
     }
 }
 

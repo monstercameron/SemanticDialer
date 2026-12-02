@@ -87,6 +87,13 @@ interface ContactManager {
      */
     suspend fun setPicture(id: PersonId, picture: ByteArray?, onlyIfOwned: Boolean = false): ContactChangeResult =
         ContactChangeResult.Refused(ContactProblem.Failed)
+
+    /** Applies a journaled photo edit. The same operation can be sent again after interruption. */
+    suspend fun writePortraitPicture(intent: ContactPictureIntent): ContactPictureWrite =
+        when (val result = setPicture(intent.person, intent.picture, intent.onlyIfOwned)) {
+            is ContactChangeResult.Done -> ContactPictureWrite.Applied
+            is ContactChangeResult.Refused -> ContactPictureWrite.Refused(result.problem)
+        }
 }
 
 /**

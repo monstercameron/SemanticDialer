@@ -140,7 +140,7 @@ internal class AndroidProviderGateway(private val context: Context) : ProviderGa
                 operations.add(operation(change, added))
                 if (change is ContactChange.AddPortraitPhoto) {
                     operations.add(bindPortraitPhoto(position))
-                    operations.add(checkPortraitPhoto(position, change.key))
+                    operations.add(checkPortraitPhoto(position, change))
                 }
             }
             val results = resolver.applyBatch(ContactsContract.AUTHORITY, operations)
@@ -213,16 +213,20 @@ internal class AndroidProviderGateway(private val context: Context) : ProviderGa
         .withExpectedCount(1)
         .build()
 
-    private fun checkPortraitPhoto(insert: Int, key: PortraitPhotoKey) =
-        ContentProviderOperation.newAssertQuery(Data.CONTENT_URI)
+    private fun checkPortraitPhoto(insert: Int, photo: ContactChange.AddPortraitPhoto): ContentProviderOperation {
+        val selection = "$portraitPhotoSelection AND ${Photo.PHOTO} IS NOT NULL AND ${Data.IS_SUPER_PRIMARY} = 1"
+        val args = portraitPhotoArgs(photo.key, 0L)
+        val operation = photo.operation
+        return ContentProviderOperation.newAssertQuery(Data.CONTENT_URI)
             .withSelection(
-                "$portraitPhotoSelection AND ${Photo.PHOTO} IS NOT NULL AND ${Data.IS_SUPER_PRIMARY} = 1",
-                portraitPhotoArgs(key, 0L),
+                if (operation == null) selection else "$selection AND $PORTRAIT_PHOTO_OPERATION = ?",
+                if (operation == null) args else args + operation,
             )
             .withSelectionBackReference(0, insert)
             .withSelectionBackReference(1, insert)
             .withExpectedCount(1)
             .build()
+    }
 
     private val portraitPhotoSelection =
         "${Data._ID} = ? AND ${Data.DATA13} = ? AND ${Data.CONTACT_ID} = ? " +
