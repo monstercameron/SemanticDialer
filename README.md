@@ -169,3 +169,7 @@ Models are not part of the repository or the app; you import them on the phone. 
 show notices for anything but Shizuku, which must be fixed before anyone else gets a build. Details
 are in [inference.md](docs/planning/inference.md), section 5. No code is copied from the dialer
 projects listed in [REFERENCES.md](REFERENCES.md).
+
+## Where the project stands
+
+See [docs/STATUS.md](docs/STATUS.md): what is done, what was tested, what the critic still finds, what needs a real phone, and how to continue.
