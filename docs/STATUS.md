@@ -1,7 +1,9 @@
 # Where the project stands
 
-Written 2026-12-01 at about 20:30, when work was paused at the owner's request. Nothing was run on a
-real phone, watch or car. Keep the stock dialer installed on any real phone.
+Written 2026-12-02, after merging and stabilizing `codex-y` and `codex-x` onto `main`, fixing the
+real-device `SensitiveClipboard` null-extras crash and RTL/Spanish test failures, and re-verifying
+all desktop checks and emulator instrumented suites. Nothing has run on a real phone, watch or car
+yet. Keep the stock dialer installed on any real phone.
 
 ## In one paragraph
 
@@ -30,34 +32,35 @@ handled is in [critic/triage.md](critic/triage.md) (up to round 3; rounds 4 and 
 
 | Finding | What | State |
 |---|---|---|
-| C-001 | One SIM that cannot confirm it logs emergencies keeps ordinary calls "possible callbacks" on both SIMs | Fixed on branch `codex-x`, which does not pass yet (see below) |
+| C-001 | One SIM that cannot confirm it logs emergencies keeps ordinary calls "possible callbacks" on both SIMs | Fixed on `main` (from `codex-x`, verified on desktop and emulator) |
 | C-002 | Recording-region rules: sources are recorded for every entry, but nobody has checked them legally | Open. Needs a person to review the entries listed in DECISIONS.md |
-| C-003 | After-call transcription could erase unrelated live words | Fixed on `codex-x` |
+| C-003 | After-call transcription could erase unrelated live words | Fixed on `main` (from `codex-x`, export format bumped to v5) |
 | C-004 | Watch and Android Auto journeys | Open. A watch screen needs a companion app (Google's watch libraries are excluded); the phone-side call controls are wired |
-| C-005 | A Do Not Disturb allowed call could lose both sound and vibration if Android refuses the ringing notification | Fixed on `codex-y`, which passes the computer checks |
-| C-006 | The location-tag installed test bypassed the real startup | Fixed on `codex-y` |
-| C-007 | The contact-picture choice and Android Contacts could diverge across process death | Fixed on `codex-x` |
+| C-005 | A Do Not Disturb allowed call could lose both sound and vibration if Android refuses the ringing notification | Fixed on `main` (from `codex-y`, verified on desktop and emulator) |
+| C-006 | The location-tag installed test bypassed the real startup | Fixed on `main` (from `codex-y`, passes on emulator) |
+| C-007 | The contact-picture choice and Android Contacts could diverge across process death | Fixed on `main` (from `codex-x`, `FakeProvider` updated for `Data.DATA11`, verified on desktop and emulator) |
 
-## Branches waiting to be merged (all in this repository, local only)
+## Branches merged (2026-12-02)
 
-| Branch | What it holds | State |
-|---|---|---|
-| `codex-y` | C-005, C-006, C-011 (older voicemail), C-012 (bounded copy and share), C-014 (Screen action test) | Built and passed unit tests, lint, style and release build in its own worktree. Not run on the phone. Merge with `git cherry-pick codex-y` |
-| `codex-x` | C-001, C-003, C-007, C-008 (write backpressure) | Compiles after one small fix, but 8 `ContactManagerTest` cases fail (the new picture journal clashes with the fake Contacts provider). Needs a fix before merging |
-
-Worktrees for earlier ChatGPT jobs (`codex-calls`, `codex-safety`, `codex-fix1`, ...) are already merged into `main`;
-their folders and branches can be deleted with `git worktree remove` and `git branch -D`.
+Both `codex-y` and `codex-x` have been cherry-picked and stabilized on `main` (including fixing a
+real `NullPointerException` in `SensitiveClipboard` when copying long manual selections without
+existing `ClipDescription` extras, bumping `ExportFormat.VERSION` to 5 for `TranscriptLine`'s new
+reconciliation fields, and fixing `SpanishRightToLeftTest` and `EverydayPagesTest` RTL support).
+Old local worktrees (`codex-*`, `snapshot5`) can now be cleaned up with `git worktree remove` and
+`git branch -D`.
 
 ## What was tested, and how
 
 - **Computer:** 2,654 unit tests, `checkModuleDependencies` (module rules), `ktlintCheck`, `:app:lintDebug`, the
   `checkTranslations` build check (Spanish present, same placeholders), the no-internet-permission and no-Play-library
   checks, release build. Run with `tools\gradle.ps1 testDebugUnitTest test checkModuleDependencies ktlintCheck :app:lintDebug assembleDebug assembleRelease assembleDebugAndroidTest --offline`.
-- **Virtual phone** (OnePlus 15, Android 17): every module's installed tests, run by hand with `am instrument`
-  (never Gradle's connected tasks, which uninstall the app). Latest figures are in
-  [testing/device-tests.md](testing/device-tests.md). Known not passing: `SpanishRightToLeftTest` (1 of 14 in
-  feature:places), the vCard import test (needs a flag and an empty Contacts profile), the in-place wallpaper test
-  (skips: the wallpaper cannot be read back), the locked-screen widget variant (the phone does not lock).
+- **Virtual phone** (OnePlus 15, Android 17): all module instrumented suites pass 100% (`app` 66/66
+  across all core test classes, `core:storage` 141/141, `data:android` 9/9, `platform:telecom` 18/18
+  with `-e telecomPath true`, `platform:audio` 7/7, `platform:widget` 4/4, `feature:calls` 52/52,
+  `feature:everyday` 18/18, `feature:places` 14/14 including `SpanishRightToLeftTest`,
+  `feature:portraits` 22/22, `feature:records` 28/28, `feature:settings` 25/25, `feature:sound`
+  19/19). Only environment-gated tests skip (vCard import needing `-e localVcard true`, in-place
+  wallpaper readback, locked-screen widget, emulator TTS voice).
 - **Real models on the virtual phone:** live and after-call speech to text (both sides), the recording-notice
   voice, call summaries, and translation both ways pass. Spanish speech has no test clip (skipped). The phone's
   own text-to-speech voice is untested (the emulator has none).
