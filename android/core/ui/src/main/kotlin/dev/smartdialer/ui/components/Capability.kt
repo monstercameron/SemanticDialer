@@ -10,16 +10,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PauseCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
@@ -133,6 +139,11 @@ private fun fixLabelRes(fix: Fix): Int = when (fix) {
     }
 }
 
+/** Process-scoped dismissal for the default-phone-app prompt outside Settings. */
+object DefaultDialerNoticeState {
+    var dismissed by mutableStateOf(false)
+}
+
 /**
  * Says why [feature] is paused or not enabled, offers the fix when there is one, and offers the
  * [ordinaryAction] that still works. Draws nothing when [state] is available.
@@ -147,8 +158,11 @@ fun CapabilityNotice(
     onFix: (Fix) -> Unit,
     modifier: Modifier = Modifier,
     ordinaryAction: OrdinaryAction? = null,
+    allowDismissDefaultDialer: Boolean = true,
 ) {
     val text = capabilityNoticeText(feature, state) ?: return
+    val canDismiss = allowDismissDefaultDialer && text.fix == Fix.BecomeDefaultDialer
+    if (canDismiss && DefaultDialerNoticeState.dismissed) return
     val paused = state is CapabilityState.Paused
     val scheme = MaterialTheme.colorScheme
     val call = LocalCallColors.current
@@ -165,34 +179,48 @@ fun CapabilityNotice(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Read as one item, and read again when the reason changes while it is on screen.
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .announceChanges()
-                .semantics(mergeDescendants = true) {},
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top,
         ) {
-            Icon(
-                if (paused) Icons.Rounded.PauseCircle else Icons.Rounded.Info,
-                contentDescription = null,
-                tint = content,
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    stringResource(text.title, featureName),
-                    color = content,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            // Read as one item, and read again when the reason changes while it is on screen.
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .announceChanges()
+                    .semantics(mergeDescendants = true) {},
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    if (paused) Icons.Rounded.PauseCircle else Icons.Rounded.Info,
+                    contentDescription = null,
+                    tint = content,
                 )
-                Text(
-                    if (reasonFeature == null) {
-                        stringResource(text.reason)
-                    } else {
-                        stringResource(text.reason, reasonFeature)
-                    },
-                    color = content,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        stringResource(text.title, featureName),
+                        color = content,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    )
+                    Text(
+                        if (reasonFeature == null) {
+                            stringResource(text.reason)
+                        } else {
+                            stringResource(text.reason, reasonFeature)
+                        },
+                        color = content,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            if (canDismiss) {
+                IconButton(onClick = { DefaultDialerNoticeState.dismissed = true }) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.ui_capability_dismiss),
+                        tint = content,
+                    )
+                }
             }
         }
         if (text.fix != null || ordinaryAction != null) {

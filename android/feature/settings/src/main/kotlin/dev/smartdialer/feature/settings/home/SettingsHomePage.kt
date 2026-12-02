@@ -1,5 +1,6 @@
 package dev.smartdialer.feature.settings.home
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -24,19 +25,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.FeatureId
+import dev.smartdialer.domain.capability.Fix
 import dev.smartdialer.feature.settings.R
+import dev.smartdialer.feature.settings.common.BlockGap
 import dev.smartdialer.feature.settings.common.Chevron
 import dev.smartdialer.feature.settings.common.SettingsScaffold
 import dev.smartdialer.feature.settings.common.notEnabledHere
 import dev.smartdialer.feature.settings.common.pageViewModel
+import dev.smartdialer.feature.settings.common.rememberGate
 import dev.smartdialer.model.UnknownCallerAction
+import dev.smartdialer.ui.components.CapabilityNotice
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SegmentedGroup
 import dev.smartdialer.ui.components.featureNameRes
 import dev.smartdialer.ui.format.CountOf
 import dev.smartdialer.ui.format.countText
 import dev.smartdialer.ui.nav.Destination
+import dev.smartdialer.ui.nav.LocalFix
 import dev.smartdialer.ui.nav.LocalRepositories
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
@@ -50,6 +57,8 @@ internal fun SettingsHomePage(navigator: Navigator, modifier: Modifier) {
     val saveFailed by model.saveFailed.collectAsState()
     var editingReplies by rememberSaveable { mutableStateOf(false) }
     val defaults = stringArrayResource(R.array.settings_default_replies).toList()
+    val callsGate = rememberGate(FeatureId.Calls)
+    val needsDefaultDialer = (callsGate?.state as? CapabilityState.Paused)?.fix == Fix.BecomeDefaultDialer
 
     SettingsScaffold(
         stringResource(R.string.settings_home_title),
@@ -58,6 +67,15 @@ internal fun SettingsHomePage(navigator: Navigator, modifier: Modifier) {
         large = true,
         saveFailed = saveFailed,
     ) {
+        if (needsDefaultDialer && callsGate != null) {
+            CapabilityNotice(
+                FeatureId.Calls,
+                callsGate.state,
+                LocalFix.current,
+                Modifier.padding(bottom = BlockGap),
+                allowDismissDefaultDialer = false,
+            )
+        }
         SegmentedGroup(title = stringResource(R.string.settings_home_calls)) {
             LinkRow(
                 navigator,
