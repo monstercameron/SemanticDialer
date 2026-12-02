@@ -2,14 +2,21 @@
 
 package dev.smartdialer.feature.everyday
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -22,9 +29,12 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.smartdialer.domain.data.matchesText
 import dev.smartdialer.model.Contact
@@ -59,17 +69,49 @@ internal fun DialogRow(title: String, onClick: () -> Unit, supporting: String? =
 /** The keys and who each calls. Pressing one changes it. */
 @Composable
 internal fun SpeedDialList(assigned: Map<Int, String>, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.everyday_speed_title)) },
         text = {
-            LazyColumn {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(SPEED_DIAL_KEYS.toList(), key = { it }) { key ->
-                    DialogRow(
-                        stringResource(R.string.everyday_speed_key, key),
-                        onClick = { onPick(key) },
-                        supporting = assigned[key] ?: stringResource(R.string.everyday_speed_not_set),
-                    )
+                    val person = assigned[key]
+                    val badgeBg = if (person != null) scheme.secondaryContainer else scheme.surfaceContainerHighest
+                    val badgeFg = if (person != null) scheme.onSecondaryContainer else scheme.onSurfaceVariant
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable(role = Role.Button, onClick = { onPick(key) })
+                            .heightIn(min = 52.dp)
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier.size(36.dp).clip(CircleShape).background(badgeBg),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                key.toString(),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = badgeFg,
+                            )
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                person ?: stringResource(R.string.everyday_speed_not_set),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (person != null) scheme.onSurface else scheme.onSurfaceVariant,
+                            )
+                            Text(
+                                stringResource(R.string.everyday_speed_key, key),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = scheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
             }
         },

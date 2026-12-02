@@ -18,15 +18,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Voicemail
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -208,15 +211,27 @@ private fun Key(
 
 @Composable
 internal fun CallButton(sizes: DialSizes, enabled: Boolean, onClick: () -> Unit, onSpeedDial: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
     Box(Modifier.fillMaxWidth().padding(top = sizes.callGap), contentAlignment = Alignment.Center) {
-        // Beside the call button, so that the keypad grows no taller.
-        IconButton(onClick = onSpeedDial, modifier = Modifier.align(Alignment.CenterStart)) {
-            Icon(Icons.Rounded.Speed, contentDescription = stringResource(R.string.everyday_speed_title))
+        FilledTonalIconButton(
+            onClick = onSpeedDial,
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = 12.dp).size(56.dp),
+            shape = CircleShape,
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = scheme.surfaceContainerHigh,
+                contentColor = scheme.onSurface,
+            ),
+        ) {
+            Icon(
+                Icons.Rounded.Bolt,
+                contentDescription = stringResource(R.string.everyday_speed_title),
+                modifier = Modifier.size(26.dp),
+            )
         }
         ActionButton(
             text = stringResource(R.string.everyday_call),
             onClick = onClick,
-            modifier = Modifier.fillMaxWidth(0.66f),
+            modifier = Modifier.fillMaxWidth(0.56f),
             icon = Icons.Rounded.Call,
             style = ActionStyle.Call,
             size = sizes.call,
