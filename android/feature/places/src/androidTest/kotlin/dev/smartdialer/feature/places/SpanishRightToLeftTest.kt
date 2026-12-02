@@ -1,24 +1,24 @@
 package dev.smartdialer.feature.places
 
 import android.content.res.Configuration
-import android.view.ContextThemeWrapper
-import androidx.activity.ComponentActivity
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.LayoutDirection
+import androidx.compose.ui.test.Locales
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.then
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -40,15 +40,13 @@ import dev.smartdialer.ui.R as UiR
 @RunWith(AndroidJUnit4::class)
 class SpanishRightToLeftTest {
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = createComposeRule()
 
     private val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
 
-    private val locale = Locale.forLanguageTag("es-ES")
-
     private val spanish = InstrumentationRegistry.getInstrumentation().targetContext.let { context ->
         val configuration = Configuration(context.resources.configuration)
-        configuration.setLocale(locale)
+        configuration.setLocale(Locale.forLanguageTag("es-ES"))
         context.createConfigurationContext(configuration)
     }
 
@@ -58,21 +56,13 @@ class SpanishRightToLeftTest {
     fun show() {
         val harness = PageHarness()
         val navigator = harness.navigator(Destination.RecordingRules())
-        val activity = compose.activity
-        compose.runOnUiThread {
-            // The popup takes its context from the host view. Give that view Spanish resources.
-            val context = ContextThemeWrapper(activity, 0).apply {
-                applyOverrideConfiguration(Configuration().apply { setLocale(locale) })
+        compose.setContent {
+            DeviceConfigurationOverride(
+                DeviceConfigurationOverride.Locales(LocaleList("es-ES")) then
+                    DeviceConfigurationOverride.LayoutDirection(LayoutDirection.Rtl),
+            ) {
+                harness.Page(navigator)
             }
-            activity.setContentView(
-                ComposeView(context).apply {
-                    setContent {
-                        DeviceConfigurationOverride(DeviceConfigurationOverride.LayoutDirection(LayoutDirection.Rtl)) {
-                            harness.Page(navigator)
-                        }
-                    }
-                },
-            )
         }
     }
 
@@ -101,10 +91,10 @@ class SpanishRightToLeftTest {
         compose.onNodeWithText(spanish(R.string.places_rules_choice_everyone)).performScrollTo().performClick()
         compose.onNode(
             radio and hasText(spanish(R.string.places_rules_action_announce)),
-        ).assertIsDisplayed()
+        ).performScrollTo().assertIsDisplayed()
         compose.onNode(
             radio and hasText(spanish(R.string.places_rules_action_off)),
-        ).assertIsDisplayed()
+        ).performScrollTo().assertIsDisplayed()
         compose.onNode(radio and hasText(spanish(R.string.places_rules_action_quiet))).assertDoesNotExist()
     }
 
