@@ -35,6 +35,7 @@ data class Contact(
     override val numbers: List<PersonNumber> = emptyList(),
     val favorite: Boolean = false,
     val photo: FileRef? = null,
+    val emails: List<String> = emptyList(),
 ) : Person
 
 /** Someone who is not a contact. [name] is set only when an imported caller-name list has one. */

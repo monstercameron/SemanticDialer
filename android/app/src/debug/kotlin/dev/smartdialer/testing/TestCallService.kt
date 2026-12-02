@@ -107,17 +107,26 @@ class TestCall(val number: String?, val account: PhoneAccountHandle?, val outgoi
         if (refuseRtt) {
             sendRttInitiationFailure(Connection.RttModifyStatus.SESSION_MODIFY_REQUEST_REJECTED_BY_REMOTE)
         } else {
-            rttStream = rttTextStream
-            sendRttInitiationSuccess()
+            acceptRtt(rttTextStream)
         }
     }
 
     override fun handleRttUpgradeResponse(rttTextStream: Connection.RttTextStream?) {
         events += "respondRtt:${rttTextStream != null}"
-        if (rttTextStream != null) {
-            rttStream = rttTextStream
-            sendRttInitiationSuccess()
-        }
+        if (rttTextStream != null) acceptRtt(rttTextStream)
+    }
+
+    private fun acceptRtt(stream: Connection.RttTextStream) {
+        rttStream = stream
+        // Telecom publishes the dialer's RttCall when this property changes.
+        // The success callback alone does not set it on all Android releases.
+        connectionProperties = connectionProperties or Connection.PROPERTY_IS_RTT
+        sendRttInitiationSuccess()
+    }
+
+    override fun onStopRtt() {
+        rttStream = null
+        connectionProperties = connectionProperties and Connection.PROPERTY_IS_RTT.inv()
     }
 
     override fun onDisconnect() {

@@ -121,7 +121,7 @@ class GatedVoicemailTest {
         capability.value = CapabilityState.Paused(PauseReason.NotDefaultDialer, Fix.BecomeDefaultDialer)
         val block = VoicemailBlock.NotDefaultPhoneApp
 
-        assertEquals(VoicemailInbox(VoicemailState.Blocked(block)), gated.inbox(limit = 5).first())
+        assertEquals(VoicemailInbox(VoicemailState.Blocked(block), whole = false), gated.inbox(limit = 5).first())
         assertEquals(emptyList<VoiceMessage>(), gated.messages(limit = 5).first())
         assertEquals(null, gated.message(ID).first())
         assertEquals(VoicemailChange.Unavailable(block), gated.tryDelete(ID))

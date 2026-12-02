@@ -47,8 +47,8 @@ import kotlinx.coroutines.launch
 
 private const val TAG = "SmartDialerVoicemail"
 
-/** All of the phone's voicemail: no more than this is ever read. */
-private const val EVERY_VOICEMAIL = 1_000
+/** At most this many recent messages are watched for automatic transcription. */
+private const val RECENT_VOICEMAILS = 1_000
 
 private const val AFTER_INTERRUPTION_MILLIS = 2_000L
 
@@ -71,7 +71,8 @@ internal class VoicemailTranscriber(
         /** Null until read. */
         val saved: Map<MessageId, SavedVoicemailText>? = null,
         val automatic: Boolean = false,
-        val asked: Set<MessageId> = emptySet(),
+        /** Explicit requests can also name older messages outside the recent list. */
+        val asked: Map<MessageId, VoiceMessage> = emptyMap(),
         /** Those whose outcome could not be saved. They are left alone until asked for. */
         val unsaved: Set<MessageId> = emptySet(),
         /** The one being written down, and how far it is. */
@@ -107,10 +108,11 @@ internal class VoicemailTranscriber(
         scope.launch {
             val saved = store() ?: return@launch
             quietly {
+                val message = voicemail.message(id).first() ?: return@quietly
                 val entry = saved.texts().first()[id]
                 if (entry != null && entry.text == null) saved.save(entry.copy(attempts = 0, problem = null))
+                known.update { it.copy(asked = it.asked + (id to message), unsaved = it.unsaved - id) }
             }
-            known.update { it.copy(asked = it.asked + id, unsaved = it.unsaved - id) }
         }
     }
 
@@ -120,7 +122,7 @@ internal class VoicemailTranscriber(
         launch { automatic.catch { emit(false) }.collect { on -> known.update { it.copy(automatic = on) } } }
         launch { models.distinctUntilChanged().catch { }.collect { modelsAre(saved, it) } }
         launch {
-            voicemail.inbox(limit = EVERY_VOICEMAIL).catch { }.collect { inbox ->
+            voicemail.inbox(limit = RECENT_VOICEMAILS).catch { }.collect { inbox ->
                 // Before anything new is saved for what this list holds.
                 forgetGone(saved, inbox)
                 known.update { it.copy(inbox = inbox) }
@@ -144,8 +146,15 @@ internal class VoicemailTranscriber(
         }
     }
 
-    /** The newest voicemail waiting to be written down. */
-    private fun next(now: Known): VoiceMessage? = now.inbox?.messages.orEmpty().firstOrNull { message ->
+    private fun Known.candidates(): Sequence<VoiceMessage> {
+        val inbox = inbox ?: return emptySequence()
+        if (inbox.state is VoicemailState.Blocked) return emptySequence()
+        val olderRequests = if (inbox.whole) emptySequence() else asked.values.asSequence()
+        return (inbox.messages.asSequence() + olderRequests).distinctBy { it.id }
+    }
+
+    /** The next voicemail waiting to be written down. */
+    private fun next(now: Known): VoiceMessage? = now.candidates().firstOrNull { message ->
         val entry = now.entry(message)
         message.transcript.isNullOrBlank() &&
             message.audio != null &&
@@ -159,7 +168,7 @@ internal class VoicemailTranscriber(
 
     private fun statesOf(now: Known): Map<MessageId, VoicemailTranscription> {
         if (now.saved == null) return emptyMap()
-        return now.inbox?.messages.orEmpty()
+        return now.candidates()
             .filter { it.transcript.isNullOrBlank() }
             .associate { it.id to stateOf(now, it) }
     }
@@ -190,6 +199,11 @@ internal class VoicemailTranscriber(
     private suspend fun process(saved: VoicemailTextStore, message: VoiceMessage, before: SavedVoicemailText?) {
         val audio = message.audio ?: return
         try {
+            // Older requests can outlive the provider row read when the user asked for them.
+            if (message.id in known.value.asked && voicemail.confirmedMissing(message.id, message.receivedAt)) {
+                known.update { it.copy(asked = it.asked - message.id, unsaved = it.unsaved + message.id) }
+                return
+            }
             work(saved, audio, before ?: SavedVoicemailText(message.id, message.receivedAt))
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -235,7 +249,7 @@ internal class VoicemailTranscriber(
         }
         saved.save(entry.copy(text = heard, attempts = 0, problem = null))
         // Deleted while it was being saved: its words go too.
-        if (voicemail.inbox(limit = EVERY_VOICEMAIL).first().lacks(entry.id)) saved.delete(entry.id)
+        if (voicemail.confirmedMissing(entry.id, entry.receivedAt)) saved.delete(entry.id)
     }
 
     /** [work]'s result, or null when the voicemail [id] went while it ran, which stops it. */
@@ -285,13 +299,14 @@ internal class VoicemailTranscriber(
 
     /** Removes the words of voicemail that was deleted, here or by the app that provides it. */
     private suspend fun forgetGone(saved: VoicemailTextStore, inbox: VoicemailInbox) {
-        // A list that is not the whole of what the phone holds shows nothing to be gone.
-        if (inbox.state is VoicemailState.Blocked || !inbox.whole) return
+        if (inbox.state is VoicemailState.Blocked) return
         quietly {
             val there = inbox.messages.associate { it.id to it.receivedAt }
-            saved.texts().first().values
-                .filter { there[it.id] != it.receivedAt }
-                .forEach { saved.delete(it.id) }
+            for (entry in saved.texts().first().values) {
+                if (there[entry.id] == entry.receivedAt) continue
+                // A missing ID in a partial list needs a successful read of that specific row.
+                if (inbox.whole || voicemail.confirmedMissing(entry.id, entry.receivedAt)) saved.delete(entry.id)
+            }
         }
     }
 

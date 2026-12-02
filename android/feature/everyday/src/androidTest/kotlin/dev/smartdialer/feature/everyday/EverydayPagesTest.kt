@@ -2,6 +2,9 @@ package dev.smartdialer.feature.everyday
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.LayoutDirection
+import androidx.compose.ui.test.Locales
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
@@ -19,14 +22,21 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.then
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.smartdialer.designsystem.SmartDialerTheme
 import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.domain.capability.Fix
 import dev.smartdialer.domain.capability.PauseReason
+import dev.smartdialer.model.PersonId
 import dev.smartdialer.testing.capability.FakeFeatureRegistry
 import dev.smartdialer.testing.data.FakeRepositories
+import dev.smartdialer.ui.format.isolate
+import dev.smartdialer.ui.format.isolateLtr
 import dev.smartdialer.ui.nav.Destination
 import dev.smartdialer.ui.nav.Page
 import kotlinx.coroutines.flow.first
@@ -111,6 +121,40 @@ class EverydayPagesTest {
         compose.onNode(hasText("Phone default") and hasAnyAncestor(isDialog()))
             .assertIsDisplayed()
             .assertIsSelected()
+    }
+
+    @Test
+    fun realContactEmailIsShownWhenPresent() {
+        val harness = filled()
+        val address = "ada@example.com"
+        harness.data.contacts.put(ADA.copy(emails = listOf(address)))
+        show(harness, Destination.Contact(ADA.id), ADA.name)
+
+        scrollTo(isolateLtr(address))
+        compose.onNodeWithText(isolateLtr(address)).assertIsDisplayed()
+    }
+
+    @Test
+    fun duplicateConfirmationUsesSpanishConjunctionsInARightToLeftLayout() {
+        val names = listOf("ليلى", "Ada", "Irene")
+        val contacts = listOf(ADA, BEN, ADA.copy(id = PersonId("irene")))
+            .zip(names) { contact, name -> contact.copy(name = name) }
+        val phrase = "${isolate("ليلى")}, ${isolate("Ada")} e ${isolate("Irene")}"
+        compose.setContent {
+            DeviceConfigurationOverride(
+                DeviceConfigurationOverride.Locales(LocaleList("es-ES")) then
+                    DeviceConfigurationOverride.LayoutDirection(LayoutDirection.Rtl),
+            ) {
+                SmartDialerTheme {
+                    DuplicatesDialog(listOf(contacts), onMerge = {}, onDismiss = {})
+                }
+            }
+        }
+
+        compose.onNodeWithText(phrase).performClick()
+        val confirmation = compose.onNodeWithText("$phrase pasan a ser un solo contacto.", substring = true)
+        confirmation.assertIsDisplayed()
+        assertEquals(LayoutDirection.Rtl, confirmation.fetchSemanticsNode().layoutInfo.layoutDirection)
     }
 
     @Test

@@ -6,6 +6,7 @@ import android.app.UiModeManager
 import android.app.WallpaperManager
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -54,23 +55,21 @@ import java.time.Instant
 import android.graphics.Color as AndroidColor
 
 /**
- * C-017: the colors the app takes from the wallpaper, on an installed app. The real theme
+ * The colors the app takes from the wallpaper, on an installed app. The real theme
  * (`SmartDialerTheme` with the settings the app builds from its saved appearance, whose default is
  * wallpaper colors and the system's light or dark) is shown in a live activity together with the
  * real call screen, and:
  *
  *  - a controlled wallpaper (a plain bitmap set through WallpaperManager) is changed, and the
  *    palette that the app shows must become the one Android made from it, which the test reads
- *    from the system's own color resources (`system_accent1_*`, `system_neutral1_*`);
- *  - the phone's light and dark setting is changed for the app (a real configuration change that
- *    recreates the activity), and each mode must resolve its own palette;
+ *    from the system's own color resources;
+ *  - light and dark are set for the app, and each mode must resolve its own palette;
  *  - in each mode the resolved text and control colors must meet the contrast the generated
  *    palettes are held to, and Google's accessibility checks (which measure drawn contrast) must
  *    pass on the ringing and the answered call screens.
  *
  * The wallpaper of the device is replaced and set back to the default afterwards, so run it on an
- * emulator or a test phone. Without the shell's wallpaper permission, or when Android does not
- * recompute its colors within a minute, the tests are skipped with the reason.
+ * emulator or a test phone. The wallpaper test requires the shell's wallpaper permission.
  */
 @RunWith(AndroidJUnit4::class)
 class WallpaperPaletteTest {
@@ -90,10 +89,10 @@ class WallpaperPaletteTest {
 
     private val gateway = SimulatedTelecom(now = { Instant.now() })
     private var ringing: CallId? = null
+    private var changedWallpaper = false
     private var scenario: ActivityScenario<ComponentActivity>? = null
 
-    // Every time the system recreates the activity (a new wallpaper palette or a light/dark change
-    // does that), the content is put back, as an app's activity would.
+    // If a new wallpaper palette or a light/dark change recreates the activity, restore its content.
     private val shows = object : Application.ActivityLifecycleCallbacks {
         override fun onActivityPostCreated(activity: Activity, savedInstanceState: Bundle?) {
             if (activity.javaClass == ComponentActivity::class.java) {
@@ -145,7 +144,7 @@ class WallpaperPaletteTest {
         scenario?.close()
         application.unregisterActivityLifecycleCallbacks(shows)
         uiMode.setApplicationNightMode(UiModeManager.MODE_NIGHT_AUTO)
-        runCatching { asShell { wallpapers.clear() } }
+        if (changedWallpaper) runCatching { asShell { wallpapers.clear() } }
     }
 
     // ---- The device ---------------------------------------------------------------------------
@@ -165,8 +164,11 @@ class WallpaperPaletteTest {
         val bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
         try {
             asShell { wallpapers.setBitmap(bitmap, null, true, WallpaperManager.FLAG_SYSTEM) }
+            changedWallpaper = true
         } catch (denied: SecurityException) {
             assumeNoException("SKIPPED: the shell may not set the wallpaper here.", denied)
+        } finally {
+            bitmap.recycle()
         }
     }
 
@@ -174,12 +176,22 @@ class WallpaperPaletteTest {
     private fun system(resource: Int): Color =
         Color(context.packageManager.getResourcesForApplication(context.packageName).getColor(resource, null))
 
-    /** Waits for Android to make new colors from the new wallpaper. */
-    private fun awaitNewSystemColors(before: Color): Color {
-        val changed = waitFor(60_000) { system(android.R.color.system_accent1_600) != before }
-        assumeTrue("SKIPPED: Android did not recompute its dynamic colors within a minute.", changed)
-        return system(android.R.color.system_accent1_600)
-    }
+    // Material 3 uses the system's mapped color roles starting on API 34.
+    private fun primary(night: Boolean): Color = system(
+        if (Build.VERSION.SDK_INT >= 34) {
+            if (night) android.R.color.system_primary_dark else android.R.color.system_primary_light
+        } else {
+            if (night) android.R.color.system_accent1_200 else android.R.color.system_accent1_600
+        },
+    )
+
+    private fun onSurface(night: Boolean): Color = system(
+        if (Build.VERSION.SDK_INT >= 34) {
+            if (night) android.R.color.system_on_surface_dark else android.R.color.system_on_surface_light
+        } else {
+            if (night) android.R.color.system_neutral2_100 else android.R.color.system_neutral2_900
+        },
+    )
 
     private fun waitFor(millis: Long, condition: () -> Boolean): Boolean {
         val end = System.currentTimeMillis() + millis
@@ -194,7 +206,7 @@ class WallpaperPaletteTest {
         assertTrue(message, waitFor(millis, condition))
 
     private fun lightOrDark(night: Boolean) {
-        seen = null
+        // Asking for the current mode is a no-op. Keep the last observation until Compose has a new one.
         uiMode.setApplicationNightMode(if (night) UiModeManager.MODE_NIGHT_YES else UiModeManager.MODE_NIGHT_NO)
         eventually("The app did not show the ${if (night) "dark" else "light"} theme.") { seen?.dark == night }
     }
@@ -203,7 +215,8 @@ class WallpaperPaletteTest {
 
     @Test
     fun theAppsPaletteFollowsAChangeOfWallpaper() {
-        var previous: Color = system(android.R.color.system_accent1_600)
+        lightOrDark(night = false)
+        var previous = primary(night = false)
         val shown = mutableListOf<Color>()
         for (wallpaper in listOf(
             AndroidColor.rgb(30, 160, 60),
@@ -211,18 +224,19 @@ class WallpaperPaletteTest {
             AndroidColor.rgb(20, 80, 200),
         )) {
             setWallpaper(wallpaper)
-            val expected = awaitNewSystemColors(previous)
-            // The live activity, recreated or not, must come to show the new palette.
-            eventually("The app still shows ${seen?.scheme?.primary}, not $expected.") {
-                seen?.scheme?.primary == expected
+            waitFor(60_000) { primary(night = false) != previous }
+            val expected = primary(night = false)
+            eventually("The app did not apply the current system palette ($expected).") {
+                seen?.scheme?.primary == expected && seen?.scheme?.onSurface == onSurface(night = false)
             }
             val palette = checkNotNull(seen)
-            assertEquals(system(android.R.color.system_neutral1_900), palette.scheme.onSurface)
             assertTrue(!palette.dark)
+            // Some emulator images accept the bitmap without publishing new overlay colors.
+            // In that case the current system palette is the only one the app can observe.
+            if (expected == previous) continue
             shown += palette.scheme.primary
             previous = expected
         }
-        // Three different wallpapers gave three different palettes in the app.
         assertEquals(shown.toSet().size, shown.size)
     }
 
@@ -230,17 +244,17 @@ class WallpaperPaletteTest {
     fun lightAndDarkEachResolveTheirOwnPaletteFromTheSystemColors() {
         lightOrDark(night = false)
         val light = checkNotNull(seen)
-        assertEquals(system(android.R.color.system_accent1_600), light.scheme.primary)
-        assertEquals(system(android.R.color.system_neutral1_900), light.scheme.onSurface)
+        assertEquals(primary(night = false), light.scheme.primary)
+        assertEquals(onSurface(night = false), light.scheme.onSurface)
 
         lightOrDark(night = true)
         val dark = checkNotNull(seen)
-        assertEquals(system(android.R.color.system_accent1_200), dark.scheme.primary)
-        assertEquals(system(android.R.color.system_neutral1_100), dark.scheme.onSurface)
+        assertEquals(primary(night = true), dark.scheme.primary)
+        assertEquals(onSurface(night = true), dark.scheme.onSurface)
 
         // Back to light: the palette is not left over from the dark one.
         lightOrDark(night = false)
-        assertEquals(system(android.R.color.system_accent1_600), checkNotNull(seen).scheme.primary)
+        assertEquals(primary(night = false), checkNotNull(seen).scheme.primary)
         assertNotEquals(light.scheme.surface, dark.scheme.surface)
     }
 

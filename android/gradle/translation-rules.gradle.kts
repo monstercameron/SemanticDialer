@@ -1,5 +1,5 @@
-// Fails the build on text without a Spanish translation and on user interface text written into
-// code or layouts. docs/i18n-and-a11y.md section 2 has the rules. Applied by the root build file.
+// Fails the build on missing Spanish translations, hard-coded UI text and fixed comma joins in
+// UI modules. docs/i18n-and-a11y.md section 2 has the rules. Applied by the root build file.
 //   checkTranslations     checks the real sources; every check, assemble and bundle runs it
 //   testTranslationRules  proves the rules catch violations, using made-up sources
 //
@@ -80,6 +80,9 @@ object TranslationRules {
 
     private fun hasWords(literal: String) = template.replace(literal, " ").any { it.isLetter() }
 
+    // Catch default and explicit comma joins in UI modules. Machine strings can use i18n-ok.
+    private val commaList = Regex("""\bjoinToString\s*(?:\{|\(\s*(?:\)|(?:separator\s*=\s*)?",\s*"))""")
+
     /** The user interface text written into the Kotlin source [text]. */
     fun codeProblems(path: String, text: String): List<String> {
         val lines = text.lines()
@@ -88,7 +91,7 @@ object TranslationRules {
             val start = it.trimStart()
             if (start.startsWith("//") || start.startsWith("*") || start.startsWith("/*")) "" else it
         }
-        return sink.findAll(code).mapNotNull { match ->
+        val literals = sink.findAll(code).mapNotNull { match ->
             val (call, literal) = match.destructured
             // Animations are named for the tools in lower case, such as "key corner".
             val toolName = call.startsWith("label") && literal.firstOrNull()?.isLowerCase() == true
@@ -98,6 +101,13 @@ object TranslationRules {
                 hasWords(literal) && !toolName && !allowed
             }
         }.toList()
+        if (!path.startsWith("feature/") && !path.startsWith("core/ui/")) return literals
+        val lists = commaList.findAll(code).mapNotNull { match ->
+            val line = code.take(match.range.first).count { it == '\n' }
+            val allowed = (line - 1..line).any { lines.getOrNull(it)?.contains(MARKER) == true }
+            "$path:${line + 1}: use listText for a displayed list".takeUnless { allowed }
+        }
+        return literals + lists
     }
 
     private val attribute = Regex(
@@ -201,6 +211,12 @@ abstract class TestTranslationRules : DefaultTask() {
             """if (message == "x") send()""",
         )
         fine.forEach { expect(it, 0, code(it)) }
+
+        fun ui(source: String) = TranslationRules.codeProblems("feature/everyday/Contacts.kt", source)
+        expect("default comma join", 1, ui("Text(names.joinToString { it.name })"))
+        expect("explicit comma join", 1, ui("""Text(names.joinToString(", "))"""))
+        expect("localized list", 0, ui("Text(listText(names))"))
+        expect("stable key", 0, ui("// i18n-ok: item key\nitems(key = { ids.joinToString() })"))
         expect("a layout", 1, TranslationRules.xmlProblems("l.xml", """<TextView android:text="Hello" />"""))
         expect("a reference", 0, TranslationRules.xmlProblems("l.xml", """<TextView android:text="@string/a" />"""))
 

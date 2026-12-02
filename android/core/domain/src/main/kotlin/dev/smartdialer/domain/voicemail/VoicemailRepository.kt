@@ -6,6 +6,7 @@ import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.MessageId
 import dev.smartdialer.model.VoiceMessage
 import kotlinx.coroutines.flow.Flow
+import java.time.Instant
 
 private const val ID_PREFIX = "voicemail:"
 
@@ -24,8 +25,8 @@ data class VoicemailInbox(
     /** Each source's own report, to tell one SIM from another. */
     val sources: List<VoicemailSource> = emptyList(),
     /**
-     * False when the phone holds more voicemail than was read, so that one missing from [messages]
-     * is not known to be gone.
+     * Whether this read reached the end of the matching voicemail. On a partial or blocked read,
+     * absence from [messages] does not establish deletion.
      */
     val whole: Boolean = true,
 ) {
@@ -70,6 +71,9 @@ sealed interface VoicemailAudio {
 interface VoicemailRepository : MessageRepository {
     /** The state and the matching voicemails, now and after each change. */
     fun inbox(filter: MessageFilter = MessageFilter(), limit: Int): Flow<VoicemailInbox>
+
+    /** True only after a successful read establishes that this message is gone or its ID was reused. */
+    suspend fun confirmedMissing(id: MessageId, receivedAt: Instant): Boolean = false
 
     suspend fun tryMarkRead(id: MessageId): VoicemailChange
 

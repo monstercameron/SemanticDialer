@@ -2,7 +2,6 @@
 
 package dev.smartdialer.feature.places
 
-import android.icu.text.ListFormatter
 import android.icu.text.MeasureFormat
 import android.icu.util.Measure
 import android.icu.util.MeasureUnit
@@ -31,7 +30,7 @@ import dev.smartdialer.domain.location.LocationProblem
 import dev.smartdialer.model.ConsentAction
 import dev.smartdialer.model.PlaceKind
 import dev.smartdialer.model.RegionCode
-import dev.smartdialer.ui.format.isolate
+import dev.smartdialer.ui.format.listText
 import dev.smartdialer.ui.format.regionNameOrNull
 import java.time.LocalDate
 import java.time.YearMonth
@@ -96,10 +95,7 @@ internal fun regionName(code: RegionCode?): String =
 
 /** [texts] as one list in the way of the language, such as "A, B, and C". */
 @Composable
-internal fun listText(texts: List<String>): String {
-    val locale = currentLocale()
-    return ListFormatter.getInstance(locale).format(texts.map(::isolate))
-}
+internal fun listText(texts: List<String>): String = listText(texts, currentLocale(), isolateItems = true)
 
 /** [texts] as short facts about one thing, one after another. */
 @Composable

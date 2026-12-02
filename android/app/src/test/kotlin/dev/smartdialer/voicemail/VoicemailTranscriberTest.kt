@@ -42,6 +42,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
@@ -72,6 +73,8 @@ private class Phone : VoicemailRepository {
 
     /** False when the phone holds more than the list shows. */
     var whole = true
+    var directReadsWork = true
+    var unseen = emptyList<VoiceMessage>()
 
     fun put(vararg messages: VoiceMessage) {
         held.value = messages.sortedByDescending { it.receivedAt }
@@ -83,7 +86,12 @@ private class Phone : VoicemailRepository {
 
     override fun messages(filter: MessageFilter, limit: Int): Flow<List<VoiceMessage>> = held
 
-    override fun message(id: MessageId): Flow<VoiceMessage?> = held.map { all -> all.firstOrNull { it.id == id } }
+    override fun message(id: MessageId): Flow<VoiceMessage?> = held.map { all ->
+        (all + unseen).firstOrNull { it.id == id }
+    }
+
+    override suspend fun confirmedMissing(id: MessageId, receivedAt: Instant): Boolean =
+        directReadsWork && (held.value + unseen).none { it.id == id && it.receivedAt == receivedAt }
 
     override suspend fun markRead(id: MessageId) = error("Writing down never marks a message read.")
 
@@ -437,10 +445,43 @@ class VoicemailTranscriberTest {
 
         // An old voicemail past the newest page is missing from the list, not gone from the phone.
         phone.whole = false
+        phone.unseen = listOf(voicemail(FIRST, 100))
         phone.put(voicemail(SECOND, 200))
         runCurrent()
 
         assertEquals(setOf(FIRST, SECOND), texts.held.value.keys)
+    }
+
+    @Test
+    fun anExplicitRequestCanWriteDownAnOlderVoicemail() = runTest {
+        phone.whole = false
+        phone.unseen = listOf(voicemail(FIRST, 100))
+        phone.put(voicemail(SECOND, 200, words = "From the carrier"))
+        val transcriber = started()
+        assertTrue(engine.heard.isEmpty())
+
+        transcriber.writeDown(FIRST)
+        runCurrent()
+
+        assertEquals(listOf(sound(FIRST)), engine.heard.map { it.sides.single().file })
+        assertEquals("It is Ana, call me back.", words(FIRST))
+    }
+
+    @Test
+    fun aConfirmedDeletionRemovesWordsEvenWhenTheInboxIsFull() = runTest {
+        phone.put(voicemail(FIRST, 100))
+        started()
+
+        phone.whole = false
+        phone.directReadsWork = false
+        phone.put(voicemail(SECOND, 200))
+        runCurrent()
+        assertTrue(FIRST in texts.held.value)
+
+        phone.directReadsWork = true
+        phone.put(voicemail(SECOND, 300))
+        runCurrent()
+        assertFalse(FIRST in texts.held.value)
     }
 
     @Test

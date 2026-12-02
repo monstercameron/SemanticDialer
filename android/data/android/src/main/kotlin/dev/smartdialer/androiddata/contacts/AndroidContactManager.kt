@@ -2,6 +2,7 @@
 
 package dev.smartdialer.androiddata.contacts
 
+import android.provider.ContactsContract.CommonDataKinds.Email
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.ContactsContract.CommonDataKinds.Photo
 import android.provider.ContactsContract.CommonDataKinds.StructuredName
@@ -25,6 +26,7 @@ import dev.smartdialer.domain.data.ContactChangeResult
 import dev.smartdialer.domain.data.ContactDraft
 import dev.smartdialer.domain.data.ContactManager
 import dev.smartdialer.domain.data.ContactProblem
+import dev.smartdialer.domain.data.EditableEmail
 import dev.smartdialer.domain.data.EditableNumber
 import dev.smartdialer.domain.data.VcardExport
 import dev.smartdialer.domain.platform.AppDispatchers
@@ -115,6 +117,8 @@ private fun phoneType(kind: NumberKind) = when (kind) {
 private fun phoneValues(number: EditableNumber) =
     mapOf(Phone.NUMBER to number.number.trim(), Phone.TYPE to phoneType(number.kind), Phone.LABEL to null)
 
+private fun emailValues(email: EditableEmail) = mapOf(Email.ADDRESS to email.address.trim())
+
 /** The structured parts are emptied, so that Android takes the name apart again. */
 private fun nameValues(name: String) = mapOf(
     StructuredName.DISPLAY_NAME to name,
@@ -171,6 +175,11 @@ internal class AndroidContactManager(
                     rows = same.map { it.id },
                 )
             }
+
+        fun emails(): List<EditableEmail> = editable(Email.CONTENT_ITEM_TYPE)
+            .filter { !it.value.isNullOrBlank() }
+            .groupBy { it.value.orEmpty().trim() }
+            .map { (address, rows) -> EditableEmail(address, rows.map { it.id }) }
     }
 
     private fun stored(id: PersonId): Stored {
@@ -186,7 +195,7 @@ internal class AndroidContactManager(
     override suspend fun draft(id: PersonId): ContactDraft? = withContext(dispatchers.io) {
         try {
             val stored = stored(id)
-            ContactDraft(PersonId(stored.row.lookupKey), stored.row.name.orEmpty(), stored.numbers())
+            ContactDraft(PersonId(stored.row.lookupKey), stored.row.name.orEmpty(), stored.numbers(), stored.emails())
         } catch (stop: Stop) {
             null
         }
@@ -195,24 +204,32 @@ internal class AndroidContactManager(
     override suspend fun save(draft: ContactDraft): ContactChangeResult = change {
         val name = draft.name.trim()
         val numbers = draft.numbers.filter { it.number.isNotBlank() }
-        if (name.isEmpty() && numbers.isEmpty()) throw Stop(ContactProblem.Empty)
+        val emails = draft.emails.filter { it.address.isNotBlank() }
+        if (name.isEmpty() && numbers.isEmpty() && emails.isEmpty()) throw Stop(ContactProblem.Empty)
         val id = draft.id
-        if (id == null) create(name, numbers) else edit(id, name, draft.numbers)
+        if (id == null) {
+            create(name, numbers, emails)
+        } else {
+            edit(id, draft.copy(name = name, numbers = numbers, emails = emails))
+        }
     }
 
-    private fun create(name: String, numbers: List<EditableNumber>): PersonId? {
+    private fun create(name: String, numbers: List<EditableNumber>, emails: List<EditableEmail>): PersonId? {
         val changes = buildList {
             add(ContactChange.NewRawContact)
             if (name.isNotEmpty()) {
                 add(ContactChange.AddData(null, StructuredName.CONTENT_ITEM_TYPE, nameValues(name)))
             }
             numbers.forEach { add(ContactChange.AddData(null, Phone.CONTENT_ITEM_TYPE, phoneValues(it))) }
+            emails.forEach { add(ContactChange.AddData(null, Email.CONTENT_ITEM_TYPE, emailValues(it))) }
         }
         val raw = apply(changes) ?: return null
         return personOf(raw)
     }
 
-    private fun edit(id: PersonId, name: String, numbers: List<EditableNumber>): PersonId? {
+    private fun edit(id: PersonId, draft: ContactDraft): PersonId? {
+        val name = draft.name
+        val numbers = draft.numbers
         val stored = stored(id)
         val target = stored.target ?: throw Stop(ContactProblem.ReadOnly)
         val changes = mutableListOf<ContactChange>()
@@ -230,9 +247,9 @@ internal class AndroidContactManager(
 
         // Only entries this contact has now are touched, whatever the draft names.
         val now = stored.numbers()
-        val keptRows = numbers.filter { it.number.isNotBlank() }.flatMap { it.rows }.toSet()
+        val keptRows = numbers.flatMap { it.rows }.toSet()
         now.flatMap { it.rows }.filterNot(keptRows::contains).forEach { changes += ContactChange.RemoveData(it) }
-        for (number in numbers.filter { it.number.isNotBlank() }) {
+        for (number in numbers) {
             val before = now.firstOrNull { old -> old.rows.any { it in number.rows } }
             if (before == null) {
                 changes += ContactChange.AddData(target, Phone.CONTENT_ITEM_TYPE, phoneValues(number))
@@ -250,9 +267,28 @@ internal class AndroidContactManager(
                 before.rows.forEach { changes += ContactChange.ChangeData(it, values) }
             }
         }
+        val before = stored.emails().mapNotNull { email ->
+            val rows = email.rows.filter(draft.originalEmailRows::contains)
+            email.copy(rows = rows).takeIf { rows.isNotEmpty() }
+        }
+        changes += emailChanges(target, before, draft.emails)
         if (changes.isNotEmpty()) apply(changes)
         return personOf(target)
     }
+
+    private fun emailChanges(target: Long, before: List<EditableEmail>, after: List<EditableEmail>) =
+        buildList<ContactChange> {
+            val kept = after.flatMap { it.rows }.toSet()
+            before.flatMap { it.rows }.filterNot(kept::contains).forEach { add(ContactChange.RemoveData(it)) }
+            for (email in after) {
+                val old = before.firstOrNull { entry -> entry.rows.any { it in email.rows } }
+                if (old == null) {
+                    add(ContactChange.AddData(target, Email.CONTENT_ITEM_TYPE, emailValues(email)))
+                } else if (old.address != email.address.trim()) {
+                    old.rows.forEach { add(ContactChange.ChangeData(it, emailValues(email))) }
+                }
+            }
+        }
 
     override suspend fun merge(people: List<PersonId>): ContactChangeResult = change {
         gateway.blocker(Table.Contacts, write = true)?.let { throw Stop(problemOf(it)) }
@@ -345,6 +381,6 @@ internal class AndroidContactManager(
     }
 
     private companion object {
-        val EDITED = setOf(StructuredName.CONTENT_ITEM_TYPE, Phone.CONTENT_ITEM_TYPE)
+        val EDITED = setOf(StructuredName.CONTENT_ITEM_TYPE, Phone.CONTENT_ITEM_TYPE, Email.CONTENT_ITEM_TYPE)
     }
 }

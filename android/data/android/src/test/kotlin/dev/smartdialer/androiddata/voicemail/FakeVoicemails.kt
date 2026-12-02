@@ -21,6 +21,7 @@ internal class FakeVoicemails : VoicemailGateway {
     var block: VoicemailBlock? = null
 
     var voicemailsFail = false
+    val pageReads = mutableListOf<Int>()
     var statusesFail = false
     var writesFail = false
     var packages: Set<String>? = setOf(CARRIER)
@@ -105,11 +106,17 @@ internal class FakeVoicemails : VoicemailGateway {
 
     override fun blocker(write: Boolean): VoicemailBlock? = block
 
-    override fun <T : Any> voicemails(rowId: Long?, limit: Int, map: (Row) -> T?): DataResult<List<T>> {
+    override fun voicemails(rowId: Long?, limit: Int, before: VoicemailPosition?): DataResult<List<VoicemailRow>> {
+        if (rowId == null) pageReads += limit
         if (voicemailsFail) return DataResult.Unavailable(UnavailableReason.ProviderFailed)
-        val found = rows.filter { rowId == null || it[Voicemails._ID] == rowId }
-            .sortedByDescending { it[Voicemails.DATE] as Long }
-        return DataResult.Ready(found.take(limit).mapNotNull { map(Columns(it)) })
+        val found = rows.asSequence()
+            .filter { rowId == null || it[Voicemails._ID] == rowId }
+            .mapNotNull { voicemailRow(Columns(it)) }
+            .filter { before == null || it.position < before }
+            .sortedByDescending { it.position }
+            .take(limit)
+            .toList()
+        return DataResult.Ready(found)
     }
 
     override fun <T : Any> statuses(map: (Row) -> T?): DataResult<List<T>> = if (statusesFail) {

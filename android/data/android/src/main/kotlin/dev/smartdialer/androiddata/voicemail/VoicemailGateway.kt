@@ -14,10 +14,10 @@ internal interface VoicemailGateway {
     fun blocker(write: Boolean = false): VoicemailBlock?
 
     /**
-     * Voicemail rows, newest first, as [map] reads them; rows it gives null for are left out. Only
-     * the one numbered [rowId] when it is given. At most [limit] rows are looked at.
+     * At most [limit] rows, newest first, starting strictly before [before] if supplied.
+     * With [rowId], reads only that row.
      */
-    fun <T : Any> voicemails(rowId: Long?, limit: Int, map: (Row) -> T?): DataResult<List<T>>
+    fun voicemails(rowId: Long?, limit: Int, before: VoicemailPosition? = null): DataResult<List<VoicemailRow>>
 
     /** What the sources say about themselves. */
     fun <T : Any> statuses(map: (Row) -> T?): DataResult<List<T>>

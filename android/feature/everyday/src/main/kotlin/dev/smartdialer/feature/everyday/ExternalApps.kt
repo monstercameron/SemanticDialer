@@ -1,5 +1,4 @@
-// Writing texts, importing a file of contacts and editing the fields this app does not edit belong
-// to other apps; this only opens them.
+// Opens other apps to write messages, import contacts or edit additional contact fields.
 
 package dev.smartdialer.feature.everyday
 
@@ -40,6 +39,9 @@ internal fun intentFor(request: ExternalRequest): Intent = when (request) {
     // Built from parts, so that # in a number is not read as the start of a fragment.
     is ExternalRequest.SendText ->
         Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", request.number.raw, null))
+
+    is ExternalRequest.SendEmail ->
+        Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", request.address, null))
 
     is ExternalRequest.ImportContacts -> Intent(Intent.ACTION_VIEW).apply {
         setDataAndType(Uri.parse(request.document), VCARD_TYPE)

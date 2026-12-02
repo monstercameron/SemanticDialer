@@ -7,7 +7,6 @@
     <!-- Two short facts side by side. %1$s and %2$s, for example "Today" and "0:14". -->
     <string name="records_meta_pair">%1$s · %2$s</string>
     <!-- Between the items of a short list, such as tags in copied text. -->
-    <string name="records_list_separator">", "</string>
     <string name="records_hidden_number">Hidden number</string>
     <string name="records_sample_label">Sample data</string>
     <string name="records_loading_description">Loading</string>

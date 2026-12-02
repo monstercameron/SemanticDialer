@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.smartdialer.ui.format.listText
 
 enum class RingMode(val label: String) {
     Both(
@@ -71,10 +72,12 @@ class SoundStore {
     fun summaryFor(name: String): String {
         val mode = modeFor(name)
         if (mode == RingMode.Silent) return "Silent"
-        return listOfNotNull(
-            toneFor(name).name.takeIf { mode != RingMode.Vibrate },
-            "${patternFor(name).name} vibration".takeIf { mode != RingMode.Ring },
-        ).joinToString(" · ")
+        return listText(
+            listOfNotNull(
+                toneFor(name).name.takeIf { mode != RingMode.Vibrate },
+                "${patternFor(name).name} vibration".takeIf { mode != RingMode.Ring },
+            ),
+        )
     }
 
     fun savePattern(pattern: VibrationPattern) {

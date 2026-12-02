@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -37,6 +38,7 @@ import dev.smartdialer.ui.components.ActionSize
 import dev.smartdialer.ui.components.Avatar
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SegmentedGroup
+import dev.smartdialer.ui.format.listText
 import dev.smartdialer.ui.nav.Destination
 
 internal fun LazyListScope.notesItems(page: NotesPage) {
@@ -123,10 +125,8 @@ private fun SummarySection(page: NotesPage) {
 private fun SummaryGaps(page: NotesPage) {
     val unwritten = page.shown.unwritten
     if (unwritten.isEmpty() || page.shown.notes.originalSummary.isEmpty()) return
-    val separator = stringResource(R.string.records_list_separator)
-    Footnote(
-        pluralStringResource(R.plurals.records_summary_uncovered, unwritten.size, unwritten.joinToString(separator)),
-    )
+    val list = listText(unwritten.map(Int::toString), LocalConfiguration.current.locales[0])
+    Footnote(pluralStringResource(R.plurals.records_summary_uncovered, unwritten.size, list))
 }
 
 @Composable

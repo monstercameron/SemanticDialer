@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.ContextWrapper
 import android.content.Intent
 import android.telecom.Call
+import android.telecom.Connection
 import android.telecom.PhoneAccount
 import android.telecom.TelecomManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -54,7 +55,7 @@ class RttTelecomDeviceTest {
         onMain { connection.refuseRtt = false }
 
         send(id, CallAction.RequestRtt)
-        waitUntil("an active real-time text channel") { connection.rttStream != null && session(id)?.active == true }
+        awaitChannel(connection, id)
         assertEquals(2, connection.events.count { it == "startRtt" })
         exchange(connection, id, "hello from dialer", "hello from remote")
 
@@ -78,9 +79,8 @@ class RttTelecomDeviceTest {
         onMain { connection.sendRemoteRttRequest() }
         waitUntil("the new remote upgrade offer") { session(id)?.request != null }
         send(id, CallAction.AnswerRttRequest(true))
-        waitUntil("the accepted upgrade to open the channel") {
-            "respondRtt:true" in connection.events && session(id)?.active == true && connection.rttStream != null
-        }
+        waitUntil("the acceptance to reach the connection") { "respondRtt:true" in connection.events }
+        awaitChannel(connection, id)
         exchange(connection, id, "accepted here", "accepted there")
     }
 
@@ -138,6 +138,15 @@ class RttTelecomDeviceTest {
         send(callOf(number).id, CallAction.Answer)
         waitForState(number, CallState.Active)
         return connection
+    }
+
+    private fun awaitChannel(connection: TestCall, id: CallId) {
+        waitUntil("the ConnectionService to accept RTT") { connection.rttStream != null }
+        assertTrue(
+            "The fixture must publish the active RTT property to Telecom.",
+            onMain { connection.connectionProperties and Connection.PROPERTY_IS_RTT != 0 },
+        )
+        waitUntil("Telecom to open the app's real-time text channel") { session(id)?.active == true }
     }
 
     private fun session(id: CallId) = LiveCalls.board.rtt.value[id]

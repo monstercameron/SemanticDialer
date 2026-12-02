@@ -2,8 +2,10 @@
 
 package dev.smartdialer.androiddata.contacts
 
+import android.provider.ContactsContract.CommonDataKinds.Email
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.ContactsContract.Contacts
+import android.provider.ContactsContract.Data
 import android.provider.ContactsContract.PhoneLookup
 import dev.smartdialer.androiddata.DataResult
 import dev.smartdialer.androiddata.provider.PAGE_ROWS
@@ -78,6 +80,24 @@ internal fun phonesQuery(contactIds: List<Long>? = null) = ProviderQuery(
 internal fun ProviderGateway.readPhones(contactIds: List<Long>? = null): DataResult<List<PhoneRow>> =
     readEvery(phonesQuery(contactIds), Phone._ID, ::phoneRow)
 
+/** Email is a Data MIME type; its address lives in data1. */
+internal fun ProviderGateway.readEmails(contactIds: List<Long>? = null): DataResult<List<EmailRow>> {
+    val forContacts = contactIds?.let { " AND ${inClause(Data.CONTACT_ID, it.size)}" }.orEmpty()
+    val query = ProviderQuery(
+        Table.Data,
+        listOf(Data._ID, Data.CONTACT_ID, Email.ADDRESS),
+        limit = PAGE_ROWS,
+        selection = "${Data.MIMETYPE} = ?$forContacts",
+        args = listOf(Email.CONTENT_ITEM_TYPE) + contactIds.orEmpty().map(Long::toString),
+    )
+    return readEvery(query, Data._ID) { row ->
+        val id = row.number(Data.CONTACT_ID) ?: return@readEvery null
+        row.text(Email.ADDRESS)?.trim()?.takeIf { it.isNotEmpty() }?.let { EmailRow(id, it) }
+    }
+}
+
+internal data class EmailRow(val contactId: Long, val address: String)
+
 /** Android's search for who has [number], which gives lookup keys. */
 internal fun phoneLookupQuery(number: String) = ProviderQuery(
     Table.PhoneLookup(number),
@@ -140,10 +160,15 @@ internal data class StoredContact(val rowId: Long, val contact: Contact)
 /**
  * Puts contacts and their numbers together, ordered by name ignoring case. A person's main number
  * comes first, then the others as they were read. A contact without a name is known by its first
- * number, and one with neither is left out.
+ * number or email address. A row with none of these is left out.
  */
-internal fun assemble(contacts: List<ContactRow>, phones: List<PhoneRow>): List<StoredContact> {
+internal fun assemble(
+    contacts: List<ContactRow>,
+    phones: List<PhoneRow>,
+    emails: List<EmailRow>,
+): List<StoredContact> {
     val numbers = phones.groupBy { it.contactId }
+    val addresses = emails.groupBy({ it.contactId }, { it.address })
     val order = Collator.getInstance().apply { strength = Collator.SECONDARY }
     return contacts.mapNotNull { row ->
         // Several accounts often hold the same number.
@@ -151,10 +176,11 @@ internal fun assemble(contacts: List<ContactRow>, phones: List<PhoneRow>): List<
             .sortedByDescending { it.main }
             .map { it.number }
             .distinctBy { it.number.normalized() }
-        val name = row.name ?: own.firstOrNull()?.number?.raw ?: return@mapNotNull null
+        val email = addresses[row.rowId].orEmpty().distinct()
+        val name = row.name ?: own.firstOrNull()?.number?.raw ?: email.firstOrNull() ?: return@mapNotNull null
         StoredContact(
             row.rowId,
-            Contact(PersonId(row.lookupKey), name, own, row.starred, row.photo?.let(::FileRef)),
+            Contact(PersonId(row.lookupKey), name, own, row.starred, row.photo?.let(::FileRef), email),
         )
     }
         // Each name is worked on once, which matters with tens of thousands of them.

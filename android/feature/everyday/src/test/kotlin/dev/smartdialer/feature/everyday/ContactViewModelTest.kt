@@ -255,6 +255,21 @@ class ContactViewModelTest {
     }
 
     @Test
+    fun anEmailActionHandsOffAndTheSampleStaysInTheApp() = main.run {
+        val email = "ada@example.com"
+        val real = model(filledRepositories().repositories)
+        val sample = model(filledRepositories(DataOrigin.Sample).repositories)
+        val realEvents = events(real)
+        val sampleEvents = events(sample)
+
+        real.email(email)
+        sample.email(email)
+
+        assertEquals(listOf(PageEvent.External(ExternalRequest.SendEmail(email))), realEvents())
+        assertEquals(listOf(PageEvent.Say(R.string.everyday_not_enabled)), sampleEvents())
+    }
+
+    @Test
     fun aSamplePageMakesNoVideoCall() = main.run {
         val contact = model(filledRepositories(DataOrigin.Sample).repositories)
         val sent = events(contact)

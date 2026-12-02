@@ -22,6 +22,7 @@ import dev.smartdialer.domain.data.ContactChangeResult
 import dev.smartdialer.domain.data.ContactDraft
 import dev.smartdialer.domain.data.ContactManager
 import dev.smartdialer.domain.data.ContactProblem
+import dev.smartdialer.domain.data.EditableEmail
 import dev.smartdialer.domain.data.EditableNumber
 import dev.smartdialer.model.NumberKind
 import dev.smartdialer.model.PersonId
@@ -137,7 +138,7 @@ internal class ContactChanges(
     }
 }
 
-/** The editor of a name and its numbers. Other fields are left to the contacts app. */
+/** The editor of a name, phone numbers and email addresses. */
 @Composable
 internal fun ContactEditorDialog(
     draft: ContactDraft,
@@ -197,6 +198,27 @@ internal fun ContactEditorDialog(
                 }
                 TextButton(onClick = { onChange(draft.copy(numbers = draft.numbers + EditableNumber(""))) }) {
                     Text(stringResource(R.string.everyday_book_add_number))
+                }
+                draft.emails.forEachIndexed { index, entry ->
+                    OutlinedTextField(
+                        entry.address,
+                        { address ->
+                            val emails = draft.emails.toMutableList().apply { this[index] = entry.copy(address) }
+                            onChange(draft.copy(emails = emails))
+                        },
+                        Modifier.fillMaxWidth().padding(top = 12.dp),
+                        label = { Text(stringResource(R.string.everyday_contact_email)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        singleLine = true,
+                    )
+                    TextButton(
+                        onClick = {
+                            onChange(draft.copy(emails = draft.emails.filterIndexed { at, _ -> at != index }))
+                        },
+                    ) { Text(stringResource(R.string.everyday_book_remove_email)) }
+                }
+                TextButton(onClick = { onChange(draft.copy(emails = draft.emails + EditableEmail(""))) }) {
+                    Text(stringResource(R.string.everyday_book_add_email))
                 }
                 TextButton(onClick = onOtherApp) { Text(stringResource(R.string.everyday_book_other_app)) }
             }

@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.smartdialer.domain.voicemail.VoicemailTranscription
 import dev.smartdialer.feature.records.R
 import dev.smartdialer.feature.records.common.Footnote
 import dev.smartdialer.feature.records.common.Notice
@@ -35,7 +36,7 @@ import dev.smartdialer.feature.records.common.noticeText
 import dev.smartdialer.feature.records.common.rememberNow
 import dev.smartdialer.feature.records.player.PlayerCard
 import dev.smartdialer.feature.records.player.ProblemLine
-import dev.smartdialer.model.MessageId
+import dev.smartdialer.model.VoiceMessage
 import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.ActionSize
 import dev.smartdialer.ui.components.ActionStyle
@@ -73,7 +74,7 @@ internal fun MessageDetail(shown: Shown.One, viewModel: MessageViewModel, notice
                 )
             }
         }
-        if (shown.voicemail) VoicemailTextStatus(viewModel, message.id)
+        if (shown.voicemail && viewModel.canTranscribeVoicemail) VoicemailTextStatus(viewModel, message)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // A hidden number cannot be called or written to.
             ActionButton(
@@ -109,9 +110,13 @@ internal fun MessageDetail(shown: Shown.One, viewModel: MessageViewModel, notice
 
 /** How far writing down a voicemail that came without words is, and what can be asked. */
 @Composable
-private fun VoicemailTextStatus(viewModel: MessageViewModel, id: MessageId) {
+private fun VoicemailTextStatus(viewModel: MessageViewModel, message: VoiceMessage) {
     val states by viewModel.transcriptions.collectAsStateWithLifecycle()
-    val state = states[id] ?: return
+    val state = states[message.id] ?: when {
+        !message.transcript.isNullOrBlank() -> return
+        message.audio == null -> VoicemailTranscription.NoSound
+        else -> VoicemailTranscription.Offered
+    }
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
         StatusLine(voicemailTextLine(state), Modifier.fillMaxWidth())
         voicemailTextAction(state)?.let {

@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.smartdialer.domain.data.DataOrigin
@@ -27,6 +28,7 @@ import dev.smartdialer.model.Region
 import dev.smartdialer.model.RegionCode
 import dev.smartdialer.model.SimId
 import dev.smartdialer.ui.format.isolate
+import dev.smartdialer.ui.format.listText
 import dev.smartdialer.ui.format.rememberPhoneNumberFormat
 import dev.smartdialer.ui.format.rememberRegionNames
 import kotlinx.coroutines.Dispatchers
@@ -127,7 +129,7 @@ private fun MergeDialog(name: String, model: ContactViewModel, onDismiss: () -> 
             title = stringResource(R.string.everyday_book_merge_title),
             text = stringResource(
                 R.string.everyday_book_merge_text,
-                listOf(name, other.name).joinToString { isolate(it) },
+                listText(listOf(name, other.name), LocalConfiguration.current.locales[0], isolateItems = true),
             ),
             confirm = stringResource(R.string.everyday_book_merge),
             onConfirm = {

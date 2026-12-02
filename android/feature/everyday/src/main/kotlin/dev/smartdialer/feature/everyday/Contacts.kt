@@ -34,7 +34,7 @@ import dev.smartdialer.domain.data.followMerge
 import dev.smartdialer.model.Contact
 import dev.smartdialer.ui.components.Avatar
 import dev.smartdialer.ui.components.AvatarSubject
-import dev.smartdialer.ui.format.isolate
+import dev.smartdialer.ui.format.listText
 import dev.smartdialer.ui.format.rememberPhoneNumberFormat
 import dev.smartdialer.ui.nav.Destination
 import dev.smartdialer.ui.nav.LocalFeatures
@@ -83,14 +83,18 @@ private fun ContactsDialogs(model: ContactsViewModel) {
 
 /** Each group that may be one contact; merging one asks first. */
 @Composable
-private fun DuplicatesDialog(found: List<List<Contact>>?, onMerge: (List<Contact>) -> Unit, onDismiss: () -> Unit) {
+internal fun DuplicatesDialog(found: List<List<Contact>>?, onMerge: (List<Contact>) -> Unit, onDismiss: () -> Unit) {
     var chosen by remember { mutableStateOf<List<Contact>?>(null) }
     val numbers = rememberPhoneNumberFormat()
+    val locale = LocalConfiguration.current.locales[0]
     val group = chosen
     if (group != null) {
         ConfirmDialog(
             title = stringResource(R.string.everyday_book_merge_title),
-            text = stringResource(R.string.everyday_book_merge_text, group.joinToString { isolate(it.name) }),
+            text = stringResource(
+                R.string.everyday_book_merge_text,
+                listText(group.map { it.name }, locale, isolateItems = true),
+            ),
             confirm = stringResource(R.string.everyday_book_merge),
             onConfirm = { onMerge(group) },
             onDismiss = { chosen = null },
@@ -107,14 +111,13 @@ private fun DuplicatesDialog(found: List<List<Contact>>?, onMerge: (List<Contact
                 } else if (found.isEmpty()) {
                     item { Text(stringResource(R.string.everyday_book_no_duplicates)) }
                 }
+                // i18n-ok: a stable item key.
                 items(found.orEmpty(), key = { group -> group.joinToString { it.id.value } }) { same ->
+                    val phones = same.flatMap { it.numbers }.map { numbers.display(it.number) }.distinct()
                     DialogRow(
-                        same.joinToString { it.name },
+                        listText(same.map { it.name }, locale, isolateItems = true),
                         onClick = { chosen = same },
-                        supporting = same.flatMap { it.numbers }
-                            .map { numbers.display(it.number) }
-                            .distinct()
-                            .joinToString(),
+                        supporting = listText(phones, locale),
                     )
                 }
             }

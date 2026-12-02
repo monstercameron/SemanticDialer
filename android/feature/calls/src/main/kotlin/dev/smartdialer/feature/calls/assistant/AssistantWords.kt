@@ -3,6 +3,7 @@
 package dev.smartdialer.feature.calls.assistant
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import dev.smartdialer.domain.assistant.AssistantFailure
 import dev.smartdialer.domain.assistant.AssistantMode
@@ -17,6 +18,7 @@ import dev.smartdialer.domain.assistant.TypedStatus
 import dev.smartdialer.domain.capability.PauseReason
 import dev.smartdialer.feature.calls.R
 import dev.smartdialer.feature.calls.ui.reasonText
+import dev.smartdialer.ui.format.listText
 
 /** Why the assistant did not take the call of [state], or null when it did. */
 internal fun refusalOf(state: AssistantState?): NotStartedReason? {
@@ -130,7 +132,10 @@ internal fun typedStatusText(status: TypedStatus): String? = when (status) {
         TypedFailure.VoiceUnavailable -> stringResource(R.string.calls_typed_voice)
 
         is TypedFailure.UnsupportedWords ->
-            stringResource(R.string.calls_typed_words, reason.words.joinToString())
+            stringResource(
+                R.string.calls_typed_words,
+                listText(reason.words, LocalConfiguration.current.locales[0], isolateItems = true),
+            )
 
         TypedFailure.CallEnded -> stringResource(R.string.calls_typed_ended)
 

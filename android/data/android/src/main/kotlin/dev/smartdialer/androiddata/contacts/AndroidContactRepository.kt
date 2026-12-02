@@ -93,7 +93,7 @@ class AndroidContactRepository internal constructor(
             is DataResult.Ready -> read.value
             is DataResult.Unavailable -> return read
         }
-        return gateway.readPhones().map { assemble(contacts, it) }
+        return assembleRows(contacts)
     }
 
     private fun directories(): Flow<DataResult<Directory>> = signal.versions().map { directory() }
@@ -169,8 +169,15 @@ class AndroidContactRepository internal constructor(
             is DataResult.Unavailable -> return@withContext read
         }
         if (rows.isEmpty()) return@withContext DataResult.Ready(null)
-        gateway.readPhones(rows.map { it.rowId })
-            .map { assemble(rows, it).firstOrNull()?.contact }
+        assembleRows(rows, rows.map { it.rowId }).map { it.firstOrNull()?.contact }
+    }
+
+    private fun assembleRows(rows: List<ContactRow>, ids: List<Long>? = null): DataResult<List<StoredContact>> {
+        val phones = when (val read = gateway.readPhones(ids)) {
+            is DataResult.Ready -> read.value
+            is DataResult.Unavailable -> return read
+        }
+        return gateway.readEmails(ids).map { assemble(rows, phones, it) }
     }
 
     /** The lookup keys of those who have [number], trying each way of writing it in turn. */

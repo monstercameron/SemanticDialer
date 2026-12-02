@@ -18,11 +18,17 @@ data class EditableNumber(
     val rows: List<Long> = emptyList(),
 )
 
+/** One email address and its writable provider rows. */
+data class EditableEmail(val address: String, val rows: List<Long> = emptyList())
+
 /** A contact as it is being written. [id] is null for a new one. */
 data class ContactDraft(
     val id: PersonId? = null,
     val name: String = "",
     val numbers: List<EditableNumber> = emptyList(),
+    val emails: List<EditableEmail> = emptyList(),
+    /** Only rows seen when the editor opened may be removed or changed. */
+    val originalEmailRows: Set<Long> = emails.flatMap { it.rows }.toSet(),
 )
 
 /** Why the contacts were not changed. */
@@ -35,7 +41,7 @@ enum class ContactProblem {
     /** Everything about the contact belongs to an app or account that allows no changes. */
     ReadOnly,
 
-    /** There is no name and no number. */
+    /** There is no name, number or email address. */
     Empty,
 
     /** Android kept the contacts apart. */

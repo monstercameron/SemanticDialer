@@ -201,6 +201,8 @@ internal class ContactViewModel(
 
     fun message(number: PhoneNumber) = onThePhone(ExternalRequest.SendText(number))
 
+    fun email(address: String) = onThePhone(ExternalRequest.SendEmail(address))
+
     /** The SIM a call from this page goes out with, found as for an ordinary call. */
     private suspend fun outgoingSim(number: PhoneNumber, unknown: () -> Unit = {}): SimId? {
         val chosen = state.value.prefs?.sim

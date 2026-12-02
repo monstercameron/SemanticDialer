@@ -252,7 +252,9 @@
     <string name="everyday_book_no_permission">El permiso de contactos está desactivado para Smart Dialer.</string>
     <string name="everyday_book_not_found">Ese contacto ya no está.</string>
     <string name="everyday_book_read_only">Este contacto no se puede cambiar aquí. Ábrelo en la aplicación de contactos.</string>
-    <string name="everyday_book_empty">Escribe un nombre o un número.</string>
+    <string name="everyday_book_empty">Escribe un nombre, un número de teléfono o un correo electrónico.</string>
+    <string name="everyday_book_add_email">Añadir correo electrónico</string>
+    <string name="everyday_book_remove_email">Quitar correo electrónico</string>
     <string name="everyday_book_not_merged">Android ha mantenido separados estos contactos.</string>
     <string name="everyday_book_failed">No se pudieron cambiar los contactos.</string>
 

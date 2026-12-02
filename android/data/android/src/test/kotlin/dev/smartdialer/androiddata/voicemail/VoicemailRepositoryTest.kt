@@ -89,6 +89,53 @@ class VoicemailRepositoryTest {
     }
 
     @Test
+    fun pagesPastAThousandRowsEvenWhenDatesTieAndNewerRowsAreHidden() = runTest {
+        val first = phone.add(date = 1_000)
+        repeat(1_000) { phone.add(date = 1_000) }
+        repeat(VOICEMAIL_PAGE_ROWS) { phone.add(date = 2_000, source = "old.carrier") }
+        val repository = repository()
+
+        val newest = repository.now(limit = 20)
+        assertEquals(20, newest.messages.size)
+        assertFalse(newest.whole)
+        assertTrue(phone.pageReads.size <= 6)
+        assertTrue(phone.pageReads.all { it <= VOICEMAIL_PAGE_ROWS })
+
+        val expanded = repository.now(limit = 1_001)
+        assertTrue(expanded.whole)
+        val ids = expanded.messages.map { it.id }
+        assertEquals((1_001L downTo first).map(::voicemailId), ids)
+    }
+
+    @Test
+    fun aThousandVisibleRowsMakeAWholeInboxIfNoMoreMatch() = runTest {
+        repeat(1_000) { phone.add(date = it.toLong()) }
+        phone.add(date = 0, source = "old.carrier")
+
+        val inbox = repository().now(limit = 1_000)
+
+        assertEquals(1_000, inbox.messages.size)
+        assertTrue(inbox.whole)
+    }
+
+    @Test
+    fun looksUpAnOldRowBeforeDecidingItsTextCanGo() = runTest {
+        val old = phone.add(date = 1_000)
+        val date = Instant.ofEpochMilli(1_000)
+        val repository = repository()
+        val id = voicemailId(old)
+
+        assertFalse(repository.confirmedMissing(id, date))
+        phone.row(old)[Voicemails.SOURCE_PACKAGE] = "old.carrier"
+        assertFalse(repository.confirmedMissing(id, date))
+        phone.rows.remove(phone.row(old))
+        phone.voicemailsFail = true
+        assertFalse(repository.confirmedMissing(id, date))
+        phone.voicemailsFail = false
+        assertTrue(repository.confirmedMissing(id, date))
+    }
+
+    @Test
     fun saysThereIsNoSourceRatherThanAnEmptyWorkingList() = runTest {
         val inbox = repository().now()
         assertEquals(VoicemailInbox(VoicemailState.NoSource), inbox)
@@ -211,7 +258,7 @@ class VoicemailRepositoryTest {
         val id = voicemailId(1)
 
         val blocked = VoicemailBlock.NotDefaultPhoneApp
-        assertEquals(VoicemailInbox(VoicemailState.Blocked(blocked)), repository.now())
+        assertEquals(VoicemailInbox(VoicemailState.Blocked(blocked), whole = false), repository.now())
         assertNull(repository.message(id).first())
         assertEquals(VoicemailChange.Unavailable(blocked), repository.tryMarkRead(id))
         assertEquals(VoicemailChange.Unavailable(blocked), repository.tryDelete(id))

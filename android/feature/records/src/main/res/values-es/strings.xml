@@ -7,7 +7,6 @@
     <!-- Dos datos breves uno al lado del otro. %1$s y %2$s, por ejemplo "Hoy" y "0:14". -->
     <string name="records_meta_pair">%1$s · %2$s</string>
     <!-- Entre los elementos de una lista corta, como las etiquetas de un texto copiado. -->
-    <string name="records_list_separator">", "</string>
     <string name="records_hidden_number">Número oculto</string>
     <string name="records_sample_label">Datos de ejemplo</string>
     <string name="records_loading_description">Cargando</string>

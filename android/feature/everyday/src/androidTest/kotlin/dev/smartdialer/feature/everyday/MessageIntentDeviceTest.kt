@@ -67,6 +67,17 @@ class MessageIntentDeviceTest {
     }
 
     @Test
+    fun anEmailRequestOnlyOpensAComposerForTheExactAddress() {
+        val address = "ada+notes#today@example.com"
+        val intent = intentFor(ExternalRequest.SendEmail(address))
+
+        assertEquals(Intent.ACTION_SENDTO, intent.action)
+        assertEquals("mailto", intent.data?.scheme)
+        assertEquals(address, intent.data?.schemeSpecificPart)
+        assertEquals(null, intent.data?.fragment)
+    }
+
+    @Test
     fun aNumberWithAHashKeepsItsEndInTheAddress() {
         takeTextsTo("5550195#2")
 

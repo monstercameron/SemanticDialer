@@ -25,6 +25,7 @@ import dev.smartdialer.androiddata.AndroidData
 import dev.smartdialer.domain.data.ContactChangeResult
 import dev.smartdialer.domain.data.ContactDraft
 import dev.smartdialer.domain.data.ContactProblem
+import dev.smartdialer.domain.data.EditableEmail
 import dev.smartdialer.domain.data.EditableNumber
 import dev.smartdialer.domain.data.VcardExport
 import dev.smartdialer.domain.data.followMerge
@@ -32,6 +33,7 @@ import dev.smartdialer.domain.export.HistoryCall
 import dev.smartdialer.domain.export.HistoryKind
 import dev.smartdialer.domain.export.HistoryPresentation
 import dev.smartdialer.domain.export.HistoryRestore
+import dev.smartdialer.model.Contact
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.settings.phoneStores
@@ -182,11 +184,17 @@ class ProviderWriteDeviceTest {
         assumeTrue("The vCard round trip requires an empty address book.", empty)
         allowDocuments()
         val name = name("Round-trip vCard")
+        val email = "round-trip@example.com"
         val file = docs.create("$token.vcf")
         runBlocking {
             AndroidData(context, graph.dispatchers).use { phone ->
                 val manager = phone.contacts.manager
-                person(manager.save(ContactDraft(name = name, numbers = listOf(EditableNumber(FIRST)))))
+                val draft = ContactDraft(
+                    name = name,
+                    numbers = listOf(EditableNumber(FIRST)),
+                    emails = listOf(EditableEmail(email)),
+                )
+                person(manager.save(draft))
                 assertEquals(VcardExport.Written(contacts = 1, skipped = 0), manager.exportVcard(file.toString()))
                 val vcard = docs.read(file).decodeToString()
                 assertTrue("Export omitted the vCard.", "BEGIN:VCARD" in vcard && "END:VCARD" in vcard)
@@ -197,6 +205,10 @@ class ProviderWriteDeviceTest {
                         line.startsWith("TEL") &&
                             PhoneDevice.digits(line.substringAfter(':')) == PhoneDevice.digits(FIRST)
                     },
+                )
+                assertTrue(
+                    "Export omitted the email address.",
+                    vcard.lineSequence().any { it.startsWith("EMAIL") && it.substringAfter(':') == email },
                 )
                 deleteRaw(rawIds(name).single())
             }
@@ -224,6 +236,7 @@ class ProviderWriteDeviceTest {
                 val imported = phone.contacts.lookup(PhoneNumber(FIRST))
                 assertNotNull(imported)
                 assertEquals(name, imported?.name)
+                assertEquals(listOf(email), (imported as Contact).emails)
             }
         }
     }

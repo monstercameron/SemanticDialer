@@ -1,6 +1,7 @@
 package dev.smartdialer.androiddata
 
 import android.provider.CallLog.Calls
+import android.provider.ContactsContract.CommonDataKinds.Email
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.ContactsContract.CommonDataKinds.Photo
 import android.provider.ContactsContract.Contacts
@@ -173,6 +174,9 @@ internal class FakeProvider : ProviderGateway {
         announce(calls = false)
         return row
     }
+
+    fun addEmail(raw: Long, address: String, readOnly: Boolean = false): Long =
+        addField(raw, Email.CONTENT_ITEM_TYPE, address, Email.TYPE_OTHER, readOnly)
 
     fun addPhone(contactRow: Long, number: String, type: Int = Phone.TYPE_OTHER) {
         phones += mutableMapOf(
@@ -368,6 +372,7 @@ internal class FakeProvider : ProviderGateway {
         if (into == from) return
         rawContacts.filter { it[RawContacts.CONTACT_ID] == from }.forEach { it[RawContacts.CONTACT_ID] = into }
         phones.filter { it[Phone.CONTACT_ID] == from }.forEach { it[Phone.CONTACT_ID] = into }
+        fields.filter { it[Data.CONTACT_ID] == from }.forEach { it[Data.CONTACT_ID] = into }
         val old = contacts.single { it[Contacts._ID] == from }
         movedKeys[old[Contacts.LOOKUP_KEY] as String] =
             contacts.single { it[Contacts._ID] == into }[Contacts.LOOKUP_KEY] as String

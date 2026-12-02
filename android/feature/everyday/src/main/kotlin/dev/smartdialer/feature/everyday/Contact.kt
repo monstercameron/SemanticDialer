@@ -50,6 +50,7 @@ import dev.smartdialer.ui.components.AvatarSubject
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SegmentedGroup
 import dev.smartdialer.ui.format.isolate
+import dev.smartdialer.ui.format.isolateLtr
 import dev.smartdialer.ui.format.rememberPhoneNumberFormat
 import dev.smartdialer.ui.nav.Destination
 import dev.smartdialer.ui.nav.LocalFeatures
@@ -279,14 +280,14 @@ private fun LazyListScope.details(person: Person, state: ContactState, model: Co
                     modifier = Modifier.clickLabel(stringResource(R.string.everyday_call_action, isolate(shown))),
                 )
             }
-            val name = person.name
-            // The contacts do not give email addresses yet; the sample shows an invented one.
-            if (origin == DataOrigin.Sample && person is Contact && name != null) {
+            val emails = (person as? Contact)?.emails.orEmpty()
+            emails.forEach { address ->
                 ListRow(
-                    // i18n-ok: an invented address.
-                    "${name.substringBefore(' ').lowercase(Locale.ROOT)}@example.com",
+                    isolateLtr(address),
                     supporting = stringResource(R.string.everyday_contact_email),
                     icon = Icons.Rounded.Mail,
+                    modifier = Modifier.clickLabel(stringResource(R.string.everyday_contact_email)),
+                    onClick = { model.email(address) },
                 )
             }
         }

@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import dev.smartdialer.feature.records.R
 import dev.smartdialer.model.ConsentRecord
 import dev.smartdialer.model.Speaker
+import dev.smartdialer.ui.format.listText
 import dev.smartdialer.ui.nav.LocalTimeSource
 import java.time.Duration
 import java.time.format.DateTimeFormatter
@@ -121,10 +122,7 @@ private fun exportWords(
     where = resources.getString(R.string.records_export_where),
     transcript = resources.getString(R.string.records_export_transcript),
     place = { resources.getString(R.string.records_export_place, it) },
-    tags = {
-        val separator = resources.getString(R.string.records_list_separator)
-        resources.getString(R.string.records_export_tags, it.joinToString(separator))
-    },
+    tags = { resources.getString(R.string.records_export_tags, listText(it, resources.configuration.locales[0])) },
     consent = { record: ConsentRecord ->
         resources.getString(
             R.string.records_export_consent,

@@ -68,7 +68,11 @@ class ContactsTest {
             ContactRow(4, "x", null, starred = false, photo = null),
         )
         fun number(row: Long, raw: String) = PhoneRow(row, PersonNumber(PhoneNumber(raw)))
-        val all = assemble(rows, listOf(number(1, "415 555 0112"), number(1, "(415) 555-0112"), number(3, "911")))
+        val all = assemble(
+            rows,
+            listOf(number(1, "415 555 0112"), number(1, "(415) 555-0112"), number(3, "911")),
+            emptyList(),
+        )
         // Accented names sort among the others, a nameless contact shows its number, and one with
         // neither is left out.
         assertEquals(listOf("911", "émile", "Zed"), all.map { it.contact.name })

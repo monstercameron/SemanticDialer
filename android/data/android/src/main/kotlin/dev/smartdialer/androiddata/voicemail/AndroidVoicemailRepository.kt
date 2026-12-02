@@ -22,6 +22,8 @@ import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.MessageId
 import dev.smartdialer.model.MessageOrigin
 import dev.smartdialer.model.VoiceMessage
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -38,6 +40,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Duration
+import java.time.Instant
 
 /** How long a source is given to fetch a voicemail's sound. */
 internal val FETCH_TIMEOUT: Duration = Duration.ofSeconds(30)
@@ -67,8 +70,8 @@ class AndroidVoicemailRepository internal constructor(
     override fun inbox(filter: MessageFilter, limit: Int): Flow<VoicemailInbox> =
         combine(versions(), contacts.changes()) { _, _ -> }
             .conflate()
+            // Even an unchanged prefix can mean that a voicemail farther back was deleted.
             .map { withContext(dispatchers.io) { load(filter, limit) } }
-            .distinctUntilChanged()
 
     override fun messages(filter: MessageFilter, limit: Int): Flow<List<VoiceMessage>> = if (!filter.wantsVoicemail()) {
         flowOf(emptyList())
@@ -93,37 +96,47 @@ class AndroidVoicemailRepository internal constructor(
     private suspend fun load(filter: MessageFilter, limit: Int): VoicemailInbox {
         gateway.blocker()?.let { return blocked(it) }
         val current = gateway.visualVoicemailPackages()
+        val messages = mutableListOf<VoiceMessage>()
+        val wanted = if (filter.wantsVoicemail()) limit.coerceAtLeast(0) else 0
+        val matcher = if (wanted > 0) contacts.matcher() else null
+        var hasRows = false
         var whole = true
-        val rows = when (val read = gateway.voicemails(null, MAX_VOICEMAILS, ::voicemailRow)) {
-            is DataResult.Ready -> {
-                // As many as may be read: there may be more, and one not seen is not known to be gone.
-                whole = read.value.size < MAX_VOICEMAILS
-                read.value.filter { it.isShown(current) }
+        var before: VoicemailPosition? = null
+        pages@ while (true) {
+            currentCoroutineContext().ensureActive()
+            // Once the requested list is full, look for one more visible match to prove it was cut short.
+            val remaining = wanted - messages.size
+            val pageSize = if (remaining in 1 until VOICEMAIL_PAGE_ROWS) remaining + 1 else VOICEMAIL_PAGE_ROWS
+            val page = when (val read = gateway.voicemails(null, pageSize, before)) {
+                is DataResult.Ready -> read.value
+                is DataResult.Unavailable -> return blocked(read.reason.block())
             }
-
-            is DataResult.Unavailable -> return blocked(read.reason.block())
+            for (row in page) {
+                val previous = before
+                if (previous != null && row.position >= previous) return blocked(VoicemailBlock.SystemError)
+                before = row.position
+                if (!row.isShown(current)) continue
+                hasRows = true
+                val message = row.message { matcher?.personFor(it) }
+                if (filter.person != null && matcher != null && message.party.personId != filter.person) continue
+                if (messages.size == wanted) {
+                    whole = false
+                    break@pages
+                }
+                messages += message
+            }
+            if (page.size < pageSize) break
         }
         val sources = when (val read = gateway.statuses(::statusRow)) {
             is DataResult.Ready -> read.value.mapNotNull { it.report(current) }
 
             // Without the reports it is not known that there is no source.
-            is DataResult.Unavailable -> if (rows.isEmpty()) return blocked(read.reason.block()) else emptyList()
+            is DataResult.Unavailable -> if (!hasRows) return blocked(read.reason.block()) else emptyList()
         }
-        val matcher = contacts.matcher()
-        val messages = if (!filter.wantsVoicemail()) {
-            emptyList()
-        } else {
-            rows.asSequence()
-                .sortedByDescending { it.date }
-                .map { it.message(matcher::personFor) }
-                .filter { filter.person == null || it.party.personId == filter.person }
-                .take(limit.coerceAtLeast(0))
-                .toList()
-        }
-        return VoicemailInbox(voicemailState(sources, rows.isNotEmpty()), messages, sources, whole)
+        return VoicemailInbox(voicemailState(sources, hasRows), messages, sources, whole)
     }
 
-    private fun blocked(block: VoicemailBlock) = VoicemailInbox(VoicemailState.Blocked(block))
+    private fun blocked(block: VoicemailBlock) = VoicemailInbox(VoicemailState.Blocked(block), whole = false)
 
     private fun UnavailableReason.block(): VoicemailBlock = when (this) {
         is UnavailableReason.PermissionMissing -> VoicemailBlock.PermissionMissing(permission)
@@ -139,15 +152,26 @@ class AndroidVoicemailRepository internal constructor(
         data class Blocked(val block: VoicemailBlock) : Found
     }
 
-    private fun find(rowId: Long): Found {
+    private fun find(rowId: Long, visibleOnly: Boolean = true): Found {
         gateway.blocker()?.let { return Found.Blocked(it) }
-        return when (val read = gateway.voicemails(rowId, 1, ::voicemailRow)) {
+        return when (val read = gateway.voicemails(rowId, 1)) {
             is DataResult.Ready -> read.value.firstOrNull()
-                ?.takeIf { it.isShown(gateway.visualVoicemailPackages()) }
+                ?.takeIf { !visibleOnly || it.isShown(gateway.visualVoicemailPackages()) }
                 ?.let(Found::Row)
                 ?: Found.Nothing
 
             is DataResult.Unavailable -> Found.Blocked(read.reason.block())
+        }
+    }
+
+    override suspend fun confirmedMissing(id: MessageId, receivedAt: Instant): Boolean {
+        val rowId = id.voicemailRow ?: return false
+        return withContext(dispatchers.io) {
+            when (val found = find(rowId, visibleOnly = false)) {
+                Found.Nothing -> true
+                is Found.Row -> found.row.isDeleted || Instant.ofEpochMilli(found.row.date ?: 0L) != receivedAt
+                is Found.Blocked -> false
+            }
         }
     }
 

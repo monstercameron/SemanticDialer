@@ -36,10 +36,18 @@ internal class AndroidVoicemailGateway(private val context: Context) : Voicemail
         return if (allowed) null else VoicemailBlock.NotDefaultPhoneApp
     }
 
-    override fun <T : Any> voicemails(rowId: Long?, limit: Int, map: (Row) -> T?): DataResult<List<T>> {
+    override fun voicemails(rowId: Long?, limit: Int, before: VoicemailPosition?): DataResult<List<VoicemailRow>> {
         val address = if (rowId == null) Voicemails.CONTENT_URI else voicemailUri(rowId)
+        val date = Voicemails.DATE
+        val id = Voicemails._ID
+        val selection = when {
+            before == null -> null
+            before.date == null -> "$date IS NULL AND $id < ?"
+            else -> "($date < ? OR ($date = ? AND $id < ?) OR $date IS NULL)"
+        }
+        val args = before?.let { listOfNotNull(it.date, it.date, it.rowId).map(Long::toString).toTypedArray() }
         // The provider is strict about the sort order, so the limit is applied while reading.
-        return read(address, VOICEMAIL_COLUMNS, "${Voicemails.DATE} DESC", limit, map)
+        return read(address, VOICEMAIL_COLUMNS, "$date DESC, $id DESC", limit, ::voicemailRow, selection, args)
     }
 
     override fun <T : Any> statuses(map: (Row) -> T?): DataResult<List<T>> =
@@ -51,10 +59,12 @@ internal class AndroidVoicemailGateway(private val context: Context) : Voicemail
         sort: String?,
         limit: Int,
         map: (Row) -> T?,
+        selection: String? = null,
+        args: Array<String>? = null,
     ): DataResult<List<T>> {
         if (blocker() != null) return DataResult.Unavailable(missing(write = false))
         return try {
-            resolver.query(address, columns, null, null, sort)?.use { rows ->
+            resolver.query(address, columns, selection, args, sort)?.use { rows ->
                 val row = CursorRow(rows)
                 val found = mutableListOf<T>()
                 var seen = 0

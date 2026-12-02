@@ -1,5 +1,6 @@
 package dev.smartdialer.androiddata
 
+import android.provider.ContactsContract.CommonDataKinds.Email
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.ContactsContract.CommonDataKinds.Photo
 import android.provider.ContactsContract.CommonDataKinds.StructuredName
@@ -15,6 +16,7 @@ import dev.smartdialer.androiddata.provider.Table
 import dev.smartdialer.domain.data.ContactChangeResult
 import dev.smartdialer.domain.data.ContactDraft
 import dev.smartdialer.domain.data.ContactProblem
+import dev.smartdialer.domain.data.EditableEmail
 import dev.smartdialer.domain.data.EditableNumber
 import dev.smartdialer.domain.data.VcardExport
 import dev.smartdialer.model.Contact
@@ -23,6 +25,7 @@ import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PersonNumber
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.testing.platform.testAppDispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -133,6 +136,60 @@ class ContactManagerTest {
             phone.applied.filterIsInstance<ContactChange.RemoveData>(),
         )
         assertEquals(mine, phone.applied.filterIsInstance<ContactChange.AddData>().single().rawContact)
+    }
+
+    @Test
+    fun emailRowsAreDisplayedAndOnlyWritableAddressesAreEdited() = runTest {
+        val ada = PersonId("ada")
+        val row = add(ada.value, "Ada", "4155550112")
+        val ben = PersonId("ben")
+        val benRaw = phone.addRaw(add(ben.value, "Ben", "4155550100"))
+        phone.addField(benRaw, StructuredName.CONTENT_ITEM_TYPE, "Ben")
+        val raw = phone.addRaw(row)
+        val first = phone.addEmail(raw, "ada@example.com")
+        phone.addEmail(raw, "ada@example.com")
+        val removed = phone.addEmail(raw, "old@example.com")
+        val fixed = phone.addEmail(raw, "work@example.com", readOnly = true)
+        val directory = AndroidContactRepository(phone, testAppDispatchers(testScheduler))
+        val manager = directory.manager
+
+        assertEquals(
+            listOf("ada@example.com", "old@example.com", "work@example.com"),
+            (directory.person(ada).first() as Contact).emails,
+        )
+        assertEquals(emptyList<String>(), (directory.person(ben).first() as Contact).emails)
+
+        val draft = checkNotNull(manager.draft(ada))
+        assertEquals(listOf("ada@example.com", "old@example.com"), draft.emails.map { it.address })
+        phone.addEmail(raw, "concurrent@example.com")
+        val changed = draft.emails.first().copy(address = " new@example.com ")
+        assertEquals(
+            ContactChangeResult.Done(ada),
+            manager.save(draft.copy(emails = listOf(changed, EditableEmail("other@example.com", listOf(fixed))))),
+        )
+        assertEquals(
+            listOf("new@example.com", "work@example.com", "concurrent@example.com", "other@example.com"),
+            (directory.person(ada).first() as Contact).emails,
+        )
+        val updates = phone.applied.filterIsInstance<ContactChange.ChangeData>()
+        assertEquals(changed.rows, updates.map { it.rowId })
+        assertEquals(mapOf(Email.ADDRESS to "new@example.com"), updates.first { it.rowId == first }.values)
+        assertEquals(
+            listOf(ContactChange.RemoveData(removed)),
+            phone.applied.filterIsInstance<ContactChange.RemoveData>(),
+        )
+    }
+
+    @Test
+    fun aContactCanBeCreatedWithJustAnEmailAddress() = runTest {
+        val email = EditableEmail(" person@example.com ")
+        val directory = AndroidContactRepository(phone, testAppDispatchers(testScheduler))
+        val result = directory.manager.save(ContactDraft(emails = listOf(email))) as ContactChangeResult.Done
+
+        val saved = directory.person(checkNotNull(result.person)).first() as Contact
+        assertEquals(listOf("person@example.com"), saved.emails)
+        assertEquals("person@example.com", saved.name)
+        assertEquals(Email.CONTENT_ITEM_TYPE, phone.applied.filterIsInstance<ContactChange.AddData>().single().mimeType)
     }
 
     @Test

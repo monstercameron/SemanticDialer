@@ -30,6 +30,7 @@ import dev.smartdialer.ui.data.SampleTime
 import java.time.Duration
 import java.time.Instant
 import java.time.temporal.TemporalAdjusters
+import java.util.Locale
 
 /** A call in the history. [place] is a place key; its name is looked up when the call is read. */
 internal data class SeedCall(val entry: CallEntry, val place: String? = null)
@@ -88,6 +89,7 @@ internal fun sampleSeed(time: TimeSource): SampleSeed {
             it.name,
             listOf(PersonNumber(PhoneNumber(it.number), NumberKind.Mobile)),
             it.favorite,
+            emails = listOf("${it.name.substringBefore(' ').lowercase(Locale.ROOT)}@example.com"),
         )
     }
 

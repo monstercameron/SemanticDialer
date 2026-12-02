@@ -1,5 +1,6 @@
 package dev.smartdialer.feature.calls
 
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
@@ -8,6 +9,8 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
+import androidx.compose.ui.test.LayoutDirection
+import androidx.compose.ui.test.Locales
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
@@ -23,11 +26,17 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.then
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.smartdialer.designsystem.SmartDialerTheme
+import dev.smartdialer.domain.assistant.TypedFailure
+import dev.smartdialer.domain.assistant.TypedStatus
 import dev.smartdialer.domain.platform.SystemTimeSource
+import dev.smartdialer.feature.calls.assistant.typedStatusText
 import dev.smartdialer.feature.calls.recording.RecordingUi
 import dev.smartdialer.feature.calls.state.AudioView
 import dev.smartdialer.feature.calls.state.CallTitle
@@ -44,6 +53,7 @@ import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallState
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.SimId
+import dev.smartdialer.ui.format.isolate
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -86,6 +96,23 @@ class CallScreensTest {
     private fun check() {
         compose.enableAccessibilityChecks()
         compose.onRoot().tryPerformAccessibilityChecks()
+    }
+
+    @Test
+    fun unsupportedWordsUseTheAppsLanguageInARightToLeftLayout() {
+        val words = TypedFailure.UnsupportedWords(listOf("ليلى", "uno", "tres"))
+        compose.setContent {
+            DeviceConfigurationOverride(
+                DeviceConfigurationOverride.Locales(LocaleList("es-ES")) then
+                    DeviceConfigurationOverride.LayoutDirection(LayoutDirection.Rtl),
+            ) {
+                Text(checkNotNull(typedStatusText(TypedStatus.Failed(words))))
+            }
+        }
+
+        val expected = "No se dijo: la voz no puede decir ${isolate("ليلى")}, ${isolate("uno")} y ${isolate("tres")}"
+        val message = compose.onNodeWithText(expected).assertIsDisplayed()
+        assertEquals(LayoutDirection.Rtl, message.fetchSemanticsNode().layoutInfo.layoutDirection)
     }
 
     @Test

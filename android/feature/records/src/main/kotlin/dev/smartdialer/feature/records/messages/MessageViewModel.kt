@@ -86,6 +86,8 @@ internal class MessageViewModel(
     private val voicemail: VoicemailRepository? = null,
     private val transcripts: VoicemailTranscripts? = null,
 ) : ViewModel() {
+    val canTranscribeVoicemail = transcripts != null
+
     /** How far writing down each voicemail that came without words is. */
     val transcriptions: StateFlow<Map<MessageId, VoicemailTranscription>> =
         transcripts?.states ?: MutableStateFlow(emptyMap())

@@ -28,6 +28,9 @@ internal sealed interface ExternalRequest {
     /** A text to [number], written and sent in the messaging app. */
     data class SendText(val number: PhoneNumber) : ExternalRequest
 
+    /** An email to compose in the user's mail app. */
+    data class SendEmail(val address: String) : ExternalRequest
+
     /** The vCard file the user picked, for the contacts app to import. */
     data class ImportContacts(val document: String) : ExternalRequest
 }

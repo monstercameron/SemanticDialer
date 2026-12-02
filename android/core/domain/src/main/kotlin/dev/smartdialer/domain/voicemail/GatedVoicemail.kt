@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
+import java.time.Instant
 
 /** How long an action waits to learn whether voicemail may be used. */
 private const val CHECK_MILLIS = 5_000L
@@ -62,7 +63,7 @@ class GatedVoicemail(
             // Nothing is claimed before it is known.
             Gate.Checking -> emptyFlow()
 
-            is Gate.Closed -> flowOf(VoicemailInbox(VoicemailState.Blocked(gate.block)))
+            is Gate.Closed -> flowOf(VoicemailInbox(VoicemailState.Blocked(gate.block), whole = false))
         }
     }
 
@@ -97,6 +98,9 @@ class GatedVoicemail(
     override suspend fun delete(id: MessageId) {
         tryDelete(id)
     }
+
+    override suspend fun confirmedMissing(id: MessageId, receivedAt: Instant): Boolean =
+        blocked() == null && source().confirmedMissing(id, receivedAt)
 
     override suspend fun tryMarkRead(id: MessageId): VoicemailChange =
         blocked()?.let(VoicemailChange::Unavailable) ?: source().tryMarkRead(id)

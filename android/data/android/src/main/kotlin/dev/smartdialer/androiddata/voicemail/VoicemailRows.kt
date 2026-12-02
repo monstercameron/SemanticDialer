@@ -19,8 +19,8 @@ import dev.smartdialer.model.VoiceMessage
 import java.time.Duration
 import java.time.Instant
 
-/** The most voicemails read. Carrier mailboxes hold far fewer. */
-internal const val MAX_VOICEMAILS = 1_000
+/** The most provider rows held at once while looking for the requested messages. */
+internal const val VOICEMAIL_PAGE_ROWS = 100
 
 /** The most source reports read. */
 internal const val MAX_STATUSES = 50
@@ -64,10 +64,14 @@ internal fun audioRef(rowId: Long): FileRef = FileRef("$REFERENCE_PREFIX$rowId")
 internal fun rowOf(audio: FileRef): Long? =
     audio.value.takeIf { it.startsWith(REFERENCE_PREFIX) }?.removePrefix(REFERENCE_PREFIX)?.toLongOrNull()
 
+internal data class VoicemailPosition(val date: Long?, val rowId: Long) : Comparable<VoicemailPosition> {
+    override fun compareTo(other: VoicemailPosition): Int = compareValuesBy(this, other, { it.date }, { it.rowId })
+}
+
 internal data class VoicemailRow(
     val rowId: Long,
     val number: String,
-    val date: Long,
+    val date: Long?,
     val seconds: Long,
     val isRead: Boolean,
     val hasContent: Boolean,
@@ -76,21 +80,25 @@ internal data class VoicemailRow(
     val source: String?,
     val isOmtp: Boolean,
     val isDeleted: Boolean,
-)
+) {
+    val position get() = VoicemailPosition(date, rowId)
+}
 
-internal fun voicemailRow(row: Row): VoicemailRow? = VoicemailRow(
-    rowId = row.number(Voicemails._ID) ?: return null,
-    number = row.text(Voicemails.NUMBER).orEmpty(),
-    date = row.number(Voicemails.DATE) ?: 0L,
-    seconds = row.number(Voicemails.DURATION) ?: 0L,
-    isRead = row.number(Voicemails.IS_READ) == 1L,
-    hasContent = row.number(Voicemails.HAS_CONTENT) == 1L,
-    mimeType = row.text(Voicemails.MIME_TYPE),
-    transcript = row.text(Voicemails.TRANSCRIPTION)?.takeIf { it.isNotBlank() },
-    source = row.text(Voicemails.SOURCE_PACKAGE)?.takeIf { it.isNotEmpty() },
-    isOmtp = row.number(Voicemails.IS_OMTP_VOICEMAIL) == 1L,
-    isDeleted = row.number(Voicemails.DELETED) == 1L,
-)
+internal fun voicemailRow(row: Row): VoicemailRow? {
+    return VoicemailRow(
+        rowId = row.number(Voicemails._ID) ?: return null,
+        number = row.text(Voicemails.NUMBER).orEmpty(),
+        date = row.number(Voicemails.DATE),
+        seconds = row.number(Voicemails.DURATION) ?: 0L,
+        isRead = row.number(Voicemails.IS_READ) == 1L,
+        hasContent = row.number(Voicemails.HAS_CONTENT) == 1L,
+        mimeType = row.text(Voicemails.MIME_TYPE),
+        transcript = row.text(Voicemails.TRANSCRIPTION)?.takeIf { it.isNotBlank() },
+        source = row.text(Voicemails.SOURCE_PACKAGE)?.takeIf { it.isNotEmpty() },
+        isOmtp = row.number(Voicemails.IS_OMTP_VOICEMAIL) == 1L,
+        isDeleted = row.number(Voicemails.DELETED) == 1L,
+    )
+}
 
 /**
  * Whether to list this voicemail: not one deleted and waiting for its source to remove it, and,
@@ -106,7 +114,7 @@ internal fun VoicemailRow.message(personFor: (PhoneNumber) -> PersonId?): VoiceM
     return VoiceMessage(
         id = voicemailId(rowId),
         party = shown?.let { Party.Known(it, personFor(it)) } ?: Party.Hidden,
-        receivedAt = Instant.ofEpochMilli(date),
+        receivedAt = Instant.ofEpochMilli(date ?: 0L),
         duration = Duration.ofSeconds(seconds.coerceAtLeast(0)),
         origin = MessageOrigin.CarrierVoicemail,
         unread = !isRead,
