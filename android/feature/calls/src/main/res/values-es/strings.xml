@@ -317,6 +317,12 @@
     <!-- Live captions -->
     <string name="calls_captions">Subtítulos</string>
     <string name="calls_captions_title">Subtítulos en vivo</string>
+    <string name="calls_captions_listening">Escuchando…</string>
+    <string name="calls_captions_not_saved_badge">No se guarda</string>
+    <string name="calls_captions_saved_badge">Guardado</string>
+    <string name="calls_captions_controls_description">Mostrar controles de llamada</string>
+    <string name="calls_captions_expand_description">Ampliar subtítulos en vivo</string>
+    <string name="calls_captions_close_description">Desactivar subtítulos</string>
     <string name="calls_captions_line">%1$s: %2$s</string>
     <string name="calls_captions_waiting">Esperando para empezar.</string>
     <string name="calls_captions_telling">Se le está dando el aviso de grabación. Los subtítulos empiezan después, si sigue en la línea.</string>

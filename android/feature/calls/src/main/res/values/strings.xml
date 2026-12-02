@@ -320,6 +320,12 @@
     <!-- Live captions -->
     <string name="calls_captions">Captions</string>
     <string name="calls_captions_title">Live captions</string>
+    <string name="calls_captions_listening">Listening…</string>
+    <string name="calls_captions_not_saved_badge">Not saved</string>
+    <string name="calls_captions_saved_badge">Saved</string>
+    <string name="calls_captions_controls_description">Show call controls</string>
+    <string name="calls_captions_expand_description">Expand live captions</string>
+    <string name="calls_captions_close_description">Turn off captions</string>
     <string name="calls_captions_line">%1$s: %2$s</string>
     <string name="calls_captions_waiting">Waiting to start.</string>
     <string name="calls_captions_telling">Telling them with the recording notice. Captions start after it, if they stay on the line.</string>

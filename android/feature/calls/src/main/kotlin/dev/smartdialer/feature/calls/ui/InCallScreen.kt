@@ -6,6 +6,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -40,6 +45,26 @@ internal fun InCallScreen(
 ) {
     val notice = rememberNotice()
     val recording = view.recording
+    val captionsOn = captions?.on == true
+    var showAllControls by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(captionsOn) {
+        if (!captionsOn) showAllControls = false
+    }
+
+    if (captions != null && captionsOn && !showAllControls && !extras.noteOpen) {
+        ExpandedCaptionsScreen(
+            view = view,
+            call = call,
+            actions = actions,
+            captions = captions,
+            extras = extras,
+            onKeypad = onKeypad,
+            onShowAllControls = { showAllControls = true },
+            modifier = modifier,
+        )
+        return
+    }
+
     val controls = inCallControls(view, call, actions, extras, onKeypad, notYet = notice::show)
     CallSurface(modifier) {
         CallLayout(
@@ -49,8 +74,8 @@ internal fun InCallScreen(
                 Spacer(Modifier.height(if (size.tight) 4.dp else 16.dp))
                 val picture = extras.picture
                 val side = size.avatar(140.dp, asking = recording == RecordingUi.Telling)
-                if (captions?.on == true) {
-                    CaptionsPanel(captions, call, size)
+                if (captions != null && captionsOn) {
+                    CaptionsPanel(captions, call, size, onExpand = { showAllControls = false })
                 } else if (picture != null) {
                     SmallPortrait(picture, side)
                 } else {

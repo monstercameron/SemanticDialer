@@ -1,10 +1,19 @@
 package dev.smartdialer.feature.calls.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Translate
@@ -156,20 +165,37 @@ internal fun TranslationState(state: CallTranslation) {
 @Composable
 internal fun TranslatedLine(translation: Translation, language: Language) {
     val colors = MaterialTheme.colorScheme
-    if (translation is Translation.Done) {
-        Text(
-            translation.text,
-            // So that a screen reader says it in its own language.
-            style = MaterialTheme.typography.titleLarge.copy(localeList = LocaleList(language.tag)),
-            color = colors.primary,
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp)
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            Modifier
+                .width(3.dp)
+                .fillMaxHeight()
+                .background(
+                    if (translation is Translation.Done) colors.primary else colors.outlineVariant,
+                    RoundedCornerShape(2.dp),
+                ),
         )
-    } else {
-        Text(
-            translationText(translation),
-            style = MaterialTheme.typography.bodyMedium,
-            fontStyle = FontStyle.Italic,
-            color = colors.onSurfaceVariant,
-        )
+        if (translation is Translation.Done) {
+            Text(
+                translation.text,
+                // So that a screen reader says it in its own language.
+                style = MaterialTheme.typography.titleLarge.copy(localeList = LocaleList(language.tag)),
+                color = colors.primary,
+            )
+        } else {
+            Text(
+                translationText(translation),
+                style = MaterialTheme.typography.bodyMedium,
+                fontStyle = FontStyle.Italic,
+                color = colors.onSurfaceVariant,
+            )
+        }
     }
 }
 

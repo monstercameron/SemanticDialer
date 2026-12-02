@@ -2,23 +2,49 @@
 
 package dev.smartdialer.feature.calls.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.CallEnd
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ClosedCaption
+import androidx.compose.material.icons.rounded.Dialpad
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MicOff
+import androidx.compose.material.icons.rounded.OpenInFull
+import androidx.compose.material.icons.rounded.RadioButtonChecked
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,15 +53,22 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.smartdialer.designsystem.LocalCallColors
 import dev.smartdialer.domain.translation.CallTranslation
 import dev.smartdialer.domain.translation.Language
@@ -46,7 +79,12 @@ import dev.smartdialer.feature.calls.R
 import dev.smartdialer.feature.calls.captions.CaptionsUi
 import dev.smartdialer.feature.calls.preview.firstName
 import dev.smartdialer.feature.calls.recording.RecordingPause
+import dev.smartdialer.feature.calls.recording.RecordingUi
+import dev.smartdialer.feature.calls.recording.canToggle
+import dev.smartdialer.feature.calls.recording.isRunning
+import dev.smartdialer.feature.calls.state.CallActions
 import dev.smartdialer.feature.calls.state.CallerView
+import dev.smartdialer.feature.calls.state.CallsView
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.LineId
 import dev.smartdialer.model.Speaker
@@ -54,6 +92,7 @@ import dev.smartdialer.model.TranscriptLine
 import dev.smartdialer.ui.a11y.Announcement
 import dev.smartdialer.ui.a11y.announceChanges
 import dev.smartdialer.ui.components.ToggleControl
+import dev.smartdialer.ui.fold.offHinge
 import dev.smartdialer.ui.format.isolate
 import kotlinx.coroutines.flow.StateFlow
 
@@ -87,21 +126,328 @@ internal fun CaptionsButton(captions: CaptionsView) {
 }
 
 /**
- * The captions of [call], which stay on the call screen while they are on: what they are doing,
- * whether anything is kept, and the latest words in large text. A screen reader hears the state when
- * it changes and each finished line of the other person.
+ * Full-screen Live Captions mode for an active call: compact caller header, a spacious
+ * full-height captions canvas, collapsible translation controls, and a sleek one-row call dock.
  */
 @Composable
-internal fun CaptionsPanel(captions: CaptionsView, call: CallerView, size: CallSize, modifier: Modifier = Modifier) {
+internal fun ExpandedCaptionsScreen(
+    view: CallsView,
+    call: CallerView,
+    actions: CallActions,
+    captions: CaptionsView,
+    extras: CallExtras,
+    onKeypad: () -> Unit,
+    onShowAllControls: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val all by captions.words.collectAsState()
     val words = all[call.id] ?: LiveCallWords()
     val colors = MaterialTheme.colorScheme
     val them = firstName(call.title)?.let { isolate(it) } ?: stringResource(R.string.calls_transcript_caller)
+    val translationView = captions.translation
+    val translationActive = translationView?.state != null
+    var showTranslation by rememberSaveable { mutableStateOf(false) }
+    val translationVisible = showTranslation || translationActive
+
+    CallSurface(modifier) {
+        Box(Modifier.fillMaxSize().offHinge(), contentAlignment = Alignment.TopCenter) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 600.dp)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CaptionsTopHeader(
+                    call = call,
+                    ui = captions.ui,
+                    hasTranslation = translationView != null,
+                    translationOpen = translationVisible,
+                    onToggleTranslation = { showTranslation = !translationVisible },
+                    onShowAllControls = onShowAllControls,
+                    onCloseCaptions = captions.onToggle,
+                )
+
+                if (translationView != null) {
+                    AnimatedVisibility(
+                        visible = translationVisible,
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut(),
+                    ) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(22.dp),
+                            color = colors.surfaceContainerHigh,
+                            contentColor = colors.onSurface,
+                        ) {
+                            Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                                TranslationControls(translationView)
+                            }
+                        }
+                    }
+                }
+
+                // Spacious, full-height captions canvas
+                CaptionsCanvas(
+                    ui = captions.ui,
+                    words = words,
+                    them = them,
+                    translation = translationView?.state,
+                    expanded = true,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
+
+                // Preserve legal recording notice visibility if recording is actively telling/on
+                val recording = view.recording
+                if (recording == RecordingUi.Telling || recording is RecordingUi.On || recording is RecordingUi.CutShort) {
+                    RecordingCard(recording, CallSize(360.dp, 800.dp), extras.onRecordingRules)
+                }
+
+                // Sleek bottom call dock
+                CaptionsCallDock(
+                    view = view,
+                    call = call,
+                    actions = actions,
+                    onKeypad = onKeypad,
+                )
+            }
+        }
+    }
+
+    // Screen-reader announcements for finalized lines and translations
+    val latest = words.lines.lastOrNull { it.speaker != Speaker.Me && it.id !in words.unfinished }
+    Announcement(if (latest == null) "" else lineText(latest, them))
+    Announcement(latestTranslation(words.lines, translationView?.state))
+}
+
+@Composable
+private fun CaptionsTopHeader(
+    call: CallerView,
+    ui: CaptionsUi,
+    hasTranslation: Boolean,
+    translationOpen: Boolean,
+    onToggleTranslation: () -> Unit,
+    onShowAllControls: () -> Unit,
+    onCloseCaptions: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val active = ui as? CaptionsUi.On
+    val saved = active?.recording == true
+
+    Row(
+        Modifier.fillMaxWidth().padding(top = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                titleText(call.title),
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (active != null) {
+                    val dotColor = if (saved) colors.error else LocalCallColors.current.call
+                    Box(Modifier.size(8.dp).background(dotColor, CircleShape))
+                }
+                val status = callStatus(call, withSim = true)
+                Text(
+                    status.shown,
+                    Modifier.semantics { contentDescription = status.spoken },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (saved) colors.errorContainer else colors.surfaceContainerHigh,
+                ) {
+                    Text(
+                        stringResource(
+                            if (saved) R.string.calls_captions_saved_badge else R.string.calls_captions_not_saved_badge,
+                        ),
+                        Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (saved) colors.onErrorContainer else colors.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        if (hasTranslation) {
+            FilledTonalIconToggleButton(
+                checked = translationOpen,
+                onCheckedChange = { onToggleTranslation() },
+                colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
+                    containerColor = colors.surfaceContainerHigh,
+                    contentColor = colors.onSurface,
+                    checkedContainerColor = colors.primaryContainer,
+                    checkedContentColor = colors.onPrimaryContainer,
+                ),
+            ) {
+                Icon(
+                    Icons.Rounded.Translate,
+                    contentDescription = stringResource(R.string.calls_translation_title),
+                )
+            }
+        }
+        FilledTonalIconButton(
+            onClick = onShowAllControls,
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = colors.surfaceContainerHigh,
+                contentColor = colors.onSurface,
+            ),
+        ) {
+            Icon(
+                Icons.Rounded.Apps,
+                contentDescription = stringResource(R.string.calls_captions_controls_description),
+            )
+        }
+        FilledTonalIconButton(
+            onClick = onCloseCaptions,
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = colors.surfaceContainerHigh,
+                contentColor = colors.onSurface,
+            ),
+        ) {
+            Icon(
+                Icons.Rounded.Close,
+                contentDescription = stringResource(R.string.calls_captions_close_description),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CaptionsCallDock(
+    view: CallsView,
+    call: CallerView,
+    actions: CallActions,
+    onKeypad: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val audio = view.audio
+    val recording = view.recording
+    val toggleColors = IconButtonDefaults.filledTonalIconToggleButtonColors(
+        containerColor = colors.surfaceContainerHigh,
+        contentColor = colors.onSurface,
+        checkedContainerColor = colors.secondaryContainer,
+        checkedContentColor = colors.onSecondaryContainer,
+    )
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(32.dp),
+        color = colors.surfaceContainer,
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FilledTonalIconToggleButton(
+                checked = audio.muted,
+                onCheckedChange = { actions.toggleMute() },
+                modifier = Modifier.size(54.dp),
+                colors = toggleColors,
+            ) {
+                Icon(
+                    if (audio.muted) Icons.Rounded.MicOff else Icons.Rounded.Mic,
+                    contentDescription = stringResource(R.string.calls_control_mute),
+                )
+            }
+            FilledTonalIconToggleButton(
+                checked = audio.speakerOn,
+                onCheckedChange = { actions.toggleSpeaker() },
+                enabled = audio.speakerTarget != null,
+                modifier = Modifier.size(54.dp),
+                colors = toggleColors,
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.VolumeUp,
+                    contentDescription = stringResource(R.string.calls_control_speaker),
+                )
+            }
+            FilledTonalIconButton(
+                onClick = onKeypad,
+                modifier = Modifier.size(54.dp),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = colors.surfaceContainerHigh,
+                    contentColor = colors.onSurface,
+                ),
+            ) {
+                Icon(
+                    Icons.Rounded.Dialpad,
+                    contentDescription = stringResource(R.string.calls_control_keypad),
+                )
+            }
+            FilledTonalIconToggleButton(
+                checked = recording.isRunning,
+                onCheckedChange = { actions.toggleRecording(call.id) },
+                enabled = recording.canToggle,
+                modifier = Modifier.size(54.dp),
+                colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
+                    containerColor = colors.surfaceContainerHigh,
+                    contentColor = colors.onSurface,
+                    checkedContainerColor = colors.errorContainer,
+                    checkedContentColor = colors.onErrorContainer,
+                ),
+            ) {
+                Icon(
+                    Icons.Rounded.RadioButtonChecked,
+                    contentDescription = stringResource(R.string.calls_control_record),
+                )
+            }
+            FilledIconButton(
+                onClick = { actions.end(call.id) },
+                modifier = Modifier.size(width = 72.dp, height = 54.dp),
+                shape = CircleShape,
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = colors.error,
+                    contentColor = colors.onError,
+                ),
+            ) {
+                Icon(
+                    Icons.Rounded.CallEnd,
+                    contentDescription = stringResource(R.string.calls_end),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Compact captions card used on the keypad screen, two-calls screen, or when the user temporarily
+ * switches back to the full 8-button control grid while keeping captions active.
+ */
+@Composable
+internal fun CaptionsPanel(
+    captions: CaptionsView,
+    call: CallerView,
+    size: CallSize,
+    modifier: Modifier = Modifier,
+    onExpand: (() -> Unit)? = null,
+) {
+    val all by captions.words.collectAsState()
+    val words = all[call.id] ?: LiveCallWords()
+    val colors = MaterialTheme.colorScheme
+    val them = firstName(call.title)?.let { isolate(it) } ?: stringResource(R.string.calls_transcript_caller)
+    val translationView = captions.translation
+    var showTranslation by rememberSaveable { mutableStateOf(false) }
+    val translationVisible = showTranslation || translationView?.state != null
+
     Surface(
         modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         color = colors.surfaceBright,
         contentColor = colors.onSurface,
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.25f)),
     ) {
         Column(
             Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -114,51 +460,301 @@ internal fun CaptionsPanel(captions: CaptionsView, call: CallerView, size: CallS
             ) {
                 val active = captions.ui as? CaptionsUi.On
                 if (active != null) {
-                    val dotColor = if (active.recording) {
-                        colors.error
-                    } else {
-                        LocalCallColors.current.call
-                    }
+                    val dotColor = if (active.recording) colors.error else LocalCallColors.current.call
                     Box(Modifier.size(8.dp).background(dotColor, CircleShape))
                 }
                 Text(
                     stringResource(R.string.calls_captions_title),
-                    Modifier.semantics { heading() },
+                    Modifier.weight(1f).semantics { heading() },
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                 )
-            }
-            Column(Modifier.announceChanges().semantics(mergeDescendants = true) {}) {
-                Text(statusText(captions.ui), style = MaterialTheme.typography.bodyMedium)
-                val saved = (captions.ui as? CaptionsUi.On)?.recording == true
-                Text(
-                    stringResource(if (saved) R.string.calls_captions_saved else R.string.calls_captions_keep_nothing),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                )
-                words.problem?.let {
-                    Text(problemText(it), style = MaterialTheme.typography.bodyMedium, color = colors.error)
+                if (translationView != null) {
+                    IconButton(
+                        onClick = { showTranslation = !translationVisible },
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            Icons.Rounded.Translate,
+                            contentDescription = stringResource(R.string.calls_translation_title),
+                            tint = if (translationVisible) colors.primary else colors.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+                if (onExpand != null) {
+                    IconButton(onClick = onExpand, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            Icons.Rounded.OpenInFull,
+                            contentDescription = stringResource(R.string.calls_captions_expand_description),
+                            tint = colors.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
-            val translation = captions.translation?.state
-            if (words.lines.isNotEmpty()) {
-                Lines(
+
+            if (words.lines.isEmpty()) {
+                CaptionStatusContent(captions.ui, words.problem, compact = true)
+            } else {
+                words.problem?.let {
+                    Text(problemText(it), style = MaterialTheme.typography.bodySmall, color = colors.error)
+                }
+                CaptionLinesList(
                     lines = words.lines.takeLast(LINES_SHOWN),
                     unfinished = words.unfinished,
                     languages = words.languages,
                     them = them,
-                    size = size,
-                    translation = translation,
+                    translation = translationView?.state,
+                    expanded = false,
+                    modifier = Modifier.fillMaxWidth().heightIn(max = if (size.tight) 130.dp else 220.dp),
                 )
             }
-            // The user's own words are not read back to them, and unfinished ones would never stop.
-            val latest = words.lines.lastOrNull { it.speaker != Speaker.Me && it.id !in words.unfinished }
-            Announcement(if (latest == null) "" else lineText(latest, them))
-            Announcement(latestTranslation(words.lines, translation))
-            captions.translation?.let {
-                HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
-                TranslationControls(it)
+
+            if (translationView != null && translationVisible) {
+                HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.4f))
+                TranslationControls(translationView)
             }
+        }
+    }
+
+    val latest = words.lines.lastOrNull { it.speaker != Speaker.Me && it.id !in words.unfinished }
+    Announcement(if (latest == null) "" else lineText(latest, them))
+    Announcement(latestTranslation(words.lines, translationView?.state))
+}
+
+/** The spacious rounded stage that displays live captions or the calm listening/status state. */
+@Composable
+private fun CaptionsCanvas(
+    ui: CaptionsUi,
+    words: LiveCallWords,
+    them: String,
+    translation: CallTranslation?,
+    expanded: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(28.dp),
+        color = colors.surfaceContainerLow,
+        contentColor = colors.onSurface,
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.25f)),
+    ) {
+        if (words.lines.isEmpty()) {
+            Box(
+                Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 20.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                CaptionStatusContent(ui, words.problem, compact = false)
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                words.problem?.let {
+                    Surface(
+                        color = colors.errorContainer,
+                        contentColor = colors.onErrorContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            problemText(it),
+                            Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+                CaptionLinesList(
+                    lines = words.lines.takeLast(LINES_SHOWN),
+                    unfinished = words.unfinished,
+                    languages = words.languages,
+                    them = them,
+                    translation = translation,
+                    expanded = expanded,
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CaptionStatusContent(ui: CaptionsUi, problem: LiveWordsProblem?, compact: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val isError = problem != null ||
+        ui is CaptionsUi.Blocked ||
+        ui == CaptionsUi.NoticeFailed ||
+        ui is CaptionsUi.Paused ||
+        ui == CaptionsUi.NoModel ||
+        ui == CaptionsUi.Stopped
+    val active = ui as? CaptionsUi.On
+
+    if (compact) {
+        Column(
+            Modifier.announceChanges().semantics(mergeDescendants = true) {},
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                if (active != null) stringResource(R.string.calls_captions_listening) else statusText(ui),
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (isError) colors.error else colors.onSurface,
+            )
+            problem?.let {
+                Text(problemText(it), style = MaterialTheme.typography.bodyMedium, color = colors.error)
+            }
+        }
+    } else {
+        Column(
+            Modifier.announceChanges().semantics(mergeDescendants = true) {},
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = if (isError) colors.errorContainer else colors.primaryContainer.copy(alpha = 0.7f),
+                modifier = Modifier.size(64.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.Rounded.ClosedCaption,
+                        contentDescription = null,
+                        tint = if (isError) colors.onErrorContainer else colors.onPrimaryContainer,
+                        modifier = Modifier.size(32.dp),
+                    )
+                }
+            }
+            Text(
+                if (active != null) stringResource(R.string.calls_captions_listening) else statusText(ui),
+                style = if (active != null) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium,
+                color = if (isError) colors.error else colors.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            if (problem != null) {
+                Text(
+                    problemText(problem),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.error,
+                    textAlign = TextAlign.Center,
+                )
+            } else if (active != null) {
+                val saved = active.recording
+                Text(
+                    stringResource(if (saved) R.string.calls_captions_saved else R.string.calls_captions_keep_nothing),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CaptionLinesList(
+    lines: List<TranscriptLine>,
+    unfinished: Set<LineId>,
+    languages: Map<LineId, Language>,
+    them: String,
+    translation: CallTranslation?,
+    expanded: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val scroll = rememberScrollState()
+    // The newest words stay in view.
+    LaunchedEffect(lines.lastOrNull(), translation?.lines, scroll.maxValue) {
+        scroll.scrollTo(scroll.maxValue)
+    }
+    Column(
+        modifier.verticalScroll(scroll),
+        verticalArrangement = Arrangement.spacedBy(if (expanded) 16.dp else 10.dp),
+    ) {
+        lines.forEach { line ->
+            if (line.isGap) {
+                Text(
+                    line.shownText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontStyle = FontStyle.Italic,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                val isInterim = line.id in unfinished
+                val locale = languages[line.id]?.let { LocaleList(it.tag) }
+                CaptionTurn(
+                    line = line,
+                    them = them,
+                    isInterim = isInterim,
+                    locale = locale,
+                    translation = translation?.lines?.get(line.id),
+                    translationLanguage = translation?.pair?.mine,
+                    expanded = expanded,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CaptionTurn(
+    line: TranscriptLine,
+    them: String,
+    isInterim: Boolean,
+    locale: LocaleList?,
+    translation: Translation?,
+    translationLanguage: Language?,
+    expanded: Boolean,
+) {
+    val colors = MaterialTheme.colorScheme
+    val isMe = line.speaker == Speaker.Me
+    val speakerLabel = when (line.speaker) {
+        Speaker.Me -> stringResource(R.string.calls_transcript_you)
+        Speaker.Them -> them
+        Speaker.Assistant -> stringResource(R.string.calls_transcript_assistant)
+    }
+    val speakerColor = when (line.speaker) {
+        Speaker.Me -> colors.secondary
+        Speaker.Them -> colors.primary
+        Speaker.Assistant -> colors.tertiary
+    }
+    val baseStyle = if (expanded) {
+        MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 32.sp)
+    } else {
+        MaterialTheme.typography.titleLarge.copy(lineHeight = 28.sp)
+    }
+    val textStyle = if (locale == null) baseStyle else baseStyle.copy(localeList = locale)
+
+    val content: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                speakerLabel,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = speakerColor,
+            )
+            Text(
+                line.shownText,
+                style = textStyle,
+                fontStyle = if (isInterim) FontStyle.Italic else FontStyle.Normal,
+                color = if (isInterim) colors.onSurfaceVariant else colors.onSurface,
+            )
+            if (translation != null && translationLanguage != null) {
+                TranslatedLine(translation, translationLanguage)
+            }
+        }
+    }
+
+    if (isMe) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = colors.surfaceContainerHigh,
+        ) {
+            Box(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                content()
+            }
+        }
+    } else {
+        Box(Modifier.fillMaxWidth()) {
+            content()
         }
     }
 }
@@ -171,49 +767,6 @@ private fun latestTranslation(lines: List<TranscriptLine>, translation: CallTran
         translation.lines[line.id]?.takeUnless { it == Translation.Pending }
     } ?: return ""
     return stringResource(R.string.calls_translation_announced, translationText(latest))
-}
-
-@Composable
-private fun Lines(
-    lines: List<TranscriptLine>,
-    unfinished: Set<LineId>,
-    languages: Map<LineId, Language>,
-    them: String,
-    size: CallSize,
-    translation: CallTranslation?,
-) {
-    val scroll = rememberScrollState()
-    // The newest words stay in view.
-    LaunchedEffect(lines.last(), translation?.lines, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
-    Column(
-        Modifier.fillMaxWidth().heightIn(max = if (size.tight) 120.dp else 220.dp).verticalScroll(scroll),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        lines.forEach { line ->
-            if (line.isGap) {
-                Text(
-                    line.shownText,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontStyle = FontStyle.Italic,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                val isInterim = line.id in unfinished
-                val style = MaterialTheme.typography.headlineSmall
-                // So that a screen reader says a line in the language it is in.
-                val locale = languages[line.id]?.let { LocaleList(it.tag) }
-                Text(
-                    lineText(line, them),
-                    style = if (locale == null) style else style.copy(localeList = locale),
-                    fontStyle = if (isInterim) FontStyle.Italic else FontStyle.Normal,
-                    color = if (isInterim) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                )
-                if (translation != null) {
-                    translation.lines[line.id]?.let { TranslatedLine(it, translation.pair.mine) }
-                }
-            }
-        }
-    }
 }
 
 /** A line with who said it. A mark of missed speech stands alone. */
