@@ -66,16 +66,16 @@
     <string name="everyday_home_history_action">Show call history</string>
     <!-- %1$s is a name or number, %2$d how many calls in a row: "Mom (2)". -->
     <string name="everyday_home_name_count">%1$s (%2$d)</string>
-    <!-- %1$s is what happened ("outgoing", "Recorded"), %2$s when ("6:31 PM"). -->
+    <!-- %1$s is what happened ("Outgoing", "Recorded"), %2$s when ("6:31 PM"). -->
     <string name="everyday_home_detail">%1$s · %2$s</string>
-    <string name="everyday_home_detail_incoming">incoming</string>
-    <string name="everyday_home_detail_outgoing">outgoing</string>
-    <string name="everyday_home_detail_missed">missed</string>
-    <string name="everyday_home_detail_rejected">declined</string>
-    <string name="everyday_home_detail_blocked">blocked</string>
+    <string name="everyday_home_detail_incoming">Incoming</string>
+    <string name="everyday_home_detail_outgoing">Outgoing</string>
+    <string name="everyday_home_detail_missed">Missed</string>
+    <string name="everyday_home_detail_rejected">Declined</string>
+    <string name="everyday_home_detail_blocked">Blocked</string>
     <!-- %1$s is the blocked number. -->
     <string name="everyday_home_detail_blocked_number">Blocked %1$s</string>
-    <string name="everyday_home_detail_screened">screened</string>
+    <string name="everyday_home_detail_screened">Screened</string>
     <string name="everyday_home_detail_recorded">Recorded</string>
     <string name="everyday_home_detail_message">Left a message</string>
 
@@ -97,6 +97,7 @@
     <string name="everyday_keypad_call_voicemail">Call voicemail</string>
     <string name="everyday_keypad_voicemail">Voicemail</string>
     <string name="everyday_keypad_delete_description">Delete digit</string>
+    <string name="everyday_keypad_clear_description">Clear number</string>
     <string name="everyday_keypad_add_contact">Add to contacts</string>
 
     <!-- Search -->

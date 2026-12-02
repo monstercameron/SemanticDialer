@@ -4,11 +4,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,6 +35,7 @@ import dev.smartdialer.feature.records.R
 import dev.smartdialer.feature.records.common.RowFormats
 import dev.smartdialer.feature.records.common.label
 import dev.smartdialer.feature.records.common.segmentShape
+import dev.smartdialer.model.MessageOrigin
 import dev.smartdialer.ui.components.Avatar
 
 /** One message of the list: who, when, how long, and the start of what was said. */
@@ -69,15 +75,26 @@ internal fun MessageRow(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = if (message.unread) FontWeight.ExtraBold else null,
                     )
-                    Text(
-                        meta,
-                        Modifier.semantics { contentDescription = spokenMeta },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant,
-                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            meta,
+                            Modifier.semantics { contentDescription = spokenMeta },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                        )
+                        OriginTag(message.origin)
+                    }
                 }
                 // The row's state says the same in words.
                 if (message.unread) Box(Modifier.size(8.dp).background(colors.primary, CircleShape))
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant,
+                )
             }
             val transcript = message.transcript
             if (!transcript.isNullOrBlank()) {
@@ -92,5 +109,25 @@ internal fun MessageRow(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun OriginTag(origin: MessageOrigin) {
+    val label = stringResource(
+        when (origin) {
+            MessageOrigin.TakenHere -> R.string.records_messages_filter_taken
+            MessageOrigin.Screened -> R.string.records_messages_filter_screened
+            MessageOrigin.CarrierVoicemail -> R.string.records_messages_filter_voicemail
+        },
+    )
+    Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(8.dp)) {
+        Text(
+            label,
+            Modifier.padding(horizontal = 8.dp, vertical = 1.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            maxLines = 1,
+        )
     }
 }

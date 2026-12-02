@@ -2,9 +2,15 @@ package dev.smartdialer.feature.calls.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +31,6 @@ import dev.smartdialer.domain.translation.TranslationStatus
 import dev.smartdialer.feature.calls.R
 import dev.smartdialer.ui.a11y.announceChanges
 import dev.smartdialer.ui.components.ActionButton
-import dev.smartdialer.ui.components.FilterChipRow
 
 /** Translation of the call in front: the choices, what it is doing and the way to type a reply. */
 @Immutable
@@ -58,7 +63,31 @@ internal fun TranslationControls(translation: TranslationView) {
             translation.choices.map { stringResource(R.string.calls_translation_they_speak, languageName(it.theirs)) }
         // The first option, off, stands before the choices.
         val selected = translation.choices.indexOf(state?.pair) + 1
-        FilterChipRow(options, selected, { translation.onChoose(translation.choices.getOrNull(it - 1)) })
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            options.forEachIndexed { index, label ->
+                val isSelected = index == selected
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { translation.onChoose(translation.choices.getOrNull(index - 1)) },
+                    label = { Text(label) },
+                    leadingIcon = if (isSelected) {
+                        {
+                            Icon(
+                                Icons.Rounded.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(FilterChipDefaults.IconSize),
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                )
+            }
+        }
         if (state != null) {
             TranslationState(state)
             if (state.takesReplies) {

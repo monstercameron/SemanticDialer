@@ -175,7 +175,7 @@ private fun RecentCallRow(
         detail = stringResource(R.string.everyday_home_detail, row.happened(numbers), times.inList(row.at)),
         avatarName = who.avatarName,
         avatarSubject = who.avatarSubject,
-        spam = who.spam,
+        spam = who.spam || row.kind == CallKind.Blocked,
         detailIcon = row.kind.icon,
         detailIconLabel = stringResource(row.kind.title),
         detailIconTint = kindTint,

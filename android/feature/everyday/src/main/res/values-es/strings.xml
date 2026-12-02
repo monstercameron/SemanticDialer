@@ -66,16 +66,16 @@
     <string name="everyday_home_history_action">Mostrar historial de llamadas</string>
     <!-- %1$s es un nombre o número, %2$d cuántas llamadas seguidas: "Mamá (2)". -->
     <string name="everyday_home_name_count">%1$s (%2$d)</string>
-    <!-- %1$s es lo que ocurrió ("saliente", "Grabada"), %2$s cuándo ("18:31"). -->
+    <!-- %1$s es lo que ocurrió ("Saliente", "Grabada"), %2$s cuándo ("18:31"). -->
     <string name="everyday_home_detail">%1$s · %2$s</string>
-    <string name="everyday_home_detail_incoming">entrante</string>
-    <string name="everyday_home_detail_outgoing">saliente</string>
-    <string name="everyday_home_detail_missed">perdida</string>
-    <string name="everyday_home_detail_rejected">rechazada</string>
-    <string name="everyday_home_detail_blocked">bloqueada</string>
+    <string name="everyday_home_detail_incoming">Entrante</string>
+    <string name="everyday_home_detail_outgoing">Saliente</string>
+    <string name="everyday_home_detail_missed">Perdida</string>
+    <string name="everyday_home_detail_rejected">Rechazada</string>
+    <string name="everyday_home_detail_blocked">Bloqueada</string>
     <!-- %1$s es el número bloqueado. -->
     <string name="everyday_home_detail_blocked_number">Bloqueado: %1$s</string>
-    <string name="everyday_home_detail_screened">filtrada</string>
+    <string name="everyday_home_detail_screened">Filtrada</string>
     <string name="everyday_home_detail_recorded">Grabada</string>
     <string name="everyday_home_detail_message">Dejó un mensaje</string>
 
@@ -97,6 +97,7 @@
     <string name="everyday_keypad_call_voicemail">Llamar al buzón de voz</string>
     <string name="everyday_keypad_voicemail">Buzón de voz</string>
     <string name="everyday_keypad_delete_description">Borrar dígito</string>
+    <string name="everyday_keypad_clear_description">Borrar número</string>
     <string name="everyday_keypad_add_contact">Añadir a contactos</string>
 
     <!-- Búsqueda -->

@@ -1,7 +1,16 @@
 package dev.smartdialer.feature.settings.appearance
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -25,7 +34,6 @@ import dev.smartdialer.model.InCallLayout
 import dev.smartdialer.model.ThemeMode
 import dev.smartdialer.ui.a11y.announceChanges
 import dev.smartdialer.ui.components.ConnectedChoice
-import dev.smartdialer.ui.components.FilterChipRow
 import dev.smartdialer.ui.nav.LocalRepositories
 import dev.smartdialer.ui.nav.Navigator
 
@@ -115,16 +123,35 @@ private fun ColorChoices(settings: AppearanceSettings, model: AppearanceViewMode
     Labeled(stringResource(R.string.settings_appearance_style)) {
         val styles = ColorStyle.entries.map { it to stringResource(it.label) }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // Five segments do not fit a narrow phone, so they become scrolling chips there.
+            // Five segments do not fit a narrow phone, so they wrap as chips there.
             if (maxWidth >= 480.dp) {
                 ConnectedChoice(styles, settings.colorStyle, model::setColorStyle, Modifier.fillMaxWidth())
             } else {
-                FilterChipRow(
-                    styles.map { it.second },
-                    settings.colorStyle.ordinal,
-                    { model.setColorStyle(ColorStyle.entries[it]) },
+                FlowRow(
                     Modifier.fillMaxWidth(),
-                )
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    styles.forEach { (style, label) ->
+                        val selected = style == settings.colorStyle
+                        FilterChip(
+                            selected = selected,
+                            onClick = { model.setColorStyle(style) },
+                            label = { Text(label) },
+                            leadingIcon = if (selected) {
+                                {
+                                    Icon(
+                                        Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(FilterChipDefaults.IconSize),
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                }
             }
         }
     }

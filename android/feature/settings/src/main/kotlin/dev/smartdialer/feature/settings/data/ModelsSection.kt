@@ -69,7 +69,12 @@ internal fun ModelsSection(model: ModelsViewModel) {
             ListRow(stringResource(R.string.settings_setup_models), supporting = notEnabledText())
         } else {
             rows.forEach { (kind, row) ->
-                ImportRow(stringResource(kind.title), modelText(kind, row, sample), kind.icon) {
+                ImportRow(
+                    stringResource(kind.title),
+                    modelText(kind, row, sample),
+                    kind.icon,
+                    imported = row.model != null,
+                ) {
                     // A sample import reads nothing, so there is nothing to choose.
                     if (sample && row.model == null) {
                         model.import(kind, listOf(FileRef(SAMPLE_SOURCE)))

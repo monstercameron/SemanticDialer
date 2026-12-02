@@ -184,6 +184,11 @@ internal class KeypadViewModel(
         digits.update { it.dropLast(1) }
     }
 
+    fun clear() {
+        lookup?.cancel()
+        digits.value = ""
+    }
+
     /**
      * Puts a number another app asked to dial on the keypad. It never calls. [token] is what
      * brought the request, or null when nothing new did: the same [number] again is taken only with

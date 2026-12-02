@@ -137,7 +137,7 @@ private fun KeypadScreen(model: KeypadViewModel, navigator: Navigator, modifier:
             Column {
                 // Above the number, so that no key moves when it comes or goes.
                 if (typed.isNotEmpty() && textCall == typed) TextCallButton(model::callWithText)
-                Dialed(typed, sizes.dialed, onDelete = model::erase)
+                Dialed(typed, sizes.dialed, onDelete = model::erase, onClear = model::clear)
                 Keys(
                     sizes,
                     onType = model::type,

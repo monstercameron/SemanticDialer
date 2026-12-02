@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.Voicemail
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,6 +39,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -69,9 +70,16 @@ internal val DialKeys = listOf(
 /** Keys at least this tall have room for their letters. */
 private val lettersFrom = 52.dp
 
-/** The number typed so far, with the button that erases its last digit. */
+/** The number typed so far, with the button that erases its last digit (or clears on hold). */
 @Composable
-internal fun Dialed(typed: String, height: Dp, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+internal fun Dialed(
+    typed: String,
+    height: Dp,
+    onDelete: () -> Unit,
+    onClear: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
     Box(modifier.fillMaxWidth().heightIn(min = height), contentAlignment = Alignment.Center) {
         val type = MaterialTheme.typography
         Text(
@@ -87,10 +95,27 @@ internal fun Dialed(typed: String, height: Dp, onDelete: () -> Unit, modifier: M
             overflow = TextOverflow.StartEllipsis,
         )
         if (typed.isNotEmpty()) {
-            IconButton(onClick = onDelete, modifier = Modifier.align(Alignment.CenterEnd)) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .combinedClickable(
+                        role = Role.Button,
+                        onClickLabel = stringResource(R.string.everyday_keypad_delete_description),
+                        onClick = onDelete,
+                        onLongClickLabel = stringResource(R.string.everyday_keypad_clear_description),
+                        onLongClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onClear()
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
                 Icon(
                     Icons.AutoMirrored.Rounded.Backspace,
                     contentDescription = stringResource(R.string.everyday_keypad_delete_description),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -197,9 +222,9 @@ private fun Key(
                     Modifier.size(14.dp),
                     tint = muted,
                 )
-            } else {
+            } else if (key.letters.isNotEmpty()) {
                 Text(
-                    key.letters.ifEmpty { " " },
+                    key.letters,
                     style = MaterialTheme.typography.labelSmall,
                     color = muted,
                     maxLines = 1,

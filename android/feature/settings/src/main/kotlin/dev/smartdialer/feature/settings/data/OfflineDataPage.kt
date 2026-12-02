@@ -2,9 +2,11 @@ package dev.smartdialer.feature.settings.data
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -13,6 +15,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import dev.smartdialer.designsystem.LocalCallColors
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.feature.settings.R
 import dev.smartdialer.feature.settings.common.BlockGap
@@ -59,14 +62,34 @@ internal fun OfflineDataPage(navigator: Navigator, modifier: Modifier) {
 
 /** A row that takes in a file, said as such to a screen reader. */
 @Composable
-internal fun ImportRow(title: String, supporting: String, icon: ImageVector, onImport: () -> Unit) {
+internal fun ImportRow(
+    title: String,
+    supporting: String,
+    icon: ImageVector,
+    imported: Boolean = false,
+    onImport: () -> Unit,
+) {
     val action = stringResource(R.string.settings_data_import_action)
     ListRow(
         title,
         modifier = Modifier.semantics { onClick(label = action, action = null) },
         supporting = supporting,
         icon = icon,
-        trailing = { Icon(Icons.Rounded.UploadFile, contentDescription = null) },
+        trailing = {
+            if (imported) {
+                Icon(
+                    Icons.Rounded.CheckCircle,
+                    contentDescription = null,
+                    tint = LocalCallColors.current.call,
+                )
+            } else {
+                Icon(
+                    Icons.Rounded.UploadFile,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
         onClick = onImport,
     )
 }

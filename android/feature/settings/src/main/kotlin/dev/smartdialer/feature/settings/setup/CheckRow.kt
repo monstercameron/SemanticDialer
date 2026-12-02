@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import dev.smartdialer.designsystem.LocalCallColors
 import dev.smartdialer.domain.capability.Fix
 import dev.smartdialer.domain.capability.PauseReason
 import dev.smartdialer.feature.settings.R
@@ -50,7 +51,7 @@ internal fun CheckRow(title: String, icon: ImageVector, status: SetupStatus, rea
                     Icon(
                         Icons.Rounded.CheckCircle,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = LocalCallColors.current.call,
                     )
                 }
             }

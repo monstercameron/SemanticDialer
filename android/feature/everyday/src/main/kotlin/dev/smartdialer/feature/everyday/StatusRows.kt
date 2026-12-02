@@ -2,14 +2,18 @@
 
 package dev.smartdialer.feature.everyday
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.FeatureId
@@ -101,7 +105,18 @@ internal fun LazyListScope.historyEnd(
         HistoryEnd.More -> if (more != null) item(key = "more") { LaunchedEffect(more) { readMore(more) } }
 
         HistoryEnd.Complete -> if (any) {
-            item(key = "end") { MessageRow(stringResource(R.string.everyday_history_end)) }
+            item(key = "end") {
+                Text(
+                    text = stringResource(R.string.everyday_history_end),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .announceChanges(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
 
         HistoryEnd.Failed -> if (!paused) item(key = "older-failed") { OlderFailedRow(retry) }

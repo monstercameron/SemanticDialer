@@ -2,17 +2,23 @@
 
 package dev.smartdialer.feature.calls.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ClosedCaption
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -21,6 +27,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -29,6 +36,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.dp
+import dev.smartdialer.designsystem.LocalCallColors
 import dev.smartdialer.domain.translation.CallTranslation
 import dev.smartdialer.domain.translation.Language
 import dev.smartdialer.domain.translation.Translation
@@ -96,15 +104,30 @@ internal fun CaptionsPanel(captions: CaptionsView, call: CallerView, size: CallS
         contentColor = colors.onSurface,
     ) {
         Column(
-            Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                stringResource(R.string.calls_captions_title),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val active = captions.ui as? CaptionsUi.On
+                if (active != null) {
+                    val dotColor = if (active.recording) {
+                        colors.error
+                    } else {
+                        LocalCallColors.current.call
+                    }
+                    Box(Modifier.size(8.dp).background(dotColor, CircleShape))
+                }
+                Text(
+                    stringResource(R.string.calls_captions_title),
+                    Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
             Column(Modifier.announceChanges().semantics(mergeDescendants = true) {}) {
                 Text(statusText(captions.ui), style = MaterialTheme.typography.bodyMedium)
                 val saved = (captions.ui as? CaptionsUi.On)?.recording == true
@@ -119,13 +142,23 @@ internal fun CaptionsPanel(captions: CaptionsView, call: CallerView, size: CallS
             }
             val translation = captions.translation?.state
             if (words.lines.isNotEmpty()) {
-                Lines(words.lines.takeLast(LINES_SHOWN), words.languages, them, size, translation)
+                Lines(
+                    lines = words.lines.takeLast(LINES_SHOWN),
+                    unfinished = words.unfinished,
+                    languages = words.languages,
+                    them = them,
+                    size = size,
+                    translation = translation,
+                )
             }
             // The user's own words are not read back to them, and unfinished ones would never stop.
             val latest = words.lines.lastOrNull { it.speaker != Speaker.Me && it.id !in words.unfinished }
             Announcement(if (latest == null) "" else lineText(latest, them))
             Announcement(latestTranslation(words.lines, translation))
-            captions.translation?.let { TranslationControls(it) }
+            captions.translation?.let {
+                HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
+                TranslationControls(it)
+            }
         }
     }
 }
@@ -143,6 +176,7 @@ private fun latestTranslation(lines: List<TranscriptLine>, translation: CallTran
 @Composable
 private fun Lines(
     lines: List<TranscriptLine>,
+    unfinished: Set<LineId>,
     languages: Map<LineId, Language>,
     them: String,
     size: CallSize,
@@ -164,10 +198,16 @@ private fun Lines(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
+                val isInterim = line.id in unfinished
                 val style = MaterialTheme.typography.headlineSmall
                 // So that a screen reader says a line in the language it is in.
                 val locale = languages[line.id]?.let { LocaleList(it.tag) }
-                Text(lineText(line, them), style = if (locale == null) style else style.copy(localeList = locale))
+                Text(
+                    lineText(line, them),
+                    style = if (locale == null) style else style.copy(localeList = locale),
+                    fontStyle = if (isInterim) FontStyle.Italic else FontStyle.Normal,
+                    color = if (isInterim) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                )
                 if (translation != null) {
                     translation.lines[line.id]?.let { TranslatedLine(it, translation.pair.mine) }
                 }

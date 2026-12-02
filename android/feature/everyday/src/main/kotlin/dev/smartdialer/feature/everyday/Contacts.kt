@@ -16,6 +16,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -234,7 +235,13 @@ private fun ContactsScreen(
                     onClick = { navigator.open(Destination.Contact(contact.id)) },
                     leading = { Avatar(contact.name, subject = AvatarSubject(contact.id)) },
                     trailing = if (contact.favorite) {
-                        { Icon(Icons.Rounded.Star, contentDescription = favorite) }
+                        {
+                            Icon(
+                                Icons.Rounded.Star,
+                                contentDescription = favorite,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     } else {
                         null
                     },

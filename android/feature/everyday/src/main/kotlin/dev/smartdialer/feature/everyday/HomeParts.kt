@@ -140,12 +140,12 @@ internal fun Favorites(favorites: List<Favorite>, layout: FavoritesLayout, onCal
             items(favorites, key = { it.who.id?.value.orEmpty() }) { FavoriteButton(it, numbers, 62.dp, onCall) }
         }
 
-        FavoritesLayout.Grid -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        FavoritesLayout.Grid -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             favorites.chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     row.forEach { favorite ->
                         Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                            FavoriteButton(favorite, numbers, 76.dp, onCall)
+                            FavoriteButton(favorite, numbers, 68.dp, onCall)
                         }
                     }
                     repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -166,7 +166,7 @@ private fun FavoriteButton(favorite: Favorite, numbers: PhoneNumberFormat, size:
             ) { onCall(favorite) }
             .padding(2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Avatar(favorite.who.avatarName, size = size, subject = favorite.who.avatarSubject)
         // The first name, as it is only a label under the picture. A screen reader reads the same.
