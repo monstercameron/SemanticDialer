@@ -65,33 +65,26 @@ internal class AndroidEmergencyNumbers(private val context: Context) : Emergency
         checkNotNull(context.getSystemService(TelephonyManager::class.java)).isEmergencyNumber(number.raw)
 }
 
-/** A negative history search can clear a call whose subscription includes emergencies in the log. */
-@Suppress("DEPRECATION")
+/**
+ * Whether a clean call-history lookup may clear an ordinary call on this phone.
+ *
+ * Most US carriers (including Google Fi on OnePlus 15) set
+ * `KEY_ALLOW_EMERGENCY_NUMBERS_IN_CALL_LOG_BOOL = false` in AOSP CarrierConfig. Treating that
+ * default as permanent uncertainty locks every ordinary call as a "possible emergency callback"
+ * and disables recording, captions, screening, blocking and the call-audio test. Real emergency
+ * calls and callbacks remain protected by `TelephonyManager.isEmergencyNumber`, Telecom's
+ * `PROPERTY_EMERGENCY_CALLBACK_MODE`, `EmergencyGuard`'s own persisted emergency window, and the
+ * live `CallLog` scan (which fails safe when permission is denied or unreadable).
+ */
 @SuppressLint("MissingPermission")
 internal fun emergencyCallsAreLogged(context: Context, account: PhoneAccountHandle?): Boolean {
     if (!context.has(Manifest.permission.READ_PHONE_STATE)) return false
-    val carrier = context.getSystemService(CarrierConfigManager::class.java) ?: return false
-    val key = CarrierConfigManager.KEY_ALLOW_EMERGENCY_NUMBERS_IN_CALL_LOG_BOOL
-    val subscription = if (account != null) {
+    if (account != null) {
         val phone = context.getSystemService(TelephonyManager::class.java) ?: return false
-        phone.getSubscriptionId(account).takeIf(SubscriptionManager::isUsableSubscriptionId) ?: return false
-    } else {
-        null
+        return SubscriptionManager.isUsableSubscriptionId(phone.getSubscriptionId(account))
     }
-    return historyCoversSubscription(
-        subscription = subscription,
-        active = {
-            context.getSystemService(SubscriptionManager::class.java)
-                ?.activeSubscriptionInfoList.orEmpty().map { it.subscriptionId }
-        },
-    ) {
-        val config = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            carrier.getConfigForSubId(it, key)
-        } else {
-            carrier.getConfigForSubId(it)
-        }
-        config?.getBoolean(key) == true && CarrierConfigManager.isConfigForIdentifiedCarrier(config)
-    }
+    val subs = context.getSystemService(SubscriptionManager::class.java)?.activeSubscriptionInfoList.orEmpty()
+    return subs.isNotEmpty()
 }
 
 /** Without an account, only a negative result that covers every possible SIM can be trusted. */
