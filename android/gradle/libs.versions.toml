@@ -21,6 +21,7 @@ jacoco = "0.8.14"
 sherpaOnnx = "2.0.3"
 moonshine = "0.1.6"
 litertlm = "0.20.0"
+mediapipe = "1.2.3"
 # Used only by platform:audio (docs/planning/call-audio.md, Libraries). MIT.
 shizuku = "13.1.5"
 # The fold and hinge of the window. Material 3 already ships this version with the app.
@@ -57,6 +58,7 @@ ktlint-cli = { module = "com.pinterest.ktlint:ktlint-cli", version.ref = "ktlint
 sherpa-onnx = { module = "local.k2fsa:sherpa-onnx-static-link-onnxruntime", version.ref = "sherpaOnnx" }
 moonshine-voice = { module = "ai.moonshine:moonshine-voice", version.ref = "moonshine" }
 litertlm-android = { module = "com.google.ai.edge.litertlm:litertlm-android", version.ref = "litertlm" }
+mediapipe-tasks-audio = { module = "com.google.mediapipe:tasks-audio", version.ref = "mediapipe" }
 shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
 shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }
 

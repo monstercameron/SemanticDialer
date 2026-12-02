@@ -32,5 +32,11 @@ internal fun kokoroVoice(
     modelDirectory: () -> File?,
 ): Voice {
     val work = File(context.applicationContext.noBackupFilesDir, "kokoro")
-    return KokoroVoice(coordinator, dispatchers, modelDirectory) { SherpaKokoroEngine.load(it, work) }
+    return KokoroVoice(coordinator, dispatchers, modelDirectory) { dir ->
+        if (File(dir, KOKORO_LITERTLM).isFile) {
+            MediaPipeKokoroEngine.load(context, dir)
+        } else {
+            SherpaKokoroEngine.load(dir, work)
+        }
+    }
 }

@@ -62,6 +62,8 @@ internal object KokoroSpeakers {
     }
 
     fun number(voice: VoiceId): Int? = NAMES.indexOfFirst { id(it) == voice }.takeIf { it >= 0 }
+
+    fun name(speaker: Int): String? = NAMES.getOrNull(speaker)
 }
 
 /**
@@ -103,7 +105,10 @@ internal class KokoroVoice(
 
     /** Reads the dictionary, so call it away from the main thread. */
     private fun check(script: SpeechScript): List<String> {
-        val lexicon = KokoroLexicon(File(directory(), KOKORO_LEXICON))
+        val dir = directory()
+        // The LiteRT-LM Kokoro bundle includes a full built-in G2P front-end for all words.
+        if (File(dir, KOKORO_LITERTLM).isFile) return emptyList()
+        val lexicon = KokoroLexicon(File(dir, KOKORO_LEXICON))
         val speakable = try {
             lexicon.speakable(script.words)
         } catch (failed: IOException) {

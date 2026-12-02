@@ -69,52 +69,17 @@ class ModelCatalog(val models: List<CatalogModel>) {
         val builtIn = ModelCatalog(
             listOf(
                 CatalogModel(
-                    id = ModelId("moonshine-v2-small-streaming-en-26.11.02"),
+                    id = ModelId("parakeet-tdt-0.6b-v3-litertlm"),
                     kind = ModelKind.LiveTranscription,
-                    name = "Moonshine v2 Small Streaming, English",
-                    source = "https://download.moonshine.ai/model/small-streaming-en/quantized_26_11_02/",
-                    license = "MIT",
-                    attribution = "Copyright (c) 2025 Useful Sensors, Inc. (dba Moonshine AI)",
+                    name = "Parakeet TDT 0.6B v3 (LiteRT)",
+                    source = "https://huggingface.co/litert-community/parakeet-tdt-0.6b-v3",
+                    license = "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+                    attribution = "Parakeet TDT 0.6B v3 by NVIDIA; LiteRT-LM streaming bundle by litert-community.",
                     files = listOf(
                         CatalogFile(
-                            "adapter.ort",
-                            2_870_320,
-                            "100d4806a3ba19b739fa9ae5c952e4d5267983090eea4a085e08d3e0bfd6875b",
-                        ),
-                        CatalogFile(
-                            "cross_kv.ort",
-                            5_356_496,
-                            "aa0ed033b7065ef744c36dce00228c708b43f2f2410e8ec782a960105c8595f7",
-                        ),
-                        CatalogFile(
-                            "decoder_kv.ort",
-                            82_043_616,
-                            "e4fae3869851b861177b5e1619c77ec9262365b2747ec322298d11753e88b38d",
-                        ),
-                        CatalogFile(
-                            "encoder.ort",
-                            44_148_536,
-                            "f61486dc7b017cee99196366dcc977a173f45f2f387b0b7977695d0f0565d234",
-                        ),
-                        CatalogFile(
-                            "frontend.model.ort",
-                            26_992,
-                            "4a8d5ef7e99a5e3011dbf09ffac4176056587f2aec20f885d606b9f55fbed408",
-                        ),
-                        CatalogFile(
-                            "frontend.weights.ort",
-                            7_769_416,
-                            "5379f3dfebe849c6cbacf84f0aa7441956f9572efe1720d44aa267e7dff93056",
-                        ),
-                        CatalogFile(
-                            "streaming_config.json",
-                            512,
-                            "26f02b6afb22d60871a5efd85c3d38e569cc0ddb6c5eb6e93d3260152ae8a47a",
-                        ),
-                        CatalogFile(
-                            "tokenizer.bin",
-                            249_974,
-                            "6884b35fd6377d4c4d32336a0bc152f36b64d1e45b6503683cdc238250a8472d",
+                            "parakeet_tdt_0.6b_v3_5s_i8_stateful.litertlm",
+                            614_588_752,
+                            "66c5a74cf6c2c1d2b990901f6cece5bb53e3214dbceafa0989900a6f0eeb3504",
                         ),
                     ),
                 ),
@@ -155,35 +120,18 @@ class ModelCatalog(val models: List<CatalogModel>) {
                         ),
                     ),
                 ),
-                // Only these four: the archive's espeak-ng-data folder is GPL and is never imported.
                 CatalogModel(
-                    id = ModelId("kokoro-multi-lang-v1.0"),
+                    id = ModelId("kokoro-82m-gpu-litertlm"),
                     kind = ModelKind.Voice,
-                    name = "Kokoro v1.0",
-                    source = "https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models",
+                    name = "Kokoro 82M (LiteRT GPU)",
+                    source = "https://huggingface.co/litert-community/Kokoro-82M",
                     license = "Apache-2.0",
-                    attribution = "Kokoro-82M by hexgrad; ONNX export by sherpa-onnx. Training audio includes " +
-                        "Koniwa tnc (CC BY 3.0) and SIWIS (CC BY 4.0).",
+                    attribution = "Kokoro-82M by hexgrad; LiteRT-LM GPU bundle by litert-community.",
                     files = listOf(
                         CatalogFile(
-                            "model.onnx",
-                            325_560_556,
-                            "b40f62b166ac8164b0627ef48a0b358eda0985e272fb03ef5252e7206305da11",
-                        ),
-                        CatalogFile(
-                            "voices.bin",
-                            28_200_960,
-                            "1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29",
-                        ),
-                        CatalogFile(
-                            "tokens.txt",
-                            687,
-                            "6ebb6bb288f20f3ae8d004d3c2ca27697da27c037d75e81a60e2a6a663f95425",
-                        ),
-                        CatalogFile(
-                            "lexicon-us-en.txt",
-                            5_956_885,
-                            "7daaab53a181be9885b853a8582bf1838186317e5dadacbcef9c426d6fa0da14",
+                            "kokoro_int8_gpu_fp16.litertlm",
+                            294_750_530,
+                            "1ef178b127ec48c737daf17eabb4cea5f6b3ffbc510aced270fe5c267bbeac52",
                         ),
                     ),
                 ),

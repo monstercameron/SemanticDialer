@@ -44,13 +44,23 @@ fun androidSpeechToText(
         folder
     }
 
+    val liveUsesLiteRt = catalog.forKind(ModelKind.LiveTranscription)
+        ?.files?.any { it.name == PARAKEET_LITERTLM } == true
+
     return OnDeviceSpeechToText(
         coordinator = coordinator,
-        loadLive = { MoonshineModel.load(prepare(ModelKind.LiveTranscription)) },
+        loadLive = {
+            val folder = prepare(ModelKind.LiveTranscription)
+            if (File(folder, PARAKEET_LITERTLM).isFile) {
+                MediaPipeParakeetModel.load(context, folder)
+            } else {
+                MoonshineModel.load(folder)
+            }
+        },
         loadRecorded = { ParakeetModel.load(prepare(ModelKind.Transcription)) },
         recordings = recordings,
         dispatchers = dispatchers,
-        preferSegmentedLive = cpuAdvertisesSme(),
+        preferSegmentedLive = !liveUsesLiteRt && cpuAdvertisesSme(),
     )
 }
 

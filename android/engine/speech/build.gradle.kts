@@ -41,6 +41,11 @@ dependencies {
         exclude(group = "com.squareup.okhttp3")
         exclude(group = "androidx.work")
     }
+    // LiteRT / MediaPipe GPU-accelerated speech (Parakeet TDT .litertlm and Kokoro-82M .litertlm).
+    // Exclude Google's telemetry transport library so the app remains strictly offline.
+    implementation(libs.mediapipe.tasks.audio) {
+        exclude(group = "com.google.android.datatransport")
+    }
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(project(":core:testing"))

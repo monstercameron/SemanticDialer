@@ -13,9 +13,9 @@ class ModelCatalogTest {
     /** Where each model's files are in the downloaded `models` folder. */
     private fun downloaded(models: File, kind: ModelKind, name: String): File {
         val folder = when (kind) {
-            ModelKind.LiveTranscription -> "stt/moonshine-v2-small-streaming-en-quantized_26_11_02"
+            ModelKind.LiveTranscription -> "stt"
             ModelKind.Transcription -> "stt/parakeet-tdt-0.6b-v3-int8/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8"
-            ModelKind.Voice -> "tts/extracted-kokoro-multi-lang-v1_0/kokoro-multi-lang-v1_0"
+            ModelKind.Voice -> "tts"
             ModelKind.Summary -> "summary"
         }
         val path = if (name == "silero_vad.onnx") "runtimes/silero-vad" else folder
@@ -26,18 +26,18 @@ class ModelCatalogTest {
     fun thereIsOneModelForEachKindOfTheDocumentedSize() {
         // docs/planning/inference.md section 3; Parakeet includes the Silero model.
         val sizes = mapOf(
-            ModelKind.LiveTranscription to 142_465_862L,
+            ModelKind.LiveTranscription to 614_588_752L,
             ModelKind.Transcription to 670_576_784L + 643_854L,
-            ModelKind.Voice to 359_719_088L,
+            ModelKind.Voice to 294_750_530L,
             ModelKind.Summary to 2_588_147_712L,
         )
         assertEquals(sizes, catalog.models.associate { it.kind to it.sizeBytes })
     }
 
     @Test
-    fun theVoiceTakesOnlyItsFourFiles() {
+    fun theVoiceTakesOnlyItsLiteRtBundle() {
         assertEquals(
-            listOf("model.onnx", "voices.bin", "tokens.txt", "lexicon-us-en.txt"),
+            listOf("kokoro_int8_gpu_fp16.litertlm"),
             catalog.forKind(ModelKind.Voice)!!.files.map { it.name },
         )
     }

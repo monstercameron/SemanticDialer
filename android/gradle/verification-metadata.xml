@@ -4,49 +4,45 @@
     of docs/planning/inference.md section 11.1. Every other group is trusted without a check.
     A new version of a runtime needs its new checksum here.
 -->
-<verification-metadata
-    xmlns="https://schema.gradle.org/dependency-verification"
-    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:schemaLocation="https://schema.gradle.org/dependency-verification https://schema.gradle.org/dependency-verification/dependency-verification-1.3.xsd">
-    <configuration>
-        <verify-metadata>false</verify-metadata>
-        <verify-signatures>false</verify-signatures>
-        <trusted-artifacts>
-            <trust group="^(?!(local\.k2fsa|ai\.moonshine|com\.google\.ai\.edge\.litert|com\.google\.ai\.edge\.litertlm)$).*$" regex="true"/>
-            <!-- An editor may fetch sources to show them; they are never built. -->
-            <trust file=".*-(sources|javadoc)\.jar" regex="true"/>
-        </trusted-artifacts>
-    </configuration>
-    <components>
-        <component group="ai.moonshine" name="moonshine-voice" version="0.1.6">
-            <artifact name="moonshine-voice-0.1.6.aar">
-                <sha256 value="65282ac1a1381ee99ecf1190f9059c9ef41684e8afb3fea90db8ca150865b52d" origin="Maven Central .sha256"/>
-            </artifact>
-        </component>
-        <component group="com.google.ai.edge.litert" name="litert" version="2.4.0">
-            <artifact name="litert-2.4.0.aar">
-                <sha256 value="13926c98f35417b6fe4f104f780ab869747b4a69f08a91ccd224013c6bf71615" origin="Google Maven .sha256"/>
-            </artifact>
-        </component>
-        <component group="com.google.ai.edge.litert" name="litert-api" version="2.4.0">
-            <artifact name="litert-api-2.4.0.aar">
-                <sha256 value="96faeff454aedd64c3cbe375c0b507b6732053cf4f36ea013ffe90755edd5b91" origin="Google Maven .sha256"/>
-            </artifact>
-        </component>
-        <component group="com.google.ai.edge.litert" name="litert-gpu" version="2.4.0">
-            <artifact name="litert-gpu-2.4.0.aar">
-                <sha256 value="9bf935660d3ba33c45e43345fe77b7f4cc0d8f63ec8e007e45994863254385b2" origin="Google Maven .sha256"/>
-            </artifact>
-        </component>
-        <component group="com.google.ai.edge.litertlm" name="litertlm-android" version="0.20.0">
-            <artifact name="litertlm-android-0.20.0.aar">
-                <sha256 value="9cd2699d796a7120ff567316de85e797250cc10b2b67cb616c48567b719e7ed8" origin="Google Maven .sha256"/>
-            </artifact>
-        </component>
-        <component group="local.k2fsa" name="sherpa-onnx-static-link-onnxruntime" version="2.0.3">
-            <artifact name="sherpa-onnx-static-link-onnxruntime-2.0.3.aar">
-                <sha256 value="7744a3a8f08f017d59c2d8ed8d9b700345561f5abe9f4e06dc6eaef3a0b977b4" origin="release checksum.txt"/>
-            </artifact>
-        </component>
-    </components>
+<verification-metadata xmlns="https://schema.gradle.org/dependency-verification" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://schema.gradle.org/dependency-verification https://schema.gradle.org/dependency-verification/dependency-verification-1.4.xsd">
+   <configuration>
+      <verify-metadata>false</verify-metadata>
+      <verify-signatures>false</verify-signatures>
+      <trusted-artifacts>
+         <trust file=".*-(sources|javadoc)\.jar" regex="true"/>
+         <trust group="^(?!(local\.k2fsa|ai\.moonshine|com\.google\.ai\.edge\.litert|com\.google\.ai\.edge\.litertlm)$).*$" regex="true"/>
+      </trusted-artifacts>
+   </configuration>
+   <components>
+      <component group="ai.moonshine" name="moonshine-voice" version="0.1.6">
+         <artifact name="moonshine-voice-0.1.6.aar">
+            <sha256 value="65282ac1a1381ee99ecf1190f9059c9ef41684e8afb3fea90db8ca150865b52d" origin="Maven Central .sha256"/>
+         </artifact>
+      </component>
+      <component group="com.google.ai.edge.litert" name="litert" version="2.4.0">
+         <artifact name="litert-2.4.0.aar">
+            <sha256 value="13926c98f35417b6fe4f104f780ab869747b4a69f08a91ccd224013c6bf71615" origin="Google Maven .sha256"/>
+         </artifact>
+      </component>
+      <component group="com.google.ai.edge.litert" name="litert-api" version="2.4.0">
+         <artifact name="litert-api-2.4.0.aar">
+            <sha256 value="96faeff454aedd64c3cbe375c0b507b6732053cf4f36ea013ffe90755edd5b91" origin="Google Maven .sha256"/>
+         </artifact>
+      </component>
+      <component group="com.google.ai.edge.litert" name="litert-gpu" version="2.4.0">
+         <artifact name="litert-gpu-2.4.0.aar">
+            <sha256 value="9bf935660d3ba33c45e43345fe77b7f4cc0d8f63ec8e007e45994863254385b2" origin="Google Maven .sha256"/>
+         </artifact>
+      </component>
+      <component group="com.google.ai.edge.litertlm" name="litertlm-android" version="0.20.0">
+         <artifact name="litertlm-android-0.20.0.aar">
+            <sha256 value="9cd2699d796a7120ff567316de85e797250cc10b2b67cb616c48567b719e7ed8" origin="Google Maven .sha256"/>
+         </artifact>
+      </component>
+      <component group="local.k2fsa" name="sherpa-onnx-static-link-onnxruntime" version="2.0.3">
+         <artifact name="sherpa-onnx-static-link-onnxruntime-2.0.3.aar">
+            <sha256 value="7744a3a8f08f017d59c2d8ed8d9b700345561f5abe9f4e06dc6eaef3a0b977b4" origin="release checksum.txt"/>
+         </artifact>
+      </component>
+   </components>
 </verification-metadata>
