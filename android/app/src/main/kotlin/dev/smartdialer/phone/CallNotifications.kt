@@ -55,6 +55,7 @@ internal class CallNotifications(private val service: Service) {
     private val power = service.getSystemService(PowerManager::class.java)
     private val keyguard = service.getSystemService(KeyguardManager::class.java)
     private var shown: AlertPlan? = null
+    private var screenAction: PendingIntent? = null
 
     init {
         createChannels()
@@ -72,6 +73,8 @@ internal class CallNotifications(private val service: Service) {
         val canAlert = incomingCanAlert()
         val before = shown
         val plan = planAlerts(calls, screen, before, canAlert)
+        val oldKey = before?.incoming?.call?.key
+        if (oldKey != null && oldKey != plan.incoming?.call?.key) revokeScreen(oldKey)
         shown = plan
         var open = mustOpenScreen(before, plan, screen, canAlert)
         if (!show(before, plan) && !callScreenShown && plan.incoming?.call?.held != true) open = true
@@ -106,6 +109,7 @@ internal class CallNotifications(private val service: Service) {
 
     /** Takes every call notification down. */
     fun clear() {
+        shown?.incoming?.call?.key?.let(::revokeScreen)
         shown = null
         service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
         clearCallNotifications(service)
@@ -194,13 +198,14 @@ internal class CallNotifications(private val service: Service) {
         verificationText(call.verification)?.let { named.setVerificationText(service.getString(it)) }
         val open = screenIntent(call.key)
         val screen = if (call.canScreen) {
+            val action = screeningIntent(service, call.key).also { screenAction = it }
             Notification.Action.Builder(
                 null,
                 service.getString(R.string.notification_screen_call),
-                screeningIntent(service, call.key),
+                action,
             ).build()
         } else {
-            LiveCalls.screens.revoke(call.key)
+            revokeScreen(call.key)
             null
         }
         fun incomingBuilder() = builder(channel).apply { screen?.let { addAction(it) } }
@@ -214,6 +219,12 @@ internal class CallNotifications(private val service: Service) {
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
             .setFullScreenIntent(open, true)
             .build()
+    }
+
+    private fun revokeScreen(key: Int) {
+        LiveCalls.screens.revoke(key)
+        runCatching { screenAction?.cancel() }
+        screenAction = null
     }
 
     private fun ongoing(alert: OngoingAlert, fullScreen: Boolean): Notification {

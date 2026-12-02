@@ -6,6 +6,8 @@ import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.MessageId
 import dev.smartdialer.model.VoiceMessage
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import java.time.Instant
 
 private const val ID_PREFIX = "voicemail:"
@@ -71,6 +73,11 @@ sealed interface VoicemailAudio {
 interface VoicemailRepository : MessageRepository {
     /** The state and the matching voicemails, now and after each change. */
     fun inbox(filter: MessageFilter = MessageFilter(), limit: Int): Flow<VoicemailInbox>
+
+    /** A finite scan of provider messages, newest first, without fetching audio. */
+    fun transcriptionPages(pageSize: Int): Flow<List<VoiceMessage>> = flow {
+        emit(inbox(limit = pageSize).first().messages)
+    }
 
     /** True only after a successful read establishes that this message is gone or its ID was reused. */
     suspend fun confirmedMissing(id: MessageId, receivedAt: Instant): Boolean = false

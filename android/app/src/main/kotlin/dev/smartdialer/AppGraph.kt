@@ -27,6 +27,7 @@ import dev.smartdialer.assistant.AssistantGateway
 import dev.smartdialer.assistant.AssistantHub
 import dev.smartdialer.assistant.AssistantParts
 import dev.smartdialer.assistant.ControlsInTurn
+import dev.smartdialer.assistant.NotificationScreening
 import dev.smartdialer.assistant.PreferenceOwnedCallMarker
 import dev.smartdialer.assistant.RingingAlert
 import dev.smartdialer.assistant.StrandedCalls
@@ -528,7 +529,7 @@ internal class AppGraph(private val app: Application) {
         )
     }
 
-    /** The production Telecom timestamp mapping, also used by the isolated installed tagger test. */
+    /** The production Telecom timestamp mapping, also checked by the installed place-tag test. */
     internal fun stamp(call: CallId): CallStamp? {
         val details = LiveCalls.calls.firstOrNull { callId(it.key) == call }?.details ?: return null
         return CallStamp(
@@ -632,19 +633,24 @@ internal class AppGraph(private val app: Application) {
     private val madeAssistant: AssistantCoordinator?
         get() = if (lazyAssistant.isInitialized()) lazyAssistant.value.coordinator else null
 
+    /** Installed notification tests can supply an assistant backed by fixture audio. Main thread only. */
+    internal var notificationScreeningOverride: NotificationScreening? = null
+
+    private val notificationScreening: NotificationScreening? get() = notificationScreeningOverride ?: madeAssistant
+
     /** What the call controls ask first, or null while there is nothing to ask. */
     val assistantControls: AssistantControls?
         get() = listOfNotNull(madeStranded, madeAssistant).takeIf { it.isNotEmpty() }?.let(::ControlsInTurn)
 
     @Suppress("TooGenericExceptionCaught")
     fun offersScreening(call: CallId): Boolean = try {
-        madeAssistant?.offersScreening(call) == true
+        notificationScreening?.offersScreening(call) == true
     } catch (_: RuntimeException) {
         false
     }
 
     fun screenFromNotification(call: CallId) {
-        madeAssistant?.screenFromNotification(call)
+        notificationScreening?.screenFromNotification(call)
     }
 
     /** Whether the app's ringing leaves [call] out for now. In doubt, it rings. */

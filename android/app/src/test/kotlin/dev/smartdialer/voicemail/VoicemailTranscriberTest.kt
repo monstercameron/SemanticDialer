@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -75,13 +76,27 @@ private class Phone : VoicemailRepository {
     var whole = true
     var directReadsWork = true
     var unseen = emptyList<VoiceMessage>()
+    val discoverySizes = mutableListOf<Int>()
 
     fun put(vararg messages: VoiceMessage) {
         held.value = messages.sortedByDescending { it.receivedAt }
     }
 
     override fun inbox(filter: MessageFilter, limit: Int): Flow<VoicemailInbox> = combine(state, held) { now, all ->
-        VoicemailInbox(now, if (now is VoicemailState.Blocked) emptyList() else all, whole = whole)
+        VoicemailInbox(
+            now,
+            if (now is VoicemailState.Blocked) emptyList() else all.take(limit),
+            whole = whole && all.size <= limit,
+        )
+    }
+
+    override fun transcriptionPages(pageSize: Int): Flow<List<VoiceMessage>> = flow {
+        val all = held.value
+        for (page in all.indices step pageSize) {
+            val messages = all.subList(page, (page + pageSize).coerceAtMost(all.size))
+            discoverySizes += messages.size
+            emit(messages)
+        }
     }
 
     override fun messages(filter: MessageFilter, limit: Int): Flow<List<VoiceMessage>> = held
@@ -226,6 +241,48 @@ class VoicemailTranscriberTest {
         assertTrue(engine.heard.isEmpty())
         assertTrue(texts.held.value.isEmpty())
         assertTrue(transcriber.states.value.isEmpty())
+    }
+
+    @Test
+    fun automaticDiscoveryReachesPastTheFirstThousandOnlyWhenIdleAndNeverFetches() = runTest {
+        val recent = (3L..1_002L).map { voicemail(voicemailId(it), it, words = "From the carrier") }
+        phone.put(*recent.toTypedArray(), voicemail(SECOND, 2, downloaded = false), voicemail(FIRST, 1))
+        callActive.value = true
+        val transcriber = started()
+        assertTrue(engine.heard.isEmpty())
+
+        callActive.value = false
+        runCurrent()
+
+        assertEquals(listOf(sound(FIRST)), engine.heard.map { it.sides.single().file })
+        assertEquals("It is Ana, call me back.", words(FIRST))
+        assertEquals(VoicemailTranscription.Written, transcriber.stateFor(FIRST).first())
+        assertTrue(phone.discoverySizes.size > 1)
+        assertTrue(phone.discoverySizes.all { it <= 100 })
+        assertEquals(0, phone.fetches)
+    }
+
+    @Test
+    fun aCallStartingDuringAnOlderMessagePausesItUntilIdle() = runTest {
+        val recent = (2L..1_001L).map { voicemail(voicemailId(it), it, words = "From the carrier") }
+        phone.put(*recent.toTypedArray(), voicemail(FIRST, 1))
+        val waiting = CompletableDeferred<Unit>()
+        engine.stuck = waiting
+        started()
+        assertEquals(1, engine.heard.size)
+
+        callActive.value = true
+        runCurrent()
+        advanceTimeBy(2_001)
+        runCurrent()
+        assertEquals(1, engine.cancelled)
+        assertEquals(1, engine.heard.size)
+        assertEquals(null, words(FIRST))
+
+        waiting.complete(Unit)
+        callActive.value = false
+        runCurrent()
+        assertEquals("It is Ana, call me back.", words(FIRST))
     }
 
     @Test

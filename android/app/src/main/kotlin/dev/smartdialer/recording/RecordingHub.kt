@@ -101,7 +101,7 @@ private const val SWEEP_MILLIS = 6 * 60 * 60 * 1000L
 private const val WAV_HEADER = 44L
 private const val TAG_LOCATE_MILLIS = 12_000L
 
-/** Resolves a call's history tag. Also used with isolated storage in the installed test. */
+/** Resolves a call's history tag using the current place and saved choices. */
 internal suspend fun findCallTag(
     current: CurrentPlace,
     saved: Reading<List<Place>>,

@@ -17,6 +17,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -111,8 +112,9 @@ internal fun MessageDetail(shown: Shown.One, viewModel: MessageViewModel, notice
 /** How far writing down a voicemail that came without words is, and what can be asked. */
 @Composable
 private fun VoicemailTextStatus(viewModel: MessageViewModel, message: VoiceMessage) {
-    val states by viewModel.transcriptions.collectAsStateWithLifecycle()
-    val state = states[message.id] ?: when {
+    val transcription = remember(viewModel, message.id) { viewModel.transcription(message.id) }
+    val status by transcription.collectAsStateWithLifecycle(initialValue = null)
+    val state = status ?: when {
         !message.transcript.isNullOrBlank() -> return
         message.audio == null -> VoicemailTranscription.NoSound
         else -> VoicemailTranscription.Offered

@@ -4,26 +4,29 @@ import dev.smartdialer.domain.data.MessageFilter
 import dev.smartdialer.model.MessageId
 import dev.smartdialer.model.VoiceMessage
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 
 /**
  * [source] with the words written down on this phone in place of those a voicemail came without.
  * Words its source gave are never replaced. Deleting a voicemail deletes the written ones too.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class TranscribedVoicemail(
     private val source: VoicemailRepository,
     /** Null when the app's saved data cannot be used. */
     private val store: suspend () -> VoicemailTextStore?,
 ) : VoicemailRepository by source {
     // Voicemail is listed before, and without, the saved data.
-    private val texts: Flow<Map<MessageId, SavedVoicemailText>> =
-        flow<Map<MessageId, SavedVoicemailText>> { store()?.let { emitAll(it.texts()) } }
+    private fun texts(ids: Set<MessageId>): Flow<Map<MessageId, SavedVoicemailText>> =
+        flow<Map<MessageId, SavedVoicemailText>> { store()?.let { emitAll(it.textsFor(ids)) } }
             .onStart { emit(emptyMap()) }
             .catch { emit(emptyMap()) }
 
@@ -34,16 +37,20 @@ class TranscribedVoicemail(
     }
 
     override fun inbox(filter: MessageFilter, limit: Int): Flow<VoicemailInbox> =
-        combine(source.inbox(filter, limit), texts) { inbox, saved ->
-            inbox.copy(messages = inbox.messages.map { it.with(saved) })
+        source.inbox(filter, limit).distinctUntilChanged().flatMapLatest { inbox ->
+            texts(inbox.messages.mapTo(HashSet()) { it.id }).map { saved ->
+                inbox.copy(messages = inbox.messages.map { it.with(saved) })
+            }
         }.distinctUntilChanged()
 
     override fun messages(filter: MessageFilter, limit: Int): Flow<List<VoiceMessage>> =
-        combine(source.messages(filter, limit), texts) { messages, saved -> messages.map { it.with(saved) } }
-            .distinctUntilChanged()
+        source.messages(filter, limit).flatMapLatest { messages ->
+            texts(messages.mapTo(HashSet()) { it.id }).map { saved -> messages.map { it.with(saved) } }
+        }.distinctUntilChanged()
 
-    override fun message(id: MessageId): Flow<VoiceMessage?> =
-        combine(source.message(id), texts) { message, saved -> message?.with(saved) }.distinctUntilChanged()
+    override fun message(id: MessageId): Flow<VoiceMessage?> = source.message(id).flatMapLatest { message ->
+        texts(setOf(id)).map { saved -> message?.with(saved) }
+    }.distinctUntilChanged()
 
     override suspend fun delete(id: MessageId) {
         tryDelete(id)

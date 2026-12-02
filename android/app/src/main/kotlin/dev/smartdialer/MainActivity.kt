@@ -300,6 +300,7 @@ private fun AfterFirstFrame(work: () -> Unit) {
 /** What the app adds to the setup page. */
 private fun setupExtras(graph: AppGraph, setup: PhoneSetup): @Composable () -> Unit = {
     setup.FullScreenWarning()
+    setup.RingingWarning()
     SetupCallAudio(graph.recording)
 }
 

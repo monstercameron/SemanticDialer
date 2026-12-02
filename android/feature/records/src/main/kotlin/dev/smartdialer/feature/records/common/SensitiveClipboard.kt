@@ -1,5 +1,5 @@
 // Words of calls on the clipboard are marked as private, so that Android does not show them in its
-// preview of what was copied. Sharing, where the user sends the words somewhere, is unchanged.
+// preview of what was copied. Long text is bounded before it is sent to the system clipboard.
 
 package dev.smartdialer.feature.records.common
 
@@ -12,6 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.res.stringResource
+import dev.smartdialer.feature.records.R
 
 /** Marks this clip as private, keeping whatever else its description says. */
 internal fun ClipData.markSensitive(): ClipData = apply {
@@ -21,10 +23,27 @@ internal fun ClipData.markSensitive(): ClipData = apply {
 }
 
 /** A [Clipboard] that marks everything put on it as private. */
-internal class SensitiveClipboard(private val real: Clipboard) : Clipboard by real {
+internal class SensitiveClipboard(private val real: Clipboard, private val truncationNotice: String) :
+    Clipboard by real {
     override suspend fun setClipEntry(clipEntry: ClipEntry?) {
-        clipEntry?.clipData?.markSensitive()
-        real.setClipEntry(clipEntry)
+        val clip = clipEntry?.clipData
+        if (clip == null) {
+            real.setClipEntry(null)
+            return
+        }
+        // Compose's text selection and text fields put a single text item on the clipboard.
+        val text = if (clip.itemCount == 1) clip.getItemAt(0).text else null
+        val label = clip.description.label?.toString().orEmpty()
+        if (text != null && (text.length > HANDOFF_TEXT_LIMIT || label.length > HANDOFF_LABEL_LIMIT)) {
+            val bounded = ClipData.newPlainText(
+                label.handoffPrefix(HANDOFF_LABEL_LIMIT),
+                text.toString().handoffText(truncationNotice),
+            )
+            bounded.description.extras = clip.description.extras
+            real.setClipEntry(ClipEntry(bounded.markSensitive()))
+        } else {
+            real.setClipEntry(ClipEntry(clip.markSensitive()))
+        }
     }
 }
 
@@ -35,6 +54,7 @@ internal class SensitiveClipboard(private val real: Clipboard) : Clipboard by re
 @Composable
 internal fun PrivateCopies(content: @Composable () -> Unit) {
     val real = LocalClipboard.current
-    val marking = remember(real) { SensitiveClipboard(real) }
+    val notice = stringResource(R.string.records_handoff_truncated)
+    val marking = remember(real, notice) { SensitiveClipboard(real, notice) }
     CompositionLocalProvider(LocalClipboard provides marking, content = content)
 }

@@ -276,6 +276,8 @@
     <string name="full_screen_text">Full-screen notification access is off. Android may show incoming calls as a notification on the lock screen. Allow full-screen notifications to let Android open the call screen.</string>
     <string name="full_screen_open">Open settings</string>
     <string name="full_screen_later">Not now</string>
+    <string name="ringing_notification_warning_title">Ringing notification unavailable</string>
+    <string name="ringing_notification_warning_text">Android refused the ringing notification for an allowed call during Do Not Disturb. The dialer used its backup alert. Check the ringing notification channels in Settings.</string>
 
     <!-- Third-party notices -->
     <string name="notices_about">About these notices</string>

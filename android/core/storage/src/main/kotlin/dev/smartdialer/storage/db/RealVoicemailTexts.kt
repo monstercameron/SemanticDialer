@@ -8,7 +8,11 @@ import dev.smartdialer.domain.voicemail.VoicemailTextProblem
 import dev.smartdialer.domain.voicemail.VoicemailTextStore
 import dev.smartdialer.model.MessageId
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import java.time.Instant
+
+private const val TEXT_PAGE_SIZE = 100
 
 private val voicemailTextLayout = Layout<SavedVoicemailText>(
     {
@@ -38,6 +42,50 @@ internal class RealVoicemailTexts(private val core: Core) : VoicemailTextStore {
 
     override fun texts(): Flow<Map<MessageId, SavedVoicemailText>> =
         core.watch(Tables.VOICEMAIL_TEXT) { saved.list().associateBy { it.id } }
+
+    override fun textsFor(ids: Set<MessageId>): Flow<Map<MessageId, SavedVoicemailText>> {
+        if (ids.isEmpty()) return flowOf(emptyMap())
+        val keys = ids.map(::item).chunked(ONE_OF)
+        return core.watch(Tables.VOICEMAIL_TEXT) {
+            buildMap {
+                for (batch in keys) {
+                    val rows = core.db.select(Tables.VOICEMAIL_TEXT, mapOf("item" to batch, "live" to 1L))
+                    for (row in rows) saved.read(row)?.let { put(it.id, it) }
+                }
+            }
+        }
+    }
+
+    override fun textPages(): Flow<List<SavedVoicemailText>> = flow {
+        var before: Long? = null
+        while (true) {
+            val (last, page) = core.read {
+                val where = mapOf("live" to 1L) + before?.let { mapOf("id" to Before(it, it)) }.orEmpty()
+                val rows = core.db.select(
+                    Tables.VOICEMAIL_TEXT,
+                    where,
+                    listOf(Order("id", descending = true)),
+                    limit = TEXT_PAGE_SIZE,
+                )
+                rows.lastOrNull()?.id to rows.mapNotNull { saved.read(it) }
+            }
+            if (last == null) break
+            before = last
+            if (page.isNotEmpty()) emit(page)
+        }
+    }
+
+    override suspend fun updateIfCurrent(expected: SavedVoicemailText, replacement: SavedVoicemailText?): Unit =
+        core.write {
+            val key = item(expected.id)
+            if (saved.find(key) != expected) return@write
+            if (replacement == null) {
+                saved.erase(mapOf("item" to key))
+            } else {
+                require(replacement.id == expected.id)
+                saved.put(replacement)
+            }
+        }
 
     override suspend fun save(text: SavedVoicemailText) = core.write {
         refuseSample(text.id.value)

@@ -21,7 +21,8 @@
     <string name="records_preview_voicemail">On the phone, this would call your voicemail.</string>
     <string name="records_no_messaging_app">No messaging app was found.</string>
     <string name="records_no_calendar_app">No calendar app was found.</string>
-    <string name="records_share_failed">This could not be shared. It may be too long.</string>
+    <string name="records_share_failed">This could not be shared.</string>
+    <string name="records_handoff_truncated">Text was shortened to fit Android’s sharing and clipboard limits.</string>
     <string name="records_call_not_default">Smart Dialer is not the default phone app, so it cannot call.</string>
     <string name="records_call_no_permission">Permission to make calls is off.</string>
     <string name="records_call_failed">The call could not be made.</string>

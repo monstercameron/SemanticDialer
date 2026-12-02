@@ -21,7 +21,8 @@
     <string name="records_preview_voicemail">En el teléfono, esto llamaría a tu buzón de voz.</string>
     <string name="records_no_messaging_app">No se encontró ninguna aplicación de mensajes.</string>
     <string name="records_no_calendar_app">No se encontró ninguna aplicación de calendario.</string>
-    <string name="records_share_failed">No se pudo compartir. Puede que sea demasiado largo.</string>
+    <string name="records_share_failed">No se pudo compartir.</string>
+    <string name="records_handoff_truncated">El texto se acortó para ajustarse a los límites de Android al compartir y copiar.</string>
     <string name="records_call_not_default">Smart Dialer no es la aplicación de teléfono predeterminada, así que no puede llamar.</string>
     <string name="records_call_no_permission">El permiso para realizar llamadas está desactivado.</string>
     <string name="records_call_failed">No se pudo realizar la llamada.</string>

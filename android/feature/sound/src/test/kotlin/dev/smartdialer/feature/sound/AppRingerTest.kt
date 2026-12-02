@@ -6,6 +6,7 @@ import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.data.PortraitRepository
 import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.data.SoundRepository
+import dev.smartdialer.feature.sound.device.CallSignal
 import dev.smartdialer.feature.sound.device.PhoneAudio
 import dev.smartdialer.feature.sound.device.RingVia
 import dev.smartdialer.feature.sound.device.RingerSwitch
@@ -17,6 +18,7 @@ import dev.smartdialer.feature.sound.ring.RingProblem
 import dev.smartdialer.feature.sound.ring.RingingCall
 import dev.smartdialer.feature.sound.ring.START_CHECK_MILLIS
 import dev.smartdialer.feature.sound.ring.START_RECHECK_MILLIS
+import dev.smartdialer.feature.sound.ring.SYSTEM_RING_CHECK_MILLIS
 import dev.smartdialer.feature.sound.ring.UNKNOWN_ALARM_SHARE
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.FileRef
@@ -61,6 +63,7 @@ class AppRingerTest {
     private val second = RingingCall(CallId("2"), emergencyCallback = false)
     private val problems = mutableListOf<RingProblem>()
     private val files = mutableMapOf<FileRef, String>()
+    private var localAlert: Pair<Boolean, Boolean>? = null
 
     /** The portrait videos that can be heard, by file. */
     private val videos = mutableMapOf<FileRef, String>()
@@ -75,6 +78,15 @@ class AppRingerTest {
         toneFile = { files[it] },
         onProblem = { _, problem -> problems += problem },
         videoSound = { videos[it] },
+        callSignal = object : CallSignal {
+            override fun start(sound: Boolean, vibrate: Boolean) {
+                localAlert = sound to vibrate
+            }
+
+            override fun stop() {
+                localAlert = null
+            }
+        },
     )
 
     private suspend fun FakeRepositories.videoPortrait(
@@ -522,19 +534,42 @@ class AppRingerTest {
     }
 
     @Test
-    fun anAndroidThatCannotBeAskedIsReported() = runTest {
+    fun aRefusedNotificationStartsTheLocalSoundAndVibrationAndWarns() = runTest {
         rig.phone.audio = priority(RingVia.System)
         rig.systemRing.available = false
+        val ringer = ringer(repositories().repositories)
 
-        ringer(repositories().repositories).ring(call.copy(suppressedByDoNotDisturb = false))
+        ringer.ring(call.copy(suppressedByDoNotDisturb = false))
         runCurrent()
 
-        assertEquals(listOf(RingProblem.NoAlert), problems)
+        assertEquals(true to true, localAlert)
+        assertEquals(listOf(RingProblem.RingingNotificationUnavailable), problems)
+        ringer.stop(call.id)
+        assertNull(localAlert)
+    }
+
+    @Test
+    fun aNotificationAndroidSilentlyDropsAlsoUsesTheFallback() = runTest {
+        rig.phone.audio = priority(RingVia.System)
+        rig.systemRing.takes = false
+        val ringer = ringer(repositories().repositories)
+        ringer.ring(call.copy(suppressedByDoNotDisturb = false))
+        runCurrent()
+        assertNull(localAlert)
+
+        advanceTimeBy(SYSTEM_RING_CHECK_MILLIS + 1)
+        assertNull(rig.systemRing.ringing)
+        assertEquals(true to true, localAlert)
+        assertEquals(listOf(RingProblem.RingingNotificationUnavailable), problems)
+
+        ringer.silence()
+        assertNull(localAlert)
     }
 
     @Test
     fun aBlockedCallerAsksNothingOfAndroid() = runTest {
         rig.phone.audio = priority(RingVia.System)
+        rig.systemRing.available = false
         val ringer = ringer(repositories().repositories)
 
         ringer.ring(call.copy(suppressedByDoNotDisturb = true))
@@ -546,6 +581,8 @@ class AppRingerTest {
         assertNull(rig.systemRing.ringing)
         assertEquals(emptyList<String>(), rig.player.started)
         assertEquals(0, rig.vibrator.starts)
+        assertNull(localAlert)
+        assertEquals(emptyList<RingProblem>(), problems)
     }
 
     @Test

@@ -278,6 +278,8 @@
     <string name="full_screen_text">El acceso a las notificaciones a pantalla completa está desactivado. Android puede mostrar las llamadas entrantes como una notificación en la pantalla de bloqueo. Permite las notificaciones a pantalla completa para que Android pueda abrir la pantalla de llamada.</string>
     <string name="full_screen_open">Abrir ajustes</string>
     <string name="full_screen_later">Ahora no</string>
+    <string name="ringing_notification_warning_title">Notificación de timbre no disponible</string>
+    <string name="ringing_notification_warning_text">Android rechazó la notificación de timbre de una llamada permitida durante No molestar. El marcador usó su alerta de respaldo. Revisa los canales de notificación de timbre en Ajustes.</string>
 
     <!-- Avisos de terceros. Los textos de las licencias se muestran en su idioma original. -->
     <string name="notices_about">Acerca de estos avisos</string>

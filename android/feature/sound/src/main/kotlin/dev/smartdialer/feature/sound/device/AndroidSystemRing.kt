@@ -126,8 +126,10 @@ private class NotificationSystemRing(private val context: Context, private val b
         // It can also exempt a managed call from the app's notification permission.
         return try {
             manager.createNotificationChannel(channel(kind))
-            val importance = manager.getNotificationChannel(kind.id)?.importance
-            if (importance == null || importance < NotificationManager.IMPORTANCE_DEFAULT) return false
+            val channel = manager.getNotificationChannel(kind.id) ?: return false
+            val canSound = kind.sound && channel.sound != null
+            val canVibrate = kind.vibrate && channel.shouldVibrate()
+            if (channel.importance < NotificationManager.IMPORTANCE_DEFAULT || (!canSound && !canVibrate)) return false
             cancel()
             val tag = systemRingTag(call)
             manager.notify(tag, NOTIFICATION_ID, notification(kind, number, actions))

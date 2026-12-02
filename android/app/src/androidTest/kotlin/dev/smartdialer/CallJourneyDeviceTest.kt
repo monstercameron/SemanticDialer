@@ -26,6 +26,7 @@ import dev.smartdialer.feature.sound.device.RingVia
 import dev.smartdialer.feature.sound.device.ringerModeBySwitch
 import dev.smartdialer.model.CallState
 import dev.smartdialer.phone.LiveCalls
+import dev.smartdialer.phone.hasRingingNotificationFailure
 import dev.smartdialer.testing.TestCall
 import dev.smartdialer.testing.TestCallService
 import org.junit.After
@@ -235,6 +236,52 @@ class CallJourneyDeviceTest {
                 }
             }
             assertTrue(keyguard.isKeyguardLocked)
+        } finally {
+            device.wakeUp()
+            PhoneDevice.shell("wm dismiss-keyguard")
+        }
+    }
+
+    /**
+     * Opt in with `-e dndRingFallback true` after disabling the combined ringing channel in Settings.
+     * Keep the regular incoming-call channel enabled so the call service can run in the foreground.
+     */
+    @Test
+    fun aLockedAllowedCallUsesCallAudioWhenAndroidRefusesTheDedicatedRing() {
+        assumeTrue(PhoneDevice.asked("dndRingFallback"))
+        val context = PhoneDevice.context
+        val notifications = checkNotNull(context.getSystemService(NotificationManager::class.java))
+        val audio = checkNotNull(context.getSystemService(AudioManager::class.java))
+        val keyguard = checkNotNull(context.getSystemService(KeyguardManager::class.java))
+        val channel = notifications.getNotificationChannel("sound_system_ring")
+        assumeTrue(
+            "Disable the combined ringing channel first.",
+            channel?.importance == NotificationManager.IMPORTANCE_NONE,
+        )
+        assumeTrue("Configure the DND system-ring route.", DoNotDisturbRinging(context).via() == RingVia.System)
+        val categories = notifications.consolidatedNotificationPolicy.priorityCategories
+        assumeTrue("Turn off alarms in DND.", categories and NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS == 0)
+        val caller = Uri.fromParts(PhoneAccount.SCHEME_TEL, LOCKED, null)
+        assumeTrue("Allow the test caller through DND.", notifications.matchesCallFilter(caller))
+        val ringVolumeZero = audio.getStreamVolume(AudioManager.STREAM_RING) == 0
+        val savedMode = Settings.Global.getInt(context.contentResolver, Settings.Global.MODE_RINGER, -1)
+        val mode = ringerModeBySwitch(audio.ringerMode, savedMode, doNotDisturb = true, ringVolumeZero = ringVolumeZero)
+        assumeTrue(mode == AudioManager.RINGER_MODE_NORMAL && !ringVolumeZero)
+        val device = UiDevice.getInstance(PhoneDevice.instrumentation)
+        try {
+            device.sleep()
+            waitUntil("the phone to lock") { keyguard.isKeyguardLocked }
+            checkNotNull(network).ring(LOCKED)
+            waitForState(LOCKED, CallState.Ringing)
+            waitUntil("the fallback to play on the voice communication route") {
+                audio.activePlaybackConfigurations.any {
+                    it.audioAttributes.usage == AudioAttributes.USAGE_VOICE_COMMUNICATION
+                }
+            }
+            waitUntil("Setup to record the ringing notification problem") { hasRingingNotificationFailure(context) }
+            assertTrue(keyguard.isKeyguardLocked)
+            val tag = "sound_system_ring:${callOf(LOCKED).id.value}"
+            assertFalse(notifications.activeNotifications.any { it.tag == tag })
         } finally {
             device.wakeUp()
             PhoneDevice.shell("wm dismiss-keyguard")

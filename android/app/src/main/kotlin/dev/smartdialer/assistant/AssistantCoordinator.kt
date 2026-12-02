@@ -68,6 +68,13 @@ internal fun interface CallLookup {
     suspend fun judge(call: PhoneCall): Judgement?
 }
 
+/** The two ends of the Screen action on a ringing notification. */
+internal interface NotificationScreening {
+    fun offersScreening(call: CallId): Boolean
+
+    fun screenFromNotification(call: CallId)
+}
+
 /** What the coordinator works with. */
 internal class AssistantWorld(
     val calls: StateFlow<List<PhoneCall>>,
@@ -95,7 +102,8 @@ internal class AssistantCoordinator(
     /** Told of failures; it is given nothing about anyone. */
     private val log: (String) -> Unit = { Log.w(TAG, it) },
 ) : LiveAssistant,
-    AssistantControls {
+    AssistantControls,
+    NotificationScreening {
     /** The calls seen to exist. */
     private val known = HashSet<CallId>()
 
@@ -322,7 +330,7 @@ internal class AssistantCoordinator(
 
     // ---- What the call screens ask --------------------------------------------------------------
 
-    fun offersScreening(call: CallId): Boolean = facts[call]?.let { offersScreening(call, it) } == true
+    override fun offersScreening(call: CallId): Boolean = facts[call]?.let { offersScreening(call, it) } == true
 
     private fun offersScreening(call: CallId, judged: Judgement): Boolean = ringing(call) != null &&
         world.calls.value.none { it.emergencyUndecided || isEmergency(it) } &&
@@ -332,7 +340,7 @@ internal class AssistantCoordinator(
         assistant.canScreen(call, judged.caller)
 
     /** A notification can outlive its eligibility, so check again before taking the call. */
-    fun screenFromNotification(call: CallId) {
+    override fun screenFromNotification(call: CallId) {
         if (!asking.add(call)) return
         scope.launch {
             try {

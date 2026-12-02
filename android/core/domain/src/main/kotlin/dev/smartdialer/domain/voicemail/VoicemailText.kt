@@ -7,6 +7,9 @@ package dev.smartdialer.domain.voicemail
 import dev.smartdialer.model.MessageId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import java.time.Instant
 
 /** Why a voicemail could not be written down. */
@@ -35,6 +38,21 @@ data class SavedVoicemailText(
 interface VoicemailTextStore {
     /** All of them, by message, now and after each change. */
     fun texts(): Flow<Map<MessageId, SavedVoicemailText>>
+
+    /** The entries for a page's messages, now and after changes. */
+    fun textsFor(ids: Set<MessageId>): Flow<Map<MessageId, SavedVoicemailText>> =
+        texts().map { all -> all.filterKeys { it in ids } }
+
+    /** One finite scan, used for maintenance that must visit even entries outside the visible inbox. */
+    fun textPages(): Flow<List<SavedVoicemailText>> = flow {
+        for (page in texts().first().values.chunked(100)) emit(page)
+    }
+
+    /** Changes a scanned entry only if it still matches [expected]. Null removes it. */
+    suspend fun updateIfCurrent(expected: SavedVoicemailText, replacement: SavedVoicemailText?) {
+        if (textsFor(setOf(expected.id)).first()[expected.id] != expected) return
+        if (replacement == null) delete(expected.id) else save(replacement)
+    }
 
     /** Adds [text], or replaces the one with the same id. */
     suspend fun save(text: SavedVoicemailText)
@@ -70,6 +88,9 @@ sealed interface VoicemailTranscription {
 interface VoicemailTranscripts {
     /** By message, only for voicemail that came without words. */
     val states: StateFlow<Map<MessageId, VoicemailTranscription>>
+
+    /** The status of one message, including older messages outside the discovery window. */
+    fun stateFor(id: MessageId): Flow<VoicemailTranscription?> = states.map { it[id] }
 
     /** Writes [id] down, also again after a failure. */
     fun writeDown(id: MessageId)

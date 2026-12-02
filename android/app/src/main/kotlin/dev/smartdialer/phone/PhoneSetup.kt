@@ -64,14 +64,26 @@ private val NEEDED = listOf(
 
 private const val ASKED_PERMISSIONS = "asked_permissions"
 private const val EXPLAINED_FULL_SCREEN = "explained_full_screen"
+private const val SETUP_PREFERENCES = "phone_setup"
+private const val RINGING_NOTIFICATION_FAILED = "ringing_notification_failed"
+
+internal fun noteRingingNotificationFailure(context: Context) {
+    context.getSharedPreferences(SETUP_PREFERENCES, Context.MODE_PRIVATE)
+        .edit().putBoolean(RINGING_NOTIFICATION_FAILED, true).apply()
+}
+
+internal fun hasRingingNotificationFailure(context: Context): Boolean =
+    context.getSharedPreferences(SETUP_PREFERENCES, Context.MODE_PRIVATE)
+        .getBoolean(RINGING_NOTIFICATION_FAILED, false)
 
 /** Runs the questions for [activity]. Create it while the activity is being constructed. */
 internal class PhoneSetup(private val activity: ComponentActivity) {
     private var explaining by mutableStateOf(false)
     private var fullScreenMissing by mutableStateOf(false)
+    private var ringingNotificationFailed by mutableStateOf(false)
     private val request =
         activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
-    private val asked by lazy { activity.getSharedPreferences("phone_setup", Context.MODE_PRIVATE) }
+    private val asked by lazy { activity.getSharedPreferences(SETUP_PREFERENCES, Context.MODE_PRIVATE) }
     private var looking: Job? = null
 
     /**
@@ -83,6 +95,7 @@ internal class PhoneSetup(private val activity: ComponentActivity) {
         looking = activity.lifecycleScope.launch {
             val (now, missing) = withContext(Dispatchers.IO) { look() }
             fullScreenMissing = now.defaultDialer && !now.fullScreenAllowed
+            ringingNotificationFailed = now.defaultDialer && hasRingingNotificationFailure(activity)
             when (setupStep(now.copy(busy = busy()))) {
                 SetupStep.AskPermissions -> {
                     asked.edit().putBoolean(ASKED_PERMISSIONS, true).apply()
@@ -127,6 +140,27 @@ internal class PhoneSetup(private val activity: ComponentActivity) {
                 stringResource(R.string.full_screen_title),
                 supporting = stringResource(R.string.full_screen_text),
                 onClick = ::openFullScreenSettings,
+            )
+        }
+    }
+
+    @Composable
+    fun RingingWarning() {
+        if (!ringingNotificationFailed) return
+        SegmentedGroup {
+            ListRow(
+                stringResource(R.string.ringing_notification_warning_title),
+                supporting = stringResource(R.string.ringing_notification_warning_text),
+                onClick = {
+                    try {
+                        activity.startActivity(
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName),
+                        )
+                    } catch (_: ActivityNotFoundException) {
+                        // The instructions still show on the setup page.
+                    }
+                },
             )
         }
     }

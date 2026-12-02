@@ -91,6 +91,25 @@ class AndroidVoicemailRepository internal constructor(
             .distinctUntilChanged()
     }
 
+    override fun transcriptionPages(pageSize: Int): Flow<List<VoiceMessage>> = flow {
+        val size = pageSize.coerceIn(1, VOICEMAIL_PAGE_ROWS)
+        var before: VoicemailPosition? = null
+        while (true) {
+            val page = withContext(dispatchers.io) {
+                gateway.voicemails(null, size, before) as? DataResult.Ready
+            }?.value ?: break
+            for (row in page) {
+                val previous = before
+                if (previous != null && row.position >= previous) return@flow
+                before = row.position
+            }
+            val current = withContext(dispatchers.io) { gateway.visualVoicemailPackages() }
+            val visible = page.filter { it.isShown(current) }.map { it.message { null } }
+            if (visible.isNotEmpty()) emit(visible)
+            if (page.size < size) break
+        }
+    }
+
     private fun MessageFilter.wantsVoicemail() = origins.isEmpty() || MessageOrigin.CarrierVoicemail in origins
 
     private suspend fun load(filter: MessageFilter, limit: Int): VoicemailInbox {

@@ -562,6 +562,9 @@ abstract class SavingTests : DatabaseTest() {
         texts.save(written)
         texts.save(waiting)
         assertEquals(mapOf(id to written, waiting.id to waiting), texts.texts().first())
+        assertEquals(mapOf(waiting.id to waiting), texts.textsFor(setOf(waiting.id)).first())
+        texts.updateIfCurrent(written.copy(text = "Outdated"), replacement = null)
+        assertEquals(written, texts.textsFor(setOf(id)).first()[id])
         assertFalse(rig.environment.storedBytes().any { it.holds("Secret words".toByteArray()) })
         assertFalse(rig.environment.storedBytes().any { it.holds("voicemail:7".toByteArray()) })
 

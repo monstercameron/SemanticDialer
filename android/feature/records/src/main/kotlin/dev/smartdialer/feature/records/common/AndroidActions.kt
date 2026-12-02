@@ -8,7 +8,24 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.CalendarContract
 import dev.smartdialer.domain.data.DataOrigin
+import dev.smartdialer.feature.records.R
 import dev.smartdialer.model.PhoneNumber
+
+// Parcel strings use UTF-16. Keep ample space for chooser and clipboard metadata in the transaction.
+internal const val HANDOFF_TEXT_LIMIT = 64 * 1024
+internal const val HANDOFF_LABEL_LIMIT = 256
+
+internal fun String.handoffPrefix(limit: Int): String {
+    if (length <= limit) return this
+    val end = if (limit > 0 && this[limit - 1].isHighSurrogate()) limit - 1 else limit
+    return substring(0, end)
+}
+
+internal fun String.handoffText(notice: String): String {
+    if (length <= HANDOFF_TEXT_LIMIT) return this
+    val suffix = "\n\n$notice"
+    return handoffPrefix(HANDOFF_TEXT_LIMIT - suffix.length) + suffix
+}
 
 /** The actions for pages of [origin]. */
 internal fun systemActions(context: Context, origin: DataOrigin): SystemActions {
@@ -28,16 +45,20 @@ internal class AndroidActions(
 ) : SystemActions {
     // What is copied here comes from call notes and transcripts, so it is marked private.
     override fun copy(label: String, text: String): ActionOutcome = outcome {
-        clipboard(ClipData.newPlainText(label, text).markSensitive())
+        val clip = ClipData.newPlainText(label.handoffPrefix(HANDOFF_LABEL_LIMIT), bounded(text))
+        clipboard(clip.markSensitive())
     }
 
     override fun share(title: String, text: String): ActionOutcome = outcome {
+        val label = title.handoffPrefix(HANDOFF_LABEL_LIMIT)
         val send = Intent(Intent.ACTION_SEND)
             .setType("text/plain")
-            .putExtra(Intent.EXTRA_SUBJECT, title)
-            .putExtra(Intent.EXTRA_TEXT, text)
-        start(Intent.createChooser(send, title))
+            .putExtra(Intent.EXTRA_SUBJECT, label)
+            .putExtra(Intent.EXTRA_TEXT, bounded(text))
+        start(Intent.createChooser(send, label))
     }
+
+    private fun bounded(text: String): String = text.handoffText(context.getString(R.string.records_handoff_truncated))
 
     override fun addToCalendar(title: String, description: String): ActionOutcome = outcome {
         start(

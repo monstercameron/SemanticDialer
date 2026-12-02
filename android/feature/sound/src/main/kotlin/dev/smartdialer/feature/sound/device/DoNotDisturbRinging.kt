@@ -105,7 +105,11 @@ class DoNotDisturbRinging(context: Context) {
     }
 
     /** [alarmShare] of the volumes as they are, on the phone's own speaker. May throw. */
-    fun alarmShareOfRing(): Float {
+    fun alarmShareOfRing(): Float = shareOfRing(AudioManager.STREAM_ALARM)
+
+    internal fun callShareOfRing(): Float = shareOfRing(AudioManager.STREAM_VOICE_CALL)
+
+    private fun shareOfRing(stream: Int): Float {
         val manager = checkNotNull(audio) { "No audio service" }
         fun level(stream: Int): StreamLevel {
             val index = manager.getStreamVolume(stream)
@@ -114,7 +118,7 @@ class DoNotDisturbRinging(context: Context) {
             }
             return StreamLevel(index, manager.getStreamMaxVolume(stream), gain)
         }
-        return alarmShare(level(AudioManager.STREAM_RING), level(AudioManager.STREAM_ALARM))
+        return alarmShare(level(AudioManager.STREAM_RING), level(stream))
     }
 
     // What a phone keeps from apps is done without.

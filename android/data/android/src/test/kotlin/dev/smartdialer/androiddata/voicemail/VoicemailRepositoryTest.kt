@@ -108,6 +108,23 @@ class VoicemailRepositoryTest {
     }
 
     @Test
+    fun transcriptionDiscoveryPagesThroughHiddenRowsAndTiedDates() = runTest {
+        val oldest = phone.add(date = 1_000, content = false)
+        repeat(1_000) { phone.add(date = 1_000) }
+        repeat(VOICEMAIL_PAGE_ROWS + 1) { phone.add(date = 2_000, source = "old.carrier") }
+        val seen = mutableListOf<MessageId>()
+        repository().transcriptionPages(VOICEMAIL_PAGE_ROWS).collect { page ->
+            assertTrue(page.size <= VOICEMAIL_PAGE_ROWS)
+            seen += page.map { it.id }
+            if (page.last().id == voicemailId(oldest)) assertNull(page.last().audio)
+        }
+
+        assertEquals((1_001L downTo oldest).map(::voicemailId), seen)
+        assertTrue(phone.pageReads.all { it <= VOICEMAIL_PAGE_ROWS })
+        assertTrue(phone.fetches.isEmpty())
+    }
+
+    @Test
     fun aThousandVisibleRowsMakeAWholeInboxIfNoMoreMatch() = runTest {
         repeat(1_000) { phone.add(date = it.toLong()) }
         phone.add(date = 0, source = "old.carrier")

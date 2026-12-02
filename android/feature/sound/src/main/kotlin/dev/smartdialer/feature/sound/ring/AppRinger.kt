@@ -10,12 +10,14 @@ import dev.smartdialer.domain.platform.AppDispatchers
 import dev.smartdialer.feature.sound.device.AndroidBackupRingtone
 import dev.smartdialer.feature.sound.device.AndroidContactRingtones
 import dev.smartdialer.feature.sound.device.BackupRingtone
+import dev.smartdialer.feature.sound.device.CallSignal
 import dev.smartdialer.feature.sound.device.ContactRingtones
 import dev.smartdialer.feature.sound.device.PhoneAudio
 import dev.smartdialer.feature.sound.device.PlaybackDevices
 import dev.smartdialer.feature.sound.device.RingVia
 import dev.smartdialer.feature.sound.device.SystemRingButtonsFor
 import dev.smartdialer.feature.sound.device.androidPlayback
+import dev.smartdialer.feature.sound.device.inProcessCallSignal
 import dev.smartdialer.feature.sound.model.deviceUri
 import dev.smartdialer.feature.sound.model.plain
 import dev.smartdialer.feature.sound.pattern.chosen
@@ -25,7 +27,6 @@ import dev.smartdialer.feature.sound.pattern.vibrates
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.PersonId
-import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.RingMode
 import dev.smartdialer.model.RingSettings
 import dev.smartdialer.model.Tone
@@ -100,8 +101,8 @@ private data class Output(val asAlarm: Boolean, val volume: Float)
  * The ringer for the call service. [repositories] must be the real ones; [scope] lives as long as
  * the process. [toneFile] gives an address the player can open for the file of one of the app's own
  * tones, or null; without it such a tone rings as the phone's default. [systemRingButtons] gives the
- * buttons of the notification Android rings with under Do Not Disturb; without them it cannot ring
- * and [onProblem] is told. [videoSound] does the same
+ * buttons of the notification Android rings with under Do Not Disturb; without them the local
+ * fallback rings and [onProblem] is told. [videoSound] does the same
  * for a portrait's video, giving null for one that is gone or has no sound; the call then rings as
  * if the sound had not been chosen. [onProblem] is told, on the main thread, when a call cannot be
  * announced as chosen.
@@ -133,6 +134,7 @@ fun androidRinger(
         onProblem,
         videoSound,
         ringThread,
+        inProcessCallSignal(app),
     )
 }
 
@@ -159,6 +161,7 @@ internal class AppRinger(
     private val videoSound: suspend (FileRef) -> String? = { null },
     /** Where the ringer works, one thread; null for the main thread, where every call is direct. */
     ringThread: CoroutineDispatcher? = null,
+    private val callSignal: CallSignal? = null,
 ) : Ringer {
     private val work: CoroutineDispatcher = ringThread ?: dispatchers.main
     private val direct = ringThread == null
@@ -209,6 +212,7 @@ internal class AppRinger(
         attemptNow { devices.vibrator.cancel() }
         attemptNow { backup.cancel() }
         attemptNow { devices.systemRing.cancel() }
+        attemptNow { callSignal?.stop() }
         vibrating = false
     }
 
@@ -269,14 +273,25 @@ internal class AppRinger(
     private fun askAndroid(call: RingingCall, plan: RingPlan) {
         val asked = attemptNow { devices.systemRing.start(call.id, call.number, plan.sound, plan.vibrate) }
         if (asked != true) {
-            report(call.id, RingProblem.NoAlert)
+            ringLocally(call, plan)
             return
         }
         // Android drops a notification it dislikes without saying so. Whether it then sounds is not
         // told at all (its cooldown), so only a notification that is not there can be reported.
         check = scope.launch(work) {
             delay(SYSTEM_RING_CHECK_MILLIS)
-            if (attemptNow { devices.systemRing.isUp } != true) report(call.id, RingProblem.NoAlert)
+            if (attemptNow { devices.systemRing.isUp } != true) ringLocally(call, plan)
+        }
+    }
+
+    private fun ringLocally(call: RingingCall, plan: RingPlan) {
+        if (silenced || current != call.id || phoneNow().via == RingVia.Nothing) return
+        attemptNow { devices.systemRing.cancel() }
+        if (callSignal != null) {
+            attemptNow { callSignal.start(sound = plan.sound, vibrate = true) }
+            report(call.id, RingProblem.RingingNotificationUnavailable)
+        } else {
+            report(call.id, RingProblem.NoAlert)
         }
     }
 

@@ -38,6 +38,9 @@ enum class RingProblem {
     /** Neither the chosen ringtone nor the system's default one could be played. */
     SoundFailed,
 
+    /** The dedicated ringing notification failed and the in-process alert took over. */
+    RingingNotificationUnavailable,
+
     /** Nothing sounds or vibrates for a call that should. The screen is all the user has. */
     NoAlert,
 }

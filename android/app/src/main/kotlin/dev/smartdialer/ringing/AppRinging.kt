@@ -24,7 +24,7 @@ import dev.smartdialer.feature.sound.device.DoNotDisturbRinging
 import dev.smartdialer.feature.sound.device.RingVia
 import dev.smartdialer.feature.sound.device.SystemRingButtons
 import dev.smartdialer.feature.sound.device.SystemRingButtonsFor
-import dev.smartdialer.feature.sound.device.androidSystemRing
+import dev.smartdialer.feature.sound.device.inProcessCallSignal
 import dev.smartdialer.feature.sound.device.ringerModeBySwitch
 import dev.smartdialer.feature.sound.ring.RingProblem
 import dev.smartdialer.feature.sound.ring.Ringer
@@ -38,6 +38,7 @@ import dev.smartdialer.phone.NotificationAction
 import dev.smartdialer.phone.answerIntent
 import dev.smartdialer.phone.buttonIntent
 import dev.smartdialer.phone.callKey
+import dev.smartdialer.phone.noteRingingNotificationFailure
 import dev.smartdialer.phone.screenIntent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -199,6 +200,8 @@ internal class CallRinging(
         safely { other.value.ring(request) }
     }
 
+    fun isAlerting(call: CallId): Boolean = ringing[call] != null && call !in silenced
+
     // Not from [silenced]: a call left out for a while, as for the assistant, stays quiet.
     private fun forget(call: CallId) {
         ringing.remove(call)
@@ -220,6 +223,7 @@ internal class CallRinging(
     private fun RingingCall.staleFor(now: RingingFacts, calls: List<RingingFacts>) =
         otherCallInProgress != othersInProgress(now, calls) ||
             suppressedByDoNotDisturb != now.suppressedByDoNotDisturb
+
     private fun ring(facts: RingingFacts, calls: List<RingingFacts>) {
         val callback = callbackOf(facts)
         val request = RingingCall(
@@ -346,13 +350,13 @@ internal fun lastResort(call: RingingCall, phone: PhoneSettingsNow): LastResort 
  * The last resort: the phone's default ringtone and a plain vibration, following the silent switch
  * and Do Not Disturb.
  */
-internal class SystemRinger(context: Context) : Ringer {
+internal class SystemRinger(context: Context, private val warn: () -> Unit) : Ringer {
     private val app = context.applicationContext
     private val audio = app.getSystemService(AudioManager::class.java)
     private val notifications = app.getSystemService(NotificationManager::class.java)
     private val vibrator = app.getSystemService(VibratorManager::class.java)?.defaultVibrator
     private val doNotDisturb = DoNotDisturbRinging(app)
-    private val systemRing = androidSystemRing(app, systemRingButtons(app))
+    private val callSignal = inProcessCallSignal(app)
     private var current: CallId? = null
     private var tone: Ringtone? = null
 
@@ -362,7 +366,8 @@ internal class SystemRinger(context: Context) : Ringer {
         if (!does.vibrate && !does.sound) return
         current = call.id
         if (does.via == RingVia.System) {
-            attempt { systemRing.start(call.id, call.number, does.sound, does.vibrate) }
+            callSignal.start(sound = does.sound, vibrate = true)
+            warn()
             return
         }
         val asAlarm = does.via == RingVia.Alarm
@@ -397,7 +402,7 @@ internal class SystemRinger(context: Context) : Ringer {
         attempt { tone?.stop() }
         tone = null
         attempt { vibrator?.cancel() }
-        attempt { systemRing.cancel() }
+        callSignal.stop()
     }
 
     override fun stop(call: CallId?) {
@@ -481,6 +486,11 @@ internal fun androidCallRinging(
     videoSound: suspend (FileRef) -> String?,
     showCallScreen: () -> Unit,
 ): CallRinging {
+    fun warn() {
+        processScope.launch(dispatchers.io) { noteRingingNotificationFailure(context) }
+        showCallScreen()
+    }
+
     lateinit var ringing: CallRinging
     ringing = CallRinging(
         ringer = {
@@ -495,13 +505,21 @@ internal fun androidCallRinging(
                 systemRingButtons(context),
             ) { call, problem ->
                 Log.w(TAG, "Ringing: $problem")
-                if (problem == RingProblem.NoAlert) {
-                    ringing.alertFailed(call)
-                    showCallScreen()
+                if (ringing.isAlerting(call)) {
+                    when (problem) {
+                        RingProblem.NoAlert -> {
+                            ringing.alertFailed(call)
+                            showCallScreen()
+                        }
+
+                        RingProblem.RingingNotificationUnavailable -> warn()
+
+                        RingProblem.SoundFailed -> Unit
+                    }
                 }
             }
         },
-        backup = { SystemRinger(context) },
+        backup = { SystemRinger(context, ::warn) },
         ready = ready,
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     )

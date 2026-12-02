@@ -11,11 +11,14 @@ import dev.smartdialer.model.VoiceMessage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
 
@@ -101,6 +104,10 @@ class GatedVoicemail(
 
     override suspend fun confirmedMissing(id: MessageId, receivedAt: Instant): Boolean =
         blocked() == null && source().confirmedMissing(id, receivedAt)
+
+    override fun transcriptionPages(pageSize: Int): Flow<List<VoiceMessage>> = flow {
+        if (blocked() == null) emitAll(source().transcriptionPages(pageSize).takeWhile { blocked() == null })
+    }
 
     override suspend fun tryMarkRead(id: MessageId): VoicemailChange =
         blocked()?.let(VoicemailChange::Unavailable) ?: source().tryMarkRead(id)
