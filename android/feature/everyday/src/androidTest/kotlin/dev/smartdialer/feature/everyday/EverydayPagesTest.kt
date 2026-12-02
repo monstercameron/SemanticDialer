@@ -1,5 +1,6 @@
 package dev.smartdialer.feature.everyday
 
+import android.content.ClipboardManager
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -183,5 +185,22 @@ class EverydayPagesTest {
 
         val left = runBlocking { harness.data.callLog.calls(limit = 10).first() }
         assertEquals(listOf("recorded"), left.map { it.id.value })
+    }
+
+    @Test
+    fun historyMoreMenuOffersContactCopyAndDelete() {
+        val harness = filled()
+        show(harness, Destination.History(BEN.id), "Ben Alvarez")
+
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithText("Copy number").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        val copied = compose.activity.getSystemService(ClipboardManager::class.java)
+            ?.primaryClip?.getItemAt(0)?.text?.toString()
+        assertEquals(BEN.numbers.single().number.raw.filter(Char::isDigit), copied?.filter(Char::isDigit))
+
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNode(hasText("Delete history") and hasAnyAncestor(isPopup())).assertIsDisplayed().performClick()
+        compose.onNodeWithText("Delete history?").assertIsDisplayed()
     }
 }

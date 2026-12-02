@@ -1,6 +1,9 @@
 package dev.smartdialer.feature.everyday
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,14 +14,19 @@ import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -75,18 +83,54 @@ private fun HistoryScreen(
     val person = state.person
     val name = person.shownName(numbers)
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     TopBarPage(
         title = stringResource(R.string.everyday_history_title),
         navigator = navigator,
         modifier = modifier,
         actions = {
-            // The design does not define what this menu holds yet.
-            IconButton(onClick = model::more) {
-                Icon(
-                    Icons.Rounded.MoreVert,
-                    contentDescription = stringResource(R.string.everyday_history_more_description),
-                )
+            if (person.id != null) {
+                Box {
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(
+                            Icons.Rounded.MoreVert,
+                            contentDescription = stringResource(R.string.everyday_history_more_description),
+                        )
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.everyday_history_contact)) },
+                            onClick = {
+                                menuOpen = false
+                                model.contact()
+                            },
+                        )
+                        val number = person.number
+                        if (number != null) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.everyday_history_copy_number)) },
+                                onClick = {
+                                    menuOpen = false
+                                    val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                    val display = numbers.display(number)
+                                    clipboard?.setPrimaryClip(ClipData.newPlainText(name, display))
+                                    model.numberCopied()
+                                },
+                            )
+                        }
+                        if (state.hasCalls) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.everyday_history_delete)) },
+                                onClick = {
+                                    menuOpen = false
+                                    confirmDelete = true
+                                },
+                            )
+                        }
+                    }
+                }
             }
         },
     ) {

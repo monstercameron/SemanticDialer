@@ -189,6 +189,8 @@
     <!-- Call history of one person -->
     <string name="everyday_history_title">Call history</string>
     <string name="everyday_history_more_description">More</string>
+    <string name="everyday_history_copy_number">Copy number</string>
+    <string name="everyday_history_number_copied">Number copied</string>
     <string name="everyday_history_contact">Contact</string>
     <string name="everyday_history_recording_description">Recording</string>
     <string name="everyday_history_message_description">Message</string>

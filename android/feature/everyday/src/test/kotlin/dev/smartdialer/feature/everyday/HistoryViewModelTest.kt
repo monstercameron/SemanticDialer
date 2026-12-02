@@ -123,13 +123,13 @@ class HistoryViewModelTest {
 
         history.message()
         history.contact()
-        history.more()
+        history.numberCopied()
 
         assertEquals(
             listOf(
                 PageEvent.External(ExternalRequest.SendText(ADA.numbers.single().number)),
                 PageEvent.Open(Destination.Contact(ADA.id)),
-                PageEvent.Say(R.string.everyday_not_enabled),
+                PageEvent.Say(R.string.everyday_history_number_copied),
             ),
             sent(),
         )

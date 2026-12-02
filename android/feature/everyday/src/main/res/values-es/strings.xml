@@ -189,6 +189,8 @@
     <!-- Historial de llamadas de una persona -->
     <string name="everyday_history_title">Historial de llamadas</string>
     <string name="everyday_history_more_description">Más</string>
+    <string name="everyday_history_copy_number">Copiar número</string>
+    <string name="everyday_history_number_copied">Número copiado</string>
     <string name="everyday_history_contact">Contacto</string>
     <string name="everyday_history_recording_description">Grabación</string>
     <string name="everyday_history_message_description">Mensaje</string>

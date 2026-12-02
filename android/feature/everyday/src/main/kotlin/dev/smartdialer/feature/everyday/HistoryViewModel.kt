@@ -214,7 +214,7 @@ internal class HistoryViewModel(
         )
     }
 
-    fun more() = emit(PageEvent.Say(R.string.everyday_not_enabled))
+    fun numberCopied() = emit(PageEvent.Say(R.string.everyday_history_number_copied))
 
     fun contact() {
         id?.let { emit(PageEvent.Open(Destination.Contact(it))) }
