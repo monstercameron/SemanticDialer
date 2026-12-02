@@ -51,6 +51,7 @@ import dev.smartdialer.feature.calls.state.CallerView
 import dev.smartdialer.ui.a11y.announceChanges
 import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.Banner
+import dev.smartdialer.ui.components.autoFocusKeyboard
 import dev.smartdialer.ui.fold.offHinge
 
 /** Speaking a translated reply into the call, under the rules of type-to-speak. */
@@ -119,7 +120,7 @@ internal fun TranslationReplyScreen(
                         draft = it
                         refused = false
                     },
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().autoFocusKeyboard(),
                     label = { Text(stringResource(R.string.calls_translation_field)) },
                     isError = tooLong,
                     keyboardOptions = KeyboardOptions(

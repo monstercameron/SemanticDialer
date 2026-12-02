@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextDirection
 import dev.smartdialer.feature.settings.R
 import dev.smartdialer.feature.settings.common.SettingsDialog
 import dev.smartdialer.model.PhoneNumber
+import dev.smartdialer.ui.components.autoFocusKeyboard
 
 /** Asks for one number to block. */
 @Composable
@@ -40,7 +41,7 @@ internal fun AddNumberDialog(blocked: List<PhoneNumber>, onDismiss: () -> Unit, 
         OutlinedTextField(
             text,
             { text = it },
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().autoFocusKeyboard(),
             label = { Text(stringResource(R.string.settings_blocking_number_field)) },
             // Phone numbers read left to right in every language.
             textStyle = TextStyle(textDirection = TextDirection.Ltr),

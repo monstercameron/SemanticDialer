@@ -93,6 +93,7 @@ private fun SearchScreen(
                     model::type,
                     stringResource(R.string.everyday_search_contacts),
                     Modifier.weight(1f),
+                    autoFocus = true,
                 )
             }
         }

@@ -19,6 +19,7 @@ import dev.smartdialer.feature.settings.ports.BackupImportMode
 import dev.smartdialer.feature.settings.ports.BackupResult
 import dev.smartdialer.feature.settings.ports.MIN_BACKUP_PASSPHRASE
 import dev.smartdialer.ui.components.SwitchRow
+import dev.smartdialer.ui.components.autoFocusKeyboard
 
 @Composable
 internal fun ExportDialog(
@@ -92,7 +93,7 @@ private fun TextFieldState.take(): CharArray = CharArray(text.length) { text[it]
 private fun PassphraseField(state: TextFieldState, rule: String? = null) {
     OutlinedSecureTextField(
         state,
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().autoFocusKeyboard(),
         label = { Text(stringResource(R.string.settings_data_passphrase_field)) },
         supportingText = rule?.let { { Text(it) } },
     )

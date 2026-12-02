@@ -27,6 +27,7 @@ import dev.smartdialer.model.Person
 import dev.smartdialer.model.Region
 import dev.smartdialer.model.RegionCode
 import dev.smartdialer.model.SimId
+import dev.smartdialer.ui.components.autoFocusKeyboard
 import dev.smartdialer.ui.format.isolate
 import dev.smartdialer.ui.format.listText
 import dev.smartdialer.ui.format.rememberPhoneNumberFormat
@@ -180,7 +181,14 @@ private fun NoteDialog(note: String, onSave: (String) -> Unit, onDismiss: () -> 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(label) },
-        text = { OutlinedTextField(draft, { draft = it }, Modifier.fillMaxWidth(), label = { Text(label) }) },
+        text = {
+            OutlinedTextField(
+                draft,
+                { draft = it },
+                Modifier.fillMaxWidth().autoFocusKeyboard(),
+                label = { Text(label) },
+            )
+        },
         confirmButton = {
             TextButton(
                 onClick = {

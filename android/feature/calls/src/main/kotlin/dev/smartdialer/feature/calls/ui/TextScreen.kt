@@ -60,6 +60,7 @@ import dev.smartdialer.ui.a11y.Announcement
 import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.ActionSize
 import dev.smartdialer.ui.components.TranscriptBubble
+import dev.smartdialer.ui.components.autoFocusKeyboard
 import dev.smartdialer.ui.fold.offHinge
 import kotlinx.coroutines.delay
 
@@ -203,7 +204,7 @@ private fun Footer(call: CallerView, rtt: RttSession, actions: CallActions) {
             // What could not be sent is not shown as typed.
             if (change.isEmpty() || actions.sendText(call.id, change)) field = next
         },
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().autoFocusKeyboard(),
         label = { Text(stringResource(R.string.calls_text_field)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(

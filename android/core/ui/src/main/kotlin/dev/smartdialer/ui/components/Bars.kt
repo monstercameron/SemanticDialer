@@ -28,11 +28,16 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -138,15 +143,38 @@ fun DialerTopBar(
     }
 }
 
+/** Requests focus and opens the soft keyboard once when an input-first screen or dialog appears. */
+@Composable
+fun Modifier.autoFocusKeyboard(enabled: Boolean = true): Modifier {
+    if (!enabled) return this
+    val focusRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) {
+        try {
+            focusRequester.requestFocus()
+            keyboard?.show()
+        } catch (_: IllegalStateException) {
+            // Ignored if the field leaves composition before focus attaches.
+        }
+    }
+    return this.focusRequester(focusRequester)
+}
+
 /** Search field with a leading search icon and a clear button. */
 @Composable
-fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+fun SearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    autoFocus: Boolean = false,
+) {
     val focus = LocalFocusManager.current
     val container = MaterialTheme.colorScheme.surfaceBright
     TextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp).autoFocusKeyboard(autoFocus),
         textStyle = MaterialTheme.typography.bodyLarge,
         placeholder = { Text(placeholder, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
