@@ -55,15 +55,17 @@ class RttTelecomDeviceTest {
         onMain { connection.refuseRtt = false }
 
         send(id, CallAction.RequestRtt)
+        // Publishing PROPERTY_IS_RTT can make Telecom deliver the pipes again through onStartRtt.
         awaitChannel(connection, id)
-        assertEquals(2, connection.events.count { it == "startRtt" })
         exchange(connection, id, "hello from dialer", "hello from remote")
+        val beforeSwap = checkNotNull(session(id)).lines
 
         answered(SECOND)
         waitForState(FIRST, CallState.Holding)
         send(callOf(SECOND).id, CallAction.Swap)
         waitForState(FIRST, CallState.Active)
         waitUntil("the original RTT session to be active") { session(id)?.active == true }
+        assertEquals(beforeSwap, checkNotNull(session(id)).lines)
         exchange(connection, id, "dialer again", "remote again")
     }
 
