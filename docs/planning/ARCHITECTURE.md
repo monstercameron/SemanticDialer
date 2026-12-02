@@ -115,7 +115,8 @@ Conventions: reads are `Flow`, writes are `suspend`, types are immutable, ids ar
 `NotEnabled` if it, or anything it requires, is switched off. Otherwise the first requirement, then
 the first probe, that is not available decides, and the result is `Paused` with a reason and
 sometimes a `Fix`. A probe that has not answered counts as paused. The specs are all in
-`app:features/FeatureSpecs.kt`; only `WatchAndCar`, `VisualVoicemail` and `Translation` are off.
+`app:features/FeatureSpecs.kt`; every `FeatureId` is switched on and gated by its requirements and
+probes (Watch/Auto covers phone-side Telecom controls only).
 
 `CapabilityNotice` in `core/ui` shows the state. A `Fix` is data; `app:permissions/FixLauncher.kt`
 turns it into an Android screen. Recording on a live call checks the phone and the consent rules

@@ -135,7 +135,7 @@ All **Claude's call**.
 | Call records | A saved record keeps its own number, name, time and length, because Android trims old call log entries |
 | Unreadable values | Never changed or removed. The app says so, shows the default, and writes a later change to a new row |
 | Upgrades | Tables are changed or added to, never dropped. A damaged database file is left in place |
-| Lost key | If the Keystore key is lost, the private content cannot be read. Restoring it needs the export file, which does not exist yet |
+| Lost key | If the Keystore key is lost, the private content cannot be read. Restoring it uses the encrypted export file (see below and [export-format.md](docs/export-format.md)) |
 | Not saved | Current page, filters, search text, typed digits, simulated call state and statuses, and the dismissed Home banner |
 | To settle before real recording | If a saved recording rule, place or region cannot be read, its default may be looser than your choice. Recording must then stay off |
 

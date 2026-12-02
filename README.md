@@ -71,8 +71,14 @@ Bluetooth, dual SIM, Wi-Fi calling, carrier behavior, ringing by ear or battery 
 
 ### Not available
 
-- Switched off: watch and car, visual voicemail (a data layer exists, with no screen), translation.
-- On real calls, Add call, Reply and Note say "Not enabled yet".
+- No dedicated Wear OS companion app or Android Auto projected UI (phone-side Telecom controls are
+  wired in `FeatureSpecs.kt`, but untested on a watch or car).
+- Visual voicemail is wired in `FeatureSpecs.kt` and appears when Android's voicemail store has
+  entries, but is untested against a real carrier provider.
+- Live EN/ES translation is wired in `FeatureSpecs.kt` (requires live transcription and summary
+  models), but untested on a real call.
+- On real calls, Reply and Note use the wired flows where enabled; some secondary extras remain
+  unbuilt (see [docs/STATUS.md](docs/STATUS.md)).
 - The recording notice and the assistant's voice are English only.
 
 Open problems are tracked in [BACKLOG.md](docs/planning/BACKLOG.md). The status columns in

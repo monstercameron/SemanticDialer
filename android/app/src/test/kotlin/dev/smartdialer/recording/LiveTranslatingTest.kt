@@ -127,4 +127,78 @@ class LiveTranslatingTest {
         assertEquals(4, told.size)
         assertEquals(0, loaded)
     }
+
+    @Test
+    fun midstreamLanguageSwitchAndReplyPrioritizationReleaseEnginesCleanly() = runTest {
+        val seenPairs = mutableListOf<Pair<Language, Language>>()
+        val bilingualTranslator = object : Translator {
+            override val languages = Language.entries.toSet()
+
+            override suspend fun translating(work: suspend (TranslationSession) -> Unit) {
+                loaded++
+                try {
+                    work(
+                        TranslationSession { text, from, to ->
+                            seenPairs += from to to
+                            "${to.name.lowercase()}: $text"
+                        },
+                    )
+                } finally {
+                    loaded--
+                }
+            }
+        }
+        val calls = CallTranslations(
+            bilingualTranslator,
+            backgroundScope,
+            StandardTestDispatcher(testScheduler),
+            captioned = { setOf(Language.English, Language.Spanish) },
+        )
+        val told = mutableListOf<Pair<CallId, Language>>()
+        val live = LiveTranslating(captions, words, calls, backgroundScope) { c, lang -> told += c to lang }
+
+        // Captions active in English, caller speaks English -> translate EN to ES.
+        captions.value = mapOf(call to CaptionsUi.On(recording = false, noticeGiven = true))
+        live.choose(call, pair)
+        runCurrent()
+        assertEquals(1, loaded)
+        assertEquals(Translation.Done("spanish: Hello"), live.translations.value[call]?.lines?.get(LineId("1")))
+
+        // User sends a reply in Spanish -> translated into English for the caller.
+        assertEquals(true, live.reply(call, "Hola"))
+        runCurrent()
+        assertEquals(Translation.Done("english: Hola"), live.translations.value[call]?.reply?.result)
+
+        // Switch midstream to ES -> EN (caller speaks Spanish, user reads English).
+        val esToEn = LanguagePair(Language.Spanish, Language.English)
+        val spanishLine = TranscriptLine(LineId("2"), Duration.ofSeconds(3), Speaker.Them, "Buenos días")
+        words.value = mapOf(
+            call to LiveCallWords(
+                lines = listOf(
+                    TranscriptLine(LineId("1"), Duration.ZERO, Speaker.Them, "Hello"),
+                    spanishLine,
+                ),
+                languages = mapOf(LineId("2") to Language.Spanish),
+            ),
+        )
+        live.choose(call, esToEn)
+        runCurrent()
+        assertEquals(1, loaded)
+        assertEquals(call to Language.Spanish, told.last())
+        assertEquals(Translation.Done("english: Buenos días"), live.translations.value[call]?.lines?.get(LineId("2")))
+        // The English line from before is not translated under the Spanish->English pair.
+        assertNull(live.translations.value[call]?.lines?.get(LineId("1")))
+
+        // Turning captions to a non-hearing state refuses replies and releases the model.
+        captions.value = mapOf(call to CaptionsUi.Paused)
+        runCurrent()
+        assertEquals(0, loaded)
+        assertEquals(false, live.reply(call, "Should not send"))
+
+        // Ending the call clears the translation state and keeps the engine unloaded.
+        captions.value = emptyMap()
+        runCurrent()
+        assertNull(live.translations.value[call])
+        assertEquals(0, loaded)
+    }
 }

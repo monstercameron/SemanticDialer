@@ -4,9 +4,10 @@ Order (your choice): build the whole UI first, then enable features one at a tim
 
 ## Stage A: the UI
 
-An installable app showing the designed screens with sample data. It asks for no permissions and
-never includes the internet permission (F102). Where the mockup and [DECISIONS.md](DECISIONS.md)
-differ, the decisions win.
+Stage A began as a permission-free sample preview of the designed screens; the app is now wired as a
+live default dialer while keeping sample previews isolated in their own database. It never includes
+the internet permission (F102). Where the mockup and [DECISIONS.md](DECISIONS.md) differ, the
+decisions win.
 
 It is the default phone app on the virtual phone, places calls from its own keypad and shows call
 notifications. It has not been used on a real phone, so keep the stock dialer installed there.
