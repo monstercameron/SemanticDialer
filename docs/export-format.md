@@ -1,4 +1,4 @@
-# The export file, version 4
+# The export file, version 5
 
 One file, encrypted under a passphrase, used to back the app up or to move it to another phone
 (PLAN.md, DECISIONS.md). It is written and read by hand.
@@ -65,7 +65,7 @@ All numbers are big-endian.
 | Offset | Bytes | Content |
 |---|---|---|
 | 0 | 8 | ASCII `SDEXPORT` |
-| 8 | 2 | Format version: 4. Versions 1 through 3 are still read |
+| 8 | 2 | Format version: 5. Versions 1 through 4 are still read |
 | 10 | 1 | Key derivation: 1 = PBKDF2 with HMAC-SHA-512 |
 | 11 | 4 | PBKDF2 rounds. Written: 600,000. Accepted: 1,000 to 10,000,000 |
 | 15 | 32 | Salt, random for each file |
@@ -353,7 +353,8 @@ could misread or silently drop, including a new field, record type or choice, an
 older versions: new fields need a default. Two tests guard this: one lists the fields of every
 record, and one opens a stored version 1 file. Version 2 added the `contact` and `call` records, and
 `screening` and `speedDial` to `person`. Version 3 added `line` to `call`, and `showAll` and `fileName` to
-a portrait's `media`. Version 4 added the `omissions` map to the end frame.
+a portrait's `media`. Version 4 added the `omissions` map to the end frame. Version 5 added
+`length` and `sourceRecording` to `line`.
 
 ## For the screens and the app
 

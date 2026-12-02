@@ -919,7 +919,7 @@ abstract class TransferTests : DatabaseTest() {
             .mapValues { (_, keys) -> keys.distinct() }
         val settings = bundle.settings.associate { it.name to it.fields().keys.joinToString(" ") }
 
-        assertEquals(4, ExportFormat.VERSION)
+        assertEquals(5, ExportFormat.VERSION)
         assertEquals(
             "component account number label slot",
             (historyLayout.write(call)["line"] as Map<*, *>).keys.joinToString(" "),
@@ -932,7 +932,7 @@ abstract class TransferTests : DatabaseTest() {
                 "setting" to "name value",
                 "consent" to "id call record",
                 "notes" to "id call summary originalSummary nextSteps note timedNotes highlights tags",
-                "line" to "call id at speaker text correction",
+                "line" to "call id at speaker text correction length sourceRecording",
                 "recording" to "id call startedAt duration audio complete consent saved",
                 "message" to "id party receivedAt duration origin unread transcript audio call consent",
                 "person" to "person note sim region mode tone pattern ringThroughSilent screening speedDial",
