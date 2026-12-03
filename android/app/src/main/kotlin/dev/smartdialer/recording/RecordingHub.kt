@@ -41,6 +41,7 @@ import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.domain.recording.NoticeRecordingController
 import dev.smartdialer.domain.recording.Reading
 import dev.smartdialer.domain.recording.RecordingController
+import dev.smartdialer.domain.speech.LabelRefiner
 import dev.smartdialer.domain.speech.ModelCoordinator
 import dev.smartdialer.domain.speech.ModelStore
 import dev.smartdialer.domain.speech.SpeechToText
@@ -57,6 +58,7 @@ import dev.smartdialer.domain.voicemail.VoicemailSummaryState
 import dev.smartdialer.engine.speech.models.installedModels
 import dev.smartdialer.engine.speech.stt.RecordingOpener
 import dev.smartdialer.engine.speech.stt.androidSpeechToText
+import dev.smartdialer.engine.summary.gemmaLabelRefiner
 import dev.smartdialer.engine.summary.gemmaSummarizer
 import dev.smartdialer.engine.summary.gemmaTranslator
 import dev.smartdialer.engine.summary.jevSummaryClassifier
@@ -251,6 +253,11 @@ internal class RecordingHub(private val parts: RecordingParts) {
         jevSummaryClassifier(app, parts.coordinator, { installed.directory(ModelKind.Decision) })
     }
 
+    private val labelRefiner: LabelRefiner by lazy {
+        val installed = installedModels(app)
+        gemmaLabelRefiner(app, parts.coordinator, { installed.directory(ModelKind.Summary) })
+    }
+
     private val jobs by lazy { JobStore(DiskJobFile(File(app.noBackupFilesDir, JOBS_FILE))) }
 
     private val voicemailSummaryStore by lazy {
@@ -271,6 +278,7 @@ internal class RecordingHub(private val parts: RecordingParts) {
             notifyUrgentCall = { id, headline -> announceUrgentCall(app, id, headline) },
             notifyUrgentMessage = { id, headline -> announceUrgentMessage(app, id, headline) },
             scope = parts.processScope,
+            queueRefinement = { afterCall.queueLabelRefinement(it) },
         )
     }
 
@@ -309,6 +317,10 @@ internal class RecordingHub(private val parts: RecordingParts) {
             pluggedIn = charging.pluggedIn,
             messages = { parts.data.repositories.messages },
             voicemailSummaries = voicemailSummaryStore,
+            labelRefiner = { labelRefiner },
+            summaryLabelStore = summaryLabelStore,
+            notifyUrgentCall = { id, headline -> announceUrgentCall(app, id, headline) },
+            notifyUrgentMessage = { id, headline -> announceUrgentMessage(app, id, headline) },
         )
     }
 

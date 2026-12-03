@@ -40,6 +40,8 @@ internal class SummaryLabeler(
     private val notifyUrgentCall: (CallId, String) -> Unit,
     private val notifyUrgentMessage: (MessageId, String) -> Unit,
     scope: CoroutineScope,
+    /** Enqueues a System-2 (Gemma) refinement job when System-1 (Jev) is uncertain. */
+    private val queueRefinement: (String) -> Unit = {},
 ) : SummaryLabels {
     private val signals = Channel<Unit>(Channel.CONFLATED)
 
@@ -132,13 +134,19 @@ internal class SummaryLabeler(
             val existing = store.entries.value[target.key]
             if (existing?.manual == true || existing?.summaryHash == target.hash) continue
             try {
-                val labels = engine.classify(target.summaryText)
-                val shouldNotify = SummaryLabel.Urgent in labels && existing?.urgentNotified != true
-                store.saveGenerated(target.key, labels, target.hash, urgentNotified = shouldNotify)
-                if (shouldNotify) {
-                    when (target) {
-                        is Target.Call -> notifyUrgentCall(target.id, target.headline)
-                        is Target.Message -> notifyUrgentMessage(target.id, target.headline)
+                val decision = engine.classifyWithConfidence(target.summaryText)
+                if (decision.uncertain) {
+                    // Save provisional labels, hold back any Urgent alert, and defer to Gemma.
+                    store.saveGenerated(target.key, decision.labels, target.hash, urgentNotified = false)
+                    queueRefinement(target.key)
+                } else {
+                    val shouldNotify = SummaryLabel.Urgent in decision.labels && existing?.urgentNotified != true
+                    store.saveGenerated(target.key, decision.labels, target.hash, urgentNotified = shouldNotify)
+                    if (shouldNotify) {
+                        when (target) {
+                            is Target.Call -> notifyUrgentCall(target.id, target.headline)
+                            is Target.Message -> notifyUrgentMessage(target.id, target.headline)
+                        }
                     }
                 }
             } catch (cancelled: CancellationException) {
@@ -165,7 +173,7 @@ internal class SummaryLabeler(
         for ((id, vm) in voicemailSummaries.value) {
             val text = formatSummaryText(vm.points, vm.todos.map { it.text }) ?: continue
             val key = SummaryLabelStore.messageKey(id)
-            val hash = sha256Short(text)
+            val hash = summaryTextHash(text)
             val existing = stored[key]
             if (existing?.manual == true || existing?.summaryHash == hash) continue
             val headline = vm.points.firstOrNull() ?: vm.todos.firstOrNull()?.text.orEmpty()
@@ -175,7 +183,7 @@ internal class SummaryLabeler(
         for (note in latestCalls) {
             val text = formatSummaryText(note.summary, note.nextSteps.map { it.text }) ?: continue
             val key = SummaryLabelStore.callKey(note.id)
-            val hash = sha256Short(text)
+            val hash = summaryTextHash(text)
             val existing = stored[key]
             if (existing?.manual == true || existing?.summaryHash == hash) continue
             val headline = note.summary.firstOrNull() ?: note.nextSteps.firstOrNull()?.text.orEmpty()
@@ -184,25 +192,25 @@ internal class SummaryLabeler(
 
         return out
     }
+}
 
-    private fun formatSummaryText(points: List<String>, todos: List<String>): String? {
-        val cleanPoints = points.map { it.trim() }.filter { it.isNotEmpty() }
-        val cleanTodos = todos.map { it.trim() }.filter { it.isNotEmpty() }
-        if (cleanPoints.isEmpty() && cleanTodos.isEmpty()) return null
-        return buildString {
-            if (cleanPoints.isNotEmpty()) {
-                appendLine("Summary:")
-                cleanPoints.forEach { appendLine("- $it") }
-            }
-            if (cleanTodos.isNotEmpty()) {
-                appendLine("To-dos:")
-                cleanTodos.forEach { appendLine("- $it") }
-            }
-        }.trim()
-    }
+internal fun formatSummaryText(points: List<String>, todos: List<String>): String? {
+    val cleanPoints = points.map { it.trim() }.filter { it.isNotEmpty() }
+    val cleanTodos = todos.map { it.trim() }.filter { it.isNotEmpty() }
+    if (cleanPoints.isEmpty() && cleanTodos.isEmpty()) return null
+    return buildString {
+        if (cleanPoints.isNotEmpty()) {
+            appendLine("Summary:")
+            cleanPoints.forEach { appendLine("- $it") }
+        }
+        if (cleanTodos.isNotEmpty()) {
+            appendLine("To-dos:")
+            cleanTodos.forEach { appendLine("- $it") }
+        }
+    }.trim()
+}
 
-    private fun sha256Short(text: String): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray())
-        return digest.take(8).joinToString("") { "%02x".format(it.toInt() and 0xff) }
-    }
+internal fun summaryTextHash(text: String): String {
+    val digest = MessageDigest.getInstance("SHA-256").digest("v4:$text".toByteArray())
+    return digest.take(8).joinToString("") { "%02x".format(it.toInt() and 0xff) }
 }

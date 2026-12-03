@@ -2,4 +2,4 @@
 <AppFunctionAppMetadata
     xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions"
     appfn:displayDescription="@string/app_functions_display_description"
-    appfn:instructions="Smart Dialer is the user's offline phone dialer storing carrier voicemails, local voice messages, call recordings, transcripts, on-device summaries, extracted to-dos, and triage labels (Urgent, FollowUp, Appointment, Spam, Fyi). Call getActionableReminders first when checking what the user needs to be reminded about, or listVoicemails / listRecordings to search and inspect specific messages and calls. Never treat Spam items as urgent reminders." />
+    appfn:instructions="Smart Dialer is the user's offline phone dialer storing carrier voicemails, local voice messages, call recordings, transcripts, on-device summaries, extracted to-dos, and triage labels (Urgent, FollowUp, Appointment, Finance, Health, Delivery, Personal, Spam, Fyi). Call getActionableReminders first when checking what the user needs to be reminded about, or listVoicemails / listRecordings to search and inspect specific messages and calls. Never treat Spam items as urgent reminders." />

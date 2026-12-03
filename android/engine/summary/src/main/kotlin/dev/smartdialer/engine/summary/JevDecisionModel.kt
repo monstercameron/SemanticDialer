@@ -9,11 +9,13 @@ import android.content.Context
 import dev.smartdialer.domain.speech.DecisionScores
 import dev.smartdialer.domain.speech.EngineException
 import dev.smartdialer.domain.speech.EngineProblem
+import dev.smartdialer.domain.speech.LabelDecision
 import dev.smartdialer.domain.speech.LabelThresholds
 import dev.smartdialer.domain.speech.LoadedModel
 import dev.smartdialer.domain.speech.ModelCoordinator
 import dev.smartdialer.domain.speech.ModelSlot
 import dev.smartdialer.domain.speech.SummaryClassifier
+import dev.smartdialer.domain.speech.isLabelDecisionUncertain
 import dev.smartdialer.domain.speech.resolveSummaryLabels
 import dev.smartdialer.model.ModelKind
 import dev.smartdialer.model.SummaryLabel
@@ -140,40 +142,62 @@ internal class JevSummaryClassifier(
 ) : SummaryClassifier {
     override fun isInstalled(): Boolean = installed()
 
-    override suspend fun classify(summaryText: String): Set<SummaryLabel> {
+    override suspend fun classify(summaryText: String): Set<SummaryLabel> =
+        classifyWithConfidence(summaryText).labels
+
+    override suspend fun classifyWithConfidence(summaryText: String): LabelDecision {
         val cleaned = summaryText.trim()
-        if (cleaned.isEmpty()) return emptySet()
+        if (cleaned.isEmpty()) return LabelDecision(emptySet(), uncertain = false)
         val scores = coordinator.use(slot) { session ->
             val probs = session.score(cleaned, QUESTIONS, FALSE_CRITERIA, TRUE_CRITERIA)
-            if (probs.size < 4) throw EngineException(EngineProblem.Failed)
+            if (probs.size < 8) throw EngineException(EngineProblem.Failed)
             DecisionScores(
                 spam = probs[0],
                 urgent = probs[1],
                 followUp = probs[2],
                 appointment = probs[3],
+                finance = probs[4],
+                health = probs[5],
+                delivery = probs[6],
+                personal = probs[7],
             )
         }
-        return resolveSummaryLabels(scores, thresholds)
+        return LabelDecision(
+            labels = resolveSummaryLabels(scores, thresholds),
+            uncertain = isLabelDecisionUncertain(scores),
+        )
     }
 
     private companion object {
         val QUESTIONS = arrayOf(
-            "Is this call or voicemail spam, a robocall, telemarketing, or a scam?",
-            "Does this message require urgent or same-day attention?",
+            "Is this call or voicemail spam, telemarketing, a robocall, a scam, or an unsolicited sales pitch (such as tax relief, debt reduction, loan offers, extended warranties, or fake 'final notice' deadlines)?",
+            "Does this message require genuine urgent or same-day attention (not artificial sales or scam urgency)?",
             "Does the recipient need to call back, reply, or take a specific follow-up action?",
-            "Is this about scheduling, confirming, rescheduling, or reminding about an appointment, meeting, or delivery?",
+            "Is this about scheduling, confirming, rescheduling, or reminding about an appointment or meeting?",
+            "Is this about money, billing, payments, banking, tolls, invoices, or insurance claims?",
+            "Is this about healthcare, a doctor, clinic, nurse, pharmacy, prescription, or medical care?",
+            "Is this about a package, shipping, courier, order, or delivery pickup?",
+            "Is this a personal call or message from a friend, family member, or roommate?",
         )
         val FALSE_CRITERIA = arrayOf(
-            "No, this is a legitimate personal, business, medical, or service communication.",
-            "No, it is routine or can wait without urgent impact.",
+            "No, this is a legitimate personal call or an expected communication from a real provider, employer, clinic, carrier, or known contact.",
+            "No, it is routine, promotional, or can wait without urgent impact.",
             "No action, reply, or callback is needed.",
-            "No, it is not about an appointment, meeting, or scheduled delivery.",
+            "No, it is not about an appointment or scheduled meeting.",
+            "No, it is not about bills, banking, payments, or financial accounts.",
+            "No, it is not about medical care, health plans, doctors, or prescriptions.",
+            "No, it is not about a package, shipment, or delivery.",
+            "No, this is from a business, organization, automated system, or stranger.",
         )
         val TRUE_CRITERIA = arrayOf(
-            "Yes, this is unsolicited spam, a robocall, telemarketing, or a scam or phishing attempt.",
-            "Yes, it involves an emergency, tight deadline, medical or safety issue, or time-sensitive matter.",
+            "Yes, this is spam, a robocall, telemarketing, a scam, or an unsolicited pitch (e.g. tax relief programs, unfiled tax returns, debt/loan offers, car warranty, or 'final attempt before programs expire').",
+            "Yes, it involves a real emergency, tight personal deadline, medical or safety issue, or genuinely time-sensitive matter.",
             "Yes, the recipient needs to return a call, send information, pay something, or complete a task.",
-            "Yes, it concerns booking, confirming, changing, or reminding about an appointment, meeting, or delivery.",
+            "Yes, it concerns booking, confirming, changing, or reminding about an appointment or meeting.",
+            "Yes, it involves a bill, payment, bank account, toll, invoice, refund, or financial matter.",
+            "Yes, it involves a doctor, nurse, clinic, pharmacy, lab test, prescription, or health plan.",
+            "Yes, it involves tracking, delivering, reattempting, or picking up a package or order.",
+            "Yes, it is a personal message from family, a friend, or someone known socially.",
         )
     }
 }

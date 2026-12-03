@@ -16,20 +16,38 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.time.Duration
 
-internal enum class WorkStage { Transcribe, Summarize, SummarizeVoicemail }
+internal enum class WorkStage { Transcribe, Summarize, SummarizeVoicemail, RefineLabels }
 
 private const val VOICEMAIL_JOB_PREFIX = "vm:"
+private const val REFINE_JOB_PREFIX = "refine:"
 
 internal fun voicemailJobKey(id: MessageId): RecordingId = RecordingId("$VOICEMAIL_JOB_PREFIX${id.value}")
 
 internal fun voicemailCallKey(id: MessageId): CallId = CallId("$VOICEMAIL_JOB_PREFIX${id.value}")
 
+internal fun refineJobKey(storeKey: String): RecordingId = RecordingId("$REFINE_JOB_PREFIX$storeKey")
+
+internal fun refineCallKey(storeKey: String): CallId = CallId("$REFINE_JOB_PREFIX$storeKey")
+
 internal val AfterCallJob.isVoicemail: Boolean
     get() = stage == WorkStage.SummarizeVoicemail
+
+internal val AfterCallJob.isLabelRefinement: Boolean
+    get() = stage == WorkStage.RefineLabels
+
+internal val AfterCallJob.isRecordingJob: Boolean
+    get() = !isVoicemail && !isLabelRefinement
 
 internal fun AfterCallJob.messageIdOrNull(): MessageId? =
     if (isVoicemail && recording.value.startsWith(VOICEMAIL_JOB_PREFIX)) {
         MessageId(recording.value.removePrefix(VOICEMAIL_JOB_PREFIX))
+    } else {
+        null
+    }
+
+internal fun AfterCallJob.refineStoreKeyOrNull(): String? =
+    if (isLabelRefinement && recording.value.startsWith(REFINE_JOB_PREFIX)) {
+        recording.value.removePrefix(REFINE_JOB_PREFIX)
     } else {
         null
     }

@@ -889,4 +889,84 @@ class AfterCallWorkTest {
             reloaded.find(id),
         )
     }
+
+    @Test
+    fun labelRefinementWaitsUntilPluggedInAndReplacesProvisionalLabels() = runTest {
+        pluggedIn.value = false
+        val labelStore = SummaryLabelStore(Disk())
+        val scamMsg = MessageId("vm:scam")
+        val urgentMsg = MessageId("vm:real-urgent")
+        voicemailSummaries.save(
+            SavedVoicemailSummary(
+                id = scamMsg,
+                points = listOf("Tax relief program final attempt before expiring"),
+                todos = emptyList(),
+            ),
+        )
+        voicemailSummaries.save(
+            SavedVoicemailSummary(
+                id = urgentMsg,
+                points = listOf("Power outage at home, electrician needs callback today"),
+                todos = listOf(VoicemailTodo("Call electrician immediately")),
+            ),
+        )
+        val scamKey = SummaryLabelStore.messageKey(scamMsg)
+        val urgentKey = SummaryLabelStore.messageKey(urgentMsg)
+        labelStore.saveGenerated(scamKey, setOf(dev.smartdialer.model.SummaryLabel.Urgent), "h1", urgentNotified = false)
+        labelStore.saveGenerated(urgentKey, setOf(dev.smartdialer.model.SummaryLabel.Urgent), "h2", urgentNotified = false)
+
+        val urgentNotified = mutableListOf<MessageId>()
+        val fakeRefiner = object : dev.smartdialer.domain.speech.LabelRefiner {
+            override fun isInstalled() = true
+            override suspend fun refineLabels(summaryText: String): Set<dev.smartdialer.model.SummaryLabel> =
+                if ("tax relief" in summaryText.lowercase()) {
+                    setOf(dev.smartdialer.model.SummaryLabel.Spam)
+                } else {
+                    setOf(dev.smartdialer.model.SummaryLabel.Urgent, dev.smartdialer.model.SummaryLabel.FollowUp)
+                }
+        }
+
+        val work = AfterCallWork(
+            store = JobStore(disk),
+            data = { WorkData(data.recordings, data.notes, data.transcripts) { flowOf(SavedCall(Party.Hidden, START, Duration.ZERO)) } },
+            settings = { settings },
+            speech = { speech },
+            summarizer = { sums },
+            callActive = callActive,
+            inHand = inHand,
+            ids = SequentialIds(),
+            keep = holds,
+            tell = { told += it },
+            pluggedIn = pluggedIn,
+            messages = { data.messages },
+            voicemailSummaries = voicemailSummaries,
+            labelRefiner = { fakeRefiner },
+            summaryLabelStore = labelStore,
+            notifyUrgentMessage = { id, _ -> urgentNotified += id },
+        )
+        backgroundScope.launch { work.run() }
+        runCurrent()
+
+        work.queueLabelRefinement(scamKey)
+        work.queueLabelRefinement(urgentKey)
+        runCurrent()
+
+        // Deferred while unplugged; provisional labels stay untouched and no urgent alert fires yet.
+        assertEquals(2, work.jobs.value.size)
+        assertTrue(work.jobs.value.all { it.stage == WorkStage.RefineLabels })
+        assertTrue(urgentNotified.isEmpty())
+
+        // Plugging in runs Gemma refinement in FIFO order.
+        pluggedIn.value = true
+        runCurrent()
+
+        assertTrue(work.jobs.value.isEmpty())
+        assertEquals(setOf(dev.smartdialer.model.SummaryLabel.Spam), labelStore.findMessage(scamMsg)?.labels)
+        assertEquals(
+            setOf(dev.smartdialer.model.SummaryLabel.Urgent, dev.smartdialer.model.SummaryLabel.FollowUp),
+            labelStore.findMessage(urgentMsg)?.labels,
+        )
+        // Only the confirmed non-spam Urgent item fires a notification.
+        assertEquals(listOf(urgentMsg), urgentNotified)
+    }
 }

@@ -11,6 +11,10 @@ enum class SummaryLabel {
     Urgent,
     FollowUp,
     Appointment,
+    Finance,
+    Health,
+    Delivery,
+    Personal,
     Spam,
     Fyi,
 }

@@ -17,6 +17,10 @@ import androidx.compose.material.icons.automirrored.rounded.Reply
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.LocalShipping
+import androidx.compose.material.icons.rounded.MedicalServices
+import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material.icons.rounded.Report
 import androidx.compose.material3.AlertDialog
@@ -46,6 +50,10 @@ internal fun summaryLabelRes(label: SummaryLabel): Int = when (label) {
     SummaryLabel.Urgent -> R.string.records_label_urgent
     SummaryLabel.FollowUp -> R.string.records_label_follow_up
     SummaryLabel.Appointment -> R.string.records_label_appointment
+    SummaryLabel.Finance -> R.string.records_label_finance
+    SummaryLabel.Health -> R.string.records_label_health
+    SummaryLabel.Delivery -> R.string.records_label_delivery
+    SummaryLabel.Personal -> R.string.records_label_personal
     SummaryLabel.Spam -> R.string.records_label_spam
     SummaryLabel.Fyi -> R.string.records_label_fyi
 }
@@ -80,6 +88,34 @@ private fun visualFor(label: SummaryLabel): LabelVisual {
             Icons.Rounded.Event,
             colors.tertiaryContainer,
             colors.onTertiaryContainer,
+        )
+
+        SummaryLabel.Finance -> LabelVisual(
+            R.string.records_label_finance,
+            Icons.Rounded.Payments,
+            colors.secondaryContainer,
+            colors.onSecondaryContainer,
+        )
+
+        SummaryLabel.Health -> LabelVisual(
+            R.string.records_label_health,
+            Icons.Rounded.MedicalServices,
+            colors.tertiaryContainer,
+            colors.onTertiaryContainer,
+        )
+
+        SummaryLabel.Delivery -> LabelVisual(
+            R.string.records_label_delivery,
+            Icons.Rounded.LocalShipping,
+            colors.primaryContainer,
+            colors.onPrimaryContainer,
+        )
+
+        SummaryLabel.Personal -> LabelVisual(
+            R.string.records_label_personal,
+            Icons.Rounded.Person,
+            colors.secondaryContainer,
+            colors.onSecondaryContainer,
         )
 
         SummaryLabel.Spam -> LabelVisual(

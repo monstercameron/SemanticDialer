@@ -1,7 +1,9 @@
 package dev.smartdialer.aftercall
 
 import dev.smartdialer.domain.speech.DecisionScores
+import dev.smartdialer.domain.speech.LabelDecision
 import dev.smartdialer.domain.speech.SummaryClassifier
+import dev.smartdialer.domain.speech.isLabelDecisionUncertain
 import dev.smartdialer.domain.speech.resolveSummaryLabels
 import dev.smartdialer.domain.voicemail.SavedVoicemailSummary
 import dev.smartdialer.domain.voicemail.VoicemailTodo
@@ -43,12 +45,23 @@ class SummaryLabelerTest {
     @Test
     fun nonSpamSupportsMultiLabelAndFallsBackToFyi() {
         val multi = resolveSummaryLabels(
-            DecisionScores(spam = 0.05f, urgent = 0.85f, followUp = 0.72f, appointment = 0.70f),
+            DecisionScores(
+                spam = 0.05f,
+                urgent = 0.85f,
+                followUp = 0.72f,
+                appointment = 0.70f,
+                health = 0.88f,
+            ),
         )
         assertEquals(
-            setOf(SummaryLabel.Urgent, SummaryLabel.FollowUp, SummaryLabel.Appointment),
+            setOf(SummaryLabel.Urgent, SummaryLabel.FollowUp, SummaryLabel.Appointment, SummaryLabel.Health),
             multi,
         )
+
+        val deliveryOnly = resolveSummaryLabels(
+            DecisionScores(spam = 0.02f, urgent = 0.10f, followUp = 0.20f, appointment = 0.15f, delivery = 0.84f),
+        )
+        assertEquals(setOf(SummaryLabel.Delivery), deliveryOnly)
 
         val fyi = resolveSummaryLabels(
             DecisionScores(spam = 0.10f, urgent = 0.20f, followUp = 0.30f, appointment = 0.15f),
@@ -132,5 +145,56 @@ class SummaryLabelerTest {
         assertEquals(setOf(SummaryLabel.FollowUp), reloaded.findMessage(urgentMsg)?.labels)
         assertTrue(reloaded.findMessage(urgentMsg)?.manual == true)
         assertTrue(reloaded.findMessage(urgentMsg)?.urgentNotified == true)
+    }
+
+    @Test
+    fun uncertainDecisionQueuesGemmaRefinementAndHoldsBackUrgentNotification() = runTest {
+        assertTrue(isLabelDecisionUncertain(DecisionScores(spam = 0.42f, urgent = 0.78f, followUp = 0.80f, appointment = 0.05f)))
+        assertTrue(!isLabelDecisionUncertain(DecisionScores(spam = 0.02f, urgent = 0.92f, followUp = 0.85f, appointment = 0.05f)))
+
+        val file = MemoryFile()
+        val store = SummaryLabelStore(file)
+        val vmSummaries = MutableStateFlow<Map<MessageId, SavedVoicemailSummary>>(emptyMap())
+        val notesFlow = MutableStateFlow<List<CallNotes>>(emptyList())
+        val callActive = MutableStateFlow(false)
+        val urgentMessages = mutableListOf<MessageId>()
+        val queuedRefinements = mutableListOf<String>()
+
+        val uncertainClassifier = object : SummaryClassifier {
+            override fun isInstalled() = true
+            override suspend fun classify(summaryText: String): Set<SummaryLabel> = setOf(SummaryLabel.Urgent)
+            override suspend fun classifyWithConfidence(summaryText: String): LabelDecision =
+                LabelDecision(labels = setOf(SummaryLabel.Urgent, SummaryLabel.FollowUp), uncertain = true)
+        }
+
+        val labeler = SummaryLabeler(
+            store = store,
+            classifier = { uncertainClassifier },
+            voicemailSummaries = vmSummaries,
+            callNotes = { notesFlow },
+            callActive = callActive,
+            notifyUrgentCall = { _, _ -> },
+            notifyUrgentMessage = { id, _ -> urgentMessages += id },
+            scope = backgroundScope,
+            queueRefinement = { queuedRefinements += it },
+        )
+        backgroundScope.launch { labeler.run() }
+        runCurrent()
+
+        val scamMsg = MessageId("vm:tax-scam")
+        vmSummaries.value = mapOf(
+            scamMsg to SavedVoicemailSummary(
+                scamMsg,
+                listOf("Ashley from tax calling about unfiled tax returns, final attempt before programs expire"),
+                emptyList(),
+            ),
+        )
+        runCurrent()
+
+        // Provisional labels are saved, refinement is queued for Gemma, and Urgent alert is HELD BACK.
+        assertEquals(setOf(SummaryLabel.Urgent, SummaryLabel.FollowUp), labeler.messageLabels.value[scamMsg])
+        assertEquals(listOf(SummaryLabelStore.messageKey(scamMsg)), queuedRefinements)
+        assertTrue(urgentMessages.isEmpty())
+        assertTrue(store.findMessage(scamMsg)?.urgentNotified == false)
     }
 }

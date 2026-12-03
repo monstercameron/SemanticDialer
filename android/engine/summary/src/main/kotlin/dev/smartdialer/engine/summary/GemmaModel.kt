@@ -19,6 +19,7 @@ import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.ThinkingConfig
 import dev.smartdialer.domain.speech.EngineException
 import dev.smartdialer.domain.speech.EngineProblem
+import dev.smartdialer.domain.speech.LabelRefiner
 import dev.smartdialer.domain.speech.ModelCoordinator
 import dev.smartdialer.domain.speech.ModelSlot
 import dev.smartdialer.model.ModelKind
@@ -87,6 +88,28 @@ fun gemmaTranslator(
         slot = ModelSlot<TextModel>(ModelKind.Summary, servesCall = true) {
             val model = file() ?: throw EngineException(EngineProblem.ModelMissing(ModelKind.Summary))
             loadGemma(app, model, useGpu(), TRANSLATION_CONTEXT_TOKENS)
+        },
+        isInstalled = { file() != null },
+    )
+}
+
+/**
+ * The app's System-2 triage label refiner, reusing the imported Gemma summary model through
+ * [coordinator] whenever System-1 (Jev-Style-2B) is uncertain.
+ */
+fun gemmaLabelRefiner(
+    context: Context,
+    coordinator: ModelCoordinator,
+    modelDirectory: () -> File?,
+    useGpu: () -> Boolean = { true },
+): LabelRefiner {
+    val app = context.applicationContext
+    fun file() = modelDirectory()?.resolve(GEMMA_FILE)?.takeIf { it.isFile }
+    return TextLabelRefiner(
+        coordinator = coordinator,
+        slot = ModelSlot<TextModel>(ModelKind.Summary) {
+            val model = file() ?: throw EngineException(EngineProblem.ModelMissing(ModelKind.Summary))
+            loadGemma(app, model, useGpu(), REFINEMENT_CONTEXT_TOKENS)
         },
         isInstalled = { file() != null },
     )

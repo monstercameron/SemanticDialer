@@ -52,7 +52,7 @@
             <id>unused</id>
             <isRequired>false</isRequired>
             <name>label</name>
-            <description>Optional label filter: urgent, followup, appointment, spam, or fyi.</description>
+            <description>Optional label filter: urgent, followup, appointment, finance, health, delivery, personal, spam, or fyi.</description>
         </parameters>
         <parameters>
             <dataTypeMetadata>
@@ -139,7 +139,7 @@
             <id>unused</id>
             <isRequired>false</isRequired>
             <name>label</name>
-            <description>Optional label filter: urgent, followup, appointment, spam, or fyi.</description>
+            <description>Optional label filter: urgent, followup, appointment, finance, health, delivery, personal, spam, or fyi.</description>
         </parameters>
         <response>
             <id>unused</id>

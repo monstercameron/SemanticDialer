@@ -336,6 +336,10 @@
     <string name="records_label_urgent">Urgente</string>
     <string name="records_label_follow_up">Seguimiento</string>
     <string name="records_label_appointment">Cita</string>
+    <string name="records_label_finance">Finanzas</string>
+    <string name="records_label_health">Salud</string>
+    <string name="records_label_delivery">Envíos</string>
+    <string name="records_label_personal">Personal</string>
     <string name="records_label_spam">Spam</string>
     <string name="records_label_fyi">Informativo</string>
     <string name="records_label_filter_all">Todas las etiquetas</string>

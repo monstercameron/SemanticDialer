@@ -330,6 +330,10 @@ internal class SmartDialerAssistantBridge(
                 "urgent" -> SummaryLabel.Urgent
                 "followup" -> SummaryLabel.FollowUp
                 "appointment" -> SummaryLabel.Appointment
+                "finance", "billing", "money" -> SummaryLabel.Finance
+                "health", "medical" -> SummaryLabel.Health
+                "delivery", "package", "shipping" -> SummaryLabel.Delivery
+                "personal", "family" -> SummaryLabel.Personal
                 "spam" -> SummaryLabel.Spam
                 "fyi" -> SummaryLabel.Fyi
                 else -> null

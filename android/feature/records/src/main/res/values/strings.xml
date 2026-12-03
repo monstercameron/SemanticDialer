@@ -333,6 +333,10 @@
     <string name="records_label_urgent">Urgent</string>
     <string name="records_label_follow_up">Follow-up</string>
     <string name="records_label_appointment">Appointment</string>
+    <string name="records_label_finance">Finance</string>
+    <string name="records_label_health">Health</string>
+    <string name="records_label_delivery">Delivery</string>
+    <string name="records_label_personal">Personal</string>
     <string name="records_label_spam">Spam</string>
     <string name="records_label_fyi">FYI</string>
     <string name="records_label_filter_all">All labels</string>

@@ -18,6 +18,7 @@ import dev.smartdialer.domain.speech.AudioSide
 import dev.smartdialer.domain.speech.AudioSource
 import dev.smartdialer.domain.speech.EngineException
 import dev.smartdialer.domain.speech.EngineProblem
+import dev.smartdialer.domain.speech.LabelRefiner
 import dev.smartdialer.domain.speech.SpeechToText
 import dev.smartdialer.domain.speech.Summarizer
 import dev.smartdialer.domain.voicemail.SavedVoicemailSummary
@@ -33,6 +34,7 @@ import dev.smartdialer.model.RecordingSettings
 import dev.smartdialer.model.SavedCall
 import dev.smartdialer.model.Speaker
 import dev.smartdialer.model.StepId
+import dev.smartdialer.model.SummaryLabel
 import dev.smartdialer.model.TranscriptLine
 import dev.smartdialer.model.endIn
 import dev.smartdialer.model.holding
@@ -116,6 +118,12 @@ internal class AfterCallWork(
     private val messages: suspend () -> MessageRepository? = { null },
     /** Persistent store for generated voicemail summaries and to-dos. */
     private val voicemailSummaries: VoicemailSummaryStore? = null,
+    /** System-2 label refiner (Gemma) for uncertain System-1 (Jev) classifications. */
+    private val labelRefiner: (() -> LabelRefiner)? = null,
+    /** Persistent store for summary labels updated by System-2 refinement. */
+    private val summaryLabelStore: SummaryLabelStore? = null,
+    private val notifyUrgentCall: (CallId, String) -> Unit = { _, _ -> },
+    private val notifyUrgentMessage: (MessageId, String) -> Unit = { _, _ -> },
 ) {
     private val signals = Channel<Unit>(Channel.CONFLATED)
     private val current = MutableStateFlow<WorkProgress?>(null)
@@ -184,6 +192,18 @@ internal class AfterCallWork(
         kick()
     }
 
+    /** Queues a System-2 (Gemma) label refinement job in the shared FIFO queue (deferred until plugged in). */
+    fun queueLabelRefinement(storeKey: String) {
+        if (summaryLabelStore?.entries?.value?.get(storeKey)?.manual == true) return
+        val key = refineJobKey(storeKey)
+        if (store.find(key) == null) {
+            store.add(AfterCallJob(key, refineCallKey(storeKey), stage = WorkStage.RefineLabels))
+        } else {
+            store.update(key) { it.copy(problem = null, attempts = 0) }
+        }
+        kick()
+    }
+
     /**
      * The imported models are now of these kinds. What waited for one that is there may go on, and
      * so may what waited for memory, since a model may have been replaced.
@@ -220,7 +240,7 @@ internal class AfterCallWork(
     @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun watchRecordings() {
         store.jobs
-            .map { jobs -> jobs.filterNot { it.isVoicemail }.map { it.call }.toSet() }
+            .map { jobs -> jobs.filter { it.isRecordingJob }.map { it.call }.toSet() }
             .distinctUntilChanged()
             .flatMapLatest { calls ->
                 val from = if (calls.isEmpty()) null else data()
@@ -246,18 +266,27 @@ internal class AfterCallWork(
         val currentJobs = store.jobs.value
         if (currentJobs.isEmpty()) return
         try {
-            val from = if (currentJobs.any { !it.isVoicemail }) data() else null
+            val from = if (currentJobs.any { it.isRecordingJob }) data() else null
             val msgRepo = if (currentJobs.any { it.isVoicemail }) messages() else null
             for (job in currentJobs) {
-                if (job.isVoicemail) {
-                    val id = job.messageIdOrNull()
-                    if (id == null || voicemailSummaries?.find(id) != null) {
-                        store.remove { it.recording == job.recording }
-                    } else if (msgRepo != null && msgRepo.message(id).first() == null) {
+                when {
+                    job.isLabelRefinement -> {
+                        val storeKey = job.refineStoreKeyOrNull()
+                        if (storeKey == null || summaryLabelStore?.entries?.value?.get(storeKey)?.manual == true) {
+                            store.remove { it.recording == job.recording }
+                        }
+                    }
+                    job.isVoicemail -> {
+                        val id = job.messageIdOrNull()
+                        if (id == null || voicemailSummaries?.find(id) != null) {
+                            store.remove { it.recording == job.recording }
+                        } else if (msgRepo != null && msgRepo.message(id).first() == null) {
+                            store.remove { it.recording == job.recording }
+                        }
+                    }
+                    from != null && recording(job, from) == null -> {
                         store.remove { it.recording == job.recording }
                     }
-                } else if (from != null && recording(job, from) == null) {
-                    store.remove { it.recording == job.recording }
                 }
             }
         } catch (cancelled: CancellationException) {
@@ -294,7 +323,7 @@ internal class AfterCallWork(
      */
     private fun next(): AfterCallJob? {
         val all = store.jobs.value
-        val ready = all.filter { it.problem == null && (it.isVoicemail || it.recording !in inHand) }
+        val ready = all.filter { it.problem == null && (!it.isRecordingJob || it.recording !in inHand) }
         val charging = pluggedIn.value
         return ready.firstOrNull { it.stage == WorkStage.Transcribe }
             ?: ready.firstOrNull { job ->
@@ -306,7 +335,7 @@ internal class AfterCallWork(
                                 it.stage == WorkStage.Transcribe &&
                                 it.problem != WorkProblem.UnreadableAudio
                         }
-                    WorkStage.SummarizeVoicemail -> charging || job.summarizeNow
+                    WorkStage.SummarizeVoicemail, WorkStage.RefineLabels -> charging || job.summarizeNow
                 }
             }
     }
@@ -319,6 +348,10 @@ internal class AfterCallWork(
             }
             if (job.stage == WorkStage.SummarizeVoicemail) {
                 summarizeVoicemail(job)
+                return
+            }
+            if (job.stage == WorkStage.RefineLabels) {
+                refineLabels(job)
                 return
             }
             val from = data()
@@ -334,7 +367,7 @@ internal class AfterCallWork(
             when (job.stage) {
                 WorkStage.Transcribe -> transcribe(job, from, chosen)
                 WorkStage.Summarize -> summarize(job, from, chosen)
-                WorkStage.SummarizeVoicemail -> Unit
+                WorkStage.SummarizeVoicemail, WorkStage.RefineLabels -> Unit
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -379,7 +412,7 @@ internal class AfterCallWork(
             val attempts = if (problem in WAITS_FOR_MODELS) 0 else it.attempts
             it.copy(problem = problem, attempts = attempts)
         }
-        if (!job.isVoicemail) tell(WorkEvent.Waiting(job.call, problem))
+        if (job.isRecordingJob) tell(WorkEvent.Waiting(job.call, problem))
     }
 
     private fun begun(job: AfterCallJob) {
@@ -521,6 +554,74 @@ internal class AfterCallWork(
                     todos = summary.nextSteps.map(::VoicemailTodo),
                 ),
             )
+        }
+        store.remove { it.recording == job.recording }
+    }
+
+    private suspend fun refineLabels(job: AfterCallJob) {
+        val storeKey = job.refineStoreKeyOrNull()
+        val targetStore = summaryLabelStore
+        val refiner = labelRefiner?.invoke()
+        if (storeKey == null || targetStore == null || refiner == null) {
+            store.remove { it.recording == job.recording }
+            return
+        }
+        val existing = targetStore.entries.value[storeKey]
+        if (existing?.manual == true) {
+            store.remove { it.recording == job.recording }
+            return
+        }
+        val msgId = SummaryLabelStore.messageIdFromKey(storeKey)
+        val callId = SummaryLabelStore.callIdFromKey(storeKey)
+        val summaryText: String?
+        val headline: String
+        when {
+            msgId != null -> {
+                val vm = voicemailSummaries?.find(msgId)
+                if (vm == null) {
+                    store.remove { it.recording == job.recording }
+                    return
+                }
+                summaryText = formatSummaryText(vm.points, vm.todos.map { it.text })
+                headline = vm.points.firstOrNull() ?: vm.todos.firstOrNull()?.text.orEmpty()
+            }
+            callId != null -> {
+                val from = data()
+                if (from == null) {
+                    wait(job, WorkProblem.Failed)
+                    return
+                }
+                val notes = from.notes.notes(callId).first()
+                if (notes == null) {
+                    store.remove { it.recording == job.recording }
+                    return
+                }
+                summaryText = formatSummaryText(notes.summary, notes.nextSteps.map { it.text })
+                headline = notes.summary.firstOrNull() ?: notes.nextSteps.firstOrNull()?.text.orEmpty()
+            }
+            else -> {
+                store.remove { it.recording == job.recording }
+                return
+            }
+        }
+        if (summaryText == null) {
+            store.remove { it.recording == job.recording }
+            return
+        }
+        current.value = WorkProgress(job.call, WorkStage.RefineLabels)
+        begun(job)
+        val refined = refiner.refineLabels(summaryText)
+        val latest = targetStore.entries.value[storeKey]
+        if (latest?.manual != true) {
+            val hash = latest?.summaryHash.orEmpty().ifEmpty { summaryTextHash(summaryText) }
+            val shouldNotify = SummaryLabel.Urgent in refined && latest?.urgentNotified != true
+            targetStore.saveGenerated(storeKey, refined, hash, urgentNotified = shouldNotify)
+            if (shouldNotify) {
+                when {
+                    msgId != null -> notifyUrgentMessage(msgId, headline)
+                    callId != null -> notifyUrgentCall(callId, headline)
+                }
+            }
         }
         store.remove { it.recording == job.recording }
     }
