@@ -775,12 +775,8 @@ internal class AppGraph(private val app: Application) {
             deviceChanges.changes,
             dispatchers.io,
             audio = {
-                CallAudioProbes(
-                    capabilities.shizukuProbe(),
-                    capabilities.recordingProbe(),
-                    capabilities.speechProbe(),
-                    capabilities.hearingProbe(),
-                )
+                val shizuku = capabilities.shizukuProbe()
+                CallAudioProbes(shizuku, shizuku, shizuku, shizuku)
             },
             models = { models.models().map { all -> all.map { it.kind }.toSet() } },
         )

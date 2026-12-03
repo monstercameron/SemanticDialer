@@ -40,6 +40,7 @@ import dev.smartdialer.model.Party
 import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.Speaker
+import dev.smartdialer.platform.audio.shizuku.ShizukuState
 import dev.smartdialer.platform.telecom.CallJudgement
 import dev.smartdialer.recording.CallAudioKeepAlive
 import dev.smartdialer.recording.RecordingHub
@@ -158,8 +159,12 @@ internal class AssistantHub(private val parts: AssistantParts) {
         shizuku = { system.shizuku.state.value },
         testing = { parts.recording.testingNow },
         output = { callOutput(parts.phone.audio.value) },
-        hears = system.capabilities::canHearCaller,
-        speaks = system.capabilities::canSpeakNotice,
+        hears = { output ->
+            system.capabilities.canHearCaller(output) || system.shizuku.state.value == ShizukuState.Ready
+        },
+        speaks = { output ->
+            system.capabilities.canSpeakNotice(output) || system.shizuku.state.value == ShizukuState.Ready
+        },
         models = { models.value },
     )
 
