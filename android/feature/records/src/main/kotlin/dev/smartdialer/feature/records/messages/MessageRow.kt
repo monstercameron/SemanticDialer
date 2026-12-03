@@ -1,6 +1,8 @@
 package dev.smartdialer.feature.records.messages
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +16,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CellTower
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -24,11 +28,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected as semanticsSelected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -44,6 +52,7 @@ import dev.smartdialer.model.SummaryLabel
 import dev.smartdialer.ui.components.Avatar
 
 /** One message of the list: who, when, how long, and the start of what was said. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MessageRow(
     item: MessageItem,
@@ -52,9 +61,13 @@ internal fun MessageRow(
     formats: RowFormats,
     modifier: Modifier = Modifier,
     labels: Set<SummaryLabel> = emptySet(),
+    selecting: Boolean = false,
+    selected: Boolean = false,
+    onLongClick: () -> Unit = {},
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
     val message = item.message
     val unread = stringResource(R.string.records_messages_unread_state)
     val open = stringResource(R.string.records_messages_open_action)
@@ -62,19 +75,46 @@ internal fun MessageRow(
     val durations = formats.durations
     val meta = stringResource(R.string.records_meta_pair, day, durations.clock(message.duration))
     val spokenMeta = stringResource(R.string.records_meta_pair, day, durations.spoken(message.duration))
+    val shape = segmentShape(index, count)
     Surface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth().semantics {
-            role = Role.Button
-            onClick(label = open, action = null)
-            if (message.unread) stateDescription = unread
-        },
-        shape = segmentShape(index, count),
-        color = colors.surfaceBright,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .combinedClickable(
+                role = if (selecting) Role.Checkbox else Role.Button,
+                onClickLabel = if (selecting) null else open,
+                onClick = onClick,
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongClick()
+                },
+            )
+            .semantics {
+                if (selecting) {
+                    semanticsSelected = selected
+                } else {
+                    role = Role.Button
+                    onClick(label = open, action = null)
+                    if (message.unread) stateDescription = unread
+                }
+            },
+        shape = shape,
+        color = if (selected) colors.secondaryContainer else colors.surfaceBright,
     ) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Avatar(item.who.avatarName)
+                if (selecting) {
+                    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                        Icon(
+                            if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                            contentDescription = null,
+                            modifier = Modifier.size(28.dp),
+                            tint = if (selected) colors.primary else colors.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    Avatar(item.who.avatarName)
+                }
                 Column(Modifier.weight(1f)) {
                     Text(
                         item.who.label(formats.numbers),
@@ -98,12 +138,14 @@ internal fun MessageRow(
                     }
                 }
                 // The row's state says the same in words.
-                if (message.unread) Box(Modifier.size(8.dp).background(colors.primary, CircleShape))
-                Icon(
-                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = colors.onSurfaceVariant,
-                )
+                if (!selecting) {
+                    if (message.unread) Box(Modifier.size(8.dp).background(colors.primary, CircleShape))
+                    Icon(
+                        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant,
+                    )
+                }
             }
             val transcript = message.transcript
             if (!transcript.isNullOrBlank()) {

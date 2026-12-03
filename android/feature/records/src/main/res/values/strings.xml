@@ -341,4 +341,13 @@
     <string name="records_label_dialog_title">Edit labels</string>
     <string name="records_label_save">Save</string>
     <string name="records_label_cancel">Cancel</string>
+    <plurals name="records_messages_selected_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="records_messages_delete_selected_title">
+        <item quantity="one">Delete %1$d message?</item>
+        <item quantity="other">Delete %1$d messages?</item>
+    </plurals>
+    <string name="records_messages_delete_selected_body">Deleted voicemails are permanently removed and cannot be undone.</string>
 </resources>

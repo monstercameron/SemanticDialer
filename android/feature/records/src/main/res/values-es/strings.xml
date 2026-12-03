@@ -344,4 +344,15 @@
     <string name="records_label_dialog_title">Editar etiquetas</string>
     <string name="records_label_save">Guardar</string>
     <string name="records_label_cancel">Cancelar</string>
+    <plurals name="records_messages_selected_count">
+        <item quantity="one">%1$d seleccionado</item>
+        <item quantity="many">%1$d seleccionados</item>
+        <item quantity="other">%1$d seleccionados</item>
+    </plurals>
+    <plurals name="records_messages_delete_selected_title">
+        <item quantity="one">¿Eliminar %1$d mensaje?</item>
+        <item quantity="many">¿Eliminar %1$d mensajes?</item>
+        <item quantity="other">¿Eliminar %1$d mensajes?</item>
+    </plurals>
+    <string name="records_messages_delete_selected_body">Los mensajes de buzón de voz eliminados se borran de forma permanente y no se pueden recuperar.</string>
 </resources>

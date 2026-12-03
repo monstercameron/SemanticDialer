@@ -8,14 +8,17 @@ import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.data.MessageFilter
 import dev.smartdialer.domain.data.MessageRepository
 import dev.smartdialer.domain.telecom.TelecomGateway
+import dev.smartdialer.domain.voicemail.VoicemailChange
 import dev.smartdialer.domain.voicemail.VoicemailRepository
 import dev.smartdialer.domain.voicemail.VoicemailState
+import dev.smartdialer.domain.voicemail.voicemailRow
 import dev.smartdialer.feature.records.common.Load
 import dev.smartdialer.feature.records.common.Notice
 import dev.smartdialer.feature.records.common.Retry
 import dev.smartdialer.feature.records.common.attempt
 import dev.smartdialer.feature.records.common.named
 import dev.smartdialer.feature.records.common.notice
+import dev.smartdialer.model.MessageId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -77,6 +80,43 @@ internal class MessagesViewModel(
 
     private val said = MutableStateFlow<Notice?>(null)
     val notice: StateFlow<Notice?> = said.asStateFlow()
+
+    private val deletingState = MutableStateFlow(false)
+    val deleting: StateFlow<Boolean> = deletingState.asStateFlow()
+
+    /** Deletes multiple selected messages/voicemails in one batch. */
+    fun deleteSelected(ids: Set<MessageId>) {
+        if (ids.isEmpty() || deletingState.value) return
+        deletingState.value = true
+        said.value = null
+        viewModelScope.launch {
+            var voicemailFailed = false
+            var localFailed = false
+            try {
+                for (id in ids) {
+                    val source = voicemail
+                    if (source != null && id.voicemailRow != null) {
+                        var change: VoicemailChange? = null
+                        val ok = attempt { change = source.tryDelete(id) }
+                        if (!ok || change is VoicemailChange.Unavailable || change == null) {
+                            voicemailFailed = true
+                        }
+                    } else {
+                        if (!attempt { messages.delete(id) }) {
+                            localFailed = true
+                        }
+                    }
+                }
+                if (voicemailFailed) {
+                    said.value = Notice.VoicemailNotDeleted
+                } else if (localFailed) {
+                    said.value = Notice.SaveFailed
+                }
+            } finally {
+                deletingState.value = false
+            }
+        }
+    }
 
     /** What can be said about the phone's voicemail, or null when nothing is known of it. */
     val voicemailState: StateFlow<VoicemailState?> = states()
