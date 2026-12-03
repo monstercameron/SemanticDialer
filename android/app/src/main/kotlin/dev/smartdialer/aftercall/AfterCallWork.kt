@@ -348,20 +348,7 @@ internal class AfterCallWork(
         }
     }
 
-    private data class Span(val from: Duration, val until: Duration)
-
-    private fun List<Span>.joined(): List<Span> = buildList {
-        for (span in this@joined.sortedBy { it.from }) {
-            val previous = lastOrNull()
-            if (previous != null && span.from <= previous.until) {
-                this[lastIndex] = previous.copy(until = maxOf(previous.until, span.until))
-            } else {
-                add(span)
-            }
-        }
-    }
-
-    /** Drops live lines only where this recording supplied timed words from the same speaker. */
+    /** Drops all unedited live-transcript and live-gap lines belonging to [recording]. */
     private suspend fun dropLiveLines(
         call: CallId,
         recording: Recording,
@@ -371,32 +358,12 @@ internal class AfterCallWork(
     ) {
         val start = recording.startIn(callStart)
         val end = recording.endIn(callStart) ?: return
-        val spans = mutableMapOf<Speaker, MutableList<Span>>()
-        from.transcripts.lineBatches(call).collect { batch ->
-            for (line in batch) {
-                val length = line.length ?: continue
-                if (line.sourceRecording != recording.id || line.isGap || line.text.isBlank()) continue
-                if (length <= Duration.ZERO || line.at !in start..<end) continue
-                spans.getOrPut(line.speaker) { mutableListOf() } += Span(line.at, minOf(end, line.at + length))
-            }
-        }
-        if (spans.isEmpty()) return
-
-        val coverage = spans.mapValues { (_, ranges) -> ranges.joined() }
         val recordings = from.recordings.forCall(call).first()
         from.transcripts.lineBatches(call).collect { batch ->
             val replaced = batch.filter { line ->
-                if (!line.id.value.startsWith(LIVE_LINE) || line.correction != null) return@filter false
-                val length = line.length ?: return@filter false
-                if (length <= Duration.ZERO) return@filter false
-                val ranges = coverage[line.speaker] ?: return@filter false
-                val index = ranges.binarySearchBy(line.at) { it.from }.let { if (it >= 0) it else -it - 2 }
-                val range = ranges.getOrNull(index) ?: return@filter false
-                val until = line.at + length
-                if (line.at >= range.until || until > range.until) return@filter false
-                val last = until.minusNanos(1)
-                recordings.holding(line.at, callStart)?.id == recording.id &&
-                    recordings.holding(last, callStart)?.id == recording.id
+                val isLiveOrGap = line.id.value.startsWith(LIVE_LINE) || line.isGap
+                if (!isLiveOrGap || line.correction != null) return@filter false
+                line.at in start..<end && recordings.holding(line.at, callStart)?.id == recording.id
             }
             if (replaced.isNotEmpty()) from.transcripts.removeSuperseded(call, replaced, proof)
         }
@@ -405,8 +372,9 @@ internal class AfterCallWork(
     private suspend fun summarize(job: AfterCallJob, from: WorkData, chosen: RecordingSettings) {
         val sameCall = { other: AfterCallJob -> other.call == job.call && other.stage == WorkStage.Summarize }
         val recordings = from.recordings.forCall(job.call).first()
-        // A mark of missed speech is nothing anyone said.
-        val lines = from.transcripts.lines(job.call).first().filterNot { it.isGap }
+        // Summarize strictly from the offline after-call transcript (never live captions or gaps).
+        val lines = from.transcripts.lines(job.call).first()
+            .filterNot { it.isGap || it.id.value.startsWith(LIVE_LINE) }
         val notes = from.notes.notes(job.call).first()
         // Nothing to sum up, nowhere to put it, or the user's own summary stands there.
         if (!chosen.summarize || recordings.isEmpty() || lines.isEmpty() || notes == null || notes.summaryEdited) {

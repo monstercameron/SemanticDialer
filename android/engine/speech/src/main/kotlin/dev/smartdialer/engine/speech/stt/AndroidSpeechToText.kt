@@ -60,6 +60,8 @@ fun androidSpeechToText(
         loadRecorded = { ParakeetModel.load(prepare(ModelKind.Transcription)) },
         recordings = recordings,
         dispatchers = dispatchers,
+        // Generous 0.5s padding around VAD spans for the non-realtime after-call pass.
+        rules = ChunkRules(pad = SPEECH_RATE / 2L),
         preferSegmentedLive = !liveUsesLiteRt && cpuAdvertisesSme(),
     )
 }

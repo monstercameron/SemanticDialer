@@ -593,12 +593,13 @@ internal class LiveRecording(
         while (everRecorded.size > REMEMBERED) everRecorded.remove(everRecorded.first())
         val previous = state.capturing
         val saved = describe(state)
-        val transcribe = (world.saved.value?.settings as? Reading.Value)?.value?.transcribe == true
         val job = scope.launch(start = CoroutineStart.LAZY) {
             // An earlier recording of this call lets go of the audio first.
             previous?.join()
             if (!grant.isActive) return@launch
-            val tap = listener.begin(grant, saved.startedAt, transcribe)
+            // Live captions are for real-time viewing only; persisted call transcripts come from
+            // the higher-quality offline after-call pass over the recorded audio.
+            val tap = listener.begin(grant, saved.startedAt, save = false)
             val result = try {
                 withContext(work) { recorder.record(grant, saved, tap) }
             } catch (cancelled: CancellationException) {

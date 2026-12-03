@@ -455,8 +455,8 @@ class AfterCallWorkTest {
         runCurrent()
 
         assertEquals(listOf("piece 0", "piece 1", "live-second"), lines().map { it.text })
-        // The summary covers the words of both.
-        assertEquals(listOf("transcribe", "transcribe", "summarize 3"), log)
+        // The summary uses only the offline transcript lines, not live captions.
+        assertEquals(listOf("transcribe", "transcribe", "summarize 2"), log)
     }
 
     @Test
@@ -484,7 +484,7 @@ class AfterCallWorkTest {
         var scans = 0
         val duringRead = object : TranscriptRepository by data.transcripts {
             override fun lineBatches(id: CallId): Flow<List<TranscriptLine>> {
-                val isCandidateScan = ++scans == 2
+                val isCandidateScan = ++scans == 1
                 return data.transcripts.lineBatches(id).map { snapshot ->
                     if (isCandidateScan) {
                         assertTrue(data.transcripts.correct(CALL, corrected, "my correction"))
@@ -518,13 +518,13 @@ class AfterCallWorkTest {
     }
 
     @Test
-    fun sparseResultsOnlyReplaceCoveredLinesOnTheSameSideBeforeSummary() = runTest {
+    fun offlinePassReplacesAllLiveAndGapLinesInRecordingBeforeSummary() = runTest {
         recorded()
         heardLive("live-covered", 6)
         heardLive("live-overhang", 9, seconds = 2)
         heardLive("live-other-side", 6, Speaker.Me)
         heardLive("live-between", 10)
-        heardLive("live-after", 21)
+        heardLive("live-after", 26)
         heardLive("live-before", 4)
         heardLive("${GAP_LINE_PREFIX}covered", 6, seconds = 2)
         heardLive("${GAP_LINE_PREFIX}long", 6, seconds = 10)
@@ -539,23 +539,17 @@ class AfterCallWorkTest {
             listOf(
                 "live-before",
                 "piece 0",
-                "live-other-side",
-                "${GAP_LINE_PREFIX}long",
-                "${GAP_LINE_PREFIX}other-side",
-                "${GAP_LINE_PREFIX}old-without-length",
-                "live-old-without-length",
-                "live-overhang",
-                "live-between",
                 "piece 1",
                 "live-after",
             ),
             lines().map { it.text },
         )
-        assertEquals(listOf("transcribe", "summarize 8"), log)
+        // Summary only sees the offline after-call transcript lines, never live lines.
+        assertEquals(listOf("transcribe", "summarize 2"), log)
     }
 
     @Test
-    fun anEmptyRecognitionKeepsLiveWordsAndTheGap() = runTest {
+    fun anEmptyRecognitionDropsLiveWordsAndGapsAndSkipsSummary() = runTest {
         recorded()
         heardLive("live-words", 6)
         heardLive("${GAP_LINE_PREFIX}first", 8, seconds = 2)
@@ -564,8 +558,8 @@ class AfterCallWorkTest {
         work.add(RECORDING, CALL)
         runCurrent()
 
-        assertEquals(listOf("live-words", "${GAP_LINE_PREFIX}first"), lines().map { it.text })
-        assertEquals(listOf("transcribe", "summarize 1"), log)
+        assertTrue(lines().isEmpty())
+        assertEquals(listOf("transcribe"), log)
     }
 
     @Test

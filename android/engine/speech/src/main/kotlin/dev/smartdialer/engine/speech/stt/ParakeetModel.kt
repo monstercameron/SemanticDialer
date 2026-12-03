@@ -116,11 +116,15 @@ internal class ParakeetModel private constructor(private val native: OnOwnThread
 
         private fun create(folder: File): Handles {
             fun path(name: String) = File(folder, name).absolutePath
-            fun detector(longSpeech: Float) = VadModelConfig(
+            fun detector(
+                longSpeech: Float,
+                threshold: Float = 0.5f,
+                minSilenceDuration: Float = 0.3f,
+            ) = VadModelConfig(
                 sileroVadModelConfig = SileroVadModelConfig(
                     model = path("silero_vad.onnx"),
-                    threshold = 0.5f,
-                    minSilenceDuration = 0.3f,
+                    threshold = threshold,
+                    minSilenceDuration = minSilenceDuration,
                     minSpeechDuration = 0.25f,
                     windowSize = VAD_WINDOW,
                     maxSpeechDuration = longSpeech,
@@ -128,7 +132,9 @@ internal class ParakeetModel private constructor(private val native: OnOwnThread
                 sampleRate = SPEECH_RATE,
                 numThreads = 1,
             )
-            val vad = detector(LONG_RECORDED_SPEECH)
+            // After-call pass is non-realtime: use a gentler threshold and longer silence gap
+            // so soft-spoken words and natural pauses aren't chopped.
+            val vad = detector(LONG_RECORDED_SPEECH, threshold = 0.35f, minSilenceDuration = 0.5f)
             // Fails now, not halfway through a call, if the detector's file cannot be read.
             Vad(assetManager = null, config = vad).release()
             val config = OfflineRecognizerConfig(
