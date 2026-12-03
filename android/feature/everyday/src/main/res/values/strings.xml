@@ -296,4 +296,12 @@
     <string name="everyday_keypad_quick_hits">Quick calls</string>
     <string name="everyday_keypad_last_outgoing">Last outgoing</string>
     <string name="everyday_keypad_recent_incoming">Recent incoming</string>
+    <string name="everyday_home_favorites_add">Add</string>
+    <string name="everyday_home_favorites_edit">Edit</string>
+    <string name="everyday_home_favorites_manage_title">Favorites</string>
+    <string name="everyday_home_favorites_empty_search">No matching contacts</string>
+    <string name="everyday_home_favorites_done">Done</string>
+    <!-- %1$s is a contact name or number. -->
+    <string name="everyday_home_favorites_remove_title">Remove %1$s from favorites?</string>
+    <string name="everyday_home_favorites_remove_confirm">Remove</string>
 </resources>

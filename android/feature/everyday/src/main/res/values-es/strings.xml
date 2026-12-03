@@ -296,4 +296,12 @@
     <string name="everyday_keypad_quick_hits">Llamadas rápidas</string>
     <string name="everyday_keypad_last_outgoing">Última saliente</string>
     <string name="everyday_keypad_recent_incoming">Entrante reciente</string>
+    <string name="everyday_home_favorites_add">Añadir</string>
+    <string name="everyday_home_favorites_edit">Editar</string>
+    <string name="everyday_home_favorites_manage_title">Favoritos</string>
+    <string name="everyday_home_favorites_empty_search">No hay contactos que coincidan</string>
+    <string name="everyday_home_favorites_done">Listo</string>
+    <!-- %1$s es el nombre o número de un contacto. -->
+    <string name="everyday_home_favorites_remove_title">¿Quitar a %1$s de favoritos?</string>
+    <string name="everyday_home_favorites_remove_confirm">Quitar</string>
 </resources>

@@ -1,17 +1,28 @@
 package dev.smartdialer.feature.everyday
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
@@ -65,6 +76,8 @@ private fun HomeScreen(
     val title = stringResource(R.string.everyday_home_title)
     val listState = rememberLazyListState()
     val tabReselect = LocalTabReselect.current
+    var managingFavorites by rememberSaveable { mutableStateOf(false) }
+    var removingFavorite by remember { mutableStateOf<Favorite?>(null) }
     LaunchedEffect(tabReselect, listState) {
         tabReselect.collect { page ->
             if (page == Page.Home &&
@@ -92,16 +105,79 @@ private fun HomeScreen(
                 AccessNotice(FeatureId.Recents, state.access, navigator, Destination.of(Page.Home))
             }
         }
-        if (state.favorites.isNotEmpty()) {
+        if (!state.access.needsNotice) {
             item(key = "favorites") {
                 Column(Modifier.padding(bottom = 16.dp)) {
-                    SectionTitle(stringResource(R.string.everyday_home_favorites))
-                    Favorites(state.favorites, state.favoritesLayout) { model.call(it.who, it.sim) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        SectionTitle(stringResource(R.string.everyday_home_favorites))
+                        TextButton(onClick = { managingFavorites = true }) {
+                            Text(
+                                stringResource(
+                                    if (state.favorites.isEmpty()) {
+                                        R.string.everyday_home_favorites_add
+                                    } else {
+                                        R.string.everyday_home_favorites_edit
+                                    },
+                                ),
+                            )
+                        }
+                    }
+                    if (state.favorites.isNotEmpty()) {
+                        Favorites(
+                            favorites = state.favorites,
+                            layout = state.favoritesLayout,
+                            onCall = { model.call(it.who, it.sim) },
+                            onRemove = { removingFavorite = it },
+                        )
+                    }
                 }
             }
         }
         item(key = "filters") { Filters(state, model) }
         recentCalls(state, model, navigator, times, numbers)
+    }
+    if (managingFavorites) {
+        val contacts by model.allContacts.collectAsStateWithLifecycle(emptyList())
+        ManageFavoritesDialog(
+            contacts = contacts,
+            onToggle = model::setFavorite,
+            onDismiss = { managingFavorites = false },
+        )
+    }
+    removingFavorite?.let { fav ->
+        val personId = fav.who.id
+        if (personId != null) {
+            AlertDialog(
+                onDismissRequest = { removingFavorite = null },
+                title = {
+                    Text(
+                        stringResource(
+                            R.string.everyday_home_favorites_remove_title,
+                            fav.who.shownName(numbers),
+                        ),
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            model.setFavorite(personId, false)
+                            removingFavorite = null
+                        },
+                    ) {
+                        Text(stringResource(R.string.everyday_home_favorites_remove_confirm))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { removingFavorite = null }) {
+                        Text(stringResource(R.string.everyday_cancel))
+                    }
+                },
+            )
+        }
     }
 }
 

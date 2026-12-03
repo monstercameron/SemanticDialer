@@ -17,6 +17,7 @@ import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.domain.telecom.TelecomGateway
 import dev.smartdialer.model.CallEntry
 import dev.smartdialer.model.CallId
+import dev.smartdialer.model.Contact
 import dev.smartdialer.model.Party
 import dev.smartdialer.model.Person
 import dev.smartdialer.model.PersonId
@@ -247,6 +248,16 @@ internal class HomeViewModel(
     fun retry() = retry.again()
 
     fun resumed() = clock.refresh()
+
+    /** All contacts, collected only while the user opens the Manage Favorites picker. */
+    val allContacts: Flow<List<Contact>>
+        get() = data.contacts.contacts().orElse(emptyList())
+
+    fun setFavorite(person: PersonId, favorite: Boolean) {
+        save(R.string.everyday_contact_favorite_failed) {
+            data.contacts.setFavorite(person, favorite)
+        }
+    }
 
     /** Calls this person, or opens their page when no number is known. */
     fun call(who: Who, sim: SimId?) {
