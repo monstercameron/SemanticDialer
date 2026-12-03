@@ -2,6 +2,19 @@ package dev.smartdialer
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -65,11 +78,13 @@ import dev.smartdialer.ui.fold.SmallestPart
 import dev.smartdialer.ui.fold.offHinge
 import dev.smartdialer.ui.fold.rememberFoldArea
 import dev.smartdialer.ui.nav.LocalPaneInfo
+import dev.smartdialer.ui.nav.LocalTabReselect
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
 import dev.smartdialer.ui.nav.PaneInfo
 import dev.smartdialer.ui.nav.PaneRole
 import dev.smartdialer.ui.nav.Route
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 /** The space between a list pane and its detail pane. */
 private val PaneGap = 24.dp
@@ -83,7 +98,16 @@ private val PaneGap = 24.dp
 @Composable
 internal fun AppShell(navigator: Navigator, graph: AppGraph, theme: ThemeSettings, onPreview: (Page) -> Unit) {
     val pageStates = rememberSaveableStateHolder()
+    val tabReselect = remember { MutableSharedFlow<Page>(extraBufferCapacity = 1) }
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
+
+    fun selectTab(tab: Tab) {
+        if (navigator.current == tab.page && navigator.route.origin == navigator.homeOrigin) {
+            tabReselect.tryEmit(tab.page)
+        } else {
+            navigator.showTab(tab.page)
+        }
+    }
     // The portrait fills the whole window, behind the system bars, and is always dark.
     val fullBleed = navigator.current == Page.IncomingPortrait
     val darkTheme = theme.isDark()
@@ -153,7 +177,7 @@ internal fun AppShell(navigator: Navigator, graph: AppGraph, theme: ThemeSetting
                     SideRail(
                         selected = layout.tab,
                         insets = bars.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
-                        onSelect = { navigator.showTab(it.page) },
+                        onSelect = ::selectTab,
                     ) {
                         tools.onExitPreview?.let { PreviewMark(it, stacked = true) }
                         tools.onAllPages?.let {
@@ -181,14 +205,16 @@ internal fun AppShell(navigator: Navigator, graph: AppGraph, theme: ThemeSetting
                             val padded =
                                 if (fullBleed) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
                             Column(Modifier.fillMaxSize().then(padded)) {
-                                Panes(
-                                    navigator = navigator,
-                                    graph = graph,
-                                    layout = layout,
-                                    states = pageStates,
-                                    listWidth = min(listWidth, windowWidth),
-                                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                                )
+                                CompositionLocalProvider(LocalTabReselect provides tabReselect) {
+                                    AnimatedPanes(
+                                        navigator = navigator,
+                                        graph = graph,
+                                        layout = layout,
+                                        states = pageStates,
+                                        listWidth = min(listWidth, windowWidth),
+                                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                                    )
+                                }
                                 // A preview stays marked while the keyboard is up.
                                 if (strip && (preview || !keyboardOpen)) {
                                     ReviewStrip(tools, Modifier.fillMaxWidth().offHinge())
@@ -223,7 +249,7 @@ internal fun AppShell(navigator: Navigator, graph: AppGraph, theme: ThemeSetting
                                 selected = layout.tab,
                                 wide = windowWidth >= 600.dp,
                                 insets = bars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
-                                onSelect = { navigator.showTab(it.page) },
+                                onSelect = ::selectTab,
                                 // No minimum width: material's bar would pass it to each item.
                                 modifier = Modifier.offHinge(),
                             )
@@ -253,6 +279,65 @@ private val screeningPages = setOf(Page.Blocking, Page.OfflineData)
 private fun stateKey(page: Page, origin: DataOrigin) = "$origin/${page.name}"
 
 private val allStateKeys = DataOrigin.entries.flatMap { origin -> Page.entries.map { stateKey(it, origin) } }
+
+private data class PaneTransitionState(
+    val panes: List<Page>,
+    val origin: DataOrigin,
+    val tab: Tab?,
+)
+
+@Composable
+private fun AnimatedPanes(
+    navigator: Navigator,
+    graph: AppGraph,
+    layout: ShellLayout,
+    states: SaveableStateHolder,
+    listWidth: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val target = PaneTransitionState(layout.panes, navigator.route.origin, layout.tab)
+    AnimatedContent(
+        targetState = target,
+        modifier = modifier,
+        transitionSpec = {
+            val fromTab = initialState.tab
+            val toTab = targetState.tab
+            when {
+                initialState.origin != targetState.origin ||
+                    initialState.panes == targetState.panes -> {
+                    EnterTransition.None togetherWith ExitTransition.None
+                }
+                fromTab != null && toTab != null && fromTab != toTab -> {
+                    // Subtle spatial glide + gentle depth scale-in matching tab order.
+                    val direction = if (toTab.ordinal > fromTab.ordinal) 1 else -1
+                    (
+                        fadeIn(tween(230, delayMillis = 35, easing = FastOutSlowInEasing)) +
+                            slideInHorizontally(tween(270, easing = FastOutSlowInEasing)) { w -> direction * (w / 14) } +
+                            scaleIn(initialScale = 0.965f, animationSpec = tween(270, easing = FastOutSlowInEasing))
+                        ) togetherWith (
+                        fadeOut(tween(140, easing = FastOutLinearInEasing)) +
+                            slideOutHorizontally(tween(210, easing = FastOutSlowInEasing)) { w -> -direction * (w / 18) } +
+                            scaleOut(targetScale = 0.985f, animationSpec = tween(210, easing = FastOutSlowInEasing))
+                        )
+                }
+                else -> {
+                    fadeIn(tween(160, easing = FastOutSlowInEasing)) togetherWith
+                        fadeOut(tween(110, easing = FastOutLinearInEasing))
+                }
+            }
+        },
+        label = "tab-transition",
+    ) { shown ->
+        Panes(
+            navigator = navigator,
+            graph = graph,
+            layout = layout.copy(panes = shown.panes, tab = shown.tab),
+            states = states,
+            listWidth = listWidth,
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+}
 
 /** One page, or a list and its detail side by side. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

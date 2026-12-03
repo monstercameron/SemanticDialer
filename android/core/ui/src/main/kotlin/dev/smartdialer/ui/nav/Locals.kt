@@ -11,6 +11,8 @@ import dev.smartdialer.domain.data.Repositories
 import dev.smartdialer.domain.platform.IdSource
 import dev.smartdialer.domain.platform.TimeSource
 import dev.smartdialer.domain.telecom.TelecomGateway
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /** The route of the page being drawn. Each of two panes has its own. */
 val LocalRoute = compositionLocalOf<Route> { error("No route provided") }
@@ -32,3 +34,6 @@ val LocalTimeSource = staticCompositionLocalOf<TimeSource> { error("No time sour
 
 /** Opens what puts a pause right, such as a permission question. Hand it to `CapabilityNotice`. */
 val LocalFix = staticCompositionLocalOf<(Fix) -> Unit> { error("No fix handler provided") }
+
+/** Emits a [Page] whenever the user re-taps the already-active tab (e.g. Home to scroll to top). */
+val LocalTabReselect = staticCompositionLocalOf<Flow<Page>> { emptyFlow() }

@@ -3,12 +3,14 @@ package dev.smartdialer.feature.everyday
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -28,6 +30,7 @@ import dev.smartdialer.ui.format.rememberPhoneNumberFormat
 import dev.smartdialer.ui.nav.Destination
 import dev.smartdialer.ui.nav.LocalFeatures
 import dev.smartdialer.ui.nav.LocalRepositories
+import dev.smartdialer.ui.nav.LocalTabReselect
 import dev.smartdialer.ui.nav.LocalTelecom
 import dev.smartdialer.ui.nav.LocalTimeSource
 import dev.smartdialer.ui.nav.Navigator
@@ -60,7 +63,18 @@ private fun HomeScreen(
 ) {
     val numbers = rememberPhoneNumberFormat()
     val title = stringResource(R.string.everyday_home_title)
-    PageColumn(modifier.semantics { paneTitle = title }) {
+    val listState = rememberLazyListState()
+    val tabReselect = LocalTabReselect.current
+    LaunchedEffect(tabReselect, listState) {
+        tabReselect.collect { page ->
+            if (page == Page.Home &&
+                (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0)
+            ) {
+                listState.animateScrollToItem(0)
+            }
+        }
+    }
+    PageColumn(modifier.semantics { paneTitle = title }, state = listState) {
         item(key = "search") { HomeSearchBar(navigator, Modifier.padding(bottom = 12.dp)) }
         val assistant = state.assistant
         if (assistant != null) {

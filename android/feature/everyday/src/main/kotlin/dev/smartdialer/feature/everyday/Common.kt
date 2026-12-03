@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,11 +34,16 @@ import dev.smartdialer.ui.nav.Page
  * space below them, as SegmentedGroup does.
  */
 @Composable
-internal fun PageColumn(modifier: Modifier = Modifier, content: LazyListScope.() -> Unit) {
+internal fun PageColumn(
+    modifier: Modifier = Modifier,
+    state: LazyListState = rememberLazyListState(),
+    content: LazyListScope.() -> Unit,
+) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val side = if (maxWidth >= 640.dp) (maxWidth - 600.dp) / 2 else 16.dp
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
+            state = state,
             contentPadding = PaddingValues(start = side, top = 4.dp, end = side, bottom = 4.dp),
             content = content,
         )
@@ -64,7 +71,7 @@ internal fun TopBarPage(
             large = large,
             actions = { actions() },
         )
-        PageColumn(Modifier.weight(1f), content)
+        PageColumn(Modifier.weight(1f), content = content)
     }
 }
 
