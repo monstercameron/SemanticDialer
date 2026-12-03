@@ -103,9 +103,13 @@ internal class HiddenCallAudio(context: Context) : CallAudioPlatform {
             AudioFormat.ENCODING_PCM_16BIT,
         )
         val source = when {
+            // VOICE_UPLINK shares the single TELEPHONY_RX RecordThread with VOICE_DOWNLINK on
+            // Qualcomm/Android HALs (maxActiveCount=1), duplicating downlink audio onto Own and
+            // causing doubled/echoed recordings. VOICE_COMMUNICATION captures the user's mic with
+            // hardware AEC on a separate input thread.
+            side == CaptureSide.Own -> MediaRecorder.AudioSource.VOICE_COMMUNICATION
             route == CaptureRoute.CommunicationLoopback -> MediaRecorder.AudioSource.VOICE_COMMUNICATION
-            side == CaptureSide.Caller -> MediaRecorder.AudioSource.VOICE_DOWNLINK
-            else -> MediaRecorder.AudioSource.VOICE_UPLINK
+            else -> MediaRecorder.AudioSource.VOICE_DOWNLINK
         }
         // With redirection this is what AudioManager.getCallDownlinkExtractionAudioRecord builds,
         // plus the shell's identity, which that function gives no way to state.

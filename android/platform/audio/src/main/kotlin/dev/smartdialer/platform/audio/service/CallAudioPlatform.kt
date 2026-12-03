@@ -27,7 +27,11 @@ internal fun CaptureRoute.allowedAudioModes(): Set<Int> = when (this) {
 }
 
 internal fun CaptureRoute.acceptsDevice(side: CaptureSide, deviceType: Int): Boolean = when (this) {
-    CaptureRoute.Redirect, CaptureRoute.Direct -> deviceType == TELEPHONY_DEVICE
+    CaptureRoute.Redirect -> deviceType == TELEPHONY_DEVICE
+    CaptureRoute.Direct -> when (side) {
+        CaptureSide.Caller -> deviceType == TELEPHONY_DEVICE
+        CaptureSide.Own -> deviceType != REMOTE_SUBMIX_DEVICE && deviceType != TELEPHONY_DEVICE
+    }
     CaptureRoute.CommunicationLoopback -> when (side) {
         CaptureSide.Caller -> deviceType == REMOTE_SUBMIX_DEVICE
         CaptureSide.Own -> deviceType != REMOTE_SUBMIX_DEVICE && deviceType != TELEPHONY_DEVICE

@@ -129,7 +129,7 @@ private class OnCallPhone : CallAudioPlatform {
                 return into.size
             }
 
-            override fun routedDeviceType() = TELEPHONY_DEVICE
+            override fun routedDeviceType() = if (side == CaptureSide.Caller) TELEPHONY_DEVICE else 15
 
             override fun silenced() = false
 
