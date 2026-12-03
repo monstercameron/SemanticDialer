@@ -5,13 +5,16 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +72,7 @@ internal fun RecordingRowItem(
     selecting: Boolean = false,
     selected: Boolean = false,
     labels: Set<SummaryLabel> = emptySet(),
+    showKindTag: Boolean = false,
     onLongClick: () -> Unit = {},
     onClick: () -> Unit,
 ) {
@@ -130,12 +134,39 @@ internal fun RecordingRowItem(
             }
             Column(Modifier.weight(1f)) {
                 Text(row.who.label(formats.numbers), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    shownMeta,
-                    Modifier.semantics { contentDescription = spokenMeta },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        shownMeta,
+                        Modifier.semantics { contentDescription = spokenMeta },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                    )
+                    if (showKindTag) {
+                        Surface(color = colors.primaryContainer, shape = RoundedCornerShape(8.dp)) {
+                            Row(
+                                Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(
+                                    Icons.Rounded.GraphicEq,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(13.dp),
+                                    tint = colors.onPrimaryContainer,
+                                )
+                                Text(
+                                    stringResource(R.string.records_tag_recording),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.onPrimaryContainer,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
                 if (labels.isNotEmpty()) {
                     SummaryLabelPills(labels, Modifier.padding(top = 4.dp))
                 }

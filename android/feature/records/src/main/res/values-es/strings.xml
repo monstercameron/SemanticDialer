@@ -355,4 +355,14 @@
         <item quantity="other">¿Eliminar %1$d mensajes?</item>
     </plurals>
     <string name="records_messages_delete_selected_body">Los mensajes de buzón de voz eliminados se borran de forma permanente y no se pueden recuperar.</string>
+    <string name="records_unified_title">Buzón y llamadas</string>
+    <string name="records_unified_search">Buscar buzones, grabaciones y notas</string>
+    <string name="records_filter_recordings">Grabaciones</string>
+    <string name="records_tag_recording">Grabada</string>
+    <plurals name="records_unified_delete_selected_title">
+        <item quantity="one">¿Eliminar %1$d elemento?</item>
+        <item quantity="many">¿Eliminar %1$d elementos?</item>
+        <item quantity="other">¿Eliminar %1$d elementos?</item>
+    </plurals>
+    <string name="records_unified_delete_selected_body">Los buzones de voz y las grabaciones eliminados se borran de forma permanente y no se pueden recuperar.</string>
 </resources>
