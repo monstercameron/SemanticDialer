@@ -312,4 +312,14 @@
     <!-- %1$s is a time in the call, %2$s who spoke and %3$s the words. -->
     <string name="records_export_line">%1$s %2$s: %3$s</string>
     <string name="records_call_sim_unknown">The saved SIM could not be read. The phone chooses the SIM.</string>
+    <plurals name="records_recordings_selected_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="records_recordings_select_all">Select all</string>
+    <plurals name="records_recordings_delete_selected_title">
+        <item quantity="one">Delete %1$d recording?</item>
+        <item quantity="other">Delete %1$d recordings?</item>
+    </plurals>
+    <string name="records_recordings_delete_selected_body">Selected recordings, transcripts, and notes will be permanently deleted.</string>
 </resources>

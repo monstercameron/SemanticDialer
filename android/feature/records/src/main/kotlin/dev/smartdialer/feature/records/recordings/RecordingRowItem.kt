@@ -1,12 +1,18 @@
 package dev.smartdialer.feature.records.recordings
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -15,11 +21,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected as semanticsSelected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.smartdialer.feature.records.R
@@ -45,6 +55,7 @@ internal fun snippet(text: String, query: String): Snippet {
 private const val SNIPPET_LEAD_LIMIT = 40
 private const val SNIPPET_LEAD = 30
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun RecordingRowItem(
     row: RecordingRow,
@@ -53,9 +64,13 @@ internal fun RecordingRowItem(
     count: Int,
     formats: RowFormats,
     modifier: Modifier = Modifier,
+    selecting: Boolean = false,
+    selected: Boolean = false,
+    onLongClick: () -> Unit = {},
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
     val open = stringResource(R.string.records_recordings_open_action)
     val time = remember(row.startedAt, formats) { formats.times.dayAndTime(row.startedAt, formats.now) }
     val durations = formats.durations
@@ -67,22 +82,49 @@ internal fun RecordingRowItem(
     }
     val shownMeta = meta(durations.clock(row.duration))
     val spokenMeta = meta(durations.spoken(row.duration))
+    val shape = segmentShape(index, count)
 
     Surface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth().semantics {
-            role = Role.Button
-            onClick(label = open, action = null)
-        },
-        shape = segmentShape(index, count),
-        color = colors.surfaceBright,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .combinedClickable(
+                role = if (selecting) Role.Checkbox else Role.Button,
+                onClickLabel = if (selecting) null else open,
+                onClick = onClick,
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongClick()
+                },
+            )
+            .semantics {
+                if (selecting) {
+                    semanticsSelected = selected
+                } else {
+                    role = Role.Button
+                    onClick(label = open, action = null)
+                }
+            },
+        shape = shape,
+        color = if (selected) colors.secondaryContainer else colors.surfaceBright,
     ) {
         Row(
             Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Avatar(row.who.avatarName)
+            if (selecting) {
+                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                    Icon(
+                        if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                        contentDescription = null,
+                        modifier = Modifier.size(28.dp),
+                        tint = if (selected) colors.primary else colors.onSurfaceVariant,
+                    )
+                }
+            } else {
+                Avatar(row.who.avatarName)
+            }
             Column(Modifier.weight(1f)) {
                 Text(row.who.label(formats.numbers), style = MaterialTheme.typography.titleMedium)
                 Text(
@@ -105,11 +147,13 @@ internal fun RecordingRowItem(
                     )
                 }
             }
-            Icon(
-                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = null,
-                tint = colors.onSurfaceVariant,
-            )
+            if (!selecting) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant,
+                )
+            }
         }
     }
 }

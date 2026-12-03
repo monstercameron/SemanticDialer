@@ -6,12 +6,14 @@ import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.feature.records.common.Load
 import dev.smartdialer.feature.records.common.Retry
 import dev.smartdialer.feature.records.messages.STOP_AFTER_MILLIS
+import dev.smartdialer.model.CallId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 internal data class RecordingsState(
     /** The search the rows are for; blank for the list of recordings. */
@@ -42,12 +45,15 @@ internal class RecordingsViewModel(
     private val calls: RecordedCalls,
     tagging: Flow<Boolean>,
     capability: Flow<CapabilityState>,
+    private val discard: (suspend (CallId) -> Unit)? = null,
 ) : ViewModel() {
     private data class Asked(val query: String = "", val limit: Int = RECORDING_PAGE, val tagging: Boolean = true)
 
     private val query = MutableStateFlow("")
     private val limit = MutableStateFlow(RECORDING_PAGE)
     private val retry = Retry()
+    private val deletingState = MutableStateFlow(false)
+    val deleting: StateFlow<Boolean> = deletingState.asStateFlow()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val read = combine(query, limit, tagging.distinctUntilChanged(), ::Asked).flatMapLatest { asked ->
@@ -94,4 +100,18 @@ internal class RecordingsViewModel(
     fun showMore() = limit.update { it + RECORDING_PAGE }
 
     fun retry() = retry.again()
+
+    /** Deletes all recordings, transcripts, and notes for each selected call. */
+    fun deleteSelected(selected: Set<CallId>) {
+        val action = discard ?: return
+        if (selected.isEmpty() || deletingState.value) return
+        deletingState.value = true
+        viewModelScope.launch {
+            try {
+                for (id in selected) action(id)
+            } finally {
+                deletingState.value = false
+            }
+        }
+    }
 }

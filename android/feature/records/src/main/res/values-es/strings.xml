@@ -313,4 +313,16 @@
     <!-- %1$s es un momento de la llamada, %2$s quién habló y %3$s las palabras. -->
     <string name="records_export_line">%1$s %2$s: %3$s</string>
     <string name="records_call_sim_unknown">No se pudo leer la SIM guardada. El teléfono elige la SIM.</string>
+    <plurals name="records_recordings_selected_count">
+        <item quantity="one">%1$d seleccionada</item>
+        <item quantity="many">%1$d seleccionadas</item>
+        <item quantity="other">%1$d seleccionadas</item>
+    </plurals>
+    <string name="records_recordings_select_all">Seleccionar todo</string>
+    <plurals name="records_recordings_delete_selected_title">
+        <item quantity="one">¿Eliminar %1$d grabación?</item>
+        <item quantity="many">¿Eliminar %1$d grabaciones?</item>
+        <item quantity="other">¿Eliminar %1$d grabaciones?</item>
+    </plurals>
+    <string name="records_recordings_delete_selected_body">Las grabaciones, transcripciones y notas seleccionadas se eliminarán de forma permanente.</string>
 </resources>

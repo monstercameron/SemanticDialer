@@ -7,9 +7,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -21,12 +25,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.feature.records.R
+import dev.smartdialer.model.CallId
 import dev.smartdialer.feature.records.common.FailedRow
 import dev.smartdialer.feature.records.common.FeatureNotice
 import dev.smartdialer.feature.records.common.Footnote
@@ -58,9 +64,15 @@ internal fun RecordingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val deleting by viewModel.deleting.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
+    var selected by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(viewModel, query) { viewModel.search(query) }
     val rows = (state.load as? Load.Ready)?.value
+    val visibleIds = rows?.map { it.call.value }?.toSet()
+    val activeSelected = if (visibleIds == null) selected else selected.filter { it in visibleIds }
+    val selecting = activeSelected.isNotEmpty()
     // A screen reader hears how many calls a search found.
     val found = when {
         state.query.isEmpty() || rows == null -> ""
@@ -68,13 +80,50 @@ internal fun RecordingsScreen(
         else -> countText(CountOf.Calls, rows.size)
     }
 
+    fun toggleSelect(callId: String) {
+        selected = if (callId in activeSelected) activeSelected - callId else activeSelected + callId
+    }
+
     Column(modifier.fillMaxSize()) {
-        DialerTopBar(stringResource(R.string.records_recordings_title), large = true) {
-            IconButton(onClick = { navigator.open(Destination.Plain(Page.RecordingSettings)) }) {
-                Icon(
-                    Icons.Rounded.Settings,
-                    contentDescription = stringResource(R.string.records_recordings_settings_description),
-                )
+        if (selecting) {
+            DialerTopBar(
+                pluralStringResource(R.plurals.records_recordings_selected_count, activeSelected.size, activeSelected.size),
+                onBack = { selected = emptyList() },
+            ) {
+                if (rows != null && rows.isNotEmpty()) {
+                    IconButton(
+                        onClick = {
+                            selected = if (activeSelected.size == rows.size) {
+                                emptyList()
+                            } else {
+                                rows.map { it.call.value }
+                            }
+                        },
+                    ) {
+                        Icon(
+                            Icons.Rounded.SelectAll,
+                            contentDescription = stringResource(R.string.records_recordings_select_all),
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = { confirmDelete = true },
+                    enabled = !deleting,
+                ) {
+                    Icon(
+                        Icons.Rounded.Delete,
+                        contentDescription = stringResource(R.string.records_message_delete_description),
+                    )
+                }
+            }
+        } else {
+            DialerTopBar(stringResource(R.string.records_recordings_title), large = true) {
+                IconButton(onClick = { navigator.open(Destination.Plain(Page.RecordingSettings)) }) {
+                    Icon(
+                        Icons.Rounded.Settings,
+                        contentDescription = stringResource(R.string.records_recordings_settings_description),
+                    )
+                }
             }
         }
         Announcement(found)
@@ -95,9 +144,50 @@ internal fun RecordingsScreen(
                     FeatureNotice(FeatureId.Recording, state.capability, Page.Recordings, navigator, options)
                 }
             }
-            results(state, viewModel, navigator, formats)
+            results(
+                state = state,
+                viewModel = viewModel,
+                navigator = navigator,
+                formats = formats,
+                selecting = selecting,
+                selected = activeSelected.toSet(),
+                onToggleSelect = ::toggleSelect,
+            )
             item(key = "footnote") { Footnote(stringResource(R.string.records_recordings_footnote)) }
         }
+    }
+
+    if (confirmDelete && activeSelected.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = {
+                Text(
+                    pluralStringResource(
+                        R.plurals.records_recordings_delete_selected_title,
+                        activeSelected.size,
+                        activeSelected.size,
+                    ),
+                )
+            },
+            text = { Text(stringResource(R.string.records_recordings_delete_selected_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val toDelete = activeSelected.map(::CallId).toSet()
+                        confirmDelete = false
+                        selected = emptyList()
+                        viewModel.deleteSelected(toDelete)
+                    },
+                ) {
+                    Text(stringResource(R.string.records_message_delete_description))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) {
+                    Text(stringResource(R.string.records_voicemail_delete_keep))
+                }
+            },
+        )
     }
 }
 
@@ -106,6 +196,9 @@ private fun LazyListScope.results(
     viewModel: RecordingsViewModel,
     navigator: Navigator,
     formats: RowFormats,
+    selecting: Boolean,
+    selected: Set<String>,
+    onToggleSelect: (String) -> Unit,
 ) {
     when (val load = state.load) {
         Load.Loading -> item(key = "loading") { LoadingRow() }
@@ -133,8 +226,23 @@ private fun LazyListScope.results(
                 }
             }
             itemsIndexed(rows, key = { _, row -> "call-" + row.call.value }) { index, row ->
-                RecordingRowItem(row, state.query, index, rows.size, formats, Modifier.segmentGap(index, rows.size)) {
-                    navigator.open(Destination.CallNotes(row.call))
+                val isSelected = row.call.value in selected
+                RecordingRowItem(
+                    row = row,
+                    query = state.query,
+                    index = index,
+                    count = rows.size,
+                    formats = formats,
+                    modifier = Modifier.segmentGap(index, rows.size),
+                    selecting = selecting,
+                    selected = isSelected,
+                    onLongClick = { onToggleSelect(row.call.value) },
+                ) {
+                    if (selecting) {
+                        onToggleSelect(row.call.value)
+                    } else {
+                        navigator.open(Destination.CallNotes(row.call))
+                    }
                 }
             }
             if (state.hasMore) {
