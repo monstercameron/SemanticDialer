@@ -45,6 +45,7 @@ import dev.smartdialer.domain.recording.RecordingController
 import dev.smartdialer.domain.speech.LabelRefiner
 import dev.smartdialer.domain.speech.ModelCoordinator
 import dev.smartdialer.domain.speech.ModelStore
+import dev.smartdialer.domain.speech.ScreeningReplyRanker
 import dev.smartdialer.domain.speech.SpeechToText
 import dev.smartdialer.domain.speech.Summarizer
 import dev.smartdialer.domain.speech.SummaryClassifier
@@ -62,6 +63,7 @@ import dev.smartdialer.engine.speech.stt.androidSpeechToText
 import dev.smartdialer.engine.summary.gemmaLabelRefiner
 import dev.smartdialer.engine.summary.gemmaSummarizer
 import dev.smartdialer.engine.summary.gemmaTranslator
+import dev.smartdialer.engine.summary.jevScreeningReplyRanker
 import dev.smartdialer.engine.summary.jevSummaryClassifier
 import dev.smartdialer.feature.calls.LiveTranscripts
 import dev.smartdialer.feature.calls.R
@@ -73,6 +75,7 @@ import dev.smartdialer.model.CallId
 import dev.smartdialer.model.Contact
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.MessageId
+import dev.smartdialer.model.MessageOrigin
 import dev.smartdialer.model.ModelKind
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PhoneCall
@@ -253,6 +256,12 @@ internal class RecordingHub(private val parts: RecordingParts) {
     private val classifier: SummaryClassifier by lazy {
         val installed = installedModels(app)
         jevSummaryClassifier(app, parts.coordinator, { installed.directory(ModelKind.Decision) })
+    }
+
+    /** Live Jev-Style-2B reply pill ranker (coexists with Parakeet live STT during screening). */
+    val screeningReplyRanker: ScreeningReplyRanker by lazy {
+        val installed = installedModels(app)
+        jevScreeningReplyRanker(app, parts.coordinator, { installed.directory(ModelKind.Decision) })
     }
 
     private val labelRefiner: LabelRefiner by lazy {
@@ -449,7 +458,10 @@ internal class RecordingHub(private val parts: RecordingParts) {
                 val ledger = RecordingLedger(::recordingData, inHand, call) { recording, of ->
                     // First, so that gaps are marked before the transcript is made from the file.
                     words.saved(of, recording)
-                    afterCall.add(recording, of)
+                    parts.processScope.launch {
+                        quietly("stitch screened audio") { mergeScreenedClipIfPresent(recording, of) }
+                        afterCall.add(recording, of)
+                    }
                 }
                 system.recorder(ledger, tap).record(grant)
             },
@@ -638,6 +650,22 @@ internal class RecordingHub(private val parts: RecordingParts) {
         }
         return PartyFacts(id, person is Contact, person?.name, region)
     }
+
+    private suspend fun mergeScreenedClipIfPresent(recordingId: dev.smartdialer.model.RecordingId, call: CallId) =
+        withContext(dispatchers.io) {
+            val bundle = parts.data.await()
+            val writer = bundle.writer ?: return@withContext
+            val rec = bundle.repositories.recordings.forCall(call).first()
+                .firstOrNull { it.id == recordingId } ?: return@withContext
+            val screened = bundle.repositories.messages.messages(MessageFilter(), 30).first()
+                .firstOrNull {
+                    it.call == call && it.origin == MessageOrigin.Screened && it.audio != null
+                } ?: return@withContext
+            val screenedAudio = screened.audio ?: return@withContext
+            val mergedDuration = stitchSealedRecordings(system.files, screenedAudio, rec.audio) ?: return@withContext
+            writer.finishRecording(recordingId, mergedDuration)
+            bundle.repositories.messages.delete(screened.id)
+        }
 
     private suspend fun callOver(call: CallId, lasted: Duration) {
         quietly("note the call's length") {

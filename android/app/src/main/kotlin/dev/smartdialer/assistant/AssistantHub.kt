@@ -242,6 +242,7 @@ internal class AssistantHub(private val parts: AssistantParts) {
             screeningAllowed = { it in parts.recording.recording.screeningAllowed.value },
         ),
         main,
+        replyRanker = { parts.recording.screeningReplyRanker },
     )
 
     private var started = false

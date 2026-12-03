@@ -54,31 +54,21 @@ internal fun AnswerControls(
         verticalArrangement = Arrangement.spacedBy(if (size.short) 4.dp else 12.dp),
     ) {
         above()
-        // Icons are left out where three buttons side by side have no room for icon and label.
-        val column = if (size.wide) min((size.width - 56.dp) / 2, 420.dp) else min(size.width - 32.dp, 480.dp)
-        val roomy = size.largeText || (column - 16.dp) / 3 >= 168.dp
+        // Two spacious buttons side by side (Screen + On-device voicemail) always have room for icon + label.
         val extraSize = if (size.short) ActionSize.Small else ActionSize.Medium
         ButtonGroup(stacked = size.largeText) { each ->
-            fun icon(icon: ImageVector) = icon.takeIf { roomy }
             ActionButton(
                 stringResource(R.string.calls_incoming_screen),
                 answers.onScreen,
                 each,
-                icon = icon(Icons.Rounded.SupportAgent),
+                icon = Icons.Rounded.SupportAgent,
                 size = extraSize,
             )
             ActionButton(
                 stringResource(R.string.calls_incoming_take_message),
                 answers.onTakeMessage,
                 each,
-                icon = icon(Icons.Rounded.Voicemail),
-                size = extraSize,
-            )
-            ActionButton(
-                stringResource(R.string.calls_incoming_reply),
-                answers.onReply,
-                each,
-                icon = icon(Icons.AutoMirrored.Rounded.Chat),
+                icon = Icons.Rounded.Voicemail,
                 size = extraSize,
             )
         }

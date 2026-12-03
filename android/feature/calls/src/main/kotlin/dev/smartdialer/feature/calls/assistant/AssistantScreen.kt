@@ -47,6 +47,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -400,34 +401,69 @@ private fun Replies(assisted: AssistantState, assistant: LiveAssistant) {
     if (assisted.isLeftToUser) return
     val colors = MaterialTheme.colorScheme
     val canReply = assisted.repliesAllowed && assisted.mode == AssistantMode.Screening
+    val suggested by assistant.suggestedReplies.collectAsState()
+    val likelySpam by assistant.liveSpamHint.collectAsState()
     LazyRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(horizontal = 2.dp),
     ) {
+        if (likelySpam) {
+            item(key = "report-spam-top") {
+                AssistChip(
+                    onClick = { assistant.reportSpam(assisted.call) },
+                    label = { Text(stringResource(R.string.calls_screening_report_spam)) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Rounded.Block,
+                            contentDescription = null,
+                            Modifier.size(AssistChipDefaults.IconSize),
+                            tint = colors.onErrorContainer,
+                        )
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = AssistChipDefaults.assistChipColors(
+                        containerColor = colors.errorContainer,
+                        labelColor = colors.onErrorContainer,
+                    ),
+                )
+            }
+        }
         if (canReply) {
-            items(Reply.entries) { reply ->
+            items(suggested, key = { it.name }) { reply ->
+                val isTopPick = !likelySpam && suggested.firstOrNull() == reply &&
+                    assisted.lines.any { it.speaker == Speaker.Them }
                 AssistChip(
                     onClick = { assistant.reply(assisted.call, reply) },
                     label = { Text(stringResource(replyLabel(reply))) },
                     shape = RoundedCornerShape(14.dp),
+                    colors = if (isTopPick) {
+                        AssistChipDefaults.assistChipColors(
+                            containerColor = colors.secondaryContainer,
+                            labelColor = colors.onSecondaryContainer,
+                        )
+                    } else {
+                        AssistChipDefaults.assistChipColors()
+                    },
                 )
             }
         }
-        item(key = "report-spam") {
-            AssistChip(
-                onClick = { assistant.reportSpam(assisted.call) },
-                label = { Text(stringResource(R.string.calls_screening_report_spam)) },
-                leadingIcon = {
-                    Icon(
-                        Icons.Rounded.Block,
-                        contentDescription = null,
-                        Modifier.size(AssistChipDefaults.IconSize),
-                        tint = colors.error,
-                    )
-                },
-                shape = RoundedCornerShape(14.dp),
-            )
+        if (!likelySpam) {
+            item(key = "report-spam") {
+                AssistChip(
+                    onClick = { assistant.reportSpam(assisted.call) },
+                    label = { Text(stringResource(R.string.calls_screening_report_spam)) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Rounded.Block,
+                            contentDescription = null,
+                            Modifier.size(AssistChipDefaults.IconSize),
+                            tint = colors.error,
+                        )
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                )
+            }
         }
     }
 }

@@ -7,6 +7,7 @@ import dev.smartdialer.domain.assistant.TypeResult
 import dev.smartdialer.domain.assistant.TypedLine
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.LineId
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -20,6 +21,14 @@ interface LiveAssistant {
 
     /** The typed lines of the live calls, oldest first. */
     val typed: StateFlow<List<TypedLine>>
+
+    /** Follow-up reply pills ordered best-first by Jev-Style-2B during live screening. */
+    val suggestedReplies: StateFlow<List<Reply>>
+        get() = MutableStateFlow(Reply.entries)
+
+    /** True when Jev-Style-2B flags the live screening transcript as likely spam. */
+    val liveSpamHint: StateFlow<Boolean>
+        get() = MutableStateFlow(false)
 
     /** The Screen button on a ringing call. */
     fun screen(call: CallId)

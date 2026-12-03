@@ -7,6 +7,7 @@
 package dev.smartdialer.assistant
 
 import android.util.Log
+import dev.smartdialer.domain.assistant.AssistantMode
 import dev.smartdialer.domain.assistant.AssistantPhase
 import dev.smartdialer.domain.assistant.AssistantState
 import dev.smartdialer.domain.assistant.AssistantTask
@@ -23,6 +24,7 @@ import dev.smartdialer.domain.assistant.TypedLine
 import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.domain.rules.RuleDecision
+import dev.smartdialer.domain.speech.ScreeningReplyRanker
 import dev.smartdialer.feature.calls.assistant.LiveAssistant
 import dev.smartdialer.model.CallAudio
 import dev.smartdialer.model.CallDirection
@@ -32,13 +34,16 @@ import dev.smartdialer.model.LineId
 import dev.smartdialer.model.PersonScreening
 import dev.smartdialer.model.PhoneCall
 import dev.smartdialer.model.RuleAction
+import dev.smartdialer.model.Speaker
 import dev.smartdialer.model.TakeMessageSettings
 import dev.smartdialer.models.KeepAlive
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -101,6 +106,8 @@ internal class AssistantCoordinator(
     private val scope: CoroutineScope,
     /** Told of failures; it is given nothing about anyone. */
     private val log: (String) -> Unit = { Log.w(TAG, it) },
+    /** Live Jev-Style-2B ranker for screening follow-up pills (coexists with live STT). */
+    private val replyRanker: (() -> ScreeningReplyRanker)? = null,
 ) : LiveAssistant,
     AssistantControls,
     NotificationScreening {
@@ -118,15 +125,27 @@ internal class AssistantCoordinator(
     private var owned: CallId? = null
     private var overdue: CallId? = null
     private var watchdog: Job? = null
+    private var rankingJob: Job? = null
+    private var lastRankedText: String = ""
     private var started = false
+
+    private val _suggestedReplies = MutableStateFlow<List<Reply>>(Reply.entries)
+    private val _liveSpamHint = MutableStateFlow(false)
 
     override val state: StateFlow<AssistantState?> get() = assistant.state
     override val typed: StateFlow<List<TypedLine>> get() = typing.lines
+    override val suggestedReplies: StateFlow<List<Reply>> = _suggestedReplies.asStateFlow()
+    override val liveSpamHint: StateFlow<Boolean> = _liveSpamHint.asStateFlow()
 
     fun start() {
         if (started) return
         started = true
-        scope.launch { assistant.state.collect { quietly { ownership() } } }
+        scope.launch {
+            assistant.state.collect { now ->
+                quietly { ownership() }
+                updateReplyRanking(now)
+            }
+        }
         scope.launch { world.calls.collect { calls -> quietly { follow(calls) } } }
         scope.launch {
             var muted = world.audio.value.muted
@@ -160,6 +179,40 @@ internal class AssistantCoordinator(
     }
 
     // ---- The calls ------------------------------------------------------------------------------
+
+    private fun updateReplyRanking(now: AssistantState?) {
+        val ranker = replyRanker?.invoke() ?: return
+        if (now == null || now.isOver || now.mode != AssistantMode.Screening) {
+            rankingJob?.cancel()
+            rankingJob = null
+            lastRankedText = ""
+            _suggestedReplies.value = Reply.entries
+            _liveSpamHint.value = false
+            return
+        }
+        val callerText = now.lines
+            .filter { it.speaker == Speaker.Them }
+            .joinToString("\n") { it.text.trim() }
+            .trim()
+        if (callerText.isEmpty() || callerText == lastRankedText) return
+        if (!ranker.isInstalled()) return
+        lastRankedText = callerText
+        rankingJob?.cancel()
+        rankingJob = scope.launch {
+            delay(650L)
+            try {
+                val ranked = ranker.rankReplies(callerText)
+                if (assistant.state.value?.call == now.call && assistant.state.value?.isOver == false) {
+                    _suggestedReplies.value = ranked.ordered
+                    _liveSpamHint.value = ranked.likelySpam
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Keep default/previous reply pills if live ranking fails.
+            }
+        }
+    }
 
     private fun ringing(id: CallId): PhoneCall? = world.calls.value.firstOrNull {
         it.id == id &&

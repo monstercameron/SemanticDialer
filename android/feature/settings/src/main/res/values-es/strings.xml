@@ -546,4 +546,20 @@
     <string name="settings_message_no_microphone">Se necesita el permiso del micrófono para grabar un saludo. Puedes permitirlo en la configuración de Android para Smart Dialer.</string>
     <string name="settings_message_cannot_record">No se pudo usar el micrófono. No se puede grabar un saludo durante una llamada.</string>
     <string name="settings_message_not_saved">No se pudo guardar la grabación.</string>
-    <string name="settings_message_cannot_play">No se pudo reproducir el saludo.</string></resources>
+    <string name="settings_message_cannot_play">No se pudo reproducir el saludo.</string>
+    <string name="settings_screening_test_tts">Probar voz TTS de Android</string>
+    <string name="settings_screening_test_tts_supporting">Escucha cómo suena la voz sin conexión antes de usarla en llamadas</string>
+    <string name="settings_screening_test_tts_phrase">Frase para hablar</string>
+    <string name="settings_screening_test_tts_sample_disclaimer">Aviso</string>
+    <string name="settings_screening_test_tts_sample_followup">Seguimiento</string>
+    <string name="settings_screening_test_tts_followup_text">¿Puedes decirme de qué se trata o prefieres dejar un mensaje?</string>
+    <string name="settings_screening_test_tts_speak">Hablar</string>
+    <string name="settings_screening_test_tts_stop">Detener</string>
+    <string name="settings_screening_test_tts_unavailable">No hay ninguna voz TTS de Android sin conexión instalada en este teléfono.</string>
+    <!-- %1$s es el nombre de la voz TTS sin conexión instalada. -->
+    <string name="settings_screening_test_tts_voice">Voz sin conexión: %1$s</string>
+    <!-- %1$s es la velocidad de la voz, por ejemplo 1.0x. -->
+    <string name="settings_screening_test_tts_rate">Velocidad: %1$s</string>
+    <!-- %1$s es el tono de la voz, por ejemplo 1.0x. -->
+    <string name="settings_screening_test_tts_pitch">Tono: %1$s</string>
+</resources>

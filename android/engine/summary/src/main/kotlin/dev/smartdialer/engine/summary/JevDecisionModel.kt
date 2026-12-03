@@ -253,7 +253,7 @@ internal class JevSummaryClassifier(
     }
 }
 
-private suspend fun loadJev(context: Context, model: File): NativeJevSession {
+internal suspend fun loadJev(context: Context, model: File): DecisionSession {
     val memory = ActivityManager.MemoryInfo()
     context.getSystemService(ActivityManager::class.java).getMemoryInfo(memory)
     if (memory.lowMemory || memory.availMem < JEV_MIN_FREE_BYTES) {

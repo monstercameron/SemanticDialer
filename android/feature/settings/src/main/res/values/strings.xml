@@ -536,4 +536,19 @@
     <string name="settings_appearance_sample_mute">Mute</string>
     <string name="settings_appearance_sample_speaker">Speaker</string>
     <string name="settings_appearance_sample_hold">Hold</string>
+    <string name="settings_screening_test_tts">Test Android TTS</string>
+    <string name="settings_screening_test_tts_supporting">Hear how offline speech sounds before using it on calls</string>
+    <string name="settings_screening_test_tts_phrase">Phrase to speak</string>
+    <string name="settings_screening_test_tts_sample_disclaimer">Disclaimer</string>
+    <string name="settings_screening_test_tts_sample_followup">Follow-up</string>
+    <string name="settings_screening_test_tts_followup_text">Can you tell me what this is regarding, or would you like to leave a message?</string>
+    <string name="settings_screening_test_tts_speak">Speak</string>
+    <string name="settings_screening_test_tts_stop">Stop</string>
+    <string name="settings_screening_test_tts_unavailable">No offline Android TTS voice is installed on this phone.</string>
+    <!-- %1$s is the installed offline TTS voice name. -->
+    <string name="settings_screening_test_tts_voice">Offline voice: %1$s</string>
+    <!-- %1$s is the speech rate multiplier, e.g. 1.0x. -->
+    <string name="settings_screening_test_tts_rate">Speed: %1$s</string>
+    <!-- %1$s is the pitch multiplier, e.g. 1.0x. -->
+    <string name="settings_screening_test_tts_pitch">Pitch: %1$s</string>
 </resources>

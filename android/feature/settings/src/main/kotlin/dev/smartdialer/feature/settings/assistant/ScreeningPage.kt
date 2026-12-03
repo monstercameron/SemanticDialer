@@ -1,29 +1,41 @@
 package dev.smartdialer.feature.settings.assistant
 
+import android.speech.tts.TextToSpeech
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Notes
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Quickreply
 import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import java.util.Locale
 import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.domain.speech.VoiceSex
 import dev.smartdialer.feature.settings.R
@@ -54,7 +66,7 @@ import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
 import kotlinx.coroutines.flow.catch
 
-private enum class ScreeningDialog { Voice, Script, Replies }
+private enum class ScreeningDialog { Voice, TestVoice, Script, Replies }
 
 @Composable
 internal fun ScreeningSettingsPage(navigator: Navigator, modifier: Modifier) {
@@ -116,6 +128,13 @@ internal fun ScreeningSettingsPage(navigator: Navigator, modifier: Modifier) {
                 onClick = { dialog = ScreeningDialog.Voice },
             )
             ListRow(
+                stringResource(R.string.settings_screening_test_tts),
+                supporting = stringResource(R.string.settings_screening_test_tts_supporting),
+                icon = Icons.AutoMirrored.Rounded.VolumeUp,
+                trailing = { Chevron() },
+                onClick = { dialog = ScreeningDialog.TestVoice },
+            )
+            ListRow(
                 stringResource(R.string.settings_screening_script),
                 supporting = stringResource(R.string.settings_quoted, shortened(script)),
                 icon = Icons.Rounded.EditNote,
@@ -164,6 +183,11 @@ internal fun ScreeningSettingsPage(navigator: Navigator, modifier: Modifier) {
             val options = voices.map { it.id as VoiceId? to it.shownName() } + (null to system)
             RadioOptions(options, settings.voice, model::setVoice)
         }
+
+        ScreeningDialog.TestVoice -> TestVoiceDialog(
+            disclaimer = script,
+            onDismiss = { dialog = null },
+        )
 
         ScreeningDialog.Script -> ScriptDialog(script, onDismiss = { dialog = null }) {
             model.setScript(it, appWording)
@@ -217,5 +241,108 @@ private fun ScriptDialog(script: String, onDismiss: () -> Unit, onSave: (String)
             label = { Text(stringResource(R.string.settings_screening_script_field)) },
             minLines = 3,
         )
+    }
+}
+
+@Composable
+private fun TestVoiceDialog(disclaimer: String, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val followUpSample = stringResource(R.string.settings_screening_test_tts_followup_text)
+    var phrase by rememberSaveable { mutableStateOf(disclaimer) }
+    var rate by rememberSaveable { mutableFloatStateOf(1.0f) }
+    var pitch by rememberSaveable { mutableFloatStateOf(1.0f) }
+    var ready by remember { mutableStateOf(false) }
+    var activeVoiceName by remember { mutableStateOf<String?>(null) }
+    var ttsEngine by remember { mutableStateOf<TextToSpeech?>(null) }
+
+    DisposableEffect(context) {
+        var engine: TextToSpeech? = null
+        engine = TextToSpeech(context.applicationContext) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val tts = engine ?: return@TextToSpeech
+                val offline = tts.voices.orEmpty()
+                    .filterNotNull()
+                    .filter {
+                        !it.isNetworkConnectionRequired &&
+                            TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty() &&
+                            it.locale.language.lowercase(Locale.ROOT) in setOf("en", "eng")
+                    }
+                    .sortedWith(
+                        compareByDescending<android.speech.tts.Voice> { it.name == tts.defaultVoice?.name }
+                            .thenByDescending { it.quality }
+                            .thenBy { it.name },
+                    )
+                val chosen = offline.firstOrNull()
+                if (chosen != null) {
+                    tts.voice = chosen
+                    activeVoiceName = chosen.name
+                    ready = true
+                }
+            }
+        }
+        ttsEngine = engine
+        onDispose {
+            engine.stop()
+            engine.shutdown()
+            ttsEngine = null
+        }
+    }
+
+    SettingsDialog(
+        stringResource(R.string.settings_screening_test_tts),
+        onDismiss = onDismiss,
+        confirmLabel = stringResource(R.string.settings_screening_test_tts_speak),
+        onConfirm = {
+            val tts = ttsEngine
+            if (ready && tts != null && phrase.isNotBlank()) {
+                tts.setSpeechRate(rate)
+                tts.setPitch(pitch)
+                tts.speak(phrase.trim(), TextToSpeech.QUEUE_FLUSH, null, "tts-test")
+            }
+        },
+        dismissLabel = stringResource(R.string.settings_cancel_action),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = if (activeVoiceName != null) {
+                    stringResource(R.string.settings_screening_test_tts_voice, activeVoiceName!!)
+                } else {
+                    stringResource(R.string.settings_screening_test_tts_unavailable)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AssistChip(
+                    onClick = { phrase = disclaimer },
+                    label = { Text(stringResource(R.string.settings_screening_test_tts_sample_disclaimer)) },
+                )
+                AssistChip(
+                    onClick = { phrase = followUpSample },
+                    label = { Text(stringResource(R.string.settings_screening_test_tts_sample_followup)) },
+                )
+                TextButton(onClick = { ttsEngine?.stop() }) {
+                    Text(stringResource(R.string.settings_screening_test_tts_stop))
+                }
+            }
+            OutlinedTextField(
+                value = phrase,
+                onValueChange = { phrase = it },
+                label = { Text(stringResource(R.string.settings_screening_test_tts_phrase)) },
+                minLines = 2,
+                maxLines = 4,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                stringResource(R.string.settings_screening_test_tts_rate, String.format(Locale.US, "%.2fx", rate)),
+                style = MaterialTheme.typography.labelMedium,
+            )
+            Slider(value = rate, onValueChange = { rate = it }, valueRange = 0.75f..1.35f)
+            Text(
+                stringResource(R.string.settings_screening_test_tts_pitch, String.format(Locale.US, "%.2fx", pitch)),
+                style = MaterialTheme.typography.labelMedium,
+            )
+            Slider(value = pitch, onValueChange = { pitch = it }, valueRange = 0.80f..1.25f)
+        }
     }
 }
