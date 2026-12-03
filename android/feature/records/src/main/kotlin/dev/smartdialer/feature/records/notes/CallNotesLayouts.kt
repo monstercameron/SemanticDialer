@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.smartdialer.feature.records.LocalCallWork
 import dev.smartdialer.feature.records.R
 import dev.smartdialer.feature.records.common.SampleLabel
 import dev.smartdialer.model.LineId
@@ -63,7 +64,10 @@ private fun rememberCurrentLine(page: NotesPage): State<LineId?> {
     }
 }
 
-/** Phones: notes and transcript are two tabs under the player and search. */
+/**
+ * Phones: slim tab bar at top, full-height scrollable Notes/Transcript in the middle, and a
+ * compact docked audio player at the bottom so ~80% of the screen scrolls freely.
+ */
 @Composable
 internal fun NarrowNotes(page: NotesPage, sticky: Boolean, modifier: Modifier = Modifier) {
     val view = page.view
@@ -71,49 +75,61 @@ internal fun NarrowNotes(page: NotesPage, sticky: Boolean, modifier: Modifier = 
     val current = rememberCurrentLine(page)
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    JumpToLine(page, list, enabled = view.tab == NotesTab.Transcript, itemsBefore = itemsBeforeLines(sticky))
-    val head: @Composable () -> Unit = {
-        HeaderColumn {
-            SampleLabel(page.options)
-            PlayerBlock(page)
-            SearchBlock(page, matching.size)
-            PrimaryTabRow(selectedTabIndex = view.tab.ordinal) {
-                NotesTab.entries.forEach { tab ->
-                    Tab(
-                        selected = view.tab == tab,
-                        onClick = {
-                            if (view.tab != tab) {
-                                view.tab = tab
-                                if (sticky) scope.launch { list.scrollToItem(0) }
-                            }
-                        },
-                        text = {
-                            val edited = tab == NotesTab.Transcript && page.shown.edited
-                            Text(
-                                stringResource(
-                                    if (edited) R.string.records_notes_tab_transcript_edited else tab.label,
-                                ),
-                            )
-                        },
-                    )
-                }
+    val work = LocalCallWork.current
+    val showSearch = view.searchOpen || view.query.isNotEmpty()
+    val itemsBefore = 1 + (if (work != null) 1 else 0) + (if (page.options.sample) 1 else 0)
+    JumpToLine(page, list, enabled = view.tab == NotesTab.Transcript, itemsBefore = itemsBefore)
+    Column(modifier.fillMaxWidth()) {
+        PrimaryTabRow(
+            selectedTabIndex = view.tab.ordinal,
+            modifier = Modifier.zIndex(1f),
+        ) {
+            NotesTab.entries.forEach { tab ->
+                Tab(
+                    selected = view.tab == tab,
+                    onClick = {
+                        if (view.tab != tab) {
+                            view.tab = tab
+                            scope.launch { list.scrollToItem(0) }
+                        }
+                    },
+                    text = {
+                        val edited = tab == NotesTab.Transcript && page.shown.edited
+                        Text(
+                            stringResource(
+                                if (edited) R.string.records_notes_tab_transcript_edited else tab.label,
+                            ),
+                        )
+                    },
+                )
             }
         }
-    }
-    Column(modifier.fillMaxWidth()) {
-        if (sticky) Box(Modifier.zIndex(1f).padding(horizontal = 16.dp)) { head() }
+        if (showSearch) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .zIndex(1f)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                SearchBlock(page, matching.size)
+            }
+        }
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f),
             state = list,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 20.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 20.dp),
         ) {
-            if (!sticky) item(key = "header") { head() }
+            if (page.options.sample) item(key = "sample") { SampleLabel(page.options) }
+            if (work != null) item(key = "call-work") { work(page.call) }
             if (view.tab == NotesTab.Notes) {
                 notesItems(page)
             } else {
                 transcriptItems(page, matching, current)
             }
         }
+        DockedPlayerBar(page)
     }
 }
 

@@ -96,6 +96,63 @@ internal fun PlayerCard(
     }
 }
 
+/** Compact docked player bar for the bottom of Call Notes: slim scrubber + play/pause + inline tools. */
+@Composable
+internal fun CompactPlayerCard(
+    state: PlayerState,
+    onPlayPause: () -> Unit,
+    onSeek: (Duration) -> Unit,
+    modifier: Modifier = Modifier,
+    markers: List<Duration> = emptyList(),
+    controls: @Composable () -> Unit = {},
+) {
+    val colors = MaterialTheme.colorScheme
+    val formats = rememberDurationFormat()
+    val timeStyle = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum")
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        color = colors.surfaceContainerHigh,
+        tonalElevation = 4.dp,
+        shadowElevation = 6.dp,
+    ) {
+        Column(
+            modifier = Modifier.padding(start = 16.dp, top = 6.dp, end = 16.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    formats.clock(state.position),
+                    Modifier.clearAndSetSemantics {},
+                    style = timeStyle,
+                    color = colors.onSurfaceVariant,
+                )
+                Box(Modifier.weight(1f)) {
+                    PositionBar(state, formats, markers, onSeek)
+                }
+                Text(
+                    formats.clock(state.duration),
+                    Modifier.clearAndSetSemantics {},
+                    style = timeStyle,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                PlayButton(state.playing, onPlayPause, size = 40.dp)
+                controls()
+            }
+        }
+    }
+}
+
 /** Says why nothing is heard. */
 @Composable
 internal fun ProblemLine(problem: PlaybackProblem, modifier: Modifier = Modifier) {
@@ -111,17 +168,17 @@ internal fun ProblemLine(problem: PlaybackProblem, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun PlayButton(playing: Boolean, onClick: () -> Unit) {
+private fun PlayButton(playing: Boolean, onClick: () -> Unit, size: Dp = 56.dp) {
     // Round while paused, squarer while playing, squarest under the finger.
     val corner by animateDpAsState(
-        targetValue = if (playing) 16.dp else 28.dp,
+        targetValue = if (playing) (size / 3.5f) else (size / 2f),
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>().orSnap(rememberAnimationsRemoved()),
         label = "play button corner",
     )
     FilledIconButton(
         onClick = onClick,
         shapes = IconButtonShapes(RoundedCornerShape(corner.coerceAtLeast(0.dp)), RoundedCornerShape(12.dp)),
-        modifier = Modifier.size(56.dp),
+        modifier = Modifier.size(size),
     ) {
         Icon(
             imageVector = if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,

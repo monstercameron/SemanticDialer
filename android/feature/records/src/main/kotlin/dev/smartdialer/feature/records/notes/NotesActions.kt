@@ -4,9 +4,11 @@ import android.content.res.Resources
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.IosShare
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -30,10 +32,26 @@ import java.time.Duration
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** The buttons of the top bar: edit, and copy or share. */
+/** The buttons of the top bar: search, edit, and copy or share. */
 @Composable
 internal fun NotesActions(page: NotesPage) {
     val view = page.view
+    val searching = view.searchOpen || view.query.isNotEmpty()
+    IconButton(
+        onClick = {
+            if (searching) {
+                view.query = ""
+                view.searchOpen = false
+            } else {
+                view.searchOpen = true
+            }
+        },
+    ) {
+        Icon(
+            if (searching) Icons.Rounded.Close else Icons.Rounded.Search,
+            contentDescription = stringResource(R.string.records_notes_search),
+        )
+    }
     IconButton(
         onClick = {
             if (view.editing) page.editor.finishEditing(page.shown)

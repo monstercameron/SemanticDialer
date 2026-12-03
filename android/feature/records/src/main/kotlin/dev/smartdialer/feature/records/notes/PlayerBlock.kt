@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.smartdialer.feature.records.R
+import dev.smartdialer.feature.records.player.CompactPlayerCard
 import dev.smartdialer.feature.records.player.PLAYBACK_SPEEDS
 import dev.smartdialer.feature.records.player.PlayerCard
 import dev.smartdialer.feature.records.player.PlayerState
@@ -44,6 +45,39 @@ import dev.smartdialer.feature.records.player.ProblemLine
 import dev.smartdialer.feature.records.player.SKIP
 import java.text.NumberFormat
 import java.time.Duration
+
+/** Compact audio player docked at the bottom of narrow Call Notes so the content gets full height. */
+@Composable
+internal fun DockedPlayerBar(page: NotesPage, modifier: Modifier = Modifier) {
+    if (!page.shown.playable) return
+    val playback by page.model.playback.collectAsStateWithLifecycle()
+    val start = page.shown.audioStart
+    val playing = page.shown.recording
+    val markers = remember(page.shown.notes.timedNotes, page.shown.recordings, playing?.id) {
+        page.shown.notes.timedNotes
+            .filter { playing == null || page.shown.recordingAt(it.at)?.id == playing.id }
+            .map { it.at.minus(start) }
+    }
+    Column(modifier.fillMaxWidth()) {
+        page.view.noteAt?.let { at ->
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+                NoteForm(page, at)
+            }
+        }
+        playback.problem?.let {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { ProblemLine(it) }
+        }
+        WhichRecording(page)
+        CompactPlayerCard(
+            playback,
+            onPlayPause = page.model::playPause,
+            onSeek = page.model::seekTo,
+            markers = markers,
+        ) {
+            PlayerTools(page, playback)
+        }
+    }
+}
 
 /** The player, its tools and the form for a note at the current time. Empty without audio. */
 @Composable
@@ -69,7 +103,6 @@ internal fun PlayerBlock(page: NotesPage) {
         playback.problem?.let { ProblemLine(it) }
         PlayerTools(page, playback)
         page.view.noteAt?.let { at -> NoteForm(page, at) }
-        RecordingList(page)
     }
 }
 

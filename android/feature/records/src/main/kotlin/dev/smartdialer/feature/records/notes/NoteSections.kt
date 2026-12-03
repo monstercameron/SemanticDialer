@@ -46,6 +46,13 @@ internal fun LazyListScope.notesItems(page: NotesPage) {
     item(key = "summary") { SummarySection(page) }
     item(key = "steps") { NextStepsSection(page) }
     item(key = "note") { YourNotesSection(page) }
+    if (page.shown.recordings.isNotEmpty()) {
+        item(key = "recordings") {
+            Column(sectionSpacing) {
+                RecordingList(page)
+            }
+        }
+    }
     item(key = "where") { WhereAndConsentSection(page) }
     if (page.view.editing && page.shown.edited) item(key = "restore-notes") { RestoreButton(page) }
     item(key = "discard") { DiscardSection(page) }

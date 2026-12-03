@@ -24,6 +24,7 @@ internal enum class NotesTab(@param:StringRes val label: Int) {
 @Stable
 internal class CallNotesViewState {
     var query by mutableStateOf("")
+    var searchOpen by mutableStateOf(false)
     var editing by mutableStateOf(false)
     var tab by mutableStateOf(NotesTab.Notes)
 
@@ -41,6 +42,7 @@ internal class CallNotesViewState {
     /** Shows the full transcript again and asks for it to be scrolled to [line]. */
     fun showLine(line: LineId) {
         query = ""
+        searchOpen = false
         tab = NotesTab.Transcript
         jump = line
     }
@@ -56,6 +58,7 @@ internal class CallNotesViewState {
                     it.noteDraft,
                     it.stepDraft,
                     it.tagDraft,
+                    it.searchOpen,
                 )
             },
             restore = { saved ->
@@ -67,6 +70,7 @@ internal class CallNotesViewState {
                     noteDraft = saved[4] as String
                     stepDraft = saved[5] as String
                     tagDraft = saved[6] as String
+                    searchOpen = saved.getOrNull(7) as? Boolean ?: false
                 }
             },
         )

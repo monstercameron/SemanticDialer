@@ -108,7 +108,7 @@ private fun NotesPane(
 
         Column(Modifier.fillMaxSize()) {
             DialerTopBar(
-                stringResource(R.string.records_notes_title),
+                page?.name ?: stringResource(R.string.records_notes_title),
                 // Above the list, so that a line scrolled up behind it is not taken to cover its buttons.
                 modifier = Modifier.zIndex(1f),
                 onBack = if (navigator.canGoBack) navigator::back else null,
@@ -117,7 +117,7 @@ private fun NotesPane(
             }
             DiscardResult(viewModel)
             val work = LocalCallWork.current
-            if (page != null) work?.invoke(page.call)
+            if (page != null && wide) work?.invoke(page.call)
             val body = Modifier.weight(1f)
             when {
                 page != null -> key(page.call.value) {
