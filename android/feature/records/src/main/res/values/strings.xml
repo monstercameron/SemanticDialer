@@ -323,6 +323,9 @@
     </plurals>
     <string name="records_recordings_delete_selected_body">Selected recordings, transcripts, and notes will be permanently deleted.</string>
     <string name="records_message_summarize_action">Summarize &amp; find to-dos</string>
+    <string name="records_message_summarize_now">Summarize now</string>
+    <string name="records_message_waiting_for_power">Summary queued until plugged in.</string>
+    <string name="records_message_summary_queued">Summary queued…</string>
     <string name="records_message_summarizing">Summarizing voicemail…</string>
     <string name="records_message_summary_failed">Could not summarize this voicemail right now.</string>
     <string name="records_message_todos_title">To-dos &amp; reminders</string>

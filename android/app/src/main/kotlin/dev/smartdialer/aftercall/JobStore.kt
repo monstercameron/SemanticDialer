@@ -4,6 +4,7 @@
 package dev.smartdialer.aftercall
 
 import dev.smartdialer.model.CallId
+import dev.smartdialer.model.MessageId
 import dev.smartdialer.model.RecordingId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,7 +16,23 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.time.Duration
 
-internal enum class WorkStage { Transcribe, Summarize }
+internal enum class WorkStage { Transcribe, Summarize, SummarizeVoicemail }
+
+private const val VOICEMAIL_JOB_PREFIX = "vm:"
+
+internal fun voicemailJobKey(id: MessageId): RecordingId = RecordingId("$VOICEMAIL_JOB_PREFIX${id.value}")
+
+internal fun voicemailCallKey(id: MessageId): CallId = CallId("$VOICEMAIL_JOB_PREFIX${id.value}")
+
+internal val AfterCallJob.isVoicemail: Boolean
+    get() = stage == WorkStage.SummarizeVoicemail
+
+internal fun AfterCallJob.messageIdOrNull(): MessageId? =
+    if (isVoicemail && recording.value.startsWith(VOICEMAIL_JOB_PREFIX)) {
+        MessageId(recording.value.removePrefix(VOICEMAIL_JOB_PREFIX))
+    } else {
+        null
+    }
 
 /** Why a job waits. */
 internal enum class WorkProblem {

@@ -13,9 +13,11 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -36,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.smartdialer.domain.voicemail.VoicemailSummaryState
 import dev.smartdialer.domain.voicemail.VoicemailTranscription
 import dev.smartdialer.feature.records.R
 import dev.smartdialer.feature.records.common.Footnote
@@ -47,11 +50,13 @@ import dev.smartdialer.feature.records.common.noticeText
 import dev.smartdialer.feature.records.common.rememberNow
 import dev.smartdialer.feature.records.player.PlayerCard
 import dev.smartdialer.feature.records.player.ProblemLine
+import dev.smartdialer.model.MessageId
 import dev.smartdialer.model.VoiceMessage
 import dev.smartdialer.ui.components.ActionButton
 import dev.smartdialer.ui.components.ActionSize
 import dev.smartdialer.ui.components.ActionStyle
 import dev.smartdialer.ui.components.Avatar
+import dev.smartdialer.ui.components.Banner
 import dev.smartdialer.ui.format.rememberCallTimeFormat
 import dev.smartdialer.ui.format.rememberPhoneNumberFormat
 import dev.smartdialer.ui.nav.Destination
@@ -72,7 +77,7 @@ internal fun MessageDetail(shown: Shown.One, viewModel: MessageViewModel, notice
         val transcript = message.transcript?.trim()
             ?.takeIf { it.isNotEmpty() && !it.equals("Transcript not available", ignoreCase = true) }
         if (viewModel.canSummarize && transcript != null) {
-            MessageSummarySection(viewModel, who.label(rememberPhoneNumberFormat()))
+            MessageSummarySection(viewModel, message.id, who.label(rememberPhoneNumberFormat()))
         }
         SectionTitle(stringResource(R.string.records_message_transcript))
         Surface(
@@ -126,20 +131,42 @@ internal fun MessageDetail(shown: Shown.One, viewModel: MessageViewModel, notice
 
 /** On-device summary and actionable to-dos / calendar reminders extracted from a voicemail transcript. */
 @Composable
-private fun MessageSummarySection(viewModel: MessageViewModel, senderName: String) {
-    val state by viewModel.summary.collectAsStateWithLifecycle()
+private fun MessageSummarySection(viewModel: MessageViewModel, messageId: MessageId, senderName: String) {
+    val flow = remember(viewModel, messageId) { viewModel.summary(messageId) }
+    val state by flow.collectAsStateWithLifecycle(initialValue = VoicemailSummaryState.Idle)
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
         when (val current = state) {
-            MessageSummaryState.Idle -> ActionButton(
+            VoicemailSummaryState.Idle -> ActionButton(
                 stringResource(R.string.records_message_summarize_action),
-                onClick = viewModel::summarize,
+                onClick = viewModel::summarizeNow,
                 modifier = Modifier.fillMaxWidth(),
                 icon = Icons.Rounded.AutoAwesome,
                 size = ActionSize.Medium,
             )
 
-            MessageSummaryState.Working -> Surface(
+            VoicemailSummaryState.WaitingForPower -> {
+                Banner(
+                    stringResource(R.string.records_message_waiting_for_power),
+                    Icons.Rounded.BatteryChargingFull,
+                    Modifier.fillMaxWidth(),
+                )
+                ActionButton(
+                    stringResource(R.string.records_message_summarize_now),
+                    onClick = viewModel::summarizeNow,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    icon = Icons.Rounded.AutoAwesome,
+                    size = ActionSize.Medium,
+                )
+            }
+
+            VoicemailSummaryState.Queued -> Banner(
+                stringResource(R.string.records_message_summary_queued),
+                Icons.Rounded.HourglassTop,
+                Modifier.fillMaxWidth(),
+            )
+
+            VoicemailSummaryState.Working -> Surface(
                 Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.large,
                 color = colors.surfaceBright,
@@ -158,18 +185,18 @@ private fun MessageSummarySection(viewModel: MessageViewModel, senderName: Strin
                 }
             }
 
-            MessageSummaryState.Failed -> {
+            VoicemailSummaryState.Failed -> {
                 StatusLine(stringResource(R.string.records_message_summary_failed), Modifier.fillMaxWidth())
                 ActionButton(
-                    stringResource(R.string.records_message_summarize_action),
-                    onClick = viewModel::summarize,
+                    stringResource(R.string.records_message_summarize_now),
+                    onClick = viewModel::summarizeNow,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     icon = Icons.Rounded.AutoAwesome,
                     size = ActionSize.Medium,
                 )
             }
 
-            is MessageSummaryState.Ready -> {
+            is VoicemailSummaryState.Ready -> {
                 if (current.points.isNotEmpty()) {
                     SectionTitle(stringResource(R.string.records_summary_title))
                     Surface(

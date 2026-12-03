@@ -326,6 +326,9 @@
     </plurals>
     <string name="records_recordings_delete_selected_body">Las grabaciones, transcripciones y notas seleccionadas se eliminarán de forma permanente.</string>
     <string name="records_message_summarize_action">Resumir y buscar tareas</string>
+    <string name="records_message_summarize_now">Resumir ahora</string>
+    <string name="records_message_waiting_for_power">Resumen en cola hasta conectar el cargador.</string>
+    <string name="records_message_summary_queued">Resumen en cola…</string>
     <string name="records_message_summarizing">Resumiendo el buzón de voz…</string>
     <string name="records_message_summary_failed">No se pudo resumir este buzón de voz en este momento.</string>
     <string name="records_message_todos_title">Tareas y recordatorios</string>

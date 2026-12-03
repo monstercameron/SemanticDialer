@@ -166,7 +166,7 @@ class AfterCallService : Service() {
         val text = when (progress?.stage) {
             null -> R.string.work_pending
             WorkStage.Transcribe -> R.string.work_transcribing
-            WorkStage.Summarize -> R.string.work_summarizing
+            WorkStage.Summarize, WorkStage.SummarizeVoicemail -> R.string.work_summarizing
         }
         val builder = Notification.Builder(this, CHANNEL_WORK)
             .setSmallIcon(R.drawable.ic_stat_call)
@@ -175,7 +175,9 @@ class AfterCallService : Service() {
             .setOnlyAlertOnce(true)
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
         if (progress != null) {
-            builder.setContentIntent(openNotes(this, progress.call))
+            if (progress.stage != WorkStage.SummarizeVoicemail) {
+                builder.setContentIntent(openNotes(this, progress.call))
+            }
             val fraction = progress.fraction
             builder.setProgress(PERCENT, ((fraction ?: 0f) * PERCENT).toInt(), fraction == null)
         }

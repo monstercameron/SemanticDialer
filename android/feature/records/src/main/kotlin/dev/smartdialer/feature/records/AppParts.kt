@@ -5,8 +5,8 @@ package dev.smartdialer.feature.records
 import android.media.MediaDataSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
-import dev.smartdialer.domain.speech.Summarizer
 import dev.smartdialer.domain.voicemail.VoicemailRepository
+import dev.smartdialer.domain.voicemail.VoicemailSummaries
 import dev.smartdialer.domain.voicemail.VoicemailTranscripts
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.FileRef
@@ -36,5 +36,5 @@ val LocalVoicemailTranscripts = staticCompositionLocalOf<VoicemailTranscripts?> 
 /** What the app says on a call's notes about work still to be done on its recording, if anything. */
 val LocalCallWork = staticCompositionLocalOf<(@Composable (CallId) -> Unit)?> { null }
 
-/** On-device summarizer for generating summaries and to-dos from voicemail transcripts. */
-val LocalSummarizer = staticCompositionLocalOf<Summarizer?> { null }
+/** Shared FIFO on-device voicemail summaries (deferred until plugged in, persisted on disk). */
+val LocalVoicemailSummaries = staticCompositionLocalOf<VoicemailSummaries?> { null }

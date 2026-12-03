@@ -6,6 +6,7 @@
 package dev.smartdialer.aftercall
 
 import dev.smartdialer.domain.data.CallNotesRepository
+import dev.smartdialer.domain.data.MessageRepository
 import dev.smartdialer.domain.data.NoConsentException
 import dev.smartdialer.domain.data.NotesEdit
 import dev.smartdialer.domain.data.RecordingRepository
@@ -19,7 +20,11 @@ import dev.smartdialer.domain.speech.EngineException
 import dev.smartdialer.domain.speech.EngineProblem
 import dev.smartdialer.domain.speech.SpeechToText
 import dev.smartdialer.domain.speech.Summarizer
+import dev.smartdialer.domain.voicemail.SavedVoicemailSummary
+import dev.smartdialer.domain.voicemail.VoicemailTodo
 import dev.smartdialer.model.CallId
+import dev.smartdialer.model.LineId
+import dev.smartdialer.model.MessageId
 import dev.smartdialer.model.ModelKind
 import dev.smartdialer.model.NextStep
 import dev.smartdialer.model.Recording
@@ -28,6 +33,7 @@ import dev.smartdialer.model.RecordingSettings
 import dev.smartdialer.model.SavedCall
 import dev.smartdialer.model.Speaker
 import dev.smartdialer.model.StepId
+import dev.smartdialer.model.TranscriptLine
 import dev.smartdialer.model.endIn
 import dev.smartdialer.model.holding
 import dev.smartdialer.model.startIn
@@ -104,8 +110,12 @@ internal class AfterCallWork(
     /** Held while there is work that can be done, so that Android lets the process go on. */
     private val keep: KeepAlive,
     private val tell: (WorkEvent) -> Unit,
-    /** Summaries wait in the queue until plugged in, unless overridden per call with [summarizeNow]. */
+    /** Summaries wait in the queue until plugged in, unless overridden per call/voicemail with [summarizeNow]. */
     private val pluggedIn: StateFlow<Boolean> = MutableStateFlow(true),
+    /** Voicemail source for unified FIFO voicemail summary jobs. */
+    private val messages: suspend () -> MessageRepository? = { null },
+    /** Persistent store for generated voicemail summaries and to-dos. */
+    private val voicemailSummaries: VoicemailSummaryStore? = null,
 ) {
     private val signals = Channel<Unit>(Channel.CONFLATED)
     private val current = MutableStateFlow<WorkProgress?>(null)
@@ -148,6 +158,32 @@ internal class AfterCallWork(
         kick()
     }
 
+    /** Queues a voicemail summary in the shared FIFO queue (deferred until plugged in). */
+    fun queueVoicemail(id: MessageId) {
+        if (voicemailSummaries?.find(id) != null) return
+        store.add(AfterCallJob(voicemailJobKey(id), voicemailCallKey(id), stage = WorkStage.SummarizeVoicemail))
+        kick()
+    }
+
+    /** Queues or promotes a voicemail summary in the shared FIFO queue to run right away even on battery. */
+    fun summarizeVoicemailNow(id: MessageId) {
+        if (voicemailSummaries?.find(id) != null) return
+        val key = voicemailJobKey(id)
+        if (store.find(key) == null) {
+            store.add(
+                AfterCallJob(
+                    recording = key,
+                    call = voicemailCallKey(id),
+                    stage = WorkStage.SummarizeVoicemail,
+                    summarizeNow = true,
+                ),
+            )
+        } else {
+            store.update(key) { it.copy(summarizeNow = true, problem = null, attempts = 0) }
+        }
+        kick()
+    }
+
     /**
      * The imported models are now of these kinds. What waited for one that is there may go on, and
      * so may what waited for memory, since a model may have been replaced.
@@ -184,7 +220,7 @@ internal class AfterCallWork(
     @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun watchRecordings() {
         store.jobs
-            .map { jobs -> jobs.map { it.call }.toSet() }
+            .map { jobs -> jobs.filterNot { it.isVoicemail }.map { it.call }.toSet() }
             .distinctUntilChanged()
             .flatMapLatest { calls ->
                 val from = if (calls.isEmpty()) null else data()
@@ -205,13 +241,24 @@ internal class AfterCallWork(
             .collect { kick() }
     }
 
-    /** Drops the work on recordings that have been deleted, which would otherwise hold up their call. */
+    /** Drops the work on recordings or voicemails that have been deleted or already summarized. */
     private suspend fun forgetDeleted() {
-        if (store.jobs.value.isEmpty()) return
+        val currentJobs = store.jobs.value
+        if (currentJobs.isEmpty()) return
         try {
-            val from = data() ?: return
-            for (job in store.jobs.value) {
-                if (recording(job, from) == null) store.remove { it.recording == job.recording }
+            val from = if (currentJobs.any { !it.isVoicemail }) data() else null
+            val msgRepo = if (currentJobs.any { it.isVoicemail }) messages() else null
+            for (job in currentJobs) {
+                if (job.isVoicemail) {
+                    val id = job.messageIdOrNull()
+                    if (id == null || voicemailSummaries?.find(id) != null) {
+                        store.remove { it.recording == job.recording }
+                    } else if (msgRepo != null && msgRepo.message(id).first() == null) {
+                        store.remove { it.recording == job.recording }
+                    }
+                } else if (from != null && recording(job, from) == null) {
+                    store.remove { it.recording == job.recording }
+                }
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -241,21 +288,26 @@ internal class AfterCallWork(
     }
 
     /**
-     * All writing down comes first; a call is summed up when none of its recordings is still to be
-     * transcribed AND either the phone is plugged in or the user asked to [summarizeNow].
+     * All writing down comes first; summaries (both call recordings and voicemails) run in strict
+     * FIFO order once the phone is plugged in or the user asked to [summarizeNow] /
+     * [summarizeVoicemailNow].
      */
     private fun next(): AfterCallJob? {
         val all = store.jobs.value
-        val ready = all.filter { it.problem == null && it.recording !in inHand }
+        val ready = all.filter { it.problem == null && (it.isVoicemail || it.recording !in inHand) }
         val charging = pluggedIn.value
         return ready.firstOrNull { it.stage == WorkStage.Transcribe }
             ?: ready.firstOrNull { job ->
-                (charging || job.summarizeNow) &&
-                    all.none {
-                        it.call == job.call &&
-                            it.stage == WorkStage.Transcribe &&
-                            it.problem != WorkProblem.UnreadableAudio
-                    }
+                when (job.stage) {
+                    WorkStage.Transcribe -> false
+                    WorkStage.Summarize -> (charging || job.summarizeNow) &&
+                        all.none {
+                            it.call == job.call &&
+                                it.stage == WorkStage.Transcribe &&
+                                it.problem != WorkProblem.UnreadableAudio
+                        }
+                    WorkStage.SummarizeVoicemail -> charging || job.summarizeNow
+                }
             }
     }
 
@@ -263,6 +315,10 @@ internal class AfterCallWork(
         try {
             if (job.attempts >= MAX_ATTEMPTS) {
                 wait(job, WorkProblem.Failed)
+                return
+            }
+            if (job.stage == WorkStage.SummarizeVoicemail) {
+                summarizeVoicemail(job)
                 return
             }
             val from = data()
@@ -278,6 +334,7 @@ internal class AfterCallWork(
             when (job.stage) {
                 WorkStage.Transcribe -> transcribe(job, from, chosen)
                 WorkStage.Summarize -> summarize(job, from, chosen)
+                WorkStage.SummarizeVoicemail -> Unit
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -322,7 +379,7 @@ internal class AfterCallWork(
             val attempts = if (problem in WAITS_FOR_MODELS) 0 else it.attempts
             it.copy(problem = problem, attempts = attempts)
         }
-        tell(WorkEvent.Waiting(job.call, problem))
+        if (!job.isVoicemail) tell(WorkEvent.Waiting(job.call, problem))
     }
 
     private fun begun(job: AfterCallJob) {
@@ -423,11 +480,57 @@ internal class AfterCallWork(
         if (now != null) tellIfDone(job.call)
     }
 
+    private suspend fun summarizeVoicemail(job: AfterCallJob) {
+        val messageId = job.messageIdOrNull()
+        val targetStore = voicemailSummaries
+        if (messageId == null || targetStore == null) {
+            store.remove { it.recording == job.recording }
+            return
+        }
+        if (targetStore.find(messageId) != null) {
+            store.remove { it.recording == job.recording }
+            return
+        }
+        val msgRepo = messages()
+        if (msgRepo == null) {
+            wait(job, WorkProblem.Failed)
+            return
+        }
+        val message = msgRepo.message(messageId).first()
+        val transcript = message?.transcript?.trim()
+            ?.takeIf { it.isNotEmpty() && !it.equals(UNAVAILABLE_TRANSCRIPT, ignoreCase = true) }
+        if (transcript == null) {
+            store.remove { it.recording == job.recording }
+            return
+        }
+        current.value = WorkProgress(job.call, WorkStage.SummarizeVoicemail)
+        begun(job)
+        val line = TranscriptLine(
+            id = LineId("vm-${messageId.value}"),
+            at = Duration.ZERO,
+            speaker = Speaker.Them,
+            text = transcript,
+        )
+        val summary = summarizer().summarize(listOf(line))
+        // Check it wasn't deleted while the model ran.
+        if (msgRepo.message(messageId).first() != null) {
+            targetStore.save(
+                SavedVoicemailSummary(
+                    id = messageId,
+                    points = summary.points,
+                    todos = summary.nextSteps.map(::VoicemailTodo),
+                ),
+            )
+        }
+        store.remove { it.recording == job.recording }
+    }
+
     private fun tellIfDone(call: CallId) {
         if (store.jobs.value.none { it.call == call }) tell(WorkEvent.Ready(call))
     }
 
     private companion object {
+        const val UNAVAILABLE_TRANSCRIPT = "Transcript not available"
         val WAITS_FOR_MODELS = setOf(
             WorkProblem.NoTranscriptionModel,
             WorkProblem.NoSummaryModel,

@@ -11,15 +11,19 @@ import dev.smartdialer.aftercall.AfterCallWork
 import dev.smartdialer.aftercall.ChargingMonitor
 import dev.smartdialer.aftercall.DiskJobFile
 import dev.smartdialer.aftercall.JobStore
+import dev.smartdialer.aftercall.VoicemailSummaryStore
 import dev.smartdialer.aftercall.WorkData
 import dev.smartdialer.aftercall.announceWork
 import dev.smartdialer.aftercall.recordingSides
+import dev.smartdialer.aftercall.voicemailCallKey
+import dev.smartdialer.aftercall.voicemailJobKey
 import dev.smartdialer.androiddata.calllog.callIdOf
 import dev.smartdialer.data.RealData
 import dev.smartdialer.domain.assistant.AssistantNoticeAudio
 import dev.smartdialer.domain.assistant.CallOpenings
 import dev.smartdialer.domain.assistant.GreetingRecordings
 import dev.smartdialer.domain.assistant.SpeechTurns
+import dev.smartdialer.domain.data.MessageFilter
 import dev.smartdialer.domain.data.followRenamed
 import dev.smartdialer.domain.export.isContactKey
 import dev.smartdialer.domain.location.CurrentPlace
@@ -40,6 +44,8 @@ import dev.smartdialer.domain.telecom.TelecomGateway
 import dev.smartdialer.domain.translation.CallTranslations
 import dev.smartdialer.domain.translation.Language
 import dev.smartdialer.domain.translation.captionedLanguages
+import dev.smartdialer.domain.voicemail.VoicemailSummaries
+import dev.smartdialer.domain.voicemail.VoicemailSummaryState
 import dev.smartdialer.engine.speech.models.installedModels
 import dev.smartdialer.engine.speech.stt.RecordingOpener
 import dev.smartdialer.engine.speech.stt.androidSpeechToText
@@ -54,6 +60,7 @@ import dev.smartdialer.feature.calls.translation.LiveTranslations
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.Contact
 import dev.smartdialer.model.FileRef
+import dev.smartdialer.model.MessageId
 import dev.smartdialer.model.ModelKind
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PhoneCall
@@ -98,6 +105,9 @@ import java.time.Duration
 
 private const val TAG = "SmartDialerRecording"
 private const val JOBS_FILE = "after-call-work.txt"
+private const val VOICEMAIL_SUMMARIES_FILE = "voicemail-summaries.txt"
+private const val AUTO_QUEUE_VOICEMAILS = 15
+private const val UNAVAILABLE_TRANSCRIPT = "Transcript not available"
 private const val SWEEP_MILLIS = 6 * 60 * 60 * 1000L
 private const val WAV_HEADER = 44L
 private const val TAG_LOCATE_MILLIS = 12_000L
@@ -227,6 +237,10 @@ internal class RecordingHub(private val parts: RecordingParts) {
 
     private val jobs by lazy { JobStore(DiskJobFile(File(app.noBackupFilesDir, JOBS_FILE))) }
 
+    private val voicemailSummaryStore by lazy {
+        VoicemailSummaryStore(DiskJobFile(File(app.noBackupFilesDir, VOICEMAIL_SUMMARIES_FILE)))
+    }
+
     private val charging by lazy { ChargingMonitor(app) }
 
     val pluggedIn: StateFlow<Boolean> get() = charging.pluggedIn
@@ -253,7 +267,42 @@ internal class RecordingHub(private val parts: RecordingParts) {
             keep = AfterCallKeepAlive(app),
             tell = { announceWork(app, it) },
             pluggedIn = charging.pluggedIn,
+            messages = { parts.data.repositories.messages },
+            voicemailSummaries = voicemailSummaryStore,
         )
+    }
+
+    /** Shared FIFO voicemail summaries, deferred until plugged in unless overridden per message. */
+    val voicemailSummaries: VoicemailSummaries by lazy {
+        object : VoicemailSummaries {
+            override fun stateFor(id: MessageId): Flow<VoicemailSummaryState> = combine(
+                voicemailSummaryStore.summaries,
+                afterCall.jobs,
+                afterCall.progress,
+                charging.pluggedIn,
+            ) { saved, queuedJobs, active, isPluggedIn ->
+                val ready = saved[id]
+                if (ready != null) {
+                    VoicemailSummaryState.Ready(ready.points, ready.todos)
+                } else if (active?.call == voicemailCallKey(id)) {
+                    VoicemailSummaryState.Working
+                } else {
+                    val job = queuedJobs.firstOrNull { it.recording == voicemailJobKey(id) }
+                    when {
+                        job == null -> VoicemailSummaryState.Idle
+                        job.problem != null -> VoicemailSummaryState.Failed
+                        !isPluggedIn && !job.summarizeNow -> VoicemailSummaryState.WaitingForPower
+                        else -> VoicemailSummaryState.Queued
+                    }
+                }
+            }.distinctUntilChanged()
+
+            override fun queue(id: MessageId) = afterCall.queueVoicemail(id)
+
+            override fun summarizeNow(id: MessageId) = afterCall.summarizeVoicemailNow(id)
+
+            override fun toggleTodo(id: MessageId, index: Int) = voicemailSummaryStore.toggleTodo(id, index)
+        }
     }
 
     private val upkeep by lazy {
@@ -437,6 +486,21 @@ internal class RecordingHub(private val parts: RecordingParts) {
                     .distinctUntilChanged()
                     .catch { }
                     .collect { afterCall.modelsChanged(it) }
+            }
+            parts.processScope.launch {
+                parts.data.repositories.messages.messages(MessageFilter(), AUTO_QUEUE_VOICEMAILS)
+                    .catch { }
+                    .collect { recent ->
+                        // Enqueue oldest-first so FIFO summarizes in chronological order when plugged in.
+                        recent.asReversed().forEach { message ->
+                            val transcript = message.transcript?.trim()
+                            if (!transcript.isNullOrEmpty() &&
+                                !transcript.equals(UNAVAILABLE_TRANSCRIPT, ignoreCase = true)
+                            ) {
+                                afterCall.queueVoicemail(message.id)
+                            }
+                        }
+                    }
             }
         }
     }

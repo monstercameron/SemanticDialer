@@ -11,12 +11,16 @@ import dev.smartdialer.domain.speech.SpeechToText
 import dev.smartdialer.domain.speech.Summarizer
 import dev.smartdialer.domain.speech.TranscriptEvent
 import dev.smartdialer.domain.speech.TranscriptionProgress
+import dev.smartdialer.domain.voicemail.SavedVoicemailSummary
+import dev.smartdialer.domain.voicemail.VoicemailTodo
 import dev.smartdialer.model.CallId
 import dev.smartdialer.model.CallSummary
 import dev.smartdialer.model.ConsentRecord
 import dev.smartdialer.model.FileRef
 import dev.smartdialer.model.GAP_LINE_PREFIX
 import dev.smartdialer.model.LineId
+import dev.smartdialer.model.MessageId
+import dev.smartdialer.model.MessageOrigin
 import dev.smartdialer.model.ModelKind
 import dev.smartdialer.model.NextStep
 import dev.smartdialer.model.Party
@@ -27,6 +31,7 @@ import dev.smartdialer.model.SavedCall
 import dev.smartdialer.model.Speaker
 import dev.smartdialer.model.StepId
 import dev.smartdialer.model.TranscriptLine
+import dev.smartdialer.model.VoiceMessage
 import dev.smartdialer.models.KeepAlive
 import dev.smartdialer.recording.RecordingsInHand
 import dev.smartdialer.testing.SequentialIds
@@ -150,6 +155,8 @@ class AfterCallWorkTest {
 
     private val data = FakeRepositories()
     private val disk = Disk()
+    private val voicemailDisk = Disk()
+    private val voicemailSummaries = VoicemailSummaryStore(voicemailDisk)
     private val log = mutableListOf<String>()
     private val speech = Speech(log)
     private val sums = Sums(log)
@@ -178,6 +185,8 @@ class AfterCallWorkTest {
             holds,
             { told += it },
             pluggedIn,
+            messages = { data.messages },
+            voicemailSummaries = voicemailSummaries,
         )
         return work to backgroundScope.launch { work.run() }
     }
@@ -711,5 +720,173 @@ class AfterCallWorkTest {
         assertEquals(listOf("transcribe", "summarize 2"), log)
         assertTrue(work.jobs.value.isEmpty())
         assertEquals(listOf("They called"), notes().summary)
+    }
+
+    @Test
+    fun voicemailSummaryWaitsUntilPluggedInAndPersists() = runTest {
+        pluggedIn.value = false
+        val vmId = MessageId("vm:42")
+        data.messages.put(
+            VoiceMessage(
+                id = vmId,
+                party = Party.Hidden,
+                receivedAt = START,
+                duration = Duration.ofSeconds(15),
+                origin = MessageOrigin.CarrierVoicemail,
+                transcript = "Hi, please call the clinic back tomorrow morning.",
+            ),
+        )
+        val (work, _) = process()
+        work.queueVoicemail(vmId)
+        runCurrent()
+
+        assertTrue(log.isEmpty())
+        assertEquals(WorkStage.SummarizeVoicemail, work.jobs.value.single().stage)
+        assertNull(voicemailSummaries.find(vmId))
+        assertEquals(0, holds.held)
+
+        pluggedIn.value = true
+        runCurrent()
+
+        assertEquals(listOf("summarize 1"), log)
+        assertTrue(work.jobs.value.isEmpty())
+        val saved = voicemailSummaries.find(vmId)
+        assertEquals(listOf("They called"), saved?.points)
+        assertEquals(listOf(VoicemailTodo("Ring back")), saved?.todos)
+        assertEquals(0, holds.held)
+    }
+
+    @Test
+    fun callAndVoicemailSummariesRunInStrictFifoOrderWhenPluggedIn() = runTest {
+        pluggedIn.value = false
+        val callA = CallId("live:a")
+        val recA = RecordingId("rec-a")
+        val callC = CallId("live:c")
+        val recC = RecordingId("rec-c")
+        val vmB = MessageId("vm:b")
+
+        data.notes.create(callA, SavedCall(Party.Hidden, START, Duration.ZERO))
+        data.recordings.put(
+            Recording(recA, callA, START, Duration.ofSeconds(10), FileRef("f-a"), ConsentRecord.NoNotice(Duration.ZERO)),
+        )
+        data.transcripts.append(
+            callA,
+            TranscriptLine(LineId("stt-a"), Duration.ZERO, Speaker.Them, "Call A transcript"),
+            TranscriptProof.StoredRecording(recA),
+        )
+
+        data.messages.put(
+            VoiceMessage(
+                id = vmB,
+                party = Party.Hidden,
+                receivedAt = START.plusSeconds(10),
+                duration = Duration.ofSeconds(10),
+                origin = MessageOrigin.CarrierVoicemail,
+                transcript = "Voicemail B transcript",
+            ),
+        )
+
+        data.notes.create(callC, SavedCall(Party.Hidden, START.plusSeconds(20), Duration.ZERO))
+        data.recordings.put(
+            Recording(recC, callC, START.plusSeconds(20), Duration.ofSeconds(10), FileRef("f-c"), ConsentRecord.NoNotice(Duration.ZERO)),
+        )
+        data.transcripts.append(
+            callC,
+            TranscriptLine(LineId("stt-c"), Duration.ZERO, Speaker.Them, "Call C transcript"),
+            TranscriptProof.StoredRecording(recC),
+        )
+
+        val order = mutableListOf<String>()
+        val fifoSums = object : Summarizer {
+            override suspend fun summarize(lines: List<TranscriptLine>): CallSummary {
+                order += lines.first().text
+                return CallSummary(listOf("Summary of ${lines.first().text}"), emptyList())
+            }
+        }
+        val store = JobStore(disk)
+        store.add(AfterCallJob(recA, callA, stage = WorkStage.Summarize))
+        store.add(AfterCallJob(voicemailJobKey(vmB), voicemailCallKey(vmB), stage = WorkStage.SummarizeVoicemail))
+        store.add(AfterCallJob(recC, callC, stage = WorkStage.Summarize))
+
+        val work = AfterCallWork(
+            store = store,
+            data = { WorkData(data.recordings, data.notes, data.transcripts) { flowOf(SavedCall(Party.Hidden, START, Duration.ZERO)) } },
+            settings = { settings },
+            speech = { speech },
+            summarizer = { fifoSums },
+            callActive = callActive,
+            inHand = inHand,
+            ids = SequentialIds(),
+            keep = holds,
+            tell = { told += it },
+            pluggedIn = pluggedIn,
+            messages = { data.messages },
+            voicemailSummaries = voicemailSummaries,
+        )
+        backgroundScope.launch { work.run() }
+        runCurrent()
+
+        assertTrue(order.isEmpty())
+
+        pluggedIn.value = true
+        runCurrent()
+
+        assertEquals(
+            listOf("Call A transcript", "Voicemail B transcript", "Call C transcript"),
+            order,
+        )
+        assertTrue(work.jobs.value.isEmpty())
+    }
+
+    @Test
+    fun summarizeVoicemailNowOverridesUnpluggedDeferral() = runTest {
+        pluggedIn.value = false
+        val vm1 = MessageId("vm:1")
+        val vm2 = MessageId("vm:2")
+        data.messages.put(
+            VoiceMessage(vm1, Party.Hidden, START, Duration.ofSeconds(10), MessageOrigin.CarrierVoicemail, transcript = "First voicemail"),
+        )
+        data.messages.put(
+            VoiceMessage(vm2, Party.Hidden, START.plusSeconds(5), Duration.ofSeconds(10), MessageOrigin.CarrierVoicemail, transcript = "Second voicemail"),
+        )
+        val (work, _) = process()
+        work.queueVoicemail(vm1)
+        work.queueVoicemail(vm2)
+        runCurrent()
+
+        assertTrue(log.isEmpty())
+
+        work.summarizeVoicemailNow(vm2)
+        runCurrent()
+
+        assertEquals(listOf("summarize 1"), log)
+        assertNull(voicemailSummaries.find(vm1))
+        assertEquals(listOf("They called"), voicemailSummaries.find(vm2)?.points)
+        assertEquals(listOf(voicemailJobKey(vm1)), work.jobs.value.map { it.recording })
+    }
+
+    @Test
+    fun voicemailSummaryStoreRoundTripsAndTogglesTodos() {
+        val file = Disk()
+        val id = MessageId("vm:99")
+        val store = VoicemailSummaryStore(file)
+        store.save(
+            SavedVoicemailSummary(
+                id = id,
+                points = listOf("Dentist appointment confirmed\tfor Friday"),
+                todos = listOf(VoicemailTodo("Bring insurance card", done = false)),
+            ),
+        )
+        store.toggleTodo(id, 0)
+
+        val reloaded = VoicemailSummaryStore(file)
+        assertEquals(
+            SavedVoicemailSummary(
+                id = id,
+                points = listOf("Dentist appointment confirmed\tfor Friday"),
+                todos = listOf(VoicemailTodo("Bring insurance card", done = true)),
+            ),
+            reloaded.find(id),
+        )
     }
 }
