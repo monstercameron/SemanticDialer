@@ -220,7 +220,7 @@ internal class RecordingHub(private val parts: RecordingParts) {
     /** Whether the call audio test is using a call. */
     val testingNow: Boolean get() = testing.value
 
-    private val summarizer: Summarizer by lazy {
+    val summarizer: Summarizer by lazy {
         val installed = installedModels(app)
         gemmaSummarizer(app, parts.coordinator, { installed.directory(ModelKind.Summary) })
     }

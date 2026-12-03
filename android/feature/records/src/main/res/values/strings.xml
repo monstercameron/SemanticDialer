@@ -322,4 +322,9 @@
         <item quantity="other">Delete %1$d recordings?</item>
     </plurals>
     <string name="records_recordings_delete_selected_body">Selected recordings, transcripts, and notes will be permanently deleted.</string>
+    <string name="records_message_summarize_action">Summarize &amp; find to-dos</string>
+    <string name="records_message_summarizing">Summarizing voicemail…</string>
+    <string name="records_message_summary_failed">Could not summarize this voicemail right now.</string>
+    <string name="records_message_todos_title">To-dos &amp; reminders</string>
+    <string name="records_message_todos_none">No action items found in this voicemail.</string>
 </resources>

@@ -17,6 +17,7 @@ import dev.smartdialer.feature.portraits.LocalContactPictureSync
 import dev.smartdialer.feature.portraits.LocalPortraitMedia
 import dev.smartdialer.feature.records.LocalCallWork
 import dev.smartdialer.feature.records.LocalSealedAudio
+import dev.smartdialer.feature.records.LocalSummarizer
 import dev.smartdialer.feature.records.LocalVoicemail
 import dev.smartdialer.feature.records.LocalVoicemailTranscripts
 import dev.smartdialer.feature.settings.home.LocalHearingPhone
@@ -65,6 +66,7 @@ internal fun PageEnvironment(graph: AppGraph, route: Route, content: @Composable
         LocalHearingPhone provides hearing,
         LocalVoicemail provides voicemail,
         LocalVoicemailTranscripts provides voicemailText,
+        LocalSummarizer provides (if (real) graph.recording.summarizer else null),
         LocalSetupExtras provides setupExtras,
         LocalSealedAudio provides sealed,
         LocalCallWork provides work,

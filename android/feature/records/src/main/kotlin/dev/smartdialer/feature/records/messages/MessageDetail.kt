@@ -1,5 +1,6 @@
 package dev.smartdialer.feature.records.messages
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,11 +8,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Chat
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -21,9 +29,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.smartdialer.domain.voicemail.VoicemailTranscription
@@ -58,6 +68,11 @@ internal fun MessageDetail(shown: Shown.One, viewModel: MessageViewModel, notice
             MessagePlayer(viewModel)
         } else {
             Footnote(stringResource(R.string.records_message_no_audio), Modifier.padding(bottom = 8.dp))
+        }
+        val transcript = message.transcript?.trim()
+            ?.takeIf { it.isNotEmpty() && !it.equals("Transcript not available", ignoreCase = true) }
+        if (viewModel.canSummarize && transcript != null) {
+            MessageSummarySection(viewModel, who.label(rememberPhoneNumberFormat()))
         }
         SectionTitle(stringResource(R.string.records_message_transcript))
         Surface(
@@ -106,6 +121,127 @@ internal fun MessageDetail(shown: Shown.One, viewModel: MessageViewModel, notice
             )
         }
         notice?.let { StatusLine(noticeText(it), Modifier.fillMaxWidth().padding(top = 8.dp)) }
+    }
+}
+
+/** On-device summary and actionable to-dos / calendar reminders extracted from a voicemail transcript. */
+@Composable
+private fun MessageSummarySection(viewModel: MessageViewModel, senderName: String) {
+    val state by viewModel.summary.collectAsStateWithLifecycle()
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+        when (val current = state) {
+            MessageSummaryState.Idle -> ActionButton(
+                stringResource(R.string.records_message_summarize_action),
+                onClick = viewModel::summarize,
+                modifier = Modifier.fillMaxWidth(),
+                icon = Icons.Rounded.AutoAwesome,
+                size = ActionSize.Medium,
+            )
+
+            MessageSummaryState.Working -> Surface(
+                Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                color = colors.surfaceBright,
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.5.dp)
+                    Text(
+                        stringResource(R.string.records_message_summarizing),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+            }
+
+            MessageSummaryState.Failed -> {
+                StatusLine(stringResource(R.string.records_message_summary_failed), Modifier.fillMaxWidth())
+                ActionButton(
+                    stringResource(R.string.records_message_summarize_action),
+                    onClick = viewModel::summarize,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    icon = Icons.Rounded.AutoAwesome,
+                    size = ActionSize.Medium,
+                )
+            }
+
+            is MessageSummaryState.Ready -> {
+                if (current.points.isNotEmpty()) {
+                    SectionTitle(stringResource(R.string.records_summary_title))
+                    Surface(
+                        Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        shape = MaterialTheme.shapes.large,
+                        color = colors.surfaceBright,
+                    ) {
+                        Column(
+                            Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            current.points.forEach { point ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(
+                                        "•",
+                                        Modifier.clearAndSetSemantics {},
+                                        color = colors.primary,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                    )
+                                    Text(point, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                                }
+                            }
+                        }
+                    }
+                }
+                if (current.todos.isNotEmpty()) {
+                    SectionTitle(stringResource(R.string.records_message_todos_title))
+                    Surface(
+                        Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.large,
+                        color = colors.surfaceBright,
+                    ) {
+                        Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+                            val note = stringResource(R.string.records_steps_calendar_note, senderName)
+                            current.todos.forEachIndexed { index, todo ->
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable { viewModel.toggleTodo(index) }
+                                        .padding(vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Checkbox(
+                                        checked = todo.done,
+                                        onCheckedChange = { viewModel.toggleTodo(index) },
+                                    )
+                                    Text(
+                                        todo.text,
+                                        Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = if (todo.done) colors.onSurfaceVariant else colors.onSurface,
+                                        textDecoration = if (todo.done) TextDecoration.LineThrough else null,
+                                    )
+                                    IconButton(onClick = { viewModel.addTodoToCalendar(todo.text, note) }) {
+                                        Icon(
+                                            Icons.Rounded.Event,
+                                            contentDescription = stringResource(
+                                                R.string.records_steps_calendar_description,
+                                                todo.text,
+                                            ),
+                                            tint = colors.primary,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Footnote(stringResource(R.string.records_message_todos_none))
+                }
+            }
+        }
     }
 }
 

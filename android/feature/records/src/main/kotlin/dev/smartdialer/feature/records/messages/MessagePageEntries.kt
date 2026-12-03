@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.feature.records.LocalSealedAudio
+import dev.smartdialer.feature.records.LocalSummarizer
 import dev.smartdialer.feature.records.LocalVoicemail
 import dev.smartdialer.feature.records.LocalVoicemailTranscripts
 import dev.smartdialer.feature.records.common.capabilityOf
@@ -62,6 +63,7 @@ internal fun MessagePageEntry(navigator: Navigator, modifier: Modifier = Modifie
     val sealed = LocalSealedAudio.current
     val voicemail = LocalVoicemail.current.takeIf { route.origin == DataOrigin.Real }
     val transcripts = LocalVoicemailTranscripts.current.takeIf { route.origin == DataOrigin.Real }
+    val summarizer = LocalSummarizer.current.takeIf { route.origin == DataOrigin.Real }
     val model = viewModel(key = modelKey("message")) {
         MessageViewModel(
             id = (route.destination as? Destination.Message)?.message,
@@ -76,6 +78,7 @@ internal fun MessagePageEntry(navigator: Navigator, modifier: Modifier = Modifie
             players = playerFactory(context, route.origin, sealed),
             voicemail = voicemail,
             transcripts = transcripts,
+            summarizer = summarizer,
         )
     }
     MessageScreen(model, navigator, rememberPageOptions(navigator), modifier)

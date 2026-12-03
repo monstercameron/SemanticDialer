@@ -8,6 +8,7 @@ import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.data.MessageFilter
 import dev.smartdialer.domain.data.MessageRepository
 import dev.smartdialer.domain.data.PersonPrefsRepository
+import dev.smartdialer.domain.speech.Summarizer
 import dev.smartdialer.domain.telecom.PlaceResult
 import dev.smartdialer.domain.telecom.TelecomGateway
 import dev.smartdialer.domain.telecom.placeWithSavedSim
@@ -31,9 +32,16 @@ import dev.smartdialer.feature.records.player.PlayerFactory
 import dev.smartdialer.feature.records.player.PlayerState
 import dev.smartdialer.feature.records.player.togglePlay
 import dev.smartdialer.model.FileRef
+import dev.smartdialer.model.LineId
 import dev.smartdialer.model.MessageId
+import dev.smartdialer.model.Speaker
+import dev.smartdialer.model.TranscriptLine
 import dev.smartdialer.model.VoiceMessage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -63,6 +71,18 @@ internal sealed interface Shown {
     data class One(val item: MessageItem, val hasAudio: Boolean, val voicemail: Boolean = false) : Shown
 }
 
+internal data class MessageTodo(val text: String, val done: Boolean = false)
+
+internal sealed interface MessageSummaryState {
+    data object Idle : MessageSummaryState
+
+    data object Working : MessageSummaryState
+
+    data class Ready(val points: List<String>, val todos: List<MessageTodo>) : MessageSummaryState
+
+    data object Failed : MessageSummaryState
+}
+
 internal data class MessageState(
     val load: Load<Shown> = Load.Loading,
     val capability: CapabilityState = CapabilityState.Available,
@@ -85,8 +105,15 @@ internal class MessageViewModel(
     players: PlayerFactory,
     private val voicemail: VoicemailRepository? = null,
     private val transcripts: VoicemailTranscripts? = null,
+    private val summarizer: Summarizer? = null,
 ) : ViewModel() {
     val canTranscribeVoicemail = transcripts != null
+    val canSummarize = summarizer != null
+
+    private val summaryState = MutableStateFlow<MessageSummaryState>(MessageSummaryState.Idle)
+    val summary: StateFlow<MessageSummaryState> = summaryState.asStateFlow()
+    private var summarizing: Job? = null
+    private var summarizedId: MessageId? = null
 
     /** How far writing down this voicemail is. */
     fun transcription(id: MessageId): Flow<VoicemailTranscription?> = transcripts?.stateFor(id) ?: flowOf(null)
@@ -152,6 +179,11 @@ internal class MessageViewModel(
     private fun follow(load: Load<Shown>, inFront: Boolean) {
         val shown = (load as? Load.Ready)?.value as? Shown.One ?: return
         val message = shown.item.message
+        if (summarizedId != message.id) {
+            summarizing?.cancel()
+            summarizedId = message.id
+            summaryState.value = summaryCache[message.id] ?: MessageSummaryState.Idle
+        }
         if (shown.voicemail) {
             // Its sound may not be on the phone yet. It counts as read only once it is played.
             player.load(message.audio ?: fetched[message.id], message.duration)
@@ -284,11 +316,73 @@ internal class MessageViewModel(
         }
     }
 
+    /** Summarizes the message's transcript on-device and extracts actionable to-dos/reminders. */
+    fun summarize() {
+        val engine = summarizer ?: return
+        val shown = current ?: return
+        val message = shown.item.message
+        val transcript = message.transcript?.trim()
+            ?.takeIf { it.isNotEmpty() && !it.equals(UNAVAILABLE_TRANSCRIPT, ignoreCase = true) }
+            ?: return
+        if (summarizing?.isActive == true) return
+        summaryState.value = MessageSummaryState.Working
+        summarizedId = message.id
+        summarizing = viewModelScope.launch {
+            val result = try {
+                withContext(Dispatchers.Default) {
+                    val line = TranscriptLine(
+                        id = LineId("vm-${message.id.value}"),
+                        at = Duration.ZERO,
+                        speaker = Speaker.Them,
+                        text = transcript,
+                    )
+                    engine.summarize(listOf(line))
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            if (current?.item?.message?.id != message.id) return@launch
+            if (result == null) {
+                summaryState.value = MessageSummaryState.Failed
+            } else {
+                val ready = MessageSummaryState.Ready(
+                    points = result.points,
+                    todos = result.nextSteps.map(::MessageTodo),
+                )
+                summaryCache[message.id] = ready
+                summaryState.value = ready
+            }
+        }
+    }
+
+    fun toggleTodo(index: Int) {
+        val currentReady = summaryState.value as? MessageSummaryState.Ready ?: return
+        if (index !in currentReady.todos.indices) return
+        val updated = currentReady.copy(
+            todos = currentReady.todos.mapIndexed { i, item ->
+                if (i == index) item.copy(done = !item.done) else item
+            },
+        )
+        summarizedId?.let { summaryCache[it] = updated }
+        summaryState.value = updated
+    }
+
+    fun addTodoToCalendar(title: String, description: String) {
+        said.value = when (actions.addToCalendar(title, description)) {
+            ActionOutcome.Done -> null
+            ActionOutcome.Simulated -> Notice.CalendarPreview(title)
+            ActionOutcome.Unavailable -> Notice.NoCalendarApp
+        }
+    }
+
     fun retry() = retry.again()
 
     fun hidden() {
         // Nothing starts playing on a page that has been left.
         fetching?.cancel()
+        summarizing?.cancel()
         player.release()
         said.value = null
     }
@@ -298,5 +392,7 @@ internal class MessageViewModel(
     private companion object {
         /** Enough of the newest messages to find one that is not being deleted. */
         const val NEWEST = 5
+        const val UNAVAILABLE_TRANSCRIPT = "Transcript not available"
+        val summaryCache = ConcurrentHashMap<MessageId, MessageSummaryState.Ready>()
     }
 }

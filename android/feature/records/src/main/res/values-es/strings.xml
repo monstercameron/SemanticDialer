@@ -325,4 +325,9 @@
         <item quantity="other">¿Eliminar %1$d grabaciones?</item>
     </plurals>
     <string name="records_recordings_delete_selected_body">Las grabaciones, transcripciones y notas seleccionadas se eliminarán de forma permanente.</string>
+    <string name="records_message_summarize_action">Resumir y buscar tareas</string>
+    <string name="records_message_summarizing">Resumiendo el buzón de voz…</string>
+    <string name="records_message_summary_failed">No se pudo resumir este buzón de voz en este momento.</string>
+    <string name="records_message_todos_title">Tareas y recordatorios</string>
+    <string name="records_message_todos_none">No se encontraron tareas pendientes en este buzón de voz.</string>
 </resources>
