@@ -5,6 +5,7 @@ package dev.smartdialer.feature.records
 import android.media.MediaDataSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
+import dev.smartdialer.domain.labels.SummaryLabels
 import dev.smartdialer.domain.voicemail.VoicemailRepository
 import dev.smartdialer.domain.voicemail.VoicemailSummaries
 import dev.smartdialer.domain.voicemail.VoicemailTranscripts
@@ -38,3 +39,6 @@ val LocalCallWork = staticCompositionLocalOf<(@Composable (CallId) -> Unit)?> { 
 
 /** Shared FIFO on-device voicemail summaries (deferred until plugged in, persisted on disk). */
 val LocalVoicemailSummaries = staticCompositionLocalOf<VoicemailSummaries?> { null }
+
+/** Independent Jev-Style-2B triage labels for summarized calls and voicemails. */
+val LocalSummaryLabels = staticCompositionLocalOf<SummaryLabels?> { null }

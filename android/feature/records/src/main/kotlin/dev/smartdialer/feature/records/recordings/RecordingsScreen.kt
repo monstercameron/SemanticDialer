@@ -31,8 +31,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.FeatureId
+import dev.smartdialer.feature.records.LocalSummaryLabels
 import dev.smartdialer.feature.records.R
 import dev.smartdialer.model.CallId
+import dev.smartdialer.model.SummaryLabel
 import dev.smartdialer.feature.records.common.FailedRow
 import dev.smartdialer.feature.records.common.FeatureNotice
 import dev.smartdialer.feature.records.common.Footnote
@@ -43,6 +45,7 @@ import dev.smartdialer.feature.records.common.ReadableList
 import dev.smartdialer.feature.records.common.RecordsTabs
 import dev.smartdialer.feature.records.common.RowFormats
 import dev.smartdialer.feature.records.common.SampleLabel
+import dev.smartdialer.feature.records.common.SummaryLabelFilterRow
 import dev.smartdialer.feature.records.common.rememberRowFormats
 import dev.smartdialer.feature.records.common.segmentGap
 import dev.smartdialer.ui.a11y.Announcement
@@ -66,10 +69,18 @@ internal fun RecordingsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val deleting by viewModel.deleting.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
+    val summaryLabels = LocalSummaryLabels.current
+    val labelsByCall = summaryLabels?.callLabels?.collectAsStateWithLifecycle()?.value ?: emptyMap()
+    var labelFilter by rememberSaveable { mutableStateOf<SummaryLabel?>(null) }
     val selectedState = rememberSaveable { mutableStateOf(emptyList<String>()) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(viewModel, query) { viewModel.search(query) }
-    val rows = (state.load as? Load.Ready)?.value
+    val allRows = (state.load as? Load.Ready)?.value
+    val rows = if (labelFilter == null) {
+        allRows
+    } else {
+        allRows?.filter { labelFilter in labelsByCall[it.call].orEmpty() }
+    }
     val visibleIds = rows?.map { it.call.value }?.toSet()
     val activeSelected = if (visibleIds == null) selectedState.value else selectedState.value.filter { it in visibleIds }
     val selecting = activeSelected.isNotEmpty()
@@ -138,8 +149,15 @@ internal fun RecordingsScreen(
                     query,
                     { query = it },
                     stringResource(R.string.records_recordings_search),
-                    Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    Modifier.fillMaxWidth().padding(bottom = if (summaryLabels != null) 8.dp else 12.dp),
                 )
+                if (summaryLabels != null) {
+                    SummaryLabelFilterRow(
+                        selected = labelFilter,
+                        onSelect = { labelFilter = it },
+                        modifier = Modifier.padding(bottom = 12.dp),
+                    )
+                }
             }
             if (state.capability != CapabilityState.Available) {
                 item(key = "capability") {
@@ -153,6 +171,8 @@ internal fun RecordingsScreen(
                 formats = formats,
                 selecting = selecting,
                 selected = activeSelected.toSet(),
+                labelsByCall = labelsByCall,
+                labelFilter = labelFilter,
                 onToggleSelect = ::toggleSelect,
             )
             item(key = "footnote") { Footnote(stringResource(R.string.records_recordings_footnote)) }
@@ -200,6 +220,8 @@ private fun LazyListScope.results(
     formats: RowFormats,
     selecting: Boolean,
     selected: Set<String>,
+    labelsByCall: Map<CallId, Set<SummaryLabel>>,
+    labelFilter: SummaryLabel?,
     onToggleSelect: (String) -> Unit,
 ) {
     when (val load = state.load) {
@@ -208,8 +230,12 @@ private fun LazyListScope.results(
         Load.Failed -> item(key = "failed") { FailedRow(viewModel::retry) }
 
         is Load.Ready -> {
-            val rows = load.value
-            val searching = state.query.isNotEmpty()
+            val rows = if (labelFilter == null) {
+                load.value
+            } else {
+                load.value.filter { labelFilter in labelsByCall[it.call].orEmpty() }
+            }
+            val searching = state.query.isNotEmpty() || labelFilter != null
             // A feature that is switched off has no list to call empty, though a search can be.
             if (rows.isEmpty() && (searching || state.capability != CapabilityState.NotEnabled)) {
                 item(key = "empty") {
@@ -238,6 +264,7 @@ private fun LazyListScope.results(
                     modifier = Modifier.segmentGap(index, rows.size),
                     selecting = selecting,
                     selected = isSelected,
+                    labels = labelsByCall[row.call].orEmpty(),
                     onLongClick = { onToggleSelect(row.call.value) },
                 ) {
                     if (selecting) {

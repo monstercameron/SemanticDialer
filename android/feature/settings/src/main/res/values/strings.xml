@@ -328,6 +328,7 @@
     <string name="settings_data_model_transcription">Transcription model</string>
     <string name="settings_data_model_voice">Voice</string>
     <string name="settings_data_model_summary">Summary model</string>
+    <string name="settings_data_model_decision">Labeling model</string>
     <string name="settings_data_not_imported">Not imported</string>
     <string name="settings_data_sample_import">Sample import, no file was read</string>
     <!-- %1$s is the name of a model, %2$s its size, such as "380 MB". -->

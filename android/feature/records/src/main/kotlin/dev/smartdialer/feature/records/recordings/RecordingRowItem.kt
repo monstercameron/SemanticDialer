@@ -35,8 +35,10 @@ import androidx.compose.ui.unit.dp
 import dev.smartdialer.feature.records.R
 import dev.smartdialer.feature.records.common.Found
 import dev.smartdialer.feature.records.common.RowFormats
+import dev.smartdialer.feature.records.common.SummaryLabelPills
 import dev.smartdialer.feature.records.common.label
 import dev.smartdialer.feature.records.common.segmentShape
+import dev.smartdialer.model.SummaryLabel
 import dev.smartdialer.ui.components.Avatar
 
 /** The part of a long text around the first match, so the match stays in view. */
@@ -66,6 +68,7 @@ internal fun RecordingRowItem(
     modifier: Modifier = Modifier,
     selecting: Boolean = false,
     selected: Boolean = false,
+    labels: Set<SummaryLabel> = emptySet(),
     onLongClick: () -> Unit = {},
     onClick: () -> Unit,
 ) {
@@ -133,6 +136,9 @@ internal fun RecordingRowItem(
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                 )
+                if (labels.isNotEmpty()) {
+                    SummaryLabelPills(labels, Modifier.padding(top = 4.dp))
+                }
                 val line = row.line
                 if (!line.isNullOrEmpty()) {
                     val part = remember(line, query, row.matched) {

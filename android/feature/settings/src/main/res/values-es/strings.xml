@@ -327,6 +327,7 @@
     <string name="settings_data_model_transcription">Modelo de transcripción</string>
     <string name="settings_data_model_voice">Voz</string>
     <string name="settings_data_model_summary">Modelo de resumen</string>
+    <string name="settings_data_model_decision">Modelo de etiquetas</string>
     <string name="settings_data_not_imported">No importado</string>
     <string name="settings_data_sample_import">Importación de muestra, no se leyó ningún archivo</string>
     <!-- %1$s es el nombre de un modelo, %2$s su tamaño, por ejemplo "380 MB". -->

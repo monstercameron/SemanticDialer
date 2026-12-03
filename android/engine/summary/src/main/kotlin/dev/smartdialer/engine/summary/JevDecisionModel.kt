@@ -1,0 +1,211 @@
+// Jev-Style-2B-Decision-v4.2 GGUF on-device triage classifier via stock llama.cpp JNI.
+// Runs 1 single block-causal prefill over compact summaries + to-dos, scoring Spam, Urgent,
+// Follow-up, and Appointment in ~50-80ms on Snapdragon 8 Elite without generating text.
+
+package dev.smartdialer.engine.summary
+
+import android.app.ActivityManager
+import android.content.Context
+import dev.smartdialer.domain.speech.DecisionScores
+import dev.smartdialer.domain.speech.EngineException
+import dev.smartdialer.domain.speech.EngineProblem
+import dev.smartdialer.domain.speech.LabelThresholds
+import dev.smartdialer.domain.speech.LoadedModel
+import dev.smartdialer.domain.speech.ModelCoordinator
+import dev.smartdialer.domain.speech.ModelSlot
+import dev.smartdialer.domain.speech.SummaryClassifier
+import dev.smartdialer.domain.speech.resolveSummaryLabels
+import dev.smartdialer.model.ModelKind
+import dev.smartdialer.model.SummaryLabel
+import kotlinx.coroutines.ExecutorCoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.concurrent.Executors
+
+/** Exact GGUF filename in the imported decision model's folder (ModelCatalog.builtIn). */
+const val JEV_FILE = "Jev-Style-2B-Decision-v4.2-Q4_K_M.gguf"
+
+/** Frozen global calibration temperature from Jev-Style-2B-Decision-v4.2 readout_config.json. */
+internal const val JEV_TEMPERATURE = 0.88135756f
+
+private const val JEV_MIN_FREE_BYTES = 1_200L shl 20 // ~1.2 GB free required before loading
+private const val JEV_CPU_THREADS = 4
+
+private object JevNative {
+    @Volatile
+    private var loaded = false
+
+    fun ensureLoaded() {
+        if (!loaded) {
+            synchronized(this) {
+                if (!loaded) {
+                    System.loadLibrary("jev_jni")
+                    loaded = true
+                }
+            }
+        }
+    }
+
+    external fun nativeLoad(modelPath: String, threads: Int): Long
+
+    external fun nativeScoreBinaryQuestions(
+        handle: Long,
+        stateText: String,
+        questions: Array<String>,
+        falseCriteria: Array<String>,
+        trueCriteria: Array<String>,
+        temperature: Float,
+    ): FloatArray?
+
+    external fun nativeClose(handle: Long)
+}
+
+internal interface DecisionSession : LoadedModel {
+    suspend fun score(
+        stateText: String,
+        questions: Array<String>,
+        falseCriteria: Array<String>,
+        trueCriteria: Array<String>,
+    ): FloatArray
+}
+
+private class NativeJevSession(
+    private val handle: Long,
+    private val thread: ExecutorCoroutineDispatcher,
+) : DecisionSession {
+    @Volatile
+    private var closed = false
+
+    override suspend fun score(
+        stateText: String,
+        questions: Array<String>,
+        falseCriteria: Array<String>,
+        trueCriteria: Array<String>,
+    ): FloatArray = withContext(thread) {
+        if (closed) throw EngineException(EngineProblem.Failed)
+        JevNative.nativeScoreBinaryQuestions(
+            handle = handle,
+            stateText = stateText,
+            questions = questions,
+            falseCriteria = falseCriteria,
+            trueCriteria = trueCriteria,
+            temperature = JEV_TEMPERATURE,
+        ) ?: throw EngineException(EngineProblem.Failed)
+    }
+
+    override suspend fun close() {
+        if (closed) return
+        closed = true
+        withContext(NonCancellable) {
+            try {
+                withContext(thread) { JevNative.nativeClose(handle) }
+            } finally {
+                thread.close()
+            }
+        }
+    }
+}
+
+/**
+ * On-device Jev-Style-2B triage classifier for summarized calls and voicemails.
+ * Coordinated through [coordinator] so it never competes with Parakeet or Gemma for RAM.
+ */
+fun jevSummaryClassifier(
+    context: Context,
+    coordinator: ModelCoordinator,
+    modelDirectory: () -> File?,
+    thresholds: LabelThresholds = LabelThresholds(),
+): SummaryClassifier {
+    val app = context.applicationContext
+    fun file() = modelDirectory()?.resolve(JEV_FILE)?.takeIf { it.isFile }
+    val slot = ModelSlot<DecisionSession>(ModelKind.Decision) {
+        val model = file() ?: throw EngineException(EngineProblem.ModelMissing(ModelKind.Decision))
+        loadJev(app, model)
+    }
+    return JevSummaryClassifier(
+        coordinator = coordinator,
+        slot = slot,
+        installed = { file() != null },
+        thresholds = thresholds,
+    )
+}
+
+internal class JevSummaryClassifier(
+    private val coordinator: ModelCoordinator,
+    private val slot: ModelSlot<DecisionSession>,
+    private val installed: () -> Boolean,
+    private val thresholds: LabelThresholds = LabelThresholds(),
+) : SummaryClassifier {
+    override fun isInstalled(): Boolean = installed()
+
+    override suspend fun classify(summaryText: String): Set<SummaryLabel> {
+        val cleaned = summaryText.trim()
+        if (cleaned.isEmpty()) return emptySet()
+        val scores = coordinator.use(slot) { session ->
+            val probs = session.score(cleaned, QUESTIONS, FALSE_CRITERIA, TRUE_CRITERIA)
+            if (probs.size < 4) throw EngineException(EngineProblem.Failed)
+            DecisionScores(
+                spam = probs[0],
+                urgent = probs[1],
+                followUp = probs[2],
+                appointment = probs[3],
+            )
+        }
+        return resolveSummaryLabels(scores, thresholds)
+    }
+
+    private companion object {
+        val QUESTIONS = arrayOf(
+            "Is this call or voicemail spam, a robocall, telemarketing, or a scam?",
+            "Does this message require urgent or same-day attention?",
+            "Does the recipient need to call back, reply, or take a specific follow-up action?",
+            "Is this about scheduling, confirming, rescheduling, or reminding about an appointment, meeting, or delivery?",
+        )
+        val FALSE_CRITERIA = arrayOf(
+            "No, this is a legitimate personal, business, medical, or service communication.",
+            "No, it is routine or can wait without urgent impact.",
+            "No action, reply, or callback is needed.",
+            "No, it is not about an appointment, meeting, or scheduled delivery.",
+        )
+        val TRUE_CRITERIA = arrayOf(
+            "Yes, this is unsolicited spam, a robocall, telemarketing, or a scam or phishing attempt.",
+            "Yes, it involves an emergency, tight deadline, medical or safety issue, or time-sensitive matter.",
+            "Yes, the recipient needs to return a call, send information, pay something, or complete a task.",
+            "Yes, it concerns booking, confirming, changing, or reminding about an appointment, meeting, or delivery.",
+        )
+    }
+}
+
+private suspend fun loadJev(context: Context, model: File): NativeJevSession {
+    val memory = ActivityManager.MemoryInfo()
+    context.getSystemService(ActivityManager::class.java).getMemoryInfo(memory)
+    if (memory.lowMemory || memory.availMem < JEV_MIN_FREE_BYTES) {
+        throw EngineException(EngineProblem.LoadFailed(ModelKind.Decision))
+    }
+    val thread = Executors.newSingleThreadExecutor { Thread(it, "decision-model") }.asCoroutineDispatcher()
+    var handle = 0L
+    try {
+        handle = withContext(thread) {
+            JevNative.ensureLoaded()
+            JevNative.nativeLoad(model.absolutePath, JEV_CPU_THREADS)
+        }
+        if (handle == 0L) {
+            throw EngineException(EngineProblem.LoadFailed(ModelKind.Decision))
+        }
+        return NativeJevSession(handle, thread)
+    } catch (failed: Throwable) {
+        withContext(NonCancellable) {
+            if (handle != 0L) {
+                try {
+                    withContext(thread) { JevNative.nativeClose(handle) }
+                } catch (_: Throwable) {
+                }
+            }
+            thread.close()
+        }
+        if (failed is EngineException) throw failed
+        throw EngineException(EngineProblem.LoadFailed(ModelKind.Decision))
+    }
+}

@@ -333,4 +333,15 @@
     <string name="records_message_summary_failed">No se pudo resumir este buzón de voz en este momento.</string>
     <string name="records_message_todos_title">Tareas y recordatorios</string>
     <string name="records_message_todos_none">No se encontraron tareas pendientes en este buzón de voz.</string>
+    <string name="records_label_urgent">Urgente</string>
+    <string name="records_label_follow_up">Seguimiento</string>
+    <string name="records_label_appointment">Cita</string>
+    <string name="records_label_spam">Spam</string>
+    <string name="records_label_fyi">Informativo</string>
+    <string name="records_label_filter_all">Todas las etiquetas</string>
+    <string name="records_label_add">Agregar etiqueta</string>
+    <string name="records_label_edit">Editar</string>
+    <string name="records_label_dialog_title">Editar etiquetas</string>
+    <string name="records_label_save">Guardar</string>
+    <string name="records_label_cancel">Cancelar</string>
 </resources>

@@ -3,7 +3,7 @@ package dev.smartdialer.model
 import java.time.Instant
 
 /** What an on-device model is used for. */
-enum class ModelKind { LiveTranscription, Transcription, Voice, Summary }
+enum class ModelKind { LiveTranscription, Transcription, Voice, Summary, Decision }
 
 /** A model the user imported. */
 data class ModelInfo(

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.runtime.Composable
@@ -13,8 +14,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -24,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.feature.records.LocalCallWork
+import dev.smartdialer.feature.records.LocalSummaryLabels
 import dev.smartdialer.feature.records.R
 import dev.smartdialer.feature.records.common.FailedRow
 import dev.smartdialer.feature.records.common.FeatureNotice
@@ -35,6 +39,8 @@ import dev.smartdialer.feature.records.common.PrivateCopies
 import dev.smartdialer.feature.records.common.ReadableList
 import dev.smartdialer.feature.records.common.SampleLabel
 import dev.smartdialer.feature.records.common.StatusLine
+import dev.smartdialer.feature.records.common.SummaryLabelEditorDialog
+import dev.smartdialer.feature.records.common.SummaryLabelPills
 import dev.smartdialer.feature.records.common.UndoBar
 import dev.smartdialer.feature.records.common.label
 import dev.smartdialer.feature.records.common.noticeText
@@ -116,6 +122,26 @@ private fun NotesPane(
                 if (page != null) NotesActions(page)
             }
             DiscardResult(viewModel)
+            val summaryLabels = LocalSummaryLabels.current
+            if (page != null && summaryLabels != null) {
+                val labels = summaryLabels.callLabels.collectAsStateWithLifecycle().value[page.call].orEmpty()
+                var editingLabels by remember(page.call) { mutableStateOf(false) }
+                SummaryLabelPills(
+                    labels = labels,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    onEdit = { editingLabels = true },
+                )
+                if (editingLabels) {
+                    SummaryLabelEditorDialog(
+                        current = labels,
+                        onSave = {
+                            summaryLabels.setCallLabels(page.call, it)
+                            editingLabels = false
+                        },
+                        onDismiss = { editingLabels = false },
+                    )
+                }
+            }
             val work = LocalCallWork.current
             if (page != null && wide) work?.invoke(page.call)
             val body = Modifier.weight(1f)

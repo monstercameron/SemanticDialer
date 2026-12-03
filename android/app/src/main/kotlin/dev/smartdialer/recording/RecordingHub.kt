@@ -11,8 +11,12 @@ import dev.smartdialer.aftercall.AfterCallWork
 import dev.smartdialer.aftercall.ChargingMonitor
 import dev.smartdialer.aftercall.DiskJobFile
 import dev.smartdialer.aftercall.JobStore
+import dev.smartdialer.aftercall.SummaryLabelStore
+import dev.smartdialer.aftercall.SummaryLabeler
 import dev.smartdialer.aftercall.VoicemailSummaryStore
 import dev.smartdialer.aftercall.WorkData
+import dev.smartdialer.aftercall.announceUrgentCall
+import dev.smartdialer.aftercall.announceUrgentMessage
 import dev.smartdialer.aftercall.announceWork
 import dev.smartdialer.aftercall.recordingSides
 import dev.smartdialer.aftercall.voicemailCallKey
@@ -24,7 +28,9 @@ import dev.smartdialer.domain.assistant.CallOpenings
 import dev.smartdialer.domain.assistant.GreetingRecordings
 import dev.smartdialer.domain.assistant.SpeechTurns
 import dev.smartdialer.domain.data.MessageFilter
+import dev.smartdialer.domain.data.NotesFilter
 import dev.smartdialer.domain.data.followRenamed
+import dev.smartdialer.domain.labels.SummaryLabels
 import dev.smartdialer.domain.export.isContactKey
 import dev.smartdialer.domain.location.CurrentPlace
 import dev.smartdialer.domain.location.PlaceFinding
@@ -39,6 +45,7 @@ import dev.smartdialer.domain.speech.ModelCoordinator
 import dev.smartdialer.domain.speech.ModelStore
 import dev.smartdialer.domain.speech.SpeechToText
 import dev.smartdialer.domain.speech.Summarizer
+import dev.smartdialer.domain.speech.SummaryClassifier
 import dev.smartdialer.domain.speech.Voice
 import dev.smartdialer.domain.telecom.TelecomGateway
 import dev.smartdialer.domain.translation.CallTranslations
@@ -51,6 +58,7 @@ import dev.smartdialer.engine.speech.stt.RecordingOpener
 import dev.smartdialer.engine.speech.stt.androidSpeechToText
 import dev.smartdialer.engine.summary.gemmaSummarizer
 import dev.smartdialer.engine.summary.gemmaTranslator
+import dev.smartdialer.engine.summary.jevSummaryClassifier
 import dev.smartdialer.feature.calls.LiveTranscripts
 import dev.smartdialer.feature.calls.R
 import dev.smartdialer.feature.calls.captions.LiveCaptions
@@ -106,7 +114,9 @@ import java.time.Duration
 private const val TAG = "SmartDialerRecording"
 private const val JOBS_FILE = "after-call-work.txt"
 private const val VOICEMAIL_SUMMARIES_FILE = "voicemail-summaries.txt"
+private const val SUMMARY_LABELS_FILE = "summary-labels.txt"
 private const val AUTO_QUEUE_VOICEMAILS = 15
+private const val LABEL_RECENT_CALLS = 60
 private const val UNAVAILABLE_TRANSCRIPT = "Transcript not available"
 private const val SWEEP_MILLIS = 6 * 60 * 60 * 1000L
 private const val WAV_HEADER = 44L
@@ -235,11 +245,36 @@ internal class RecordingHub(private val parts: RecordingParts) {
         gemmaSummarizer(app, parts.coordinator, { installed.directory(ModelKind.Summary) })
     }
 
+    private val classifier: SummaryClassifier by lazy {
+        val installed = installedModels(app)
+        jevSummaryClassifier(app, parts.coordinator, { installed.directory(ModelKind.Decision) })
+    }
+
     private val jobs by lazy { JobStore(DiskJobFile(File(app.noBackupFilesDir, JOBS_FILE))) }
 
     private val voicemailSummaryStore by lazy {
         VoicemailSummaryStore(DiskJobFile(File(app.noBackupFilesDir, VOICEMAIL_SUMMARIES_FILE)))
     }
+
+    private val summaryLabelStore by lazy {
+        SummaryLabelStore(DiskJobFile(File(app.noBackupFilesDir, SUMMARY_LABELS_FILE)))
+    }
+
+    private val labeler: SummaryLabeler by lazy {
+        SummaryLabeler(
+            store = summaryLabelStore,
+            classifier = { classifier },
+            voicemailSummaries = voicemailSummaryStore.summaries,
+            callNotes = { parts.data.repositories.notes.list(NotesFilter(), LABEL_RECENT_CALLS) },
+            callActive = parts.callActive,
+            notifyUrgentCall = { id, headline -> announceUrgentCall(app, id, headline) },
+            notifyUrgentMessage = { id, headline -> announceUrgentMessage(app, id, headline) },
+            scope = parts.processScope,
+        )
+    }
+
+    /** Independent Jev-Style-2B triage labels for summarized calls and voicemails. */
+    val summaryLabels: SummaryLabels get() = labeler
 
     private val charging by lazy { ChargingMonitor(app) }
 
@@ -485,7 +520,13 @@ internal class RecordingHub(private val parts: RecordingParts) {
                     .map { all -> all.map { it.kind }.toSet() }
                     .distinctUntilChanged()
                     .catch { }
-                    .collect { afterCall.modelsChanged(it) }
+                    .collect {
+                        afterCall.modelsChanged(it)
+                        if (ModelKind.Decision in it) labeler.kick()
+                    }
+            }
+            parts.processScope.launch {
+                labeler.run()
             }
             parts.processScope.launch {
                 parts.data.repositories.messages.messages(MessageFilter(), AUTO_QUEUE_VOICEMAILS)

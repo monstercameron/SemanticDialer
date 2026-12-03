@@ -43,7 +43,7 @@ class ModelSlot<M : LoadedModel>(val kind: ModelKind, val servesCall: Boolean, v
  */
 val ModelKind.isAfterCallWork: Boolean
     get() = when (this) {
-        ModelKind.Transcription, ModelKind.Summary -> true
+        ModelKind.Transcription, ModelKind.Summary, ModelKind.Decision -> true
         ModelKind.LiveTranscription, ModelKind.Voice -> false
     }
 

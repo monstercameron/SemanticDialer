@@ -330,4 +330,15 @@
     <string name="records_message_summary_failed">Could not summarize this voicemail right now.</string>
     <string name="records_message_todos_title">To-dos &amp; reminders</string>
     <string name="records_message_todos_none">No action items found in this voicemail.</string>
+    <string name="records_label_urgent">Urgent</string>
+    <string name="records_label_follow_up">Follow-up</string>
+    <string name="records_label_appointment">Appointment</string>
+    <string name="records_label_spam">Spam</string>
+    <string name="records_label_fyi">FYI</string>
+    <string name="records_label_filter_all">All labels</string>
+    <string name="records_label_add">Add label</string>
+    <string name="records_label_edit">Edit</string>
+    <string name="records_label_dialog_title">Edit labels</string>
+    <string name="records_label_save">Save</string>
+    <string name="records_label_cancel">Cancel</string>
 </resources>

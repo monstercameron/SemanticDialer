@@ -27,7 +27,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -40,11 +42,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.smartdialer.domain.voicemail.VoicemailSummaryState
 import dev.smartdialer.domain.voicemail.VoicemailTranscription
+import dev.smartdialer.feature.records.LocalSummaryLabels
 import dev.smartdialer.feature.records.R
 import dev.smartdialer.feature.records.common.Footnote
 import dev.smartdialer.feature.records.common.Notice
 import dev.smartdialer.feature.records.common.SectionTitle
 import dev.smartdialer.feature.records.common.StatusLine
+import dev.smartdialer.feature.records.common.SummaryLabelEditorDialog
+import dev.smartdialer.feature.records.common.SummaryLabelPills
 import dev.smartdialer.feature.records.common.label
 import dev.smartdialer.feature.records.common.noticeText
 import dev.smartdialer.feature.records.common.rememberNow
@@ -67,8 +72,19 @@ import dev.smartdialer.ui.nav.Page
 internal fun MessageDetail(shown: Shown.One, viewModel: MessageViewModel, notice: Notice?, navigator: Navigator) {
     val message = shown.item.message
     val who = shown.item.who
+    val summaryLabels = LocalSummaryLabels.current
+    val labels = summaryLabels?.messageLabels?.collectAsStateWithLifecycle()?.value?.get(message.id).orEmpty()
+    var editingLabels by remember(message.id) { mutableStateOf(false) }
+
     Column(Modifier.fillMaxWidth()) {
         Sender(shown.item)
+        if (summaryLabels != null) {
+            SummaryLabelPills(
+                labels = labels,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                onEdit = { editingLabels = true },
+            )
+        }
         if (shown.hasAudio) {
             MessagePlayer(viewModel)
         } else {
@@ -126,6 +142,16 @@ internal fun MessageDetail(shown: Shown.One, viewModel: MessageViewModel, notice
             )
         }
         notice?.let { StatusLine(noticeText(it), Modifier.fillMaxWidth().padding(top = 8.dp)) }
+    }
+    if (editingLabels && summaryLabels != null) {
+        SummaryLabelEditorDialog(
+            current = labels,
+            onSave = {
+                summaryLabels.setMessageLabels(message.id, it)
+                editingLabels = false
+            },
+            onDismiss = { editingLabels = false },
+        )
     }
 }
 

@@ -81,6 +81,7 @@
     <string name="ui_capability_fix_model_transcription">Import a transcription model</string>
     <string name="ui_capability_fix_model_voice">Import a voice model</string>
     <string name="ui_capability_fix_model_summary">Import a summary model</string>
+    <string name="ui_capability_fix_model_decision">Import a labeling model</string>
     <string name="ui_capability_dismiss">Dismiss</string>
 
     <!-- Capability notice: the usual ordinary action of a feature that is not enabled -->

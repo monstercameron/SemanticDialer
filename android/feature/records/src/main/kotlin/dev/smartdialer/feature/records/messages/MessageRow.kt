@@ -36,9 +36,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.smartdialer.feature.records.R
 import dev.smartdialer.feature.records.common.RowFormats
+import dev.smartdialer.feature.records.common.SummaryLabelPills
 import dev.smartdialer.feature.records.common.label
 import dev.smartdialer.feature.records.common.segmentShape
 import dev.smartdialer.model.MessageOrigin
+import dev.smartdialer.model.SummaryLabel
 import dev.smartdialer.ui.components.Avatar
 
 /** One message of the list: who, when, how long, and the start of what was said. */
@@ -49,6 +51,7 @@ internal fun MessageRow(
     count: Int,
     formats: RowFormats,
     modifier: Modifier = Modifier,
+    labels: Set<SummaryLabel> = emptySet(),
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -89,6 +92,9 @@ internal fun MessageRow(
                             color = colors.onSurfaceVariant,
                         )
                         OriginTag(message.origin)
+                    }
+                    if (labels.isNotEmpty()) {
+                        SummaryLabelPills(labels, Modifier.padding(top = 4.dp))
                     }
                 }
                 // The row's state says the same in words.

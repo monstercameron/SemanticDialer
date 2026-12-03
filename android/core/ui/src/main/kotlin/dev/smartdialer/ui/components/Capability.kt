@@ -136,6 +136,7 @@ private fun fixLabelRes(fix: Fix): Int = when (fix) {
         ModelKind.Transcription -> R.string.ui_capability_fix_model_transcription
         ModelKind.Voice -> R.string.ui_capability_fix_model_voice
         ModelKind.Summary -> R.string.ui_capability_fix_model_summary
+        ModelKind.Decision -> R.string.ui_capability_fix_model_decision
     }
 }
 

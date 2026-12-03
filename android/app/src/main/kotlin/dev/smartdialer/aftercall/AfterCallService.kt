@@ -17,7 +17,10 @@ import android.util.Log
 import dev.smartdialer.MainActivity
 import dev.smartdialer.R
 import dev.smartdialer.appGraph
+import dev.smartdialer.assistant.ACTION_OPEN_MESSAGE
+import dev.smartdialer.assistant.EXTRA_MESSAGE
 import dev.smartdialer.model.CallId
+import dev.smartdialer.model.MessageId
 import dev.smartdialer.models.KeepAlive
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -27,9 +30,12 @@ import kotlinx.coroutines.launch
 private const val TAG = "SmartDialerAfterCall"
 private const val CHANNEL_WORK = "after_call_work"
 private const val CHANNEL_NOTES = "call_notes"
+private const val CHANNEL_URGENT = "urgent_labels"
 private const val WORK_ID = 20
 private const val DONE_TAG = "call_notes"
 private const val DONE_ID = 21
+private const val URGENT_TAG = "urgent_label"
+private const val URGENT_ID = 22
 private const val PERCENT = 100
 private const val FIND_WORK_MILLIS = 15_000L
 
@@ -61,9 +67,62 @@ private fun channels(context: Context): NotificationManager {
                 context.getString(R.string.channel_call_notes),
                 NotificationManager.IMPORTANCE_LOW,
             ),
+            NotificationChannel(
+                CHANNEL_URGENT,
+                context.getString(R.string.channel_urgent_labels),
+                NotificationManager.IMPORTANCE_HIGH,
+            ),
         ),
     )
     return manager
+}
+
+private fun openMessage(context: Context, message: MessageId): PendingIntent = PendingIntent.getActivity(
+    context,
+    message.value.hashCode(),
+    Intent(context, MainActivity::class.java)
+        .setAction(ACTION_OPEN_MESSAGE)
+        .putExtra(EXTRA_MESSAGE, message.value)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+)
+
+/** Posts a high-priority Urgent alert for a summarized call recording labeled Urgent. */
+internal fun announceUrgentCall(context: Context, call: CallId, headline: String) {
+    val body = headline.ifBlank { context.getString(R.string.urgent_call_fallback) }
+    val notification = Notification.Builder(context, CHANNEL_URGENT)
+        .setSmallIcon(R.drawable.ic_stat_call)
+        .setCategory(Notification.CATEGORY_REMINDER)
+        .setContentTitle(context.getString(R.string.urgent_call_title))
+        .setContentText(body)
+        .setStyle(Notification.BigTextStyle().bigText(body))
+        .setContentIntent(openNotes(context, call))
+        .setAutoCancel(true)
+        .build()
+    try {
+        channels(context).notify("$URGENT_TAG:call:${call.value}", URGENT_ID, notification)
+    } catch (_: SecurityException) {
+        Log.w(TAG, "Urgent call notification may not be posted.")
+    }
+}
+
+/** Posts a high-priority Urgent alert for a summarized voicemail labeled Urgent. */
+internal fun announceUrgentMessage(context: Context, message: MessageId, headline: String) {
+    val body = headline.ifBlank { context.getString(R.string.urgent_message_fallback) }
+    val notification = Notification.Builder(context, CHANNEL_URGENT)
+        .setSmallIcon(R.drawable.ic_stat_call)
+        .setCategory(Notification.CATEGORY_REMINDER)
+        .setContentTitle(context.getString(R.string.urgent_message_title))
+        .setContentText(body)
+        .setStyle(Notification.BigTextStyle().bigText(body))
+        .setContentIntent(openMessage(context, message))
+        .setAutoCancel(true)
+        .build()
+    try {
+        channels(context).notify("$URGENT_TAG:msg:${message.value}", URGENT_ID, notification)
+    } catch (_: SecurityException) {
+        Log.w(TAG, "Urgent message notification may not be posted.")
+    }
 }
 
 private fun openNotes(context: Context, call: CallId): PendingIntent = PendingIntent.getActivity(

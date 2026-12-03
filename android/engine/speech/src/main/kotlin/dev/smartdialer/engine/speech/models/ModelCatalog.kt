@@ -150,6 +150,21 @@ class ModelCatalog(val models: List<CatalogModel>) {
                         ),
                     ),
                 ),
+                CatalogModel(
+                    id = ModelId("jev-style-2b-decision-v4.2-q4km"),
+                    kind = ModelKind.Decision,
+                    name = "Jev-Style 2B v4.2 (Q4_K_M)",
+                    source = "https://huggingface.co/chaoliangUNSW/Jev-Style-2B-Decision-v4.2-GGUF",
+                    license = "Apache-2.0",
+                    attribution = "Jev-Style-2B-Decision-v4.2 by Chaoliang Yan (Qwen3.5-2B fine-tune), Apache-2.0.",
+                    files = listOf(
+                        CatalogFile(
+                            "Jev-Style-2B-Decision-v4.2-Q4_K_M.gguf",
+                            1_274_396_128,
+                            "70e6bf86783bcc5ebcf37f0eb6db7dd92a25ed16dc017ba1411e0695c9cd073e",
+                        ),
+                    ),
+                ),
             ),
         )
     }

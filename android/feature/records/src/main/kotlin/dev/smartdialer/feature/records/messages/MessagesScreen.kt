@@ -16,6 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -24,6 +27,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.FeatureId
+import dev.smartdialer.feature.records.LocalSummaryLabels
 import dev.smartdialer.feature.records.R
 import dev.smartdialer.feature.records.common.FailedRow
 import dev.smartdialer.feature.records.common.FeatureNotice
@@ -36,10 +40,13 @@ import dev.smartdialer.feature.records.common.RecordsTabs
 import dev.smartdialer.feature.records.common.RowFormats
 import dev.smartdialer.feature.records.common.SampleLabel
 import dev.smartdialer.feature.records.common.StatusLine
+import dev.smartdialer.feature.records.common.SummaryLabelFilterRow
 import dev.smartdialer.feature.records.common.UndoBar
 import dev.smartdialer.feature.records.common.noticeText
 import dev.smartdialer.feature.records.common.rememberRowFormats
 import dev.smartdialer.feature.records.common.segmentGap
+import dev.smartdialer.model.MessageId
+import dev.smartdialer.model.SummaryLabel
 import dev.smartdialer.ui.components.DialerTopBar
 import dev.smartdialer.ui.components.FilterChipRow
 import dev.smartdialer.ui.components.ListRow
@@ -61,6 +68,9 @@ internal fun MessagesScreen(
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     OnPageHidden(viewModel, viewModel::hidden)
     val voicemail by viewModel.voicemailState.collectAsStateWithLifecycle()
+    val summaryLabels = LocalSummaryLabels.current
+    val labelsByMessage = summaryLabels?.messageLabels?.collectAsStateWithLifecycle()?.value ?: emptyMap()
+    var labelFilter by rememberSaveable { mutableStateOf<SummaryLabel?>(null) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.shown() }
 
     Column(modifier.fillMaxSize()) {
@@ -81,15 +91,22 @@ internal fun MessagesScreen(
                     MessageChoice.entries.map { stringResource(it.label) },
                     state.choice.ordinal,
                     { viewModel.choose(MessageChoice.entries[it]) },
-                    Modifier.padding(bottom = 12.dp),
+                    Modifier.padding(bottom = if (summaryLabels != null) 8.dp else 12.dp),
                 )
+                if (summaryLabels != null) {
+                    SummaryLabelFilterRow(
+                        selected = labelFilter,
+                        onSelect = { labelFilter = it },
+                        modifier = Modifier.padding(bottom = 12.dp),
+                    )
+                }
             }
             if (state.capability != CapabilityState.Available) {
                 item(key = "capability") {
                     FeatureNotice(FeatureId.TakeMessage, state.capability, Page.Messages, navigator, options)
                 }
             }
-            messageItems(state, viewModel, navigator, formats)
+            messageItems(state, viewModel, navigator, formats, labelsByMessage, labelFilter)
             item(key = "voicemail") {
                 SegmentedGroup(title = stringResource(R.string.records_voicemail_section)) {
                     ListRow(
@@ -116,6 +133,8 @@ private fun LazyListScope.messageItems(
     viewModel: MessagesViewModel,
     navigator: Navigator,
     formats: RowFormats,
+    labelsByMessage: Map<MessageId, Set<SummaryLabel>>,
+    labelFilter: SummaryLabel?,
 ) {
     when (val load = state.load) {
         Load.Loading -> item(key = "loading") { LoadingRow() }
@@ -123,7 +142,11 @@ private fun LazyListScope.messageItems(
         Load.Failed -> item(key = "failed") { FailedRow(viewModel::retry) }
 
         is Load.Ready -> {
-            val items = load.value
+            val items = if (labelFilter == null) {
+                load.value
+            } else {
+                load.value.filter { labelFilter in labelsByMessage[it.message.id].orEmpty() }
+            }
             // A feature that is switched off has no list to call empty.
             if (items.isEmpty() && state.capability != CapabilityState.NotEnabled) {
                 item(key = "empty") {
@@ -139,6 +162,7 @@ private fun LazyListScope.messageItems(
                     items.size,
                     formats,
                     Modifier.segmentGap(index, items.size),
+                    labels = labelsByMessage[item.message.id].orEmpty(),
                 ) { navigator.open(Destination.Message(item.message.id)) }
             }
             if (state.hasMore) {

@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree
 import androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.RecordVoiceOver
@@ -35,6 +36,7 @@ internal val ModelKind.title: Int
         ModelKind.Transcription -> R.string.settings_data_model_transcription
         ModelKind.Voice -> R.string.settings_data_model_voice
         ModelKind.Summary -> R.string.settings_data_model_summary
+        ModelKind.Decision -> R.string.settings_data_model_decision
     }
 
 private val ModelKind.icon: ImageVector
@@ -43,6 +45,7 @@ private val ModelKind.icon: ImageVector
         ModelKind.Transcription -> Icons.Rounded.Mic
         ModelKind.Voice -> Icons.Rounded.RecordVoiceOver
         ModelKind.Summary -> Icons.Rounded.AutoAwesome
+        ModelKind.Decision -> Icons.AutoMirrored.Rounded.Label
     }
 
 /** The speech and summary models. Real ones come from the system file picker. */

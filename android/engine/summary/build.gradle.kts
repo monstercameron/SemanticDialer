@@ -5,12 +5,29 @@ plugins {
 android {
     namespace = "dev.smartdialer.engine.summary"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
+    ndkVersion = "27.2.12479018"
+    val modelsDir = rootProject.gradle.extra["smartdialer.modelsDir"] as java.io.File
+    val llamaCppDir = modelsDir.resolve("runtimes/llama.cpp")
     defaultConfig {
         minSdk = 33
         consumerProguardFiles("consumer-rules.pro")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The phones are arm64; this keeps the test build to that.
         ndk { abiFilters += "arm64-v8a" }
+        externalNativeBuild {
+            cmake {
+                arguments += listOf(
+                    "-DLLAMA_CPP_DIR=${llamaCppDir.absolutePath.replace('\\', '/')}",
+                    "-DANDROID_STL=c++_shared",
+                )
+            }
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.31.6"
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
