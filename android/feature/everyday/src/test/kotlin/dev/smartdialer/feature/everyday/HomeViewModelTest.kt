@@ -70,7 +70,8 @@ class HomeViewModelTest {
     fun aLongHistoryIsReadPageByPageToItsEnd() = main.run {
         val fakes = FakeRepositories(DataOrigin.Real)
         fakes.contacts.put(BEN)
-        repeat(450) { fakes.callLog.put(call("c$it", BEN, CallKind.Outgoing, Duration.ofMinutes(it.toLong()))) }
+        val total = 2 * CALL_PAGE_SIZE + 25
+        repeat(total) { fakes.callLog.put(call("c$it", BEN, CallKind.Outgoing, Duration.ofMinutes(it.toLong()))) }
         val home = model(fakes.repositories)
         val state = watch(home.state)
 
@@ -80,7 +81,7 @@ class HomeViewModelTest {
         assertEquals(2 * CALL_PAGE_SIZE, state().moreAfter)
         home.readMore(2 * CALL_PAGE_SIZE)
 
-        assertEquals(450, state().rows().sumOf { it.count })
+        assertEquals(total, state().rows().sumOf { it.count })
         assertEquals(HistoryEnd.Complete, state().olderEnd)
         assertNull(state().moreAfter)
     }

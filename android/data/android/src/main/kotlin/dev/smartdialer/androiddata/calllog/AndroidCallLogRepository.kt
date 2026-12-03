@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -69,8 +70,12 @@ class AndroidCallLogRepository internal constructor(
 
     private data class Inputs(val log: Long, val contacts: Long, val tags: Map<CallId, PlaceTag>)
 
-    private fun inputs(): Flow<Inputs> =
-        combine(signal.versions(), contacts.changes(), callPlaces.tags(), ::Inputs).conflate()
+    private fun inputs(): Flow<Inputs> = combine(
+        signal.versions(),
+        contacts.changes(),
+        callPlaces.tags().onStart { emit(emptyMap()) },
+        ::Inputs,
+    ).conflate()
 
     /** At most [limit] matching calls, newest first, read afresh after each change. */
     fun callsResult(filter: CallFilter = CallFilter(), limit: Int): Flow<DataResult<List<CallEntry>>> = inputs()

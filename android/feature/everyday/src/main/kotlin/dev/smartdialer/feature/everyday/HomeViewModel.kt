@@ -44,7 +44,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 
 /** How many calls are read at a time. */
-internal const val CALL_PAGE_SIZE = 200
+internal const val CALL_PAGE_SIZE = 50
 
 /** Home: favorites and recent calls. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -93,8 +93,13 @@ internal class HomeViewModel(
     }.distinctUntilChanged()
 
     // A filter for a place that has gone, or with tagging off, shows everything.
-    private val chosenPlace: Flow<PlaceId?> = combine(place, places) { chosen, known ->
-        chosen?.takeIf { id -> known.used.any { it.place == id } }
+    // When no place filter is chosen, emit null immediately so call loading never waits on places.
+    private val chosenPlace: Flow<PlaceId?> = place.flatMapLatest { chosen ->
+        if (chosen == null) {
+            flowOf(null)
+        } else {
+            places.map { known -> chosen.takeIf { id -> known.used.any { it.place == id } } }
+        }
     }.distinctUntilChanged()
 
     private val query: Flow<Query> = combine(filter, chosenPlace, limit) { kind, at, most ->
@@ -126,13 +131,13 @@ internal class HomeViewModel(
             val numbers = list.mapNotNull { (it.party as? Party.Known)?.number }.toSet()
             val details = combine(
                 data.contacts.people(ids).orElse(emptyMap()),
-                recorded(list),
-                data.messages.messages(limit = asked.limit).orElse(emptyList()),
-                data.personPrefs.changed().orElse(emptyMap()),
+                recorded(list).onStart { emit(emptySet()) },
+                data.messages.messages(limit = asked.limit).orElse(emptyList()).onStart { emit(emptyList()) },
+                data.personPrefs.changed().orElse(emptyMap()).onStart { emit(emptyMap()) },
                 spam.marked(numbers).onEach { marked = it }.onStart { emit(marked) },
                 ::Details,
             )
-            combine(details, places, clock.now) { detail, known, now ->
+            combine(details, places.onStart { emit(Places(emptyList(), emptyMap())) }, clock.now) { detail, known, now ->
                 val shown = homeSections(
                     list,
                     detail.people,
