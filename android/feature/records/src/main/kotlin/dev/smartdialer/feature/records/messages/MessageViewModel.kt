@@ -199,6 +199,22 @@ internal class MessageViewModel(
         }
     }
 
+    /** Resolves the playable [FileRef] for [message], fetching carrier voicemail audio if needed. */
+    suspend fun resolveAudio(message: VoiceMessage): FileRef? {
+        if (!isVoicemail(message)) return message.audio
+        fetched[message.id]?.let { return it }
+        val source = voicemail ?: return message.audio
+        var found: VoicemailAudio? = null
+        attempt { found = source.audio(message.id) }
+        return when (val audio = found) {
+            is VoicemailAudio.Ready -> {
+                fetched[message.id] = audio.audio
+                audio.audio
+            }
+            else -> message.audio
+        }
+    }
+
     /** Asks for the sound first: its app may still have to fetch it, or it may be gone. */
     private fun playVoicemail(message: VoiceMessage) {
         val source = voicemail ?: return

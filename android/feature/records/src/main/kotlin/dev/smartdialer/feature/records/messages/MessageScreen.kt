@@ -1,9 +1,11 @@
 package dev.smartdialer.feature.records.messages
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -14,14 +16,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.FeatureId
+import dev.smartdialer.feature.records.LocalSealedAudio
 import dev.smartdialer.feature.records.R
 import dev.smartdialer.feature.records.common.FailedRow
 import dev.smartdialer.feature.records.common.FeatureNotice
@@ -32,12 +37,16 @@ import dev.smartdialer.feature.records.common.PageOptions
 import dev.smartdialer.feature.records.common.PrivateCopies
 import dev.smartdialer.feature.records.common.ReadableList
 import dev.smartdialer.feature.records.common.SampleLabel
+import dev.smartdialer.feature.records.common.label
+import dev.smartdialer.feature.records.common.saveAudioToDownloads
 import dev.smartdialer.feature.records.common.valueOrNull
 import dev.smartdialer.ui.components.DialerTopBar
 import dev.smartdialer.ui.components.ListRow
 import dev.smartdialer.ui.components.SegmentedGroup
+import dev.smartdialer.ui.format.rememberPhoneNumberFormat
 import dev.smartdialer.ui.nav.Navigator
 import dev.smartdialer.ui.nav.Page
+import kotlinx.coroutines.launch
 import java.time.Duration
 
 /** How long a deletion can be undone, before the system's accessibility settings lengthen it. */
@@ -57,6 +66,11 @@ internal fun MessageScreen(
     OnPageHidden(viewModel, viewModel::hidden)
     val shown = state.load.valueOrNull
     val accessibility = LocalAccessibilityManager.current
+    val context = LocalContext.current
+    val sealed = LocalSealedAudio.current
+    val scope = rememberCoroutineScope()
+    val numbers = rememberPhoneNumberFormat()
+    var saving by rememberSaveable { mutableStateOf(false) }
 
     // The voicemail whose deletion is being asked about.
     var asked by rememberSaveable { mutableStateOf<String?>(null) }
@@ -79,6 +93,44 @@ internal fun MessageScreen(
                 onBack = if (navigator.canGoBack) navigator::back else null,
             ) {
                 if (shown is Shown.One) {
+                    if (shown.hasAudio) {
+                        val savedText = stringResource(R.string.records_saved_to_downloads)
+                        val failedText = stringResource(R.string.records_save_to_downloads_failed)
+                        val senderLabel = shown.item.who.label(numbers)
+                        IconButton(
+                            onClick = {
+                                if (saving) return@IconButton
+                                saving = true
+                                scope.launch {
+                                    try {
+                                        val audio = viewModel.resolveAudio(shown.item.message)
+                                        val saved = audio?.let {
+                                            saveAudioToDownloads(
+                                                context = context,
+                                                audio = it,
+                                                sealed = sealed,
+                                                baseName = "voicemail_$senderLabel",
+                                                timestamp = shown.item.message.receivedAt,
+                                            )
+                                        }
+                                        Toast.makeText(
+                                            context,
+                                            if (saved != null) savedText else failedText,
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                    } finally {
+                                        saving = false
+                                    }
+                                }
+                            },
+                            enabled = !saving,
+                        ) {
+                            Icon(
+                                Icons.Rounded.Download,
+                                contentDescription = stringResource(R.string.records_save_to_downloads_description),
+                            )
+                        }
+                    }
                     IconButton(
                         onClick = {
                             if (shown.voicemail) {

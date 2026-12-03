@@ -379,4 +379,7 @@
         <item quantity="other">Delete %1$d items?</item>
     </plurals>
     <string name="records_unified_delete_selected_body">Deleted voicemails and call recordings are permanently removed and cannot be undone.</string>
+    <string name="records_save_to_downloads_description">Save to Downloads</string>
+    <string name="records_saved_to_downloads">Saved to Downloads/SmartDialer</string>
+    <string name="records_save_to_downloads_failed">Could not save audio to Downloads</string>
 </resources>

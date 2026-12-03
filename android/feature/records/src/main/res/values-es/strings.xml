@@ -385,4 +385,7 @@
         <item quantity="other">¿Eliminar %1$d elementos?</item>
     </plurals>
     <string name="records_unified_delete_selected_body">Los buzones de voz y las grabaciones eliminados se borran de forma permanente y no se pueden recuperar.</string>
+    <string name="records_save_to_downloads_description">Guardar en Descargas</string>
+    <string name="records_saved_to_downloads">Guardado en Descargas/SmartDialer</string>
+    <string name="records_save_to_downloads_failed">No se pudo guardar el audio en Descargas</string>
 </resources>
