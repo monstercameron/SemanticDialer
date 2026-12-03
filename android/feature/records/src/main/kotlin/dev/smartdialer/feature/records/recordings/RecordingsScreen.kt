@@ -66,12 +66,12 @@ internal fun RecordingsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val deleting by viewModel.deleting.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
-    var selected by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val selectedState = rememberSaveable { mutableStateOf(emptyList<String>()) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(viewModel, query) { viewModel.search(query) }
     val rows = (state.load as? Load.Ready)?.value
     val visibleIds = rows?.map { it.call.value }?.toSet()
-    val activeSelected = if (visibleIds == null) selected else selected.filter { it in visibleIds }
+    val activeSelected = if (visibleIds == null) selectedState.value else selectedState.value.filter { it in visibleIds }
     val selecting = activeSelected.isNotEmpty()
     // A screen reader hears how many calls a search found.
     val found = when {
@@ -80,20 +80,22 @@ internal fun RecordingsScreen(
         else -> countText(CountOf.Calls, rows.size)
     }
 
+    // Always read live selectedState.value so un-recomposed rows never overwrite other rows' selections.
     fun toggleSelect(callId: String) {
-        selected = if (callId in activeSelected) activeSelected - callId else activeSelected + callId
+        val current = selectedState.value
+        selectedState.value = if (callId in current) current - callId else current + callId
     }
 
     Column(modifier.fillMaxSize()) {
         if (selecting) {
             DialerTopBar(
                 pluralStringResource(R.plurals.records_recordings_selected_count, activeSelected.size, activeSelected.size),
-                onBack = { selected = emptyList() },
+                onBack = { selectedState.value = emptyList() },
             ) {
                 if (rows != null && rows.isNotEmpty()) {
                     IconButton(
                         onClick = {
-                            selected = if (activeSelected.size == rows.size) {
+                            selectedState.value = if (activeSelected.size == rows.size) {
                                 emptyList()
                             } else {
                                 rows.map { it.call.value }
@@ -175,7 +177,7 @@ internal fun RecordingsScreen(
                     onClick = {
                         val toDelete = activeSelected.map(::CallId).toSet()
                         confirmDelete = false
-                        selected = emptyList()
+                        selectedState.value = emptyList()
                         viewModel.deleteSelected(toDelete)
                     },
                 ) {
