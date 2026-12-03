@@ -3,6 +3,7 @@
 package dev.smartdialer.feature.calls.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -12,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,10 +23,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Apps
@@ -147,7 +150,6 @@ internal fun ExpandedCaptionsScreen(
     val translationView = captions.translation
     val translationActive = translationView?.state != null
     var showTranslation by rememberSaveable { mutableStateOf(false) }
-    val translationVisible = showTranslation || translationActive
 
     CallSurface(modifier) {
         Box(Modifier.fillMaxSize().offHinge(), contentAlignment = Alignment.TopCenter) {
@@ -156,21 +158,27 @@ internal fun ExpandedCaptionsScreen(
                     .fillMaxSize()
                     .widthIn(max = 600.dp)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 CaptionsTopHeader(
                     call = call,
                     ui = captions.ui,
                     hasTranslation = translationView != null,
-                    translationOpen = translationVisible,
-                    onToggleTranslation = { showTranslation = !translationVisible },
+                    translationOpen = showTranslation || translationActive,
+                    onToggleTranslation = { showTranslation = !showTranslation },
                     onShowAllControls = onShowAllControls,
                     onCloseCaptions = captions.onToggle,
                 )
 
                 if (translationView != null) {
+                    if (translationActive && !showTranslation) {
+                        CompactTranslationBar(
+                            translation = translationView,
+                            onExpand = { showTranslation = true },
+                        )
+                    }
                     AnimatedVisibility(
-                        visible = translationVisible,
+                        visible = showTranslation,
                         enter = expandVertically() + fadeIn(),
                         exit = shrinkVertically() + fadeOut(),
                     ) {
@@ -181,7 +189,10 @@ internal fun ExpandedCaptionsScreen(
                             contentColor = colors.onSurface,
                         ) {
                             Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                                TranslationControls(translationView)
+                                TranslationControls(
+                                    translation = translationView,
+                                    onChosen = { showTranslation = false },
+                                )
                             }
                         }
                     }
@@ -441,8 +452,8 @@ internal fun CaptionsPanel(
     val colors = MaterialTheme.colorScheme
     val them = firstName(call.title)?.let { isolate(it) } ?: stringResource(R.string.calls_transcript_caller)
     val translationView = captions.translation
+    val translationActive = translationView?.state != null
     var showTranslation by rememberSaveable { mutableStateOf(false) }
-    val translationVisible = showTranslation || translationView?.state != null
 
     Surface(
         modifier.fillMaxWidth(),
@@ -473,13 +484,13 @@ internal fun CaptionsPanel(
                 )
                 if (translationView != null) {
                     IconButton(
-                        onClick = { showTranslation = !translationVisible },
+                        onClick = { showTranslation = !showTranslation },
                         modifier = Modifier.size(36.dp),
                     ) {
                         Icon(
                             Icons.Rounded.Translate,
                             contentDescription = stringResource(R.string.calls_translation_title),
-                            tint = if (translationVisible) colors.primary else colors.onSurfaceVariant,
+                            tint = if (showTranslation || translationActive) colors.primary else colors.onSurfaceVariant,
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -513,9 +524,16 @@ internal fun CaptionsPanel(
                 )
             }
 
-            if (translationView != null && translationVisible) {
-                HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.4f))
-                TranslationControls(translationView)
+            if (translationView != null) {
+                if (translationActive && !showTranslation) {
+                    CompactTranslationBar(
+                        translation = translationView,
+                        onExpand = { showTranslation = true },
+                    )
+                } else if (showTranslation) {
+                    HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.4f))
+                    TranslationControls(translationView, onChosen = { showTranslation = false })
+                }
             }
         }
     }
@@ -572,7 +590,7 @@ private fun CaptionsCanvas(
                     them = them,
                     translation = translation,
                     expanded = expanded,
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
             }
         }
@@ -661,27 +679,42 @@ private fun CaptionLinesList(
     expanded: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val scroll = rememberScrollState()
-    // The newest words stay in view.
-    LaunchedEffect(lines.lastOrNull(), translation?.lines, scroll.maxValue) {
-        scroll.scrollTo(scroll.maxValue)
+    val listState = rememberLazyListState()
+    val lastId = lines.lastOrNull()?.id
+    // Smoothly follow new lines only when the user is already near the bottom (never fight manual scroll).
+    LaunchedEffect(lines.size, lastId) {
+        if (lines.isEmpty()) return@LaunchedEffect
+        val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+        val nearBottom = listState.layoutInfo.totalItemsCount == 0 || lastVisible >= lines.lastIndex - 2
+        if (nearBottom) {
+            listState.animateScrollToItem(lines.lastIndex)
+        }
     }
-    Column(
-        modifier.verticalScroll(scroll),
+    LazyColumn(
+        state = listState,
+        modifier = modifier,
+        contentPadding = if (expanded) {
+            PaddingValues(horizontal = 18.dp, vertical = 14.dp)
+        } else {
+            PaddingValues(vertical = 4.dp)
+        },
     ) {
-        lines.forEachIndexed { index, line ->
+        itemsIndexed(
+            items = lines,
+            key = { _, line -> line.id.value },
+        ) { index, line ->
             val prev = lines.getOrNull(index - 1)
             val sameSpeaker = prev != null && !prev.isGap && !line.isGap && prev.speaker == line.speaker
             val topGap = when {
                 index == 0 -> 0.dp
-                sameSpeaker -> if (expanded) 6.dp else 4.dp
+                sameSpeaker -> if (expanded) 8.dp else 4.dp
                 else -> if (expanded) 16.dp else 10.dp
             }
-            Box(Modifier.padding(top = topGap)) {
+            Box(Modifier.padding(top = topGap).animateContentSize()) {
                 if (line.isGap) {
                     Text(
                         line.shownText,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         fontStyle = FontStyle.Italic,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -727,11 +760,17 @@ private fun CaptionTurn(
         Speaker.Them -> colors.primary
         Speaker.Assistant -> colors.tertiary
     }
+    val hasTranslation = translation != null && translationLanguage != null
     val baseStyle = if (expanded) {
-        MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 32.sp)
+        MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 25.sp)
     } else {
-        MaterialTheme.typography.titleLarge.copy(lineHeight = 28.sp)
+        MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 22.sp)
     }
+    val originalSecondaryStyle = MaterialTheme.typography.bodySmall.copy(
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        localeList = locale,
+    )
     val textStyle = if (locale == null) baseStyle else baseStyle.copy(localeList = locale)
 
     val content: @Composable () -> Unit = {
@@ -744,14 +783,22 @@ private fun CaptionTurn(
                     color = speakerColor,
                 )
             }
-            Text(
-                line.shownText,
-                style = textStyle,
-                fontStyle = if (isInterim) FontStyle.Italic else FontStyle.Normal,
-                color = if (isInterim) colors.onSurfaceVariant else colors.onSurface,
-            )
-            if (translation != null && translationLanguage != null) {
-                TranslatedLine(translation, translationLanguage)
+            if (hasTranslation) {
+                // When translating, show the user's language as primary and the original neatly muted below.
+                TranslatedLine(translation, translationLanguage, expanded = expanded)
+                Text(
+                    line.shownText,
+                    style = originalSecondaryStyle,
+                    fontStyle = if (isInterim) FontStyle.Italic else FontStyle.Normal,
+                    color = colors.onSurfaceVariant,
+                )
+            } else {
+                Text(
+                    line.shownText,
+                    style = textStyle,
+                    fontStyle = if (isInterim) FontStyle.Italic else FontStyle.Normal,
+                    color = if (isInterim) colors.onSurfaceVariant else colors.onSurface,
+                )
             }
         }
     }
@@ -759,7 +806,7 @@ private fun CaptionTurn(
     if (isMe) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(16.dp),
             color = colors.surfaceContainerHigh,
         ) {
             Box(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {

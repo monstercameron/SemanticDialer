@@ -1,29 +1,29 @@
 package dev.smartdialer.feature.calls.ui
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -31,7 +31,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.smartdialer.domain.translation.CallTranslation
 import dev.smartdialer.domain.translation.Language
 import dev.smartdialer.domain.translation.LanguagePair
@@ -56,9 +58,82 @@ internal class TranslationView(
 internal val CallTranslation.takesReplies: Boolean
     get() = status == TranslationStatus.Loading || status == TranslationStatus.Ready
 
+/** Single-row compact strip shown while live translation is active and the full drawer is collapsed. */
+@Composable
+internal fun CompactTranslationBar(
+    translation: TranslationView,
+    onExpand: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state = translation.state ?: return
+    val colors = MaterialTheme.colorScheme
+    val failed = state.status == TranslationStatus.NoModel ||
+        state.status == TranslationStatus.LoadFailed ||
+        state.status == TranslationStatus.Stopped
+    val theirs = languageName(state.pair.theirs)
+    val mine = languageName(state.pair.mine)
+    val label = when (state.status) {
+        TranslationStatus.Waiting -> stringResource(R.string.calls_translation_waiting)
+        TranslationStatus.Loading -> stringResource(R.string.calls_translation_loading)
+        TranslationStatus.Ready -> "$theirs → $mine"
+        TranslationStatus.NoModel -> stringResource(R.string.calls_translation_no_model)
+        TranslationStatus.LoadFailed -> stringResource(R.string.calls_translation_load_failed)
+        TranslationStatus.Stopped -> stringResource(R.string.calls_translation_stopped)
+    }
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = if (failed) colors.errorContainer else colors.primaryContainer.copy(alpha = 0.55f),
+        contentColor = if (failed) colors.onErrorContainer else colors.onSurface,
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onExpand)
+                .padding(start = 14.dp, top = 6.dp, end = 10.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                Icons.Rounded.Translate,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = if (failed) colors.error else colors.primary,
+            )
+            Text(
+                label,
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (state.takesReplies) {
+                AssistChip(
+                    onClick = translation.onReply,
+                    label = { Text(stringResource(R.string.calls_translation_reply), maxLines = 1) },
+                    colors = AssistChipDefaults.assistChipColors(
+                        containerColor = colors.surface,
+                        labelColor = colors.onSurface,
+                    ),
+                )
+            }
+            Icon(
+                Icons.Rounded.KeyboardArrowDown,
+                contentDescription = stringResource(R.string.calls_translation_title),
+                modifier = Modifier.size(20.dp),
+                tint = colors.onSurfaceVariant,
+            )
+        }
+    }
+}
+
 /** The translation part of the captions panel. */
 @Composable
-internal fun TranslationControls(translation: TranslationView) {
+internal fun TranslationControls(
+    translation: TranslationView,
+    onChosen: (() -> Unit)? = null,
+) {
     val state = translation.state
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
@@ -81,7 +156,10 @@ internal fun TranslationControls(translation: TranslationView) {
                 val isSelected = index == selected
                 FilterChip(
                     selected = isSelected,
-                    onClick = { translation.onChoose(translation.choices.getOrNull(index - 1)) },
+                    onClick = {
+                        translation.onChoose(translation.choices.getOrNull(index - 1))
+                        onChosen?.invoke()
+                    },
                     label = { Text(label) },
                     leadingIcon = if (isSelected) {
                         {
@@ -161,41 +239,41 @@ internal fun TranslationState(state: CallTranslation) {
     }
 }
 
-/** Under a heard line: its translation, in [language], or why there is none. */
+/**
+ * Primary translated text in [language] with consistent line height between Pending and Done
+ * so arriving translations never cause vertical layout flicker.
+ */
 @Composable
-internal fun TranslatedLine(translation: Translation, language: Language) {
+internal fun TranslatedLine(translation: Translation, language: Language, expanded: Boolean = true) {
     val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 6.dp)
-            .height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Box(
-            Modifier
-                .width(3.dp)
-                .fillMaxHeight()
-                .background(
-                    if (translation is Translation.Done) colors.primary else colors.outlineVariant,
-                    RoundedCornerShape(2.dp),
-                ),
+    val style = if (expanded) {
+        MaterialTheme.typography.bodyLarge.copy(
+            fontSize = 19.sp,
+            lineHeight = 26.sp,
+            fontWeight = FontWeight.Medium,
+            localeList = LocaleList(language.tag),
         )
-        if (translation is Translation.Done) {
-            Text(
-                translation.text,
-                // So that a screen reader says it in its own language.
-                style = MaterialTheme.typography.titleLarge.copy(localeList = LocaleList(language.tag)),
-                color = colors.primary,
-            )
-        } else {
-            Text(
-                translationText(translation),
-                style = MaterialTheme.typography.bodyMedium,
-                fontStyle = FontStyle.Italic,
-                color = colors.onSurfaceVariant,
-            )
-        }
+    } else {
+        MaterialTheme.typography.bodyLarge.copy(
+            fontSize = 16.sp,
+            lineHeight = 22.sp,
+            fontWeight = FontWeight.Medium,
+            localeList = LocaleList(language.tag),
+        )
+    }
+    if (translation is Translation.Done) {
+        Text(
+            translation.text,
+            style = style,
+            color = colors.onSurface,
+        )
+    } else {
+        Text(
+            translationText(translation),
+            style = style.copy(fontWeight = FontWeight.Normal),
+            fontStyle = FontStyle.Italic,
+            color = colors.onSurfaceVariant,
+        )
     }
 }
 
