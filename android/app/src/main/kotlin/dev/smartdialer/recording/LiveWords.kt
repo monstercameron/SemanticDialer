@@ -140,7 +140,10 @@ internal class LiveWords(
     }
 
     override fun begin(grant: RecordingGrant, connectedAt: Instant, save: Boolean): (CallAudioChunk) -> Unit {
-        val session = Session(grant, connectedAt, save, listOf(Speaker.Them, Speaker.Me))
+        // Live captions only need the caller's voice (you already know what you said, and
+        // recording still saves both channels for the after-call offline transcript).
+        val speakers = if (save) listOf(Speaker.Them, Speaker.Me) else listOf(Speaker.Them)
+        val session = Session(grant, connectedAt, save, speakers)
         val take = start(session)
         if (grant.call in wanted) listen(session)
         return take
