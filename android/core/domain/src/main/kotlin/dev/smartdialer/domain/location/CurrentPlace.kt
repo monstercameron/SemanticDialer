@@ -6,8 +6,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** Where the user is now, with any guess of the country kept apart from what is known. */
-data class PlaceFinding(val resolution: PlaceResolution, val guess: RegionGuess? = null)
+/** Where the user is now, with any guess of the country and raw GPS fix when available. */
+data class PlaceFinding(
+    val resolution: PlaceResolution,
+    val guess: RegionGuess? = null,
+    val fix: LocationFix? = null,
+)
 
 /**
  * Finds the saved places the user is at. Keep one, so that hysteresis carries from one question to
@@ -37,7 +41,12 @@ class CurrentPlace(
         val reading = if (needed) read() else FixResult.Failed(LocationProblem.NotYetAsked)
         val resolved = resolver.resolve(saved, reading, memory)
         memory = resolved.memory
-        PlaceFinding(resolved.resolution, guess)
+        PlaceFinding(resolved.resolution, guess, (reading as? FixResult.Fix)?.fix)
+    }
+
+    /** Reads the phone's current GPS position directly, even when no saved places exist. */
+    suspend fun currentGpsFix(): LocationFix? = lock.withLock {
+        (read() as? FixResult.Fix)?.fix
     }
 
     /** What to use while [find] is still working. */

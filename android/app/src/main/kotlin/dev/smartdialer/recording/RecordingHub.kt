@@ -35,7 +35,8 @@ import dev.smartdialer.domain.labels.SummaryLabels
 import dev.smartdialer.domain.export.isContactKey
 import dev.smartdialer.domain.location.CurrentPlace
 import dev.smartdialer.domain.location.PlaceFinding
-import dev.smartdialer.domain.location.callTag
+import dev.smartdialer.domain.location.gpsCallTag
+import dev.smartdialer.domain.location.gpsPlaceTag
 import dev.smartdialer.domain.platform.AppDispatchers
 import dev.smartdialer.domain.platform.RandomIds
 import dev.smartdialer.domain.platform.TimeSource
@@ -130,16 +131,21 @@ private const val SWEEP_MILLIS = 6 * 60 * 60 * 1000L
 private const val WAV_HEADER = 44L
 private const val TAG_LOCATE_MILLIS = 12_000L
 
-/** Resolves a call's history tag using the current place and saved choices. */
+/** Resolves a call's history tag using live GPS position and any matching saved place. */
 internal suspend fun findCallTag(
     current: CurrentPlace,
     saved: Reading<List<Place>>,
     settings: PlaceSettings,
 ): PlaceTag? {
+    if (!settings.tagging) return null
     val places = (saved as? Reading.Value)?.value.orEmpty()
-    if (!settings.tagging || places.isEmpty()) return null
+    if (places.isEmpty()) {
+        val fix = withTimeoutOrNull(TAG_LOCATE_MILLIS) { current.currentGpsFix() }
+        return fix?.let { gpsPlaceTag(it.point) }
+    }
     val finding = withTimeoutOrNull(TAG_LOCATE_MILLIS) { current.find(saved) } ?: notFound(saved)
-    return callTag(finding.resolution, settings, places)
+    val fix = finding.fix ?: withTimeoutOrNull(TAG_LOCATE_MILLIS) { current.currentGpsFix() }
+    return gpsCallTag(finding.resolution, fix, settings, places)
 }
 
 /** What the hub takes from the app. */

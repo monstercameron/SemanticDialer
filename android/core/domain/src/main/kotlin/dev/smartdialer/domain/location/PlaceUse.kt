@@ -7,11 +7,13 @@ import dev.smartdialer.domain.recording.Reading
 import dev.smartdialer.domain.recording.RecordingRegions
 import dev.smartdialer.domain.recording.Whereabouts
 import dev.smartdialer.model.ConsentAction
+import dev.smartdialer.model.GeoPoint
 import dev.smartdialer.model.Place
 import dev.smartdialer.model.PlaceId
 import dev.smartdialer.model.PlaceSettings
 import dev.smartdialer.model.PlaceTag
 import dev.smartdialer.model.RecordingRuleSettings
+import java.util.Locale
 
 /** The tag for a call made now: the place's name and id, never a position. Null when tagging is off. */
 fun placeTag(resolution: PlaceResolution, settings: PlaceSettings): PlaceTag? =
@@ -25,6 +27,39 @@ fun callTag(resolution: PlaceResolution, settings: PlaceSettings, places: List<P
     placeTag(resolution, settings) ?: places.firstOrNull { it.id == settings.chosenPlace }
         ?.takeIf { settings.tagging && resolution is PlaceResolution.Unavailable }
         ?.let { PlaceTag(it.id, it.name) }
+
+/** Formats a GPS position to ~1m precision ("lat, lon") for display on calls and notes. */
+fun formatGpsCoordinates(point: GeoPoint): String =
+    String.format(Locale.US, "%.5f, %.5f", point.latitude, point.longitude)
+
+/** Builds a [PlaceTag] directly from a live GPS coordinate fix. */
+fun gpsPlaceTag(point: GeoPoint): PlaceTag {
+    val coords = formatGpsCoordinates(point)
+    return PlaceTag(
+        place = PlaceId("gps:${coords.replace(" ", "")}"),
+        name = coords,
+    )
+}
+
+/**
+ * The tag for a call made now: combines a matched saved place with the live GPS coordinates when
+ * both are available, or falls back to the raw GPS coordinates anywhere else.
+ */
+fun gpsCallTag(
+    resolution: PlaceResolution,
+    fix: LocationFix?,
+    settings: PlaceSettings,
+    places: List<Place>,
+): PlaceTag? {
+    if (!settings.tagging) return null
+    val named = callTag(resolution, settings, places)
+    return when {
+        named != null && fix != null -> PlaceTag(named.place, "${named.name} · ${formatGpsCoordinates(fix.point)}")
+        named != null -> named
+        fix != null -> gpsPlaceTag(fix.point)
+        else -> null
+    }
+}
 
 /**
  * Stands in the recording rules for "somewhere whose state or country is not known". It is not a
