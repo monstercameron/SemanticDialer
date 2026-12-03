@@ -4,7 +4,7 @@ import { callFor } from '../calls.js'
 import { usePlaces } from '../consent.js'
 import { ContactRegion, placeName } from '../whereabouts.jsx'
 import { SoundContext, summaryOf } from '../sound.js'
-import { Avatar, Banner, Button, ButtonGroup, Chip, Chips, Icon, IconButton, Row, Section, TopBar } from '../ui.jsx'
+import { Avatar, Banner, Button, Chip, Chips, Icon, IconButton, Row, Section, TopBar } from '../ui.jsx'
 import { contacts, recents } from '../data.js'
 
 const CALL_ICONS = {

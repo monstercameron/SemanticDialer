@@ -133,13 +133,11 @@ class NoticeRecordingControllerTest {
     // Permissions that keep nothing, for captions.
 
     @Test
-    fun aPermissionToOnlyHearNeedsTheSameNoticeAndKeepsNothing() = rig {
+    fun aPermissionToOnlyHearNeedsNoNoticeAndKeepsNothing() = rig {
         controller.update(call, callConditions())
         controller.start(call, keeping = false)
         run()
-        assertTrue(state() is RecordingState.GivingNotice)
-        assertEquals(RECORDING_NOTICE, voice.requests.single().notice)
-        finish()
+        assertTrue(injector.playbacks.isEmpty())
 
         val grant = grant()
         assertFalse(grant.keeps)
@@ -154,8 +152,8 @@ class NoticeRecordingControllerTest {
         controller.update(call, callConditions())
         controller.start(call, keeping = false)
         run()
-        finish()
         val hearing = grant()
+        assertFalse(hearing.keeps)
 
         controller.start(call)
         run()
@@ -168,19 +166,21 @@ class NoticeRecordingControllerTest {
         controller.start(call, keeping = false)
         run()
         assertFalse(keeping.isActive)
-        assertTrue(state() is RecordingState.GivingNotice)
-        assertEquals(3, injector.playbacks.size)
+        val hearingAgain = grant()
+        assertFalse(hearingAgain.keeps)
+        assertEquals(1, injector.playbacks.size)
     }
 
     @Test
-    fun aNoticeForTheOtherKindOfPermissionStartsOver() = rig {
+    fun startingRecordingWhileHearingGivesItsOwnNotice() = rig {
         controller.update(call, callConditions())
         controller.start(call, keeping = false)
         run()
+        assertFalse(grant().keeps)
         controller.start(call)
         run()
-        assertTrue(injector.playbacks.first().cancelled)
-        assertEquals(2, injector.playbacks.size)
+        assertTrue(state() is RecordingState.GivingNotice)
+        assertEquals(1, injector.playbacks.size)
         finish()
         assertTrue(grant().keeps)
     }
@@ -461,21 +461,28 @@ class NoticeRecordingControllerTest {
         }
     }
 
-    // The number needs everyone's consent and the contact's region is unknown: the stricter choice wins.
+    // The number needs everyone's consent and the contact's region is unknown: the stricter choice wins for recording.
     @Test
-    fun doNotRecordForOneSideStopsRecordingAndCaptions() {
-        for (keeping in listOf(true, false)) {
-            rig {
-                val base = callConditions(settings = RecordingRuleSettings(unknown = ConsentAction.Off))
-                val other = base.consent.others.single().copy(setRegion = Reading.Value(RegionCode("ZZ")))
-                controller.update(call, base.copy(consent = base.consent.copy(others = listOf(other))))
-                controller.start(call, keeping = keeping)
-                run()
-                val blocked = state() as RecordingState.Blocked
-                assertEquals(ConsentReason.SomeoneUnknown, blocked.decision.reason)
-                assertTrue(injector.playbacks.isEmpty())
-                assertNothingRecorded()
-            }
+    fun doNotRecordForOneSideStopsRecordingWhileEphemeralCaptionsStayAllowed() {
+        rig {
+            val base = callConditions(settings = RecordingRuleSettings(unknown = ConsentAction.Off))
+            val other = base.consent.others.single().copy(setRegion = Reading.Value(RegionCode("ZZ")))
+            controller.update(call, base.copy(consent = base.consent.copy(others = listOf(other))))
+            controller.start(call, keeping = true)
+            run()
+            val blocked = state() as RecordingState.Blocked
+            assertEquals(ConsentReason.SomeoneUnknown, blocked.decision.reason)
+            assertTrue(injector.playbacks.isEmpty())
+            assertNothingRecorded()
+        }
+        rig {
+            val base = callConditions(settings = RecordingRuleSettings(unknown = ConsentAction.Off))
+            val other = base.consent.others.single().copy(setRegion = Reading.Value(RegionCode("ZZ")))
+            controller.update(call, base.copy(consent = base.consent.copy(others = listOf(other))))
+            controller.start(call, keeping = false)
+            run()
+            assertFalse(grant().keeps)
+            assertTrue(injector.playbacks.isEmpty())
         }
     }
 

@@ -113,6 +113,7 @@ class SpamNumbersTest {
         assertEquals(setOf(PhoneNumber("+15550100")), marked(warn = true).first())
     }
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     @Test
     fun aChangedListIsCheckedAgain() = runTest {
         val lists = MutableStateFlow(listOf(list))

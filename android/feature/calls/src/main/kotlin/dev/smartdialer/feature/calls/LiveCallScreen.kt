@@ -179,7 +179,7 @@ fun LiveCallScreen(
     CompositionLocalProvider(LocalCallClock provides time) {
         // One for all the pages below, drawn over them so that screen readers are told.
         CallAnnouncements(view, Modifier.zIndex(1f))
-        if (handedOver && front != null && assistant != null && taken != null) {
+        if (handedOver) {
             AssistantScreen(front, taken, assistant, modifier.then(insets))
             return@CompositionLocalProvider
         }
@@ -187,7 +187,7 @@ fun LiveCallScreen(
             TextScreen(front, view.rtt, model, text.close, modifier.then(insets))
             return@CompositionLocalProvider
         }
-        if (transcriptShown && front != null) {
+        if (transcriptShown) {
             val typing = assistant?.let { Typist(it, typed.filter { line -> line.call == front.id }) }
             RealTranscript(
                 front,

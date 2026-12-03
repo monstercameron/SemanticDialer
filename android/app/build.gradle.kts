@@ -19,7 +19,7 @@ android {
         minSdk = 33
         targetSdk = 37
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "0.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The phones are arm64, and so are the virtual ones. The speech runtimes are large.
         ndk { abiFilters += "arm64-v8a" }

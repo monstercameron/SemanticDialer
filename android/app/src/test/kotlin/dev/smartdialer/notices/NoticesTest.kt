@@ -87,6 +87,8 @@ class NoticesTest {
                 library.license.split(" and ").all { "Apache" in it } -> listOf(NoticeText.Apache)
                 group == "dev.rikka.shizuku" -> listOf(NoticeText.Mit)
                 group == "ai.moonshine" -> listOf(NoticeText.Moonshine, NoticeText.OnnxRuntime, NoticeText.Mpl)
+                group == "com.google.protobuf" -> listOf(NoticeText.LiteRtLmOthers)
+                "MIT" in library.license -> listOf(NoticeText.Mit)
                 else -> emptyList()
             }
             assertTrue("No license text for ${library.module}: ${library.license}", texts.isNotEmpty())
@@ -159,10 +161,11 @@ class NoticesTest {
     fun `every model the app accepts has a notice, a credit and its license texts`() {
         // By id, so that a new model or a new version of one is looked at again.
         val texts = mapOf(
-            "moonshine-v2-small-streaming-en-26.11.02" to listOf(NoticeText.Moonshine),
+            "parakeet-tdt-0.6b-v3-litertlm" to listOf(NoticeText.CcBy4),
             "parakeet-tdt-0.6b-v3-int8" to listOf(NoticeText.CcBy4, NoticeText.SileroVad),
-            "kokoro-multi-lang-v1.0" to listOf(NoticeText.Apache, NoticeText.CcBy3, NoticeText.CcBy4),
+            "kokoro-82m-gpu-litertlm" to listOf(NoticeText.Apache),
             "gemma-4-e2b-it-2e12bfd" to listOf(NoticeText.Apache),
+            "jev-style-2b-decision-v4.2-q4km" to listOf(NoticeText.Apache),
         )
         assertEquals(texts.keys, ModelCatalog.builtIn.models.map { it.id.value }.toSet())
         for (model in ModelCatalog.builtIn.models) {

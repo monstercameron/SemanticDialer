@@ -55,7 +55,6 @@ internal class ContactPictureIntents(private val core: Core, private val tables:
         check(current(person) == null)
         check((tables.portraits.find(tables.personKey(person)) ?: defaultPortrait(person)) == expected)
         saved.put(intent)
-        Unit
     }
 
     override suspend fun finish(intent: ContactPictureIntent) = core.write {

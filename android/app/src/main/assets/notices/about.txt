@@ -27,7 +27,7 @@ License: mainly Mozilla Public License 2.0. The text shown was copied from the t
 LANGUAGE MODEL LIBRARIES
 
 LiteRT and LiteRT-LM
-License: Apache License 2.0. Their own license files and third-party notices are shown.
+License: Apache License 2.0. Their own license files and third-party notices are shown (including the BSD 3-Clause license for Protocol Buffers, com.google.protobuf:protobuf-javalite).
 
 All other libraries on the list are under the Apache License 2.0, which is shown.
 
@@ -35,8 +35,8 @@ MODELS
 
 No model comes with the app. These are the models the app accepts when you import them. Names, licenses and credits are those recorded when they were downloaded for this app.
 
-Moonshine v2 Small Streaming, English
-MIT License. Copyright (c) 2025 Useful Sensors, Inc. (dba Moonshine AI). See Moonshine license. That file puts some older models for other languages under a license for non-commercial use; the app does not accept them.
+Parakeet TDT 0.6B v3 (LiteRT)
+Parakeet TDT 0.6B v3 by NVIDIA (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), licensed under the Creative Commons Attribution 4.0 International license (https://creativecommons.org/licenses/by/4.0/). LiteRT-LM streaming bundle by litert-community (https://huggingface.co/litert-community/parakeet-tdt-0.6b-v3).
 
 Parakeet TDT 0.6B v3
 Parakeet TDT 0.6B v3 by NVIDIA (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), licensed under the Creative Commons Attribution 4.0 International license (https://creativecommons.org/licenses/by/4.0/). Converted to ONNX and quantized to int8 by the sherpa-onnx project. This app changes nothing further. NVIDIA does not endorse this app. The license gives no warranty; see its section 5 (Creative Commons Attribution 4.0).
@@ -44,12 +44,14 @@ Parakeet TDT 0.6B v3 by NVIDIA (https://huggingface.co/nvidia/parakeet-tdt-0.6b-
 Silero VAD (imported with Parakeet)
 MIT License, by the Silero team. The model file comes from the sherpa-onnx project's release. The text and copyright line shown (Silero VAD license) were copied from the LICENSE file of the silero_vad 6.3 Python package found on the build computer.
 
-Kokoro v1.0
-Kokoro-82M by hexgrad (https://huggingface.co/hexgrad/Kokoro-82M), ONNX export by sherpa-onnx (https://github.com/k2-fsa/sherpa-onnx). Apache License 2.0. Its English word list was made from the dictionaries of hexgrad's misaki (https://github.com/hexgrad/misaki), Apache License 2.0. The license file in the download holds no copyright line.
-Data used to train it, as listed on the model card: Koniwa tnc (https://github.com/koniwa/koniwa), Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/); and SIWIS (https://datashare.ed.ac.uk/handle/10283/2353), Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). The model card also says that training used audio made by closed speech services. The espeak-ng-data folder of the download is under the GNU GPL and is never imported.
+Kokoro 82M (LiteRT GPU)
+Kokoro-82M by hexgrad (https://huggingface.co/hexgrad/Kokoro-82M), LiteRT-LM GPU bundle by litert-community (https://huggingface.co/litert-community/Kokoro-82M). Apache License 2.0.
 
 Gemma 4 E2B
 Gemma 4 E2B by Google; LiteRT-LM build by litert-community. Apache License 2.0, as both model pages declare it (https://ai.google.dev/gemma/docs/gemma_4_license).
+
+Jev-Style 2B v4.2 (Q4_K_M)
+Jev-Style-2B-Decision-v4.2 by Chaoliang Yan (Qwen3.5-2B fine-tune, https://huggingface.co/chaoliangUNSW/Jev-Style-2B-Decision-v4.2-GGUF). Apache License 2.0.
 
 The two Creative Commons license texts shown were copied from the third-party notice file of LiteRT 2.4.0, where they stand for other material.
 

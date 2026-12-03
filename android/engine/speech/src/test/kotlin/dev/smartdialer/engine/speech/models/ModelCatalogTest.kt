@@ -17,6 +17,7 @@ class ModelCatalogTest {
             ModelKind.Transcription -> "stt/parakeet-tdt-0.6b-v3-int8/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8"
             ModelKind.Voice -> "tts"
             ModelKind.Summary -> "summary"
+            ModelKind.Decision -> "decision"
         }
         val path = if (name == "silero_vad.onnx") "runtimes/silero-vad" else folder
         return File(models, "$path/$name")
@@ -30,6 +31,7 @@ class ModelCatalogTest {
             ModelKind.Transcription to 670_576_784L + 643_854L,
             ModelKind.Voice to 294_750_530L,
             ModelKind.Summary to 2_588_147_712L,
+            ModelKind.Decision to 1_274_396_128L,
         )
         assertEquals(sizes, catalog.models.associate { it.kind to it.sizeBytes })
     }

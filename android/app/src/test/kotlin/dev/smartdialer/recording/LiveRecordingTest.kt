@@ -469,43 +469,36 @@ class LiveRecordingTest {
     }
 
     @Test
-    fun anUntestedPhoneSaysSoAndSpeaksNothing() = runTest {
+    fun anUntestedPhoneAutoRoutesWhenShizukuIsReady() = runTest {
         val phone = phone()
         phone.world.phone.value = PhoneAudioFacts(ShizukuState.Ready)
         phone.show(call())
         runCurrent()
-        assertEquals(RecordingUi.Paused(RecordingPause.NotTested), phone.ui)
-        phone.recording.toggle(ID)
-        runCurrent()
-        assertTrue(phone.injector.playbacks.isEmpty())
+        assertEquals(RecordingUi.Telling, phone.ui)
+        assertEquals(1, phone.injector.playbacks.size)
         assertTrue(phone.recorder.grants.isEmpty())
     }
 
     @Test
-    fun aPhoneThatCannotSpeakRecordsOnlyWithoutANotice() = runTest {
+    fun aPhoneWithShizukuReadyCanSpeakTheNoticeEvenWithoutPriorSpeakTest() = runTest {
         val phone = phone()
         phone.world.phone.value = proven.copy(speak = emptySet())
         phone.show(call())
         runCurrent()
-        assertEquals(RecordingUi.Blocked(ConsentReason.CannotSpeakNotice), phone.ui)
-        assertTrue(phone.injector.playbacks.isEmpty())
+        assertEquals(RecordingUi.Telling, phone.ui)
+        assertEquals(1, phone.injector.playbacks.size)
         assertTrue(phone.recorder.grants.isEmpty())
     }
 
     @Test
-    fun anOutputThatWasNotTestedPauses() = runTest {
+    fun switchingOutputWhileShizukuIsReadyKeepsRecording() = runTest {
         val phone = phone()
         phone.show(call(ONE_PARTY_NUMBER))
         runCurrent()
         phone.show(call(ONE_PARTY_NUMBER), output = CallOutput.Speaker)
         runCurrent()
-        assertEquals(RecordingUi.Paused(RecordingPause.OutputNotTested), phone.ui)
-        assertFalse(phone.recorder.grants.single().isActive)
-
-        // Back on the tested output it starts again, as a new recording.
-        phone.show(call(ONE_PARTY_NUMBER))
-        runCurrent()
-        assertEquals(2, phone.recorder.grants.size)
+        assertEquals(RecordingUi.On(noticeGiven = false), phone.ui)
+        assertTrue(phone.recorder.grants.single().isActive)
     }
 
     @Test
@@ -749,19 +742,13 @@ class LiveRecordingTest {
     }
 
     @Test
-    fun captionsHearNothingUntilTheNoticeHasFinishedAndSaveNothing() = runTest {
+    fun ephemeralCaptionsStartImmediatelyWithoutNoticeAndSaveNothing() = runTest {
         val phone = unrecorded()
         phone.recording.toggleCaptions(ID)
         runCurrent()
-        assertEquals(CaptionsUi.Telling, phone.captions)
+        assertEquals(CaptionsUi.On(recording = false, noticeGiven = false), phone.captions)
         assertEquals(RecordingUi.Off, phone.ui)
-        assertTrue(phone.captioner.captured.isEmpty())
-        assertEquals(1, phone.holds.held)
-
-        phone.injector.playbacks.single().finish()
-        runCurrent()
-        assertEquals(CaptionsUi.On(recording = false, noticeGiven = true), phone.captions)
-        assertEquals(RecordingUi.Off, phone.ui)
+        assertTrue(phone.injector.playbacks.isEmpty())
         assertEquals(1, phone.captioner.listeners)
         assertFalse(phone.listener.captioned.single().keeps)
         phone.captioner.hear(CallAudioChunk(ByteArray(640), 16_000))
@@ -795,7 +782,7 @@ class LiveRecordingTest {
     }
 
     @Test
-    fun captionsAreRefusedWhereTheRulesRefuseRecording() = runTest {
+    fun ephemeralCaptionsStayAllowedWhereRecordingIsOffByRegion() = runTest {
         val phone = unrecorded()
         phone.world.resolution = PlaceResolution.Certain(
             listOf(Place(PlaceId("sydney"), "Sydney", region = RegionCode("AU"))),
@@ -805,21 +792,20 @@ class LiveRecordingTest {
         runCurrent()
         phone.recording.toggleCaptions(ID)
         runCurrent()
-        val shown = phone.captions as CaptionsUi.Blocked
-        assertTrue(shown.reason is ConsentReason.RecordingOffRegion)
+        assertEquals(CaptionsUi.On(recording = false, noticeGiven = false), phone.captions)
         assertTrue(phone.injector.playbacks.isEmpty())
-        assertTrue(phone.captioner.captured.isEmpty())
+        assertTrue(phone.recorder.grants.isEmpty())
     }
 
     @Test
-    fun captionsAreRefusedOnAPhoneThatCannotSpeakTheNotice() = runTest {
+    fun ephemeralCaptionsWorkWithoutSpeakingANotice() = runTest {
         val phone = unrecorded()
         phone.world.phone.value = proven.copy(speak = emptySet())
         runCurrent()
         phone.recording.toggleCaptions(ID)
         runCurrent()
-        assertEquals(CaptionsUi.Blocked(ConsentReason.CannotSpeakNotice), phone.captions)
-        assertTrue(phone.captioner.captured.isEmpty())
+        assertEquals(CaptionsUi.On(recording = false, noticeGiven = false), phone.captions)
+        assertTrue(phone.injector.playbacks.isEmpty())
     }
 
     @Test
@@ -845,29 +831,26 @@ class LiveRecordingTest {
     }
 
     @Test
-    fun aCaptionNoticeThatFailsHearsNothingAndCanBeTriedAgain() = runTest {
+    fun ephemeralCaptionsCanBeToggledOffAndOnWithoutNotice() = runTest {
         val phone = unrecorded()
         phone.recording.toggleCaptions(ID)
         runCurrent()
-        phone.injector.playbacks.single().finish(InjectResult.Interrupted)
-        runCurrent()
-        assertEquals(CaptionsUi.NoticeFailed, phone.captions)
-        assertTrue(phone.captioner.captured.isEmpty())
+        assertEquals(CaptionsUi.On(recording = false, noticeGiven = false), phone.captions)
+        assertTrue(phone.injector.playbacks.isEmpty())
 
         phone.recording.toggleCaptions(ID)
         phone.recording.toggleCaptions(ID)
         runCurrent()
-        assertEquals(CaptionsUi.Telling, phone.captions)
-        assertEquals(2, phone.injector.playbacks.size)
+        assertEquals(CaptionsUi.On(recording = false, noticeGiven = false), phone.captions)
+        assertTrue(phone.injector.playbacks.isEmpty())
     }
 
     @Test
-    fun aHeldCallIsToldAgainBeforeCaptionsGoOn() = runTest {
+    fun aHeldCallResumesEphemeralCaptionsWhenActiveAgain() = runTest {
         val phone = unrecorded()
         phone.recording.toggleCaptions(ID)
         runCurrent()
-        phone.injector.playbacks.single().finish()
-        runCurrent()
+        assertEquals(CaptionsUi.On(recording = false, noticeGiven = false), phone.captions)
         phone.show(call(state = CallState.Holding))
         runCurrent()
         assertEquals(CaptionsUi.Waiting, phone.captions)
@@ -875,9 +858,9 @@ class LiveRecordingTest {
 
         phone.show(call())
         runCurrent()
-        assertEquals(CaptionsUi.Telling, phone.captions)
-        assertEquals(0, phone.captioner.listeners)
-        assertEquals(2, phone.injector.playbacks.size)
+        assertEquals(CaptionsUi.On(recording = false, noticeGiven = false), phone.captions)
+        assertEquals(1, phone.captioner.listeners)
+        assertTrue(phone.injector.playbacks.isEmpty())
     }
 
     @Test
@@ -885,8 +868,7 @@ class LiveRecordingTest {
         val phone = unrecorded()
         phone.recording.toggleCaptions(ID)
         runCurrent()
-        phone.injector.playbacks.single().finish()
-        runCurrent()
+        assertEquals(CaptionsUi.On(recording = false, noticeGiven = false), phone.captions)
 
         phone.recording.toggle(ID)
         runCurrent()
@@ -897,7 +879,7 @@ class LiveRecordingTest {
         assertEquals(CaptionsUi.Telling, phone.captions)
         assertTrue(phone.recorder.grants.isEmpty())
 
-        phone.injector.playbacks.last().finish()
+        phone.injector.playbacks.single().finish()
         runCurrent()
         assertEquals(RecordingUi.On(noticeGiven = true), phone.ui)
         assertEquals(CaptionsUi.On(recording = true, noticeGiven = true), phone.captions)
@@ -910,7 +892,7 @@ class LiveRecordingTest {
         assertEquals(CaptionsUi.Off, phone.captions)
         assertEquals(RecordingUi.Stopped(hadRecorded = true), phone.ui)
         assertEquals(0, phone.recorder.running)
-        assertEquals(2, phone.injector.playbacks.size)
+        assertEquals(1, phone.injector.playbacks.size)
     }
 
     @Test
@@ -953,23 +935,19 @@ class LiveRecordingTest {
     }
 
     @Test
-    fun captionsNeedOnlyToHearTheOtherPerson() = runTest {
+    fun captionsPauseWhenShizukuStopsRunning() = runTest {
         val phone = unrecorded()
         phone.world.phone.value = proven.copy(record = emptySet())
         runCurrent()
-        assertEquals(RecordingUi.Paused(RecordingPause.NotTested), phone.ui)
         phone.recording.toggleCaptions(ID)
         runCurrent()
-        phone.injector.playbacks.single().finish()
-        runCurrent()
-        assertEquals(CaptionsUi.On(recording = false, noticeGiven = true), phone.captions)
-        assertEquals(RecordingUi.Paused(RecordingPause.NotTested), phone.ui)
+        assertEquals(CaptionsUi.On(recording = false, noticeGiven = false), phone.captions)
         assertEquals(1, phone.captioner.listeners)
 
-        // No longer proven: nothing is heard.
-        phone.world.phone.value = proven.copy(record = emptySet(), hear = emptySet())
+        // Shizuku stops: nothing is heard.
+        phone.world.phone.value = PhoneAudioFacts(ShizukuState.NotRunning)
         runCurrent()
-        assertEquals(CaptionsUi.Paused(RecordingPause.NotTested), phone.captions)
+        assertEquals(CaptionsUi.Paused(RecordingPause.ShizukuNotRunning), phone.captions)
         assertEquals(0, phone.captioner.listeners)
     }
 
@@ -985,7 +963,7 @@ class LiveRecordingTest {
 
         phone.world.captionModel.value = true
         runCurrent()
-        assertEquals(CaptionsUi.Telling, phone.captions)
+        assertEquals(CaptionsUi.On(recording = false, noticeGiven = false), phone.captions)
     }
 
     @Test
@@ -993,8 +971,7 @@ class LiveRecordingTest {
         val phone = unrecorded()
         phone.recording.toggleCaptions(ID)
         runCurrent()
-        phone.injector.playbacks.single().finish()
-        runCurrent()
+        assertEquals(CaptionsUi.On(recording = false, noticeGiven = false), phone.captions)
 
         phone.listener.lose()
         runCurrent()
@@ -1003,6 +980,6 @@ class LiveRecordingTest {
         assertFalse(phone.listener.captioned.single().isActive)
         phone.recording.refresh()
         runCurrent()
-        assertEquals(1, phone.injector.playbacks.size)
+        assertTrue(phone.injector.playbacks.isEmpty())
     }
 }

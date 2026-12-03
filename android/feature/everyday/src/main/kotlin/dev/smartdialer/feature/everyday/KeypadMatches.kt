@@ -5,10 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.CallMade
+import androidx.compose.material.icons.automirrored.rounded.CallMissed
+import androidx.compose.material.icons.automirrored.rounded.CallReceived
 import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.CallMade
-import androidx.compose.material.icons.rounded.CallMissed
-import androidx.compose.material.icons.rounded.CallReceived
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,9 +64,9 @@ internal fun Matches(
                             }
                             val supporting = if (hit.name != null) "$tag · $formatted" else tag
                             val directionIcon = when (hit.kind) {
-                                CallKind.Outgoing -> Icons.Rounded.CallMade
-                                CallKind.Missed -> Icons.Rounded.CallMissed
-                                else -> Icons.Rounded.CallReceived
+                                CallKind.Outgoing -> Icons.AutoMirrored.Rounded.CallMade
+                                CallKind.Missed -> Icons.AutoMirrored.Rounded.CallMissed
+                                else -> Icons.AutoMirrored.Rounded.CallReceived
                             }
                             val tint = if (hit.kind == CallKind.Missed) scheme.error else scheme.onSurfaceVariant
                             ListRow(

@@ -69,7 +69,7 @@ fun DialerTopBar(
     val showBack = onBack != null && pane.role != PaneRole.Detail &&
         !(pane.role == PaneRole.List && pane.hasRail)
     val navigationIcon: @Composable () -> Unit = {
-        if (showBack && onBack != null) {
+        if (showBack) {
             IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
                 Icon(
                     Icons.AutoMirrored.Rounded.ArrowBack,

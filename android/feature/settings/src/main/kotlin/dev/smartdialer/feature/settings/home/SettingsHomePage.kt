@@ -67,7 +67,7 @@ internal fun SettingsHomePage(navigator: Navigator, modifier: Modifier) {
         large = true,
         saveFailed = saveFailed,
     ) {
-        if (needsDefaultDialer && callsGate != null) {
+        if (needsDefaultDialer) {
             CapabilityNotice(
                 FeatureId.Calls,
                 callsGate.state,
