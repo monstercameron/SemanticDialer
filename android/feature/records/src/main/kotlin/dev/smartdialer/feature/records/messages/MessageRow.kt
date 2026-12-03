@@ -13,6 +13,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.CellTower
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -113,21 +116,50 @@ internal fun MessageRow(
 }
 
 @Composable
-private fun OriginTag(origin: MessageOrigin) {
-    val label = stringResource(
-        when (origin) {
-            MessageOrigin.TakenHere -> R.string.records_messages_filter_taken
-            MessageOrigin.Screened -> R.string.records_messages_filter_screened
-            MessageOrigin.CarrierVoicemail -> R.string.records_messages_filter_voicemail
-        },
-    )
-    Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(8.dp)) {
-        Text(
-            label,
-            Modifier.padding(horizontal = 8.dp, vertical = 1.dp),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-            maxLines = 1,
+internal fun OriginTag(origin: MessageOrigin, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val (labelRes, icon, container, content) = when (origin) {
+        MessageOrigin.TakenHere -> Quad(
+            R.string.records_messages_filter_taken,
+            Icons.Rounded.PhoneAndroid,
+            colors.primaryContainer,
+            colors.onPrimaryContainer,
+        )
+
+        MessageOrigin.Screened -> Quad(
+            R.string.records_messages_filter_screened,
+            Icons.Rounded.Shield,
+            colors.secondaryContainer,
+            colors.onSecondaryContainer,
+        )
+
+        MessageOrigin.CarrierVoicemail -> Quad(
+            R.string.records_messages_filter_voicemail,
+            Icons.Rounded.CellTower,
+            colors.tertiaryContainer,
+            colors.onTertiaryContainer,
         )
     }
+    Surface(modifier = modifier, color = container, shape = RoundedCornerShape(8.dp)) {
+        Row(
+            Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                modifier = Modifier.size(13.dp),
+                tint = content,
+            )
+            Text(
+                stringResource(labelRes),
+                style = MaterialTheme.typography.labelSmall,
+                color = content,
+                maxLines = 1,
+            )
+        }
+    }
 }
+
+private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)

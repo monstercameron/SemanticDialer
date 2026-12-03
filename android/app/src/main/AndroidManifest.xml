@@ -44,6 +44,13 @@
         <intent>
             <action android:name="android.intent.action.DIAL" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.FETCH_VOICEMAIL" />
+            <data android:scheme="content" android:mimeType="vnd.android.cursor.item/voicemail" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SYNC_VOICEMAIL" />
+        </intent>
     </queries>
     <application
         android:name=".SmartDialerApp"

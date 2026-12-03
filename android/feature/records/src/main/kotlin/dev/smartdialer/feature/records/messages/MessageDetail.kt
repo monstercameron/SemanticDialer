@@ -154,6 +154,8 @@ private fun Sender(item: MessageItem) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+        Spacer(Modifier.height(8.dp))
+        OriginTag(item.message.origin)
     }
 }
 

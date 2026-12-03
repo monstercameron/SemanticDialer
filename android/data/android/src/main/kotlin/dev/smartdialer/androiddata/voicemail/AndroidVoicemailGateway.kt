@@ -2,6 +2,7 @@ package dev.smartdialer.androiddata.voicemail
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.ComponentName
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
@@ -118,11 +119,39 @@ internal class AndroidVoicemailGateway(private val context: Context) : Voicemail
         null
     }
 
-    override fun requestContent(rowId: Long, sourcePackage: String): Boolean =
-        send(Intent(VoicemailContract.ACTION_FETCH_VOICEMAIL, voicemailUri(rowId)).setPackage(sourcePackage))
+    override fun requestContent(rowId: Long, sourcePackage: String): Boolean {
+        val uri = ContentUris.withAppendedId(Voicemails.buildSourceUri(sourcePackage), rowId)
+        val base = Intent(VoicemailContract.ACTION_FETCH_VOICEMAIL)
+            .setDataAndType(uri, Voicemails.ITEM_TYPE)
+            .setPackage(sourcePackage)
+        return sendExplicitOrImplicit(base)
+    }
 
-    override fun requestSync(sourcePackage: String): Boolean =
-        send(Intent(VoicemailContract.ACTION_SYNC_VOICEMAIL).setPackage(sourcePackage))
+    override fun requestSync(sourcePackage: String): Boolean {
+        val base = Intent(VoicemailContract.ACTION_SYNC_VOICEMAIL).setPackage(sourcePackage)
+        return sendExplicitOrImplicit(base)
+    }
+
+    /**
+     * Resolves static manifest receivers (such as Google Fi's VoicemailDownloadReceiver) and sends
+     * explicit component broadcasts so Android 14+ background broadcast restrictions do not drop them.
+     */
+    private fun sendExplicitOrImplicit(base: Intent): Boolean {
+        val receivers = try {
+            context.packageManager.queryBroadcastReceivers(base, 0)
+        } catch (_: RuntimeException) {
+            emptyList()
+        }
+        if (receivers.isNotEmpty()) {
+            return receivers.map { info ->
+                val explicit = Intent(base)
+                    .setComponent(ComponentName(info.activityInfo.packageName, info.activityInfo.name))
+                    .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+                send(explicit)
+            }.any { it }
+        }
+        return send(base.addFlags(Intent.FLAG_RECEIVER_FOREGROUND))
+    }
 
     private fun send(request: Intent): Boolean = try {
         context.sendBroadcast(request)
