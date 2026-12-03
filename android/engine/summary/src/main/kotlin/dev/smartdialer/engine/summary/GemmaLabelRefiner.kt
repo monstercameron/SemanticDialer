@@ -10,7 +10,10 @@ import dev.smartdialer.domain.speech.EngineProblem
 import dev.smartdialer.domain.speech.LabelRefiner
 import dev.smartdialer.domain.speech.ModelCoordinator
 import dev.smartdialer.domain.speech.ModelSlot
-import dev.smartdialer.domain.speech.normalizeSummaryLabels
+import dev.smartdialer.domain.speech.RefinedLabels
+import dev.smartdialer.domain.speech.normalizeWithCustomLabels
+import dev.smartdialer.model.CustomLabel
+import dev.smartdialer.model.MAX_CUSTOM_LABELS
 import dev.smartdialer.model.SummaryLabel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -23,17 +26,25 @@ import kotlinx.coroutines.withContext
 internal const val REFINEMENT_CONTEXT_TOKENS = 2_048
 
 /** Max output tokens for a comma-separated list of label names. */
-private const val MAX_REFINEMENT_TOKENS = 32
+private const val MAX_REFINEMENT_TOKENS = 48
 
 private const val SUMMARY_START = "<<<SUMMARY>>>"
 private const val SUMMARY_END = "<<<END OF SUMMARY>>>"
 
 /** Builds the system/user prompt asking Gemma to refine triage labels for [summaryText]. */
-internal fun labelRefinementPrompt(summaryText: String): Prompt {
+internal fun labelRefinementPrompt(
+    summaryText: String,
+    customLabels: List<CustomLabel> = emptyList(),
+): Prompt {
     val safeSummary = summaryText
         .replace(SUMMARY_START, "")
         .replace(SUMMARY_END, "")
         .trim()
+    val customBlock = customLabels.take(MAX_CUSTOM_LABELS).joinToString("\n") { custom ->
+        val desc = custom.description.trim().ifEmpty { "user-defined category" }
+        "- ${custom.name}: $desc"
+    }
+    val customSection = if (customBlock.isNotEmpty()) "\n        $customBlock" else ""
     val instructions = """
         You classify a phone call or voicemail summary into triage labels for the user.
 
@@ -52,7 +63,7 @@ internal fun labelRefinementPrompt(summaryText: String): Prompt {
         - Finance: legitimate banking, billing, invoice, payment, insurance, or account matter (not a scam pitch).
         - Health: doctor, clinic, pharmacy, prescription, lab results, or medical care.
         - Delivery: package, courier, shipment, order pickup, or driver arrival.
-        - Personal: family, friend, social plans, or personal errand.
+        - Personal: family, friend, social plans, or personal errand.$customSection
         - Fyi: informational only, no action needed. Use Fyi ONLY when none of the labels above apply.
 
         Rules:
@@ -68,32 +79,44 @@ internal fun labelRefinementPrompt(summaryText: String): Prompt {
     return Prompt(instructions, message)
 }
 
-/** Parses Gemma's raw output into normalized [SummaryLabel]s, enforcing Spam exclusivity. */
-internal fun parseRefinedLabels(raw: String): Set<SummaryLabel> {
-    val parsed = linkedSetOf<SummaryLabel>()
+private fun normalizeToken(text: String): String = text
+    .trim()
+    .trim('*', '`', '-', '.', ':', '"', '\'')
+    .lowercase()
+    .replace(" ", "")
+    .replace("-", "")
+    .replace("_", "")
+
+/** Parses Gemma's raw output into normalized built-in + custom labels, enforcing Spam exclusivity. */
+internal fun parseRefinedLabels(
+    raw: String,
+    customLabels: List<CustomLabel> = emptyList(),
+): RefinedLabels {
+    val parsedBuiltIn = linkedSetOf<SummaryLabel>()
+    val parsedCustom = linkedSetOf<String>()
+    val customByKey = customLabels.take(MAX_CUSTOM_LABELS).associateBy { normalizeToken(it.name) }
     val tokens = raw.split(',', ';', '\n', '|', '/')
     for (token in tokens) {
-        val cleaned = token
-            .trim()
-            .trim('*', '`', '-', '.', ':', '"', '\'')
-            .lowercase()
-            .replace(" ", "")
-            .replace("-", "")
-            .replace("_", "")
+        val cleaned = normalizeToken(token)
         when (cleaned) {
-            "spam" -> parsed += SummaryLabel.Spam
-            "urgent" -> parsed += SummaryLabel.Urgent
-            "followup" -> parsed += SummaryLabel.FollowUp
-            "appointment" -> parsed += SummaryLabel.Appointment
-            "finance" -> parsed += SummaryLabel.Finance
-            "health" -> parsed += SummaryLabel.Health
-            "delivery" -> parsed += SummaryLabel.Delivery
-            "personal" -> parsed += SummaryLabel.Personal
-            "fyi" -> parsed += SummaryLabel.Fyi
+            "spam" -> parsedBuiltIn += SummaryLabel.Spam
+            "urgent" -> parsedBuiltIn += SummaryLabel.Urgent
+            "followup" -> parsedBuiltIn += SummaryLabel.FollowUp
+            "appointment" -> parsedBuiltIn += SummaryLabel.Appointment
+            "finance" -> parsedBuiltIn += SummaryLabel.Finance
+            "health" -> parsedBuiltIn += SummaryLabel.Health
+            "delivery" -> parsedBuiltIn += SummaryLabel.Delivery
+            "personal" -> parsedBuiltIn += SummaryLabel.Personal
+            "fyi" -> parsedBuiltIn += SummaryLabel.Fyi
+            else -> customByKey[cleaned]?.let { parsedCustom += it.id }
         }
     }
-    val normalized = normalizeSummaryLabels(parsed)
-    return normalized.ifEmpty { setOf(SummaryLabel.Fyi) }
+    val (normalizedBuiltIn, normalizedCustom) = normalizeWithCustomLabels(parsedBuiltIn, parsedCustom)
+    return if (normalizedBuiltIn.isEmpty() && normalizedCustom.isEmpty()) {
+        RefinedLabels(setOf(SummaryLabel.Fyi))
+    } else {
+        RefinedLabels(normalizedBuiltIn, normalizedCustom)
+    }
 }
 
 /**
@@ -107,12 +130,16 @@ class TextLabelRefiner(
 ) : LabelRefiner {
     override fun isInstalled(): Boolean = isInstalled.invoke()
 
-    override suspend fun refineLabels(summaryText: String): Set<SummaryLabel> = withContext(dispatcher) {
+    override suspend fun refineLabels(
+        summaryText: String,
+        customLabels: List<CustomLabel>,
+    ): RefinedLabels = withContext(dispatcher) {
         currentCoroutineContext().ensureActive()
         if (!isInstalled()) throw EngineException(EngineProblem.ModelMissing(slot.kind))
         val trimmed = summaryText.trim()
-        if (trimmed.isEmpty()) return@withContext setOf(SummaryLabel.Fyi)
-        val prompt = labelRefinementPrompt(trimmed)
+        if (trimmed.isEmpty()) return@withContext RefinedLabels(setOf(SummaryLabel.Fyi))
+        val activeCustom = customLabels.take(MAX_CUSTOM_LABELS)
+        val prompt = labelRefinementPrompt(trimmed, activeCustom)
         val raw = coordinator.use(slot) { model ->
             try {
                 model.generate(prompt.instructions, prompt.message, MAX_REFINEMENT_TOKENS)
@@ -127,6 +154,6 @@ class TextLabelRefiner(
                 throw EngineException(EngineProblem.Failed, NotEnoughMemory("Out of memory while refining labels.", full))
             }
         }
-        parseRefinedLabels(raw)
+        parseRefinedLabels(raw, activeCustom)
     }
 }

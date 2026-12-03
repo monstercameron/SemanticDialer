@@ -2,6 +2,7 @@
 
 package dev.smartdialer.domain.speech
 
+import dev.smartdialer.model.CustomLabel
 import dev.smartdialer.model.SummaryLabel
 
 /** Calibrated probabilities (0..1) returned by the decision model for each triage question. */
@@ -62,10 +63,39 @@ fun normalizeSummaryLabels(labels: Set<SummaryLabel>): Set<SummaryLabel> {
     return if (specific.isNotEmpty()) specific else if (SummaryLabel.Fyi in labels) setOf(SummaryLabel.Fyi) else emptySet()
 }
 
+/**
+ * Normalizes built-in + custom label sets together:
+ * - [SummaryLabel.Spam] suppresses every other built-in and custom label.
+ * - Any custom label suppresses [SummaryLabel.Fyi].
+ */
+fun normalizeWithCustomLabels(
+    labels: Set<SummaryLabel>,
+    customLabelIds: Set<String>,
+): Pair<Set<SummaryLabel>, Set<String>> {
+    if (SummaryLabel.Spam in labels) return setOf(SummaryLabel.Spam) to emptySet()
+    val cleanCustom = customLabelIds.filterTo(linkedSetOf()) { it.isNotBlank() }
+    val specific = labels.filterTo(linkedSetOf()) {
+        it != SummaryLabel.Spam && it != SummaryLabel.Fyi
+    }
+    return when {
+        cleanCustom.isNotEmpty() -> specific to cleanCustom
+        specific.isNotEmpty() -> specific to emptySet()
+        SummaryLabel.Fyi in labels -> setOf(SummaryLabel.Fyi) to emptySet()
+        else -> emptySet<SummaryLabel>() to emptySet()
+    }
+}
+
 /** Result of System-1 classification: provisional labels plus whether System-2 (Gemma) should refine them. */
 data class LabelDecision(
     val labels: Set<SummaryLabel>,
     val uncertain: Boolean = false,
+    val customLabelIds: Set<String> = emptySet(),
+)
+
+/** Result of System-2 (Gemma) refinement for built-in + custom labels. */
+data class RefinedLabels(
+    val labels: Set<SummaryLabel>,
+    val customLabelIds: Set<String> = emptySet(),
 )
 
 /**
@@ -75,11 +105,15 @@ data class LabelDecision(
  * Particularly cautious around the Spam gray zone (0.20..0.75) and borderline Urgent (0.35..0.80)
  * so fake-urgency scams are verified by Gemma before firing an Urgent notification.
  */
-fun isLabelDecisionUncertain(scores: DecisionScores): Boolean {
+fun isLabelDecisionUncertain(
+    scores: DecisionScores,
+    customScores: FloatArray = FloatArray(0),
+): Boolean {
     if (scores.spam in 0.20f..0.75f) return true
     if (scores.urgent in 0.35f..0.80f) return true
     val others = floatArrayOf(scores.followUp, scores.appointment, scores.finance, scores.health, scores.delivery, scores.personal)
-    return others.any { it in 0.40f..0.68f }
+    if (others.any { it in 0.40f..0.68f }) return true
+    return customScores.any { it in 0.40f..0.68f }
 }
 
 /** On-device System-1 decision model that labels a compact call or voicemail summary. */
@@ -90,14 +124,19 @@ interface SummaryClassifier {
     /** Classifies [summaryText] (summary points + to-dos) into calibrated [SummaryLabel]s. */
     suspend fun classify(summaryText: String): Set<SummaryLabel>
 
-    /** Classifies [summaryText] and reports whether the result should be deferred to System-2. */
-    suspend fun classifyWithConfidence(summaryText: String): LabelDecision =
-        LabelDecision(classify(summaryText), uncertain = false)
+    /** Classifies [summaryText] against built-in + [customLabels] and reports System-2 uncertainty. */
+    suspend fun classifyWithConfidence(
+        summaryText: String,
+        customLabels: List<CustomLabel> = emptyList(),
+    ): LabelDecision = LabelDecision(classify(summaryText), uncertain = false)
 }
 
 /** On-device System-2 refiner (Gemma) used when System-1 (Jev) is uncertain. */
 interface LabelRefiner {
     fun isInstalled(): Boolean
 
-    suspend fun refineLabels(summaryText: String): Set<SummaryLabel>
+    suspend fun refineLabels(
+        summaryText: String,
+        customLabels: List<CustomLabel> = emptyList(),
+    ): RefinedLabels
 }

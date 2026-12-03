@@ -16,7 +16,10 @@ import dev.smartdialer.domain.speech.ModelCoordinator
 import dev.smartdialer.domain.speech.ModelSlot
 import dev.smartdialer.domain.speech.SummaryClassifier
 import dev.smartdialer.domain.speech.isLabelDecisionUncertain
+import dev.smartdialer.domain.speech.normalizeWithCustomLabels
 import dev.smartdialer.domain.speech.resolveSummaryLabels
+import dev.smartdialer.model.CustomLabel
+import dev.smartdialer.model.MAX_CUSTOM_LABELS
 import dev.smartdialer.model.ModelKind
 import dev.smartdialer.model.SummaryLabel
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
@@ -145,13 +148,49 @@ internal class JevSummaryClassifier(
     override suspend fun classify(summaryText: String): Set<SummaryLabel> =
         classifyWithConfidence(summaryText).labels
 
-    override suspend fun classifyWithConfidence(summaryText: String): LabelDecision {
+    override suspend fun classifyWithConfidence(
+        summaryText: String,
+        customLabels: List<CustomLabel>,
+    ): LabelDecision {
         val cleaned = summaryText.trim()
         if (cleaned.isEmpty()) return LabelDecision(emptySet(), uncertain = false)
-        val scores = coordinator.use(slot) { session ->
-            val probs = session.score(cleaned, QUESTIONS, FALSE_CRITERIA, TRUE_CRITERIA)
-            if (probs.size < 8) throw EngineException(EngineProblem.Failed)
-            DecisionScores(
+        val activeCustom = customLabels.take(MAX_CUSTOM_LABELS)
+        val allQuestions = if (activeCustom.isEmpty()) {
+            QUESTIONS
+        } else {
+            QUESTIONS + activeCustom.map { custom ->
+                val hint = custom.description.trim()
+                if (hint.isNotEmpty()) {
+                    "Does this call or voicemail belong to the category '${custom.name}' ($hint)?"
+                } else {
+                    "Does this call or voicemail belong to the category '${custom.name}'?"
+                }
+            }
+        }
+        val allFalse = if (activeCustom.isEmpty()) {
+            FALSE_CRITERIA
+        } else {
+            FALSE_CRITERIA + activeCustom.map { custom ->
+                "No, this message is not about ${custom.name}."
+            }
+        }
+        val allTrue = if (activeCustom.isEmpty()) {
+            TRUE_CRITERIA
+        } else {
+            TRUE_CRITERIA + activeCustom.map { custom ->
+                val hint = custom.description.trim()
+                if (hint.isNotEmpty()) {
+                    "Yes, this message matches ${custom.name}: $hint."
+                } else {
+                    "Yes, this message matches ${custom.name}."
+                }
+            }
+        }
+        val expected = QUESTIONS.size + activeCustom.size
+        val (scores, customScores) = coordinator.use(slot) { session ->
+            val probs = session.score(cleaned, allQuestions, allFalse, allTrue)
+            if (probs.size < expected) throw EngineException(EngineProblem.Failed)
+            val builtIn = DecisionScores(
                 spam = probs[0],
                 urgent = probs[1],
                 followUp = probs[2],
@@ -161,14 +200,26 @@ internal class JevSummaryClassifier(
                 delivery = probs[6],
                 personal = probs[7],
             )
+            val custom = FloatArray(activeCustom.size) { i -> probs[QUESTIONS.size + i] }
+            builtIn to custom
         }
+        val builtInLabels = resolveSummaryLabels(scores, thresholds)
+        val matchedCustom = linkedSetOf<String>()
+        if (SummaryLabel.Spam !in builtInLabels) {
+            activeCustom.forEachIndexed { idx, label ->
+                if (customScores[idx] >= CUSTOM_LABEL_THRESHOLD) matchedCustom += label.id
+            }
+        }
+        val (normalizedBuiltIn, normalizedCustom) = normalizeWithCustomLabels(builtInLabels, matchedCustom)
         return LabelDecision(
-            labels = resolveSummaryLabels(scores, thresholds),
-            uncertain = isLabelDecisionUncertain(scores),
+            labels = normalizedBuiltIn,
+            uncertain = isLabelDecisionUncertain(scores, customScores),
+            customLabelIds = normalizedCustom,
         )
     }
 
     private companion object {
+        const val CUSTOM_LABEL_THRESHOLD = 0.65f
         val QUESTIONS = arrayOf(
             "Is this call or voicemail spam, telemarketing, a robocall, a scam, or an unsolicited sales pitch (such as tax relief, debt reduction, loan offers, extended warranties, or fake 'final notice' deadlines)?",
             "Does this message require genuine urgent or same-day attention (not artificial sales or scam urgency)?",

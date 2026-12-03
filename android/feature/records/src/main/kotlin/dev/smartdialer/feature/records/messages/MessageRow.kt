@@ -47,6 +47,7 @@ import dev.smartdialer.feature.records.common.RowFormats
 import dev.smartdialer.feature.records.common.SummaryLabelPills
 import dev.smartdialer.feature.records.common.label
 import dev.smartdialer.feature.records.common.segmentShape
+import dev.smartdialer.model.CustomLabel
 import dev.smartdialer.model.MessageOrigin
 import dev.smartdialer.model.SummaryLabel
 import dev.smartdialer.ui.components.Avatar
@@ -61,6 +62,8 @@ internal fun MessageRow(
     formats: RowFormats,
     modifier: Modifier = Modifier,
     labels: Set<SummaryLabel> = emptySet(),
+    customLabels: List<CustomLabel> = emptyList(),
+    customLabelIds: Set<String> = emptySet(),
     selecting: Boolean = false,
     selected: Boolean = false,
     onLongClick: () -> Unit = {},
@@ -134,7 +137,12 @@ internal fun MessageRow(
                         OriginTag(message.origin)
                     }
                     if (labels.isNotEmpty()) {
-                        SummaryLabelPills(labels, Modifier.padding(top = 4.dp))
+                        SummaryLabelPills(
+                        labels = labels,
+                        modifier = Modifier.padding(top = 4.dp),
+                        customLabels = customLabels,
+                        customLabelIds = customLabelIds,
+                    )
                     }
                 }
                 // The row's state says the same in words.

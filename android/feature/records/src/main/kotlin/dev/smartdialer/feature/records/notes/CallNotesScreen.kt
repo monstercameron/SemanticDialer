@@ -39,6 +39,7 @@ import dev.smartdialer.feature.records.common.PrivateCopies
 import dev.smartdialer.feature.records.common.ReadableList
 import dev.smartdialer.feature.records.common.SampleLabel
 import dev.smartdialer.feature.records.common.StatusLine
+import dev.smartdialer.feature.records.common.ManageCustomLabelsDialog
 import dev.smartdialer.feature.records.common.SummaryLabelEditorDialog
 import dev.smartdialer.feature.records.common.SummaryLabelPills
 import dev.smartdialer.feature.records.common.UndoBar
@@ -125,20 +126,39 @@ private fun NotesPane(
             val summaryLabels = LocalSummaryLabels.current
             if (page != null && summaryLabels != null) {
                 val labels = summaryLabels.callLabels.collectAsStateWithLifecycle().value[page.call].orEmpty()
+                val customLabels = summaryLabels.customLabels.collectAsStateWithLifecycle().value
+                val customIds = summaryLabels.callCustomLabels.collectAsStateWithLifecycle().value[page.call].orEmpty()
                 var editingLabels by remember(page.call) { mutableStateOf(false) }
+                var managingLabels by remember(page.call) { mutableStateOf(false) }
                 SummaryLabelPills(
                     labels = labels,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    customLabels = customLabels,
+                    customLabelIds = customIds,
                     onEdit = { editingLabels = true },
                 )
                 if (editingLabels) {
                     SummaryLabelEditorDialog(
                         current = labels,
-                        onSave = {
-                            summaryLabels.setCallLabels(page.call, it)
+                        currentCustomIds = customIds,
+                        customLabels = customLabels,
+                        onSave = { builtIn, custom ->
+                            summaryLabels.setCallLabels(page.call, builtIn, custom)
                             editingLabels = false
                         },
+                        onManageCustomLabels = {
+                            editingLabels = false
+                            managingLabels = true
+                        },
                         onDismiss = { editingLabels = false },
+                    )
+                }
+                if (managingLabels) {
+                    ManageCustomLabelsDialog(
+                        customLabels = customLabels,
+                        onAdd = summaryLabels::addCustomLabel,
+                        onRemove = summaryLabels::removeCustomLabel,
+                        onDismiss = { managingLabels = false },
                     )
                 }
             }

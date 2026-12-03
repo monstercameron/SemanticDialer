@@ -122,6 +122,8 @@ internal class AfterCallWork(
     private val labelRefiner: (() -> LabelRefiner)? = null,
     /** Persistent store for summary labels updated by System-2 refinement. */
     private val summaryLabelStore: SummaryLabelStore? = null,
+    /** Persistent user-defined custom labels passed to System-2 refinement. */
+    private val customLabelStore: CustomLabelStore? = null,
     private val notifyUrgentCall: (CallId, String) -> Unit = { _, _ -> },
     private val notifyUrgentMessage: (MessageId, String) -> Unit = { _, _ -> },
 ) {
@@ -610,12 +612,19 @@ internal class AfterCallWork(
         }
         current.value = WorkProgress(job.call, WorkStage.RefineLabels)
         begun(job)
-        val refined = refiner.refineLabels(summaryText)
+        val activeCustom = customLabelStore?.labels?.value.orEmpty()
+        val refined = refiner.refineLabels(summaryText, activeCustom)
         val latest = targetStore.entries.value[storeKey]
         if (latest?.manual != true) {
-            val hash = latest?.summaryHash.orEmpty().ifEmpty { summaryTextHash(summaryText) }
-            val shouldNotify = SummaryLabel.Urgent in refined && latest?.urgentNotified != true
-            targetStore.saveGenerated(storeKey, refined, hash, urgentNotified = shouldNotify)
+            val hash = latest?.summaryHash.orEmpty().ifEmpty { summaryTextHash(summaryText, activeCustom) }
+            val shouldNotify = SummaryLabel.Urgent in refined.labels && latest?.urgentNotified != true
+            targetStore.saveGenerated(
+                key = storeKey,
+                labels = refined.labels,
+                summaryHash = hash,
+                urgentNotified = shouldNotify,
+                customLabelIds = refined.customLabelIds,
+            )
             if (shouldNotify) {
                 when {
                     msgId != null -> notifyUrgentMessage(msgId, headline)

@@ -348,6 +348,22 @@
     <string name="records_label_dialog_title">Editar etiquetas</string>
     <string name="records_label_save">Guardar</string>
     <string name="records_label_cancel">Cancelar</string>
+    <string name="records_label_done">Listo</string>
+    <string name="records_label_manage_chip">+ Etiquetas</string>
+    <!-- %1$d es el número actual de etiquetas personalizadas, %2$d es el límite del modelo. -->
+    <string name="records_label_manage_title">Etiquetas personalizadas (%1$d/%2$d)</string>
+    <!-- %1$d es el límite del modelo. -->
+    <string name="records_label_manage_subtitle">Se admiten hasta %1$d etiquetas personalizadas para mantenerse dentro de la capacidad del modelo local.</string>
+    <!-- %1$d es el límite del modelo. -->
+    <string name="records_label_manage_full">Capacidad del modelo alcanzada (%1$d/%1$d). Elimina una etiqueta personalizada para agregar otra.</string>
+    <string name="records_label_custom_name">Nombre de la etiqueta</string>
+    <string name="records_label_custom_description">Qué incluye (opcional)</string>
+    <string name="records_label_custom_description_hint">p. ej. reclutadores, entrevistas, clientes</string>
+    <string name="records_label_custom_add_button">Agregar</string>
+    <string name="records_label_custom_duplicate">Esa etiqueta ya existe o coincide con una integrada.</string>
+    <string name="records_label_custom_delete_description">Eliminar etiqueta personalizada</string>
+    <!-- %1$d es el número actual de etiquetas personalizadas, %2$d es el límite del modelo. -->
+    <string name="records_label_manage_button">Administrar etiquetas (%1$d/%2$d)</string>
     <plurals name="records_messages_selected_count">
         <item quantity="one">%1$d seleccionado</item>
         <item quantity="many">%1$d seleccionados</item>

@@ -41,6 +41,7 @@ import dev.smartdialer.feature.records.common.RowFormats
 import dev.smartdialer.feature.records.common.SummaryLabelPills
 import dev.smartdialer.feature.records.common.label
 import dev.smartdialer.feature.records.common.segmentShape
+import dev.smartdialer.model.CustomLabel
 import dev.smartdialer.model.SummaryLabel
 import dev.smartdialer.ui.components.Avatar
 
@@ -72,6 +73,8 @@ internal fun RecordingRowItem(
     selecting: Boolean = false,
     selected: Boolean = false,
     labels: Set<SummaryLabel> = emptySet(),
+    customLabels: List<CustomLabel> = emptyList(),
+    customLabelIds: Set<String> = emptySet(),
     showKindTag: Boolean = false,
     onLongClick: () -> Unit = {},
     onClick: () -> Unit,
@@ -168,7 +171,12 @@ internal fun RecordingRowItem(
                     }
                 }
                 if (labels.isNotEmpty()) {
-                    SummaryLabelPills(labels, Modifier.padding(top = 4.dp))
+                    SummaryLabelPills(
+                    labels = labels,
+                    modifier = Modifier.padding(top = 4.dp),
+                    customLabels = customLabels,
+                    customLabelIds = customLabelIds,
+                )
                 }
                 val line = row.line
                 if (!line.isNullOrEmpty()) {

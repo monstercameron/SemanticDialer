@@ -345,6 +345,22 @@
     <string name="records_label_dialog_title">Edit labels</string>
     <string name="records_label_save">Save</string>
     <string name="records_label_cancel">Cancel</string>
+    <string name="records_label_done">Done</string>
+    <string name="records_label_manage_chip">+ Labels</string>
+    <!-- %1$d is current custom label count, %2$d is the model capacity cap. -->
+    <string name="records_label_manage_title">Custom labels (%1$d/%2$d)</string>
+    <!-- %1$d is the model capacity cap. -->
+    <string name="records_label_manage_subtitle">Up to %1$d custom labels are supported to stay within on-device model capacity.</string>
+    <!-- %1$d is the model capacity cap. -->
+    <string name="records_label_manage_full">Model capacity reached (%1$d/%1$d). Delete a custom label to add another.</string>
+    <string name="records_label_custom_name">Label name</string>
+    <string name="records_label_custom_description">What it matches (optional)</string>
+    <string name="records_label_custom_description_hint">e.g. recruiters, job interviews, clients</string>
+    <string name="records_label_custom_add_button">Add</string>
+    <string name="records_label_custom_duplicate">That label already exists or matches a built-in label.</string>
+    <string name="records_label_custom_delete_description">Delete custom label</string>
+    <!-- %1$d is current custom label count, %2$d is the model capacity cap. -->
+    <string name="records_label_manage_button">Manage custom labels (%1$d/%2$d)</string>
     <plurals name="records_messages_selected_count">
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>

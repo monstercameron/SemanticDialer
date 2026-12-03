@@ -163,7 +163,10 @@ class SummaryLabelerTest {
         val uncertainClassifier = object : SummaryClassifier {
             override fun isInstalled() = true
             override suspend fun classify(summaryText: String): Set<SummaryLabel> = setOf(SummaryLabel.Urgent)
-            override suspend fun classifyWithConfidence(summaryText: String): LabelDecision =
+            override suspend fun classifyWithConfidence(
+                summaryText: String,
+                customLabels: List<dev.smartdialer.model.CustomLabel>,
+            ): LabelDecision =
                 LabelDecision(labels = setOf(SummaryLabel.Urgent, SummaryLabel.FollowUp), uncertain = true)
         }
 
@@ -196,5 +199,32 @@ class SummaryLabelerTest {
         assertEquals(listOf(SummaryLabelStore.messageKey(scamMsg)), queuedRefinements)
         assertTrue(urgentMessages.isEmpty())
         assertTrue(store.findMessage(scamMsg)?.urgentNotified == false)
+    }
+
+    @Test
+    fun customLabelStoreEnforcesModelCapacityAndRejectsDuplicates() {
+        val file = MemoryFile()
+        val customStore = CustomLabelStore(file)
+
+        // Built-in names and blanks are rejected.
+        assertTrue(!customStore.add(""))
+        assertTrue(!customStore.add("Spam"))
+        assertTrue(!customStore.add("Follow-up"))
+
+        // Add up to MAX_CUSTOM_LABELS (6).
+        for (i in 1..dev.smartdialer.model.MAX_CUSTOM_LABELS) {
+            assertTrue(customStore.add("Topic $i", "desc $i"))
+        }
+        // Duplicate and over-capacity additions are rejected.
+        assertTrue(!customStore.add("topic 1"))
+        assertTrue(!customStore.add("Overflow"))
+        assertEquals(dev.smartdialer.model.MAX_CUSTOM_LABELS, customStore.labels.value.size)
+
+        // Survives reload and deleting frees a slot.
+        val reloaded = CustomLabelStore(file)
+        assertEquals(dev.smartdialer.model.MAX_CUSTOM_LABELS, reloaded.labels.value.size)
+        reloaded.remove(reloaded.labels.value.first().id)
+        assertTrue(reloaded.add("Work", "recruiters and clients"))
+        assertEquals(dev.smartdialer.model.MAX_CUSTOM_LABELS, reloaded.labels.value.size)
     }
 }

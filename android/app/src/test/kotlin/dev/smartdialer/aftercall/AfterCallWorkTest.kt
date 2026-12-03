@@ -918,11 +918,16 @@ class AfterCallWorkTest {
         val urgentNotified = mutableListOf<MessageId>()
         val fakeRefiner = object : dev.smartdialer.domain.speech.LabelRefiner {
             override fun isInstalled() = true
-            override suspend fun refineLabels(summaryText: String): Set<dev.smartdialer.model.SummaryLabel> =
+            override suspend fun refineLabels(
+                summaryText: String,
+                customLabels: List<dev.smartdialer.model.CustomLabel>,
+            ): dev.smartdialer.domain.speech.RefinedLabels =
                 if ("tax relief" in summaryText.lowercase()) {
-                    setOf(dev.smartdialer.model.SummaryLabel.Spam)
+                    dev.smartdialer.domain.speech.RefinedLabels(setOf(dev.smartdialer.model.SummaryLabel.Spam))
                 } else {
-                    setOf(dev.smartdialer.model.SummaryLabel.Urgent, dev.smartdialer.model.SummaryLabel.FollowUp)
+                    dev.smartdialer.domain.speech.RefinedLabels(
+                        setOf(dev.smartdialer.model.SummaryLabel.Urgent, dev.smartdialer.model.SummaryLabel.FollowUp),
+                    )
                 }
         }
 

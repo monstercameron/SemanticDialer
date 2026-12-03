@@ -45,6 +45,7 @@ import dev.smartdialer.feature.records.common.FeatureNotice
 import dev.smartdialer.feature.records.common.Footnote
 import dev.smartdialer.feature.records.common.Load
 import dev.smartdialer.feature.records.common.LoadingRow
+import dev.smartdialer.feature.records.common.ManageCustomLabelsDialog
 import dev.smartdialer.feature.records.common.OnPageHidden
 import dev.smartdialer.feature.records.common.PageOptions
 import dev.smartdialer.feature.records.common.ReadableList
@@ -70,6 +71,7 @@ import dev.smartdialer.feature.records.recordings.RecordingRow
 import dev.smartdialer.feature.records.recordings.RecordingRowItem
 import dev.smartdialer.feature.records.recordings.RecordingsViewModel
 import dev.smartdialer.model.CallId
+import dev.smartdialer.model.CustomLabel
 import dev.smartdialer.model.MessageId
 import dev.smartdialer.model.MessageOrigin
 import dev.smartdialer.model.SummaryLabel
@@ -174,12 +176,19 @@ private fun UnifiedRecordsScreen(
     val summaryLabels = LocalSummaryLabels.current
     val labelsByMessage = summaryLabels?.messageLabels?.collectAsStateWithLifecycle()?.value ?: emptyMap()
     val labelsByCall = summaryLabels?.callLabels?.collectAsStateWithLifecycle()?.value ?: emptyMap()
+    val customLabels = summaryLabels?.customLabels?.collectAsStateWithLifecycle()?.value ?: emptyList()
+    val customByMessage = summaryLabels?.messageCustomLabels?.collectAsStateWithLifecycle()?.value ?: emptyMap()
+    val customByCall = summaryLabels?.callCustomLabels?.collectAsStateWithLifecycle()?.value ?: emptyMap()
 
     var query by rememberSaveable { mutableStateOf("") }
     var kindFilter by rememberSaveable { mutableStateOf(initialKind) }
     var labelFilter by rememberSaveable { mutableStateOf<SummaryLabel?>(null) }
+    var customLabelFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    var managingLabels by rememberSaveable { mutableStateOf(false) }
     val selectedState = rememberSaveable { mutableStateOf(emptyList<String>()) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+
+    val activeCustomFilter = customLabelFilter?.takeIf { id -> customLabels.any { it.id == id } }
 
     LaunchedEffect(recordingsModel, query) { recordingsModel.search(query) }
     OnPageHidden(messagesModel, messagesModel::hidden)
@@ -200,7 +209,11 @@ private fun UnifiedRecordsScreen(
                 }
             }
             .filter { item ->
-                labelFilter == null || labelFilter in labelsByMessage[item.message.id].orEmpty()
+                when {
+                    labelFilter != null -> labelFilter in labelsByMessage[item.message.id].orEmpty()
+                    activeCustomFilter != null -> activeCustomFilter in customByMessage[item.message.id].orEmpty()
+                    else -> true
+                }
             }
             .filter { item ->
                 if (trimmedQuery.isEmpty()) {
@@ -220,7 +233,11 @@ private fun UnifiedRecordsScreen(
     val recordingEntries = if (includeRecordings) {
         (recState.load as? Load.Ready)?.value.orEmpty()
             .filter { row ->
-                labelFilter == null || labelFilter in labelsByCall[row.call].orEmpty()
+                when {
+                    labelFilter != null -> labelFilter in labelsByCall[row.call].orEmpty()
+                    activeCustomFilter != null -> activeCustomFilter in customByCall[row.call].orEmpty()
+                    else -> true
+                }
             }
             .map(UnifiedEntry::Recording)
     } else {
@@ -312,6 +329,10 @@ private fun UnifiedRecordsScreen(
                         selected = labelFilter,
                         onSelect = { labelFilter = it },
                         modifier = Modifier.padding(bottom = 12.dp),
+                        customLabels = customLabels,
+                        selectedCustomId = activeCustomFilter,
+                        onSelectCustom = { customLabelFilter = it },
+                        onManageLabels = { managingLabels = true },
                     )
                 }
             }
@@ -333,11 +354,14 @@ private fun UnifiedRecordsScreen(
                 loading = loading,
                 failed = failed,
                 items = combined,
-                searching = trimmedQuery.isNotEmpty() || labelFilter != null,
+                searching = trimmedQuery.isNotEmpty() || labelFilter != null || activeCustomFilter != null,
                 query = recState.query,
                 formats = formats,
                 labelsByMessage = labelsByMessage,
                 labelsByCall = labelsByCall,
+                customLabels = customLabels,
+                customByMessage = customByMessage,
+                customByCall = customByCall,
                 selecting = selecting,
                 selected = activeSelected.toSet(),
                 onToggleSelect = ::toggleSelect,
@@ -426,6 +450,15 @@ private fun UnifiedRecordsScreen(
             },
         )
     }
+
+    if (managingLabels && summaryLabels != null) {
+        ManageCustomLabelsDialog(
+            customLabels = customLabels,
+            onAdd = summaryLabels::addCustomLabel,
+            onRemove = summaryLabels::removeCustomLabel,
+            onDismiss = { managingLabels = false },
+        )
+    }
 }
 
 private fun LazyListScope.unifiedItems(
@@ -437,6 +470,9 @@ private fun LazyListScope.unifiedItems(
     formats: RowFormats,
     labelsByMessage: Map<MessageId, Set<SummaryLabel>>,
     labelsByCall: Map<CallId, Set<SummaryLabel>>,
+    customLabels: List<CustomLabel>,
+    customByMessage: Map<MessageId, Set<String>>,
+    customByCall: Map<CallId, Set<String>>,
     selecting: Boolean,
     selected: Set<String>,
     onToggleSelect: (String) -> Unit,
@@ -466,6 +502,8 @@ private fun LazyListScope.unifiedItems(
                     formats = formats,
                     modifier = Modifier.segmentGap(index, items.size),
                     labels = labelsByMessage[entry.item.message.id].orEmpty(),
+                    customLabels = customLabels,
+                    customLabelIds = customByMessage[entry.item.message.id].orEmpty(),
                     selecting = selecting,
                     selected = isSelected,
                     onLongClick = { onToggleSelect(entry.key) },
@@ -487,6 +525,8 @@ private fun LazyListScope.unifiedItems(
                     selecting = selecting,
                     selected = isSelected,
                     labels = labelsByCall[entry.row.call].orEmpty(),
+                    customLabels = customLabels,
+                    customLabelIds = customByCall[entry.row.call].orEmpty(),
                     showKindTag = true,
                     onLongClick = { onToggleSelect(entry.key) },
                 ) {

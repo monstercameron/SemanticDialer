@@ -9,6 +9,7 @@ import android.util.Log
 import dev.smartdialer.aftercall.AfterCallKeepAlive
 import dev.smartdialer.aftercall.AfterCallWork
 import dev.smartdialer.aftercall.ChargingMonitor
+import dev.smartdialer.aftercall.CustomLabelStore
 import dev.smartdialer.aftercall.DiskJobFile
 import dev.smartdialer.aftercall.JobStore
 import dev.smartdialer.aftercall.SummaryLabelStore
@@ -118,6 +119,7 @@ private const val TAG = "SmartDialerRecording"
 private const val JOBS_FILE = "after-call-work.txt"
 private const val VOICEMAIL_SUMMARIES_FILE = "voicemail-summaries.txt"
 private const val SUMMARY_LABELS_FILE = "summary-labels.txt"
+private const val CUSTOM_LABELS_FILE = "custom-labels.txt"
 private const val AUTO_QUEUE_VOICEMAILS = 15
 private const val LABEL_RECENT_CALLS = 60
 private const val UNAVAILABLE_TRANSCRIPT = "Transcript not available"
@@ -268,6 +270,10 @@ internal class RecordingHub(private val parts: RecordingParts) {
         SummaryLabelStore(DiskJobFile(File(app.noBackupFilesDir, SUMMARY_LABELS_FILE)))
     }
 
+    private val customLabelStore by lazy {
+        CustomLabelStore(DiskJobFile(File(app.noBackupFilesDir, CUSTOM_LABELS_FILE)))
+    }
+
     private val labeler: SummaryLabeler by lazy {
         SummaryLabeler(
             store = summaryLabelStore,
@@ -279,6 +285,7 @@ internal class RecordingHub(private val parts: RecordingParts) {
             notifyUrgentMessage = { id, headline -> announceUrgentMessage(app, id, headline) },
             scope = parts.processScope,
             queueRefinement = { afterCall.queueLabelRefinement(it) },
+            customLabelStore = customLabelStore,
         )
     }
 
@@ -319,6 +326,7 @@ internal class RecordingHub(private val parts: RecordingParts) {
             voicemailSummaries = voicemailSummaryStore,
             labelRefiner = { labelRefiner },
             summaryLabelStore = summaryLabelStore,
+            customLabelStore = customLabelStore,
             notifyUrgentCall = { id, headline -> announceUrgentCall(app, id, headline) },
             notifyUrgentMessage = { id, headline -> announceUrgentMessage(app, id, headline) },
         )

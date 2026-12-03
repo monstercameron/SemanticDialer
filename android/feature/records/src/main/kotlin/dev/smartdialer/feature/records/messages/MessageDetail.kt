@@ -48,6 +48,7 @@ import dev.smartdialer.feature.records.common.Footnote
 import dev.smartdialer.feature.records.common.Notice
 import dev.smartdialer.feature.records.common.SectionTitle
 import dev.smartdialer.feature.records.common.StatusLine
+import dev.smartdialer.feature.records.common.ManageCustomLabelsDialog
 import dev.smartdialer.feature.records.common.SummaryLabelEditorDialog
 import dev.smartdialer.feature.records.common.SummaryLabelPills
 import dev.smartdialer.feature.records.common.label
@@ -74,7 +75,10 @@ internal fun MessageDetail(shown: Shown.One, viewModel: MessageViewModel, notice
     val who = shown.item.who
     val summaryLabels = LocalSummaryLabels.current
     val labels = summaryLabels?.messageLabels?.collectAsStateWithLifecycle()?.value?.get(message.id).orEmpty()
+    val customLabels = summaryLabels?.customLabels?.collectAsStateWithLifecycle()?.value.orEmpty()
+    val customIds = summaryLabels?.messageCustomLabels?.collectAsStateWithLifecycle()?.value?.get(message.id).orEmpty()
     var editingLabels by remember(message.id) { mutableStateOf(false) }
+    var managingLabels by remember(message.id) { mutableStateOf(false) }
 
     Column(Modifier.fillMaxWidth()) {
         Sender(shown.item)
@@ -82,6 +86,8 @@ internal fun MessageDetail(shown: Shown.One, viewModel: MessageViewModel, notice
             SummaryLabelPills(
                 labels = labels,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                customLabels = customLabels,
+                customLabelIds = customIds,
                 onEdit = { editingLabels = true },
             )
         }
@@ -146,11 +152,25 @@ internal fun MessageDetail(shown: Shown.One, viewModel: MessageViewModel, notice
     if (editingLabels && summaryLabels != null) {
         SummaryLabelEditorDialog(
             current = labels,
-            onSave = {
-                summaryLabels.setMessageLabels(message.id, it)
+            currentCustomIds = customIds,
+            customLabels = customLabels,
+            onSave = { builtIn, custom ->
+                summaryLabels.setMessageLabels(message.id, builtIn, custom)
                 editingLabels = false
             },
+            onManageCustomLabels = {
+                editingLabels = false
+                managingLabels = true
+            },
             onDismiss = { editingLabels = false },
+        )
+    }
+    if (managingLabels && summaryLabels != null) {
+        ManageCustomLabelsDialog(
+            customLabels = customLabels,
+            onAdd = summaryLabels::addCustomLabel,
+            onRemove = summaryLabels::removeCustomLabel,
+            onDismiss = { managingLabels = false },
         )
     }
 }
