@@ -73,7 +73,6 @@ function AnswerControls({ go, style, name }) {
       <div className="actions-row">
         <Button icon="support_agent" onClick={() => go('screening')}>Screen</Button>
         <Button icon="voicemail" onClick={() => go('message')}>Take message</Button>
-        <Button icon="chat" onClick={() => go('ended')}>Reply</Button>
       </div>
       {style === 'tap' ? (
         <div className="tap-answer">
@@ -117,7 +116,7 @@ export function IncomingCard({ go, opts }) {
   )
 }
 
-const SCREEN_REPLIES = ['Who is this?', 'Is it urgent?', 'I’ll call you back', 'Please leave a message']
+const SCREEN_REPLIES = ['Leave it at the front door', 'Can you wait two minutes?', 'Who is this?', 'Please leave a message']
 const SCREENED = '(707) 555-0190'
 
 // The assistant's opening gives the recording notice; recording starts after it if they stay.
@@ -125,6 +124,7 @@ export function Screening({ go }) {
   const { setPerson } = useContext(PortraitContext)
   const rec = useRecording(SCREENED, { assistant: true })
   const [replies, setReplies] = useState([])
+  const [customReply, setCustomReply] = useState('')
   const paused = rec.settings.canSpeak === false
   const refused = !paused && !rec.allowed
   const started = rec.consented
@@ -136,6 +136,12 @@ export function Screening({ go }) {
     { who: 'them', text: 'I’m outside with a delivery, where should I leave it?' },
     ...replies.map((text) => ({ who: 'me', text })),
   ]
+  const sendCustom = (e) => {
+    e.preventDefault()
+    if (!customReply.trim()) return
+    setReplies([...replies, customReply.trim()])
+    setCustomReply('')
+  }
   const leave = (page) => () => { setPerson(SCREENED); go(page) }
   const hangUp = () => { rec.end(); leave('ended')() }
   const ring = <Button icon="ring_volume" kind="filled" onClick={leave('incoming')}>Ring normally</Button>
@@ -146,7 +152,7 @@ export function Screening({ go }) {
         <div>
           <b>{SCREENED}</b>
           <span>
-            <Icon name="support_agent" size={16} /> Screening · {paused ? 'Paused' : rec.recording ? '0:14 · Recording' : '0:14'}
+            <Icon name="support_agent" size={16} /> Screening · {paused ? 'Paused' : rec.recording ? '0:14 · Recording (stitches on answer)' : '0:14'}
           </span>
         </div>
       </header>
@@ -173,7 +179,7 @@ export function Screening({ go }) {
         {started && (
           <>
             <Bubbles lines={lines} />
-            <Loading label="Listening" />
+            <Loading label="Listening · Jev-Style-2B ranking replies" />
           </>
         )}
       </div>
@@ -183,6 +189,12 @@ export function Screening({ go }) {
         ))}
         <button type="button" className="chip" onClick={() => go('blocking')}>Report spam</button>
       </div>
+      {started && (
+        <form className="speak-bar" onSubmit={sendCustom}>
+          <input aria-label="Ask a custom follow-up" placeholder="Type a custom follow-up (Android TTS)…" value={customReply} onChange={(e) => setCustomReply(e.target.value)} />
+          <button type="submit" aria-label="Speak"><Icon name="record_voice_over" fill /></button>
+        </form>
+      )}
       <div className="tap-answer">
         <Button icon="call_end" kind="end" onClick={hangUp}>Hang up</Button>
         <Button icon="call" kind="call" onClick={leave('incall')}>Answer</Button>

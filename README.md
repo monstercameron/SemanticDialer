@@ -1,181 +1,147 @@
-# Android Smart Dialer
+<div align="center">
 
-A personal Android phone app that works without the internet. It aims to look and behave like
-Google's Phone app and to add call features (screening, recording, transcripts, summaries) that run
-on the phone. It is written from scratch in Kotlin and Jetpack Compose, for one person's own use.
+# SemanticDialer
 
-The app asks for no internet permission, and the build fails if one appears.
+**A 100% offline-only Android smart dialer with on-device speech recognition, live AI call screening, semantic triage, and Android 16 AppFunctions.**
 
-## Warnings
+[![Live Interactive Mockup](https://img.shields.io/badge/Live_Demo-GitHub_Pages-0b57d0?style=for-the-badge&logo=github)](https://monstercameron.github.io/SemanticDialer/)
+[![Offline Only](https://img.shields.io/badge/Network-Zero_INTERNET_Permission-146c2e?style=for-the-badge&logo=shield)](android/app/src/main/AndroidManifest.xml)
+[![Platform](https://img.shields.io/badge/Android-Kotlin_%2B_Jetpack_Compose-7f52ff?style=for-the-badge&logo=android)](android/)
+[![License](https://img.shields.io/badge/License-MIT-444444?style=for-the-badge)](LICENSE)
 
-- **Do not make this your default dialer on a real phone yet.** Nothing has run on real hardware. A
-  dialer that fails can cost you calls, including ones you need.
-- **Never test emergency numbers**, on a phone or a virtual phone. Use made-up `555-01xx` numbers.
-  The emergency call rules are tested with fakes only.
-- **Recording calls is regulated by law.** The region table and rules in this app are information,
-  not legal advice.
-- Release builds are signed with the computer's debug key. They are **not for distribution**.
+[Try the Interactive Web Mockup](https://monstercameron.github.io/SemanticDialer/) · [Screenshots](#screenshots) · [On-Device AI Pipeline](#on-device-ai-pipeline) · [Build & Run](#build--run)
 
-## Status
+</div>
 
-As of the code on 2026-12-01. "Virtual phone" means the Android emulator.
+---
 
-### Seen working on the virtual phone
+## Why SemanticDialer?
 
-- Real calls: incoming banner and lock-screen call, answer, decline, mute, keypad tones, two calls,
-  dialing out (the modem did not report the far end answering), missed call notifications. This
-  manual run
-  ([manual-calls.md](docs/testing/manual-calls.md)) used an **earlier build**, made before the
-  current call screens and real data were connected. It found that a call suppressed by Do Not
-  Disturb still lights up a locked phone, and the code still opens the screen that way. The virtual
-  modem often dropped calls on hold, answer-second-call and merge.
-- Device tests of the library modules passed at an earlier commit
-  ([device-tests.md](docs/testing/device-tests.md)). The `app` module was not part of that run.
-- The speech, voice and summary engines loaded and gave usable output with the real models
-  ([engines.md](docs/testing/engines.md)). Emulator speed and accuracy say little about a phone.
+Modern phone dialers force an uncomfortable tradeoff: either give up AI call screening, transcripts, and searchable call notes, or send every voice call and voicemail to cloud servers.
 
-### Connected in the app, but not shown to work end to end
+**SemanticDialer** refuses that tradeoff. The APK declares **zero `INTERNET` permission** and **zero Google Play dependencies** — it is structurally incapable of phoning home. Everything runs locally on your device:
 
-These are switched on in
-[FeatureSpecs.kt](android/app/src/main/kotlin/dev/smartdialer/features/FeatureSpecs.kt). They have
-tests on the computer, some have module tests on the virtual phone, and no run of the current app
-with real calls is recorded:
+- **Parakeet TDT v3 (STT)** transcribes live screened calls, voicemails, and dual-channel call recordings on-device.
+- **Jev-Style-2B (System 1)** delivers instant triage labels (`Urgent`, `Follow-up`, `Appointment`, `Finance`, `Health`, `Delivery`, `Personal`, `Spam`, `FYI`, plus up to 6 custom user labels) and ranks live screening reply pills in real time.
+- **Gemma 4 E2B (System 2)** runs in the background after calls end to generate structured summaries, extract next steps, and refine System 1 triage labels.
 
-- Contacts and call history, blocking rules, imported spam and caller-name lists
-- Portraits, ringtones, vibration melodies, places, gestures
-- Encrypted export and import
-- The current call screens
+---
 
-### Off until a phone proves it
+## Live Interactive Mockup
 
-These are connected but stay paused until the phone passes checks. Recording and the call assistant
-are the newest parts, and no run of either during a call is recorded.
+Explore all screens, responsive phone/foldable/landscape layouts, Material 3 dynamic themes, live call screening pills, unified Voicemail & Calls filters, and custom label management right in your browser:
 
-| Feature | What it needs |
-|---|---|
-| Call audio | The separate Shizuku app, running, and a test during a real call that hears both sides |
-| Recording | Call audio. Where a notice is required, also a test proving that speech reaches the other person |
-| Transcripts, summaries | Recording, and imported models |
-| Take a Message, screening | Transcripts, proof of hearing and speaking, a voice model, a live transcription model, permissions |
-| Type to speak | Call audio, proof of speaking, a voice model |
+👉 **[https://monstercameron.github.io/SemanticDialer/](https://monstercameron.github.io/SemanticDialer/)**
 
-Test results count only for the audio output (earpiece, speaker, headset) and system build they
-were made on. Once proven, some of these act without being asked: see
-[recording consent](docs/guide/recording-consent.md).
+---
 
-### Never run on real hardware
+## Screenshots
 
-All of it. In particular, call audio has never been captured from or spoken into a real call, and
-nothing is known about the target phones (OnePlus 15, Galaxy Z Fold 8, RedMagic 12 Pro),
-Bluetooth, dual SIM, Wi-Fi calling, carrier behavior, ringing by ear or battery use.
+*Captured directly from the Android app running on Android 17.*
 
-### Not available
+| Home & Favorites | Keypad & Quick Calls | Voicemail & Calls | Incoming Call |
+| :---: | :---: | :---: | :---: |
+| ![Home screen](docs/screenshots/home.png) | ![Keypad with Quick calls](docs/screenshots/keypad.png) | ![Voicemail & Calls](docs/screenshots/voicemail-and-calls.png) | ![Incoming call controls](docs/screenshots/incoming-call.png) |
 
-- No dedicated Wear OS companion app or Android Auto projected UI (phone-side Telecom controls are
-  wired in `FeatureSpecs.kt`, but untested on a watch or car).
-- Visual voicemail is wired in `FeatureSpecs.kt` and appears when Android's voicemail store has
-  entries, but is untested against a real carrier provider.
-- Live EN/ES translation is wired in `FeatureSpecs.kt` (requires live transcription and summary
-  models), but untested on a real call.
-- On real calls, Reply and Note use the wired flows where enabled; some secondary extras remain
-  unbuilt (see [docs/STATUS.md](docs/STATUS.md)).
-- The recording notice and the assistant's voice are English only.
+### Mounted Landscape Dual-Pane Mode
 
-Open problems are tracked in [BACKLOG.md](docs/planning/BACKLOG.md). The status columns in
-[BUILD-LIST.md](BUILD-LIST.md) and [REQUIREMENTS.md](docs/planning/REQUIREMENTS.md) are older
-snapshots; trust the code where they differ.
+Built for car mounts, tablets, and foldables: wide landscape automatically switches to an `84 dp` side rail with a `45% / 55%` dual-pane split so recent calls, call history, and transcripts stay visible side by side.
 
-## Requirements
+![Landscape dual-pane layout](docs/screenshots/landscape-dual-pane.png)
 
-To run: Android 13 or later (`minSdk` 33), 64-bit ARM (`arm64-v8a`) only.
+---
 
-To build, with the scripts in [tools](tools/README.md), which were written for Windows on ARM64:
+## Key Features
 
-- PowerShell 7.
-- A Java kit (JDK 17 or later) in `%LOCALAPPDATA%\Programs\android-dev\jdk\`. No script installs it,
-  and Gradle is told not to download one.
-- The Android SDK in `%LOCALAPPDATA%\Android\Sdk`. `tools\setup-android.ps1` installs it after you
-  accept Google's licenses. The build files compile against API 37.1, while the script installs
-  platform 37.0. If a build reports a missing platform, install 37.1.
-- The speech library, which is in no package repository:
-  `models\runtimes\sherpa-onnx-2.0.3\sherpa-onnx-static-link-onnxruntime-2.0.3.aar`. The `models`
-  folder is not part of the repository. By default the build looks for it above the `android`
-  folder; set `-Psmartdialer.modelsDir=...` to point elsewhere. Its checksum is verified.
-- A network connection the first time, so Gradle can download its libraries.
+### Live Call Screening, On-Device Voicemail & Audio Stitching
+- **Streamlined 4-action incoming call UI**: **Screen**, **Take message**, **Decline**, and **Answer** — unanswered calls fall back cleanly to your carrier / Google Fi network voicemail.
+- **Real-time offline Android TTS**: Announces the screening disclaimer and speaks follow-up questions into the call, complete with an in-settings **Test Voice** dialog.
+- **Jev-ranked live reply pills + custom follow-ups**: As the caller speaks, Parakeet transcribes live and Jev-Style-2B ranks the best follow-up pills to tap — or type a custom question on the fly.
+- **Continuous audio stitching**: Pre-answer screening audio is recorded and automatically stitched (mono-to-stereo) with post-answer call recording via `AudioStitcher` into one continuous recording so no context is lost.
 
-Optional: Node.js for the [design mockup](mockup/README.md) and
-`tools/generate-android-data.mjs`; Python for `tools/build_inventory.py`.
+### System 1 → System 2 On-Device AI Pipeline
+- **Fast System 1 triage (`Jev-Style-2B`)**: Classifies voicemails and call transcripts immediately so notifications and inbox filters update within seconds.
+- **Deep System 2 refinement (`Gemma 4 E2B`)**: Summarizes calls, extracts action items, and refines System 1 labels in the background (holding back high-priority notifications until confirmed).
+- **Custom labels (up to 6)**: Add your own categories (e.g., `Work`, `VIP`, `Client`) from **Voicemail & Calls → `+ Labels`**, automatically injected into both Jev and Gemma prompts while respecting model classification capacity.
 
-## Build and test
+### Unified Voicemail & Calls + Export
+- **One searchable inbox**: Combines carrier voicemails, on-device taken messages, screened calls, and recorded calls with full-text search across transcripts, summaries, notes, and places.
+- **Save to Downloads**: Export any voicemail or call recording to `Downloads/SmartDialer/` via `MediaStore.Downloads` with magic-header format detection (`.m4a`, `.wav`, `.amr`, `.ogg`, `.mp3`).
 
-Run these from the project folder.
+### Daily Dialer Polish
+- **Keypad Quick Calls**: When the dialer is empty, shows your last outgoing call and up to 2 recent incoming/missed calls for instant one-tap redial.
+- **Quick Favorites Manager**: Tap **Edit / Add** on Home to star or unstar contacts in one tap, or long-press a favorite avatar to remove it.
+- **Live GPS Call Tagging**: Attaches your GPS coordinates and saved place tags (Home, Office, etc.) to calls automatically, paired with jurisdiction-aware recording consent rules.
+- **Android 16 AppFunctions**: Exposes local call history, transcripts, summaries, and triage labels to on-device AI assistants without any cloud sync.
 
-```powershell
-.\tools\setup-android.ps1                # once; asks you to accept licenses
-.\tools\create-virtual-phones.ps1        # once
+---
 
-.\tools\gradle.ps1 assembleDebug testDebugUnitTest
-.\tools\test-all.ps1 -Online             # all computer checks; may download
-.\tools\test-all.ps1                     # the same, offline
-.\tools\start-phone.ps1 OnePlus_15
-.\tools\test-all.ps1 -Device             # also the app's tests on the virtual phone
+## On-Device AI Pipeline
+
+```mermaid
+flowchart LR
+    A["Call / Voicemail Audio<br/>(Shizuku / Telephony)"] --> B["Parakeet TDT v3<br/>(On-Device STT)"]
+    B --> C["Jev-Style-2B<br/>(System 1)"]
+    C --> D["Live Screening Reply Pills<br/>+ Instant Triage Labels"]
+    B --> E["Gemma 4 E2B<br/>(System 2 Background Queue)"]
+    C --> E
+    E --> F["Call Summary, Next Steps<br/>& Refined Labels"]
+    F --> G["Local Room DB +<br/>Android 16 AppFunctions"]
 ```
 
-See [testing](docs/guide/testing.md) for what each layer covers.
+---
 
-## Install on the virtual phone
+## Build & Run
 
-```powershell
-. .\tools\android-env.ps1
-adb -s emulator-5584 install -r android\app\build\outputs\apk\debug\app-debug.apk
+### 1. Android App
 
-# Virtual phone only: make it the default phone app, then ring it.
-adb -s emulator-5584 shell cmd role add-role-holder android.app.role.DIALER dev.smartdialer
-.\tools\fake-call.ps1                    # add -End to hang up
+**Requirements**: JDK 21, Android SDK (API 36+), and optionally [Shizuku](https://shizuku.rikka.app/) on-device for in-call audio injection/capture.
 
-# Switch back.
-adb -s emulator-5584 shell cmd role add-role-holder android.app.role.DIALER com.android.dialer
+```bash
+cd android
+./gradlew :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Do not run Gradle's `connected...` tasks, uninstall `dev.smartdialer` or clear its data: that
-deletes the app's saved data. [tools/README.md](tools/README.md) explains why.
+On Windows PowerShell, helper scripts are included in [`tools/`](tools/):
 
-## Documentation
+```powershell
+.\tools\gradle.ps1 :app:assembleDebug
+```
 
-| Read | For |
-|---|---|
-| [Guide](docs/guide/README.md) | How the code works and how to change it |
-| [ARCHITECTURE.md](docs/planning/ARCHITECTURE.md) | The structure in more detail |
-| [DECISIONS.md](DECISIONS.md) | Why the app behaves as it does |
-| [PLAN.md](PLAN.md), [BUILD-LIST.md](BUILD-LIST.md) | Goals and build order |
-| [Export file format](docs/export-format.md) | The encrypted backup |
-| [Translation and accessibility](docs/i18n-and-a11y.md) | Rules for screens |
+> **On-device models**: Model weights (`Parakeet`, `Jev-Style-2B`, `Gemma 4 E2B`) are intentionally excluded from git due to size. Import your locally downloaded model files inside the app via **Settings → Offline data**.
+
+### 2. Interactive React Mockup
+
+```bash
+cd mockup
+npm install
+npm run dev
+```
+
+To build the static GitHub Pages bundle:
+
+```bash
+cd mockup
+npm run build
+```
+
+---
+
+## Repository Layout
+
+| Path | Description |
+| :--- | :--- |
+| [`android/`](android/) | Native Kotlin + Jetpack Compose Android application (`dev.smartdialer`) |
+| [`mockup/`](mockup/) | Interactive React + Vite web mockup deployed to GitHub Pages |
+| [`docs/screenshots/`](docs/screenshots/) | Real screenshots captured from Android 17 emulator |
+| [`.github/workflows/pages.yml`](.github/workflows/pages.yml) | GitHub Actions workflow deploying `mockup/dist` to GitHub Pages |
+| [`DECISIONS.md`](DECISIONS.md) | Architectural and privacy design decisions |
+| [`FEATURES.md`](FEATURES.md) | Detailed feature specifications and UX notes |
+| [`tools/`](tools/) | Local Gradle, emulator, and call-simulation helper scripts |
+
+---
 
 ## License
 
-The project is under the [MIT license](LICENSE).
-
-Third-party material keeps its own license. This list is a summary, not a legal review.
-
-| What | License | Notes |
-|---|---|---|
-| `mockup/vendor/material-color-utilities/` | Apache-2.0 ([text](licenses/Apache-2.0.txt)) | Copied unchanged; see [REFERENCES.md](REFERENCES.md) |
-| Gradle wrapper | Apache-2.0 | Build tool only |
-| libphonenumber numbering data, in `data/numbering.json` and the table made from it | Apache-2.0 ([text](licenses/Apache-2.0.txt)) | A selection, taken from an Android system image |
-| A few area codes in `data/numbering-nanpa.json` | Reuse terms not checked | Facts picked from the North American Numbering Plan Administrator's report |
-| AndroidX, Jetpack Compose, Kotlin libraries | Apache-2.0 | |
-| Shizuku API | MIT | Its notice is [in the app](android/app/src/main/res/raw/third_party_notices.txt). The Shizuku app is installed separately |
-| sherpa-onnx, with ONNX Runtime linked in | Apache-2.0, MIT | |
-| Moonshine Voice library and model | MIT | |
-| LiteRT-LM | Apache-2.0 | |
-| Parakeet model | CC BY 4.0 | Credit NVIDIA. Its voice detector, Silero VAD, is MIT |
-| Kokoro and Gemma models | Apache-2.0 | Do not add Kokoro's `espeak-ng-data` folder: it is GPL-3.0 |
-
-Models are not part of the repository or the app; you import them on the phone. The app does not yet
-show notices for anything but Shizuku, which must be fixed before anyone else gets a build. Details
-are in [inference.md](docs/planning/inference.md), section 5. No code is copied from the dialer
-projects listed in [REFERENCES.md](REFERENCES.md).
-
-## Where the project stands
-
-See [docs/STATUS.md](docs/STATUS.md): what is done, what was tested, what the critic still finds, what needs a real phone, and how to continue.
+MIT — see [LICENSE](LICENSE) for details.

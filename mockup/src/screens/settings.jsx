@@ -99,6 +99,16 @@ export function Rule({ go }) {
 }
 
 export function ScreeningSettings({ go }) {
+  const speakTest = () => {
+    try {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel()
+        window.speechSynthesis.speak(new SpeechSynthesisUtterance('Hi, this call is being screened by SemanticDialer. Who is calling and why?'))
+      }
+    } catch {
+      // Speech synthesis may be unavailable in headless environments.
+    }
+  }
   return (
     <Page title="Call screening" go={go}>
       <h2 className="label">Unknown callers</h2>
@@ -106,13 +116,13 @@ export function ScreeningSettings({ go }) {
       <h2 className="label">Likely spam</h2>
       <Choice label="Likely spam" initial={1} options={['Screen', 'Hang up', 'Ring']} />
       <Section title="Assistant">
-        <Row icon="record_voice_over" title="Voice" sub="On-device voice 1" trailing={next} />
+        <Row icon="record_voice_over" title="Test Android TTS voice" sub="Real-time offline system voice" trailing={<IconButton icon="play_arrow" label="Test voice" onClick={speakTest} />} onClick={speakTest} />
         <Row icon="edit_note" title="What it says" sub="“Hi, this call is being screened…”" trailing={next} />
-        <Row icon="quickreply" title="Reply buttons" sub="4 replies" trailing={next} />
+        <Row icon="quickreply" title="Reply pills" sub="Ranked live by Jev-Style-2B" trailing={next} />
       </Section>
       <Section title="Transcripts">
         <SwitchRow icon="notes" title="Show live transcript" />
-        <SwitchRow icon="graphic_eq" title="Save screening audio" initial={false} />
+        <SwitchRow icon="graphic_eq" title="Stitch screening audio on answer" />
       </Section>
       <div className="stack"><Button icon="play_arrow" onClick={() => go('screening')}>Try a sample call</Button></div>
     </Page>
@@ -161,10 +171,11 @@ export function Offline({ go }) {
   return (
     <Page title="Offline data" go={go}>
       <Banner icon="wifi_off">This app can’t go online. Import files you download yourself.</Banner>
-      <Section title="Speech and summaries">
-        <Row icon="mic" title="Speech-to-text model" sub="Not imported" trailing={<Icon name="upload_file" />} />
-        <Row icon="record_voice_over" title="Voice" sub="Android system voice" />
-        <Row icon="auto_awesome" title="Summary model" sub="Not imported" trailing={<Icon name="upload_file" />} />
+      <Section title="On-device models (100% offline)">
+        <Row icon="mic" title="Parakeet TDT v3 (STT)" sub="Loaded · real-time call & voicemail transcription" trailing={<Icon name="check_circle" fill className="good" />} />
+        <Row icon="bolt" title="Jev-Style-2B (System 1)" sub="Loaded · fast triage labels & live screening pills" trailing={<Icon name="check_circle" fill className="good" />} />
+        <Row icon="auto_awesome" title="Gemma 4 E2B (System 2)" sub="Loaded · summaries, action items & label refinement" trailing={<Icon name="check_circle" fill className="good" />} />
+        <Row icon="record_voice_over" title="Android TTS voice" sub="Offline system voice" />
       </Section>
       <Section title="Number lists">
         <Row icon="list_alt" title="Spam list" sub="Imported 12 days ago · 41,200 numbers" trailing={<Icon name="upload_file" />} />

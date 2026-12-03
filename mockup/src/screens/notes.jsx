@@ -153,6 +153,7 @@ export function CallNotes({ go, opts }) {
   return (
     <>
       <TopBar title="Call notes" back="recordings" go={go}>
+        <IconButton icon="download" label="Save recording to Downloads" onClick={() => setShared('Saved to Downloads/SmartDialer/')} />
         <IconButton icon={editing ? 'check' : 'edit'} label={editing ? 'Finish editing' : 'Edit'} onClick={() => setEditing(!editing)} />
         <IconButton icon="ios_share" label="Copy notes and transcript" onClick={share} />
       </TopBar>
@@ -210,7 +211,7 @@ export function CallNotes({ go, opts }) {
                 ))}
               </ul>
               {editing && <button type="button" className="chip" onClick={() => change({ summary: [...call.summary, ''] })}><Icon name="add" size={18} /> Add point</button>}
-              <p className="made"><Icon name="auto_awesome" size={16} /> Written on this phone. Check it against the transcript.</p>
+              <p className="made"><Icon name="auto_awesome" size={16} /> Written offline by Gemma 4 E2B · triaged by Jev-Style-2B.</p>
             </section>
 
             <NextSteps call={call} change={change} editing={editing} query={find && query.trim()} />

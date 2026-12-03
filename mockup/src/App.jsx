@@ -12,7 +12,7 @@ import { PLACES_DEFAULTS, PlacesContext } from './consent.js'
 const NEW_CALL_PAGES = ['home', 'keypad', 'history', 'incoming', 'incoming-card', 'screening']
 
 const DEFAULTS = {
-  theme: 'dark', seed: SEEDS[0][0], seed2: SEEDS[3][0], style: 'tonal', answer: 'swipe', favorites: 'row', incall: 'four',
+  theme: 'dark', seed: SEEDS[0][0], seed2: SEEDS[3][0], style: 'tonal', answer: 'tap', favorites: 'row', incall: 'four',
   device: DEVICES[0].id, rotated: false, hinge: true, person: 'Ada Okafor', soundFor: '', pattern: '', call: 'ada', placeId: '',
 }
 
@@ -178,7 +178,7 @@ export default function App() {
     <PortraitContext.Provider value={people}>
     <div className="workbench">
       <aside className="pages">
-        <h1>Smart Dialer <small>mockup · {pages.length} pages</small></h1>
+        <h1>SemanticDialer <small>interactive mockup · {pages.length} pages</small></h1>
         <a href="#overview" className={overview ? 'on' : ''}><Icon name="grid_view" size={18} /> All pages</a>
         <a href={mode === 'compare' ? `#${page.id}` : `#compare/${page.id}`} className={mode === 'compare' ? 'on' : ''}>
           <Icon name="devices" size={18} /> All devices

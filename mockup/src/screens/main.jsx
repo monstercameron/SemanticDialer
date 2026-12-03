@@ -35,7 +35,10 @@ function useOpen(go) {
 
 export function Home({ go, opts }) {
   const open = useOpen(go)
-  const favorites = contacts.filter((c) => c.fav)
+  const [favNames, setFavNames] = useState(() => contacts.filter((c) => c.fav).map((c) => c.name))
+  const [editingFavs, setEditingFavs] = useState(false)
+  const favorites = contacts.filter((c) => favNames.includes(c.name))
+  const toggleFav = (name) => setFavNames((list) => (list.includes(name) ? list.filter((n) => n !== name) : [...list, name]))
   const { settings } = usePlaces()
   const [where, setWhere] = useState('')
   const used = settings.places.filter((p) => recents.some((r) => r.place === p.id))
@@ -50,15 +53,38 @@ export function Home({ go, opts }) {
           Assistant paused: Shizuku isn’t running. Tap to fix.
         </Banner>
         <section className="section">
-          <h2>Favorites</h2>
-          <div className={opts.favorites === 'grid' ? 'fav-grid' : 'fav-row'}>
-            {favorites.map((c) => (
-              <button key={c.name} type="button" className="fav" onClick={() => open(c.name, 'incall')}>
-                <Avatar name={c.name} size={opts.favorites === 'grid' ? 76 : 62} />
-                <span>{c.name.split(' ')[0]}</span>
-              </button>
-            ))}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: 4 }}>
+            <h2>Favorites</h2>
+            <button type="button" className="chip" style={{ minHeight: 28, padding: '2px 10px', fontSize: 12 }} onClick={() => setEditingFavs(!editingFavs)}>
+              <Icon name={editingFavs ? 'check' : 'edit'} size={14} /> {editingFavs ? 'Done' : favorites.length ? 'Edit' : 'Add'}
+            </button>
           </div>
+          {editingFavs ? (
+            <div className="group">
+              {contacts.map((c) => {
+                const starred = favNames.includes(c.name)
+                return (
+                  <Row
+                    key={c.name}
+                    avatar={c.name}
+                    title={c.name}
+                    sub={c.number}
+                    trailing={<Icon name="star" fill={starred} />}
+                    onClick={() => toggleFav(c.name)}
+                  />
+                )
+              })}
+            </div>
+          ) : (
+            <div className={opts.favorites === 'grid' ? 'fav-grid' : 'fav-row'}>
+              {favorites.map((c) => (
+                <button key={c.name} type="button" className="fav" onClick={() => open(c.name, 'incall')}>
+                  <Avatar name={c.name} size={opts.favorites === 'grid' ? 76 : 62} />
+                  <span>{c.name.split(' ')[0]}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </section>
         <Chips options={['All', 'Missed', 'Contacts', 'Screened', 'Spam']} />
         {settings.tagging && used.length > 0 && (
@@ -77,7 +103,12 @@ export function Home({ go, opts }) {
                   title={r.count ? `${r.name} (${r.count})` : r.name}
                   sub={<>
                     <Icon name={CALL_ICONS[r.type]} size={16} /> {r.note ?? r.type} · {r.time}
-                    {settings.tagging && placeName(settings, r.place) && <span className="place-chip"><Icon name="location_on" size={12} />{placeName(settings, r.place)}</span>}
+                    {settings.tagging && (placeName(settings, r.place) || r.gps) && (
+                      <span className="place-chip">
+                        <Icon name="location_on" size={12} />
+                        {placeName(settings, r.place) ?? r.gps}
+                      </span>
+                    )}
                   </>}
                   onClick={() => open(r.name, 'history')}
                 />
@@ -103,20 +134,43 @@ const toDigits = (text) =>
 
 export function Keypad({ go }) {
   const open = useOpen(go)
-  const [typed, setTyped] = useState('23')
+  const [typed, setTyped] = useState('')
   const matches = typed
     ? contacts.filter((c) =>
         c.name.split(' ').some((word) => toDigits(word).startsWith(typed)) ||
         c.number.replace(/\D/g, '').includes(typed))
     : []
+  const lastOut = recents.find((r) => r.type === 'outgoing')
+  const recentIn = recents.filter((r) => r.type === 'incoming' || r.type === 'missed' || r.type === 'screened').slice(0, 2)
+  const quickCalls = [
+    ...(lastOut ? [{ ...lastOut, label: 'Last outgoing', icon: 'call_made' }] : []),
+    ...recentIn.map((r) => ({ ...r, label: r.type === 'missed' ? 'Missed call' : 'Recent incoming', icon: r.type === 'missed' ? 'call_missed' : 'call_received' })),
+  ]
   return (
     <>
       <div className="content keypad-screen">
         <div className="matches">
-          {matches.slice(0, 3).map((c) => (
-            <Row key={c.name} avatar={c.name} title={c.name} sub={c.number} onClick={() => open(c.name, 'contact')} />
-          ))}
-          {typed && matches.length === 0 && <Row icon="person_add" title="Add to contacts" onClick={() => go('contact')} />}
+          {!typed ? (
+            <Section title="Quick calls">
+              {quickCalls.map((q) => (
+                <Row
+                  key={q.name + q.time}
+                  icon={q.icon}
+                  title={q.name}
+                  sub={`${q.label} · ${q.time}`}
+                  trailing={<IconButton icon="call" label={`Call ${q.name}`} onClick={() => open(q.name, 'incall')} />}
+                  onClick={() => open(q.name, 'incall')}
+                />
+              ))}
+            </Section>
+          ) : (
+            <>
+              {matches.slice(0, 3).map((c) => (
+                <Row key={c.name} avatar={c.name} title={c.name} sub={c.number} onClick={() => open(c.name, 'contact')} />
+              ))}
+              {matches.length === 0 && <Row icon="person_add" title="Add to contacts" onClick={() => go('contact')} />}
+            </>
+          )}
         </div>
         <div className="dialed">
           <span>{typed || ' '}</span>
