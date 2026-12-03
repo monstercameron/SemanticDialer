@@ -16,6 +16,7 @@
 #include <vector>
 
 #define JEV_TAG "SmartDialerJev"
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, JEV_TAG, __VA_ARGS__)
 #define LOGW(...) __android_log_print(ANDROID_LOG_WARN, JEV_TAG, __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, JEV_TAG, __VA_ARGS__)
 
@@ -176,8 +177,9 @@ Java_dev_smartdialer_engine_summary_JevNative_nativeLoad(
     if (no_ids.size() == 1) session->tok_no = no_ids[0];
     if (arrow_ids.size() == 1) session->tok_arrow = arrow_ids[0];
     session->tok_newline = tokenize_plain(session->vocab, "\n");
-    session->tok_false_prefix = tokenize_plain(session->vocab, "- false: ");
-    session->tok_true_prefix = tokenize_plain(session->vocab, "- true: ");
+    session->tok_false_prefix = tokenize_plain(session->vocab, "- ");
+    session->tok_true_prefix = tokenize_plain(session->vocab, "- ");
+    LOGI("Loaded Jev GGUF: yes=%d no=%d arrow=%d", session->tok_yes, session->tok_no, session->tok_arrow);
 
     return reinterpret_cast<jlong>(session);
 }
@@ -240,14 +242,14 @@ Java_dev_smartdialer_engine_summary_JevNative_nativeScoreBinaryQuestions(
             "Question [noul]: " + q_text + "\nOptions:\n"
         );
         q_ids.insert(q_ids.end(), session->tok_false_prefix.begin(), session->tok_false_prefix.end());
-        auto f_toks = tokenize_plain(session->vocab, f_text);
+        auto f_toks = tokenize_plain(session->vocab, "false: " + f_text);
         q_ids.insert(q_ids.end(), f_toks.begin(), f_toks.end());
         q_ids.push_back(session->tok_arrow);
         const int32_t slot_false = n_prefix + static_cast<int32_t>(q_ids.size()) - 1;
         q_ids.insert(q_ids.end(), session->tok_newline.begin(), session->tok_newline.end());
 
         q_ids.insert(q_ids.end(), session->tok_true_prefix.begin(), session->tok_true_prefix.end());
-        auto t_toks = tokenize_plain(session->vocab, t_text);
+        auto t_toks = tokenize_plain(session->vocab, "true: " + t_text);
         q_ids.insert(q_ids.end(), t_toks.begin(), t_toks.end());
         q_ids.push_back(session->tok_arrow);
         const int32_t slot_true = n_prefix + static_cast<int32_t>(q_ids.size()) - 1;
@@ -286,7 +288,9 @@ Java_dev_smartdialer_engine_summary_JevNative_nativeScoreBinaryQuestions(
         if (std::isfinite(s_false) && std::isfinite(s_true)) {
             const double delta = (static_cast<double>(s_true) - static_cast<double>(s_false)) * inv_temp;
             probs[i] = static_cast<float>(1.0 / (1.0 + std::exp(-delta)));
+            LOGI("Q[%d]: s_false=%.3f s_true=%.3f p_true=%.3f", static_cast<int>(i), s_false, s_true, probs[i]);
         } else {
+            LOGW("Q[%d]: non-finite scores", static_cast<int>(i));
             probs[i] = 0.0f;
         }
     }
