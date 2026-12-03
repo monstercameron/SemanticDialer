@@ -111,6 +111,7 @@
     <string name="urgent_call_fallback">Una llamada grabada se etiquetó como urgente.</string>
     <string name="urgent_message_title">Buzón de voz urgente</string>
     <string name="urgent_message_fallback">Un buzón de voz se etiquetó como urgente.</string>
+    <string name="app_functions_display_description">Leer buzones de voz, grabaciones de llamadas, resúmenes, tareas y etiquetas</string>
     <string name="work_pending">Las notas de la llamada se escribirán cuando no haya ninguna llamada en curso</string>
     <string name="work_transcribing">Escribiendo la transcripción</string>
     <string name="work_summarizing">Escribiendo el resumen</string>

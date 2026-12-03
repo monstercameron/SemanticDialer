@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<appfunctions>
+    <appfunction>
+        <id>dev.smartdialer.assistant.SmartDialerAppFunctionService#getActionableReminders</id>
+        <functionId>dev.smartdialer.assistant.SmartDialerAppFunctionService#getActionableReminders</functionId>
+        <enabledByDefault>true</enabledByDefault>
+        <description>Returns open to-dos, urgent items, follow-ups, and appointments extracted from recent voicemails and call recordings (excluding spam) so an assistant can proactively remind the user.</description>
+        <parameters>
+            <dataTypeMetadata>
+                <id>unused</id>
+                <isNullable>true</isNullable>
+                <type>7</type>
+            </dataTypeMetadata>
+            <id>unused</id>
+            <isRequired>false</isRequired>
+            <name>limit</name>
+            <description>Maximum number of recent voicemails and call recordings to inspect (default 20, max 50).</description>
+        </parameters>
+        <response>
+            <id>unused</id>
+            <valueType>
+                <id>unused</id>
+                <isNullable>false</isNullable>
+                <type>8</type>
+            </valueType>
+            <description>JSON object containing urgentItems, openTodos, followUps, and appointments from voicemails and call recordings.</description>
+        </response>
+    </appfunction>
+
+    <appfunction>
+        <id>dev.smartdialer.assistant.SmartDialerAppFunctionService#listVoicemails</id>
+        <functionId>dev.smartdialer.assistant.SmartDialerAppFunctionService#listVoicemails</functionId>
+        <enabledByDefault>true</enabledByDefault>
+        <description>Lists recent carrier voicemails and local voice messages with caller info, triage labels, summaries, to-dos, and transcripts.</description>
+        <parameters>
+            <dataTypeMetadata>
+                <id>unused</id>
+                <isNullable>true</isNullable>
+                <type>7</type>
+            </dataTypeMetadata>
+            <id>unused</id>
+            <isRequired>false</isRequired>
+            <name>limit</name>
+            <description>Maximum number of voicemails to return (default 20, max 50).</description>
+        </parameters>
+        <parameters>
+            <dataTypeMetadata>
+                <id>unused</id>
+                <isNullable>true</isNullable>
+                <type>8</type>
+            </dataTypeMetadata>
+            <id>unused</id>
+            <isRequired>false</isRequired>
+            <name>label</name>
+            <description>Optional label filter: urgent, followup, appointment, spam, or fyi.</description>
+        </parameters>
+        <parameters>
+            <dataTypeMetadata>
+                <id>unused</id>
+                <isNullable>true</isNullable>
+                <type>1</type>
+            </dataTypeMetadata>
+            <id>unused</id>
+            <isRequired>false</isRequired>
+            <name>unreadOnly</name>
+            <description>If true, return only unread voicemails.</description>
+        </parameters>
+        <response>
+            <id>unused</id>
+            <valueType>
+                <id>unused</id>
+                <isNullable>false</isNullable>
+                <type>8</type>
+            </valueType>
+            <description>JSON array of voicemail objects with id, sender, receivedAt, unread, origin, labels, summaryPoints, todos, and transcript.</description>
+        </response>
+    </appfunction>
+
+    <appfunction>
+        <id>dev.smartdialer.assistant.SmartDialerAppFunctionService#getVoicemail</id>
+        <functionId>dev.smartdialer.assistant.SmartDialerAppFunctionService#getVoicemail</functionId>
+        <enabledByDefault>true</enabledByDefault>
+        <description>Reads full details of a single voicemail or voice message by its messageId, including full transcript, summary, to-dos, and labels.</description>
+        <parameters>
+            <dataTypeMetadata>
+                <id>unused</id>
+                <isNullable>false</isNullable>
+                <type>8</type>
+            </dataTypeMetadata>
+            <id>unused</id>
+            <isRequired>true</isRequired>
+            <name>messageId</name>
+            <description>The voicemail messageId returned by listVoicemails or getActionableReminders.</description>
+        </parameters>
+        <response>
+            <id>unused</id>
+            <valueType>
+                <id>unused</id>
+                <isNullable>false</isNullable>
+                <type>8</type>
+            </valueType>
+            <description>JSON object with full voicemail details.</description>
+        </response>
+    </appfunction>
+
+    <appfunction>
+        <id>dev.smartdialer.assistant.SmartDialerAppFunctionService#listRecordings</id>
+        <functionId>dev.smartdialer.assistant.SmartDialerAppFunctionService#listRecordings</functionId>
+        <enabledByDefault>true</enabledByDefault>
+        <description>Lists recent recorded calls with caller info, call notes, summaries, open to-dos, and triage labels.</description>
+        <parameters>
+            <dataTypeMetadata>
+                <id>unused</id>
+                <isNullable>true</isNullable>
+                <type>7</type>
+            </dataTypeMetadata>
+            <id>unused</id>
+            <isRequired>false</isRequired>
+            <name>limit</name>
+            <description>Maximum number of recorded calls to return (default 20, max 50).</description>
+        </parameters>
+        <parameters>
+            <dataTypeMetadata>
+                <id>unused</id>
+                <isNullable>true</isNullable>
+                <type>8</type>
+            </dataTypeMetadata>
+            <id>unused</id>
+            <isRequired>false</isRequired>
+            <name>query</name>
+            <description>Optional search text matching caller name, summary, notes, or to-dos.</description>
+        </parameters>
+        <parameters>
+            <dataTypeMetadata>
+                <id>unused</id>
+                <isNullable>true</isNullable>
+                <type>8</type>
+            </dataTypeMetadata>
+            <id>unused</id>
+            <isRequired>false</isRequired>
+            <name>label</name>
+            <description>Optional label filter: urgent, followup, appointment, spam, or fyi.</description>
+        </parameters>
+        <response>
+            <id>unused</id>
+            <valueType>
+                <id>unused</id>
+                <isNullable>false</isNullable>
+                <type>8</type>
+            </valueType>
+            <description>JSON array of recorded call objects with callId, caller, startedAt, durationSeconds, labels, summaryPoints, todos, and note.</description>
+        </response>
+    </appfunction>
+
+    <appfunction>
+        <id>dev.smartdialer.assistant.SmartDialerAppFunctionService#getCallNotes</id>
+        <functionId>dev.smartdialer.assistant.SmartDialerAppFunctionService#getCallNotes</functionId>
+        <enabledByDefault>true</enabledByDefault>
+        <description>Reads full notes, summary, to-dos, labels, and transcript lines for a recorded call by its callId.</description>
+        <parameters>
+            <dataTypeMetadata>
+                <id>unused</id>
+                <isNullable>false</isNullable>
+                <type>8</type>
+            </dataTypeMetadata>
+            <id>unused</id>
+            <isRequired>true</isRequired>
+            <name>callId</name>
+            <description>The callId returned by listRecordings or getActionableReminders.</description>
+        </parameters>
+        <response>
+            <id>unused</id>
+            <valueType>
+                <id>unused</id>
+                <isNullable>false</isNullable>
+                <type>8</type>
+            </valueType>
+            <description>JSON object with full call notes, summary, to-dos, labels, and transcript.</description>
+        </response>
+    </appfunction>
+
+    <appfunction>
+        <id>dev.smartdialer.assistant.SmartDialerAppFunctionService#openItem</id>
+        <functionId>dev.smartdialer.assistant.SmartDialerAppFunctionService#openItem</functionId>
+        <enabledByDefault>true</enabledByDefault>
+        <description>Opens Smart Dialer directly to a specific voicemail, call notes page, or the Messages/Recordings list.</description>
+        <parameters>
+            <dataTypeMetadata>
+                <id>unused</id>
+                <isNullable>false</isNullable>
+                <type>8</type>
+            </dataTypeMetadata>
+            <id>unused</id>
+            <isRequired>true</isRequired>
+            <name>kind</name>
+            <description>Target screen: voicemail, call, messages, or recordings.</description>
+        </parameters>
+        <parameters>
+            <dataTypeMetadata>
+                <id>unused</id>
+                <isNullable>true</isNullable>
+                <type>8</type>
+            </dataTypeMetadata>
+            <id>unused</id>
+            <isRequired>false</isRequired>
+            <name>id</name>
+            <description>Required when kind is voicemail (messageId) or call (callId).</description>
+        </parameters>
+        <response>
+            <id>unused</id>
+            <valueType>
+                <id>unused</id>
+                <isNullable>false</isNullable>
+                <type>8</type>
+            </valueType>
+            <description>JSON status object confirming the screen was opened.</description>
+        </response>
+    </appfunction>
+</appfunctions>

@@ -51,6 +51,7 @@ import dev.smartdialer.domain.telecom.TelecomGateway
 import dev.smartdialer.domain.translation.CallTranslations
 import dev.smartdialer.domain.translation.Language
 import dev.smartdialer.domain.translation.captionedLanguages
+import dev.smartdialer.domain.voicemail.SavedVoicemailSummary
 import dev.smartdialer.domain.voicemail.VoicemailSummaries
 import dev.smartdialer.domain.voicemail.VoicemailSummaryState
 import dev.smartdialer.engine.speech.models.installedModels
@@ -275,6 +276,10 @@ internal class RecordingHub(private val parts: RecordingParts) {
 
     /** Independent Jev-Style-2B triage labels for summarized calls and voicemails. */
     val summaryLabels: SummaryLabels get() = labeler
+
+    /** Persisted on-device voicemail summaries, read by AppFunctions and background services. */
+    val voicemailSummariesState: StateFlow<Map<MessageId, SavedVoicemailSummary>>
+        get() = voicemailSummaryStore.summaries
 
     private val charging by lazy { ChargingMonitor(app) }
 

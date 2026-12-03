@@ -107,6 +107,7 @@
     <string name="urgent_call_fallback">A recorded call was labeled urgent.</string>
     <string name="urgent_message_title">Urgent voicemail</string>
     <string name="urgent_message_fallback">A voicemail was labeled urgent.</string>
+    <string name="app_functions_display_description">Read voicemails, call recordings, summaries, to-dos, and triage labels</string>
     <string name="work_pending">Call notes will be written when no call is on</string>
     <string name="work_transcribing">Writing the transcript</string>
     <string name="work_summarizing">Writing the summary</string>
