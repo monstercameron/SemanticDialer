@@ -34,7 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.smartdialer.ui.fold.offHinge
 
-internal val RailWidth = 96.dp
+internal val RailWidth = 84.dp
 
 private fun Tab.icon(selected: Boolean): ImageVector = when (this) {
     Tab.Home -> if (selected) Icons.Rounded.Home else Icons.Outlined.Home

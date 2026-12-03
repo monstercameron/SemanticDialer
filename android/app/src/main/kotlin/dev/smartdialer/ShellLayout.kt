@@ -100,6 +100,8 @@ private fun pairOf(page: Page): Pair<Page, Page>? = when (page) {
 
     Page.Recordings -> Page.Recordings to Page.CallNotes
 
+    Page.CallNotes -> Page.Messages to Page.CallNotes
+
     Page.Settings, Page.ScreeningSettings -> Page.Settings to Page.ScreeningSettings
 
     Page.Setup -> Page.Settings to Page.Setup
@@ -138,7 +140,7 @@ private fun pairOf(page: Page): Pair<Page, Page>? = when (page) {
 
     Page.AfterCall -> Page.AfterCall to Page.CallNotes
 
-    Page.Keypad, Page.CallNotes, Page.Incoming, Page.IncomingPortrait,
+    Page.Keypad, Page.Incoming, Page.IncomingPortrait,
     Page.Screening, Page.InCallKeypad, Page.TwoCalls,
     -> null
 }
@@ -148,10 +150,13 @@ internal fun layoutFor(page: Page, widthDp: Float, heightDp: Float, endedCallHas
     // A call that left nothing behind has no notes to put beside it.
     val alone = page == Page.AfterCall && !endedCallHasNotes
     val short = heightDp < MEDIUM_HEIGHT
-    // Android's default: bottom bar when width or height is compact, otherwise a rail.
-    val rail = !calling && widthDp >= MEDIUM_WIDTH && !short
+    val wideLandscape = widthDp >= MEDIUM_WIDTH && widthDp > heightDp
+    // Use a side rail on medium/expanded windows AND wide landscape phones so vertical space stays free.
+    val rail = !calling && (widthDp >= MEDIUM_WIDTH && (!short || wideLandscape))
+    // Show dual-pane on expanded screens and wide landscape phones (e.g. car-mounted landscape).
+    val dualPane = widthDp >= EXPANDED_WIDTH || wideLandscape
     // Call screens need height for two panes; on short windows they use two columns instead.
-    val pair = if (widthDp >= EXPANDED_WIDTH && !(calling && short) && !alone) pairOf(page) else null
+    val pair = if (dualPane && !(calling && short) && !alone) pairOf(page) else null
     return ShellLayout(
         panes = pair?.toList() ?: listOf(page),
         rail = rail,

@@ -88,6 +88,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 
 /** The space between a list pane and its detail pane. */
 private val PaneGap = 24.dp
+private val CompactPaneGap = 16.dp
 
 /**
  * Everything around the pages: navigation bar or rail, one or two panes, system bar insets,
@@ -169,8 +170,10 @@ internal fun AppShell(navigator: Navigator, graph: AppGraph, theme: ThemeSetting
                 }
             }
             val contentStart = startInset + if (layout.rail) RailWidth else 0.dp
-            // The divide between two panes falls on the middle of the window, or on its hinge.
-            val listWidth = (windowWidth / 2 - contentStart - PaneGap / 2).coerceAtLeast(0.dp)
+            val paneGap = if (layout.short) CompactPaneGap else PaneGap
+            // Keep the list pane slightly narrower than the detail pane in wide landscape so both breathe.
+            val availableWidth = (windowWidth - contentStart).coerceAtLeast(0.dp)
+            val listWidth = (availableWidth * 0.45f - paneGap / 2).coerceAtLeast(0.dp)
 
             Row(Modifier.fillMaxSize()) {
                 if (layout.rail) {
@@ -351,6 +354,7 @@ private fun Panes(
     modifier: Modifier = Modifier,
 ) {
     val split = layout.panes.size > 1
+    val paneGap = if (layout.short) CompactPaneGap else PaneGap
     val fold = rememberFoldArea()
     val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
     val panes: @Composable () -> Unit = {
@@ -406,7 +410,7 @@ private fun Panes(
             height = constraints.maxHeight,
             panes = measurables.size,
             listWidth = listWidth.roundToPx(),
-            gap = PaneGap.roundToPx(),
+            gap = paneGap.roundToPx(),
             rightToLeft = rightToLeft,
             split = fold.split,
             smallest = SmallestPart.roundToPx(),
