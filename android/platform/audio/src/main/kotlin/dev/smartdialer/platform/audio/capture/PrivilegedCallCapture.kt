@@ -63,21 +63,40 @@ internal class PrivilegedCallCapture(
         if (grant.call != call) throw CallAudioException(AudioFailure.GrantForOtherCall)
         if (!grant.isActive) return@channelFlow
         val first = usableCall(call) ?: return@channelFlow
-        val setup = proven.setup(first) ?: throw CallAudioException(AudioFailure.NotProven)
-        val routes = sides.map { side ->
-            side to (proven.captureRoute(side, setup) ?: throw CallAudioException(AudioFailure.NotProven))
-        }
+        val allowAutoRoute = !grant.keeps
+        val setup = proven.setup(first)
+        if (setup == null && !allowAutoRoute) throw CallAudioException(AudioFailure.NotProven)
         val audio = provider.connect()
         val open = mutableListOf<Pair<CaptureSide, CaptureSession>>()
+        val activeRoutes = mutableListOf<Pair<CaptureSide, CaptureRoute>>()
         try {
-            for ((side, route) in routes) {
-                // Asked before each side: all can change while the service answers.
+            for (side in sides) {
                 if (!grant.isActive) return@channelFlow
                 val now = usableCall(call) ?: return@channelFlow
-                if (!stillProven(now, routes)) throw CallAudioException(AudioFailure.NotProven)
-                open += side to audio.openCapture(side, route, CAPTURE_RATE)
+                val provenRoute = setup?.let { proven.captureRoute(side, it) }
+                val candidates = when {
+                    provenRoute != null -> listOf(provenRoute)
+                    allowAutoRoute -> AUTO_CAPTION_ROUTES
+                    else -> throw CallAudioException(AudioFailure.NotProven)
+                }
+                if (!allowAutoRoute && !stillProven(now, activeRoutes + (side to candidates.first()))) {
+                    throw CallAudioException(AudioFailure.NotProven)
+                }
+                var opened: Pair<CaptureRoute, CaptureSession>? = null
+                var lastFailure: CallAudioException? = null
+                for (route in candidates) {
+                    try {
+                        opened = route to audio.openCapture(side, route, CAPTURE_RATE)
+                        break
+                    } catch (e: CallAudioException) {
+                        lastFailure = e
+                    }
+                }
+                val (chosenRoute, session) = opened ?: throw (lastFailure ?: CallAudioException(AudioFailure.Failed))
+                activeRoutes += side to chosenRoute
+                open += side to session
             }
-            move(call, grant, setup, routes, open)
+            move(call, grant, setup, activeRoutes, open, allowAutoRoute)
         } finally {
             open.forEach { it.second.close() }
         }
@@ -100,27 +119,32 @@ internal class PrivilegedCallCapture(
     }
 
     /** Waits until the grant or the call no longer allows capturing by [routes]. */
-    private suspend fun over(call: CallId, grant: RecordingGrant, routes: List<Pair<CaptureSide, CaptureRoute>>): End =
-        combine(grant.active, calls.calls, proven.server) { active, now, _ ->
-            val blocker = now.audioBlocker(call)
-            when {
-                !active -> End(null)
+    private suspend fun over(
+        call: CallId,
+        grant: RecordingGrant,
+        routes: List<Pair<CaptureSide, CaptureRoute>>,
+        allowAutoRoute: Boolean,
+    ): End = combine(grant.active, calls.calls, proven.server) { active, now, _ ->
+        val blocker = now.audioBlocker(call)
+        when {
+            !active -> End(null)
 
-                blocker != null -> End(blocker.takeUnless { it.isOrdinaryEnd() })
+            blocker != null -> End(blocker.takeUnless { it.isOrdinaryEnd() })
 
-                // The SIM, network, device or Shizuku became one that no test covers.
-                !stillProven(now.first { it.id == call }, routes) -> End(AudioFailure.NotProven)
+            // The SIM, network, device or Shizuku became one that no test covers.
+            !allowAutoRoute && !stillProven(now.first { it.id == call }, routes) -> End(AudioFailure.NotProven)
 
-                else -> null
-            }
-        }.first { it != null }!!
+            else -> null
+        }
+    }.first { it != null }!!
 
     private suspend fun ProducerScope<CallAudioChunk>.move(
         call: CallId,
         grant: RecordingGrant,
-        setup: CallSetup,
+        setup: CallSetup?,
         routes: List<Pair<CaptureSide, CaptureRoute>>,
         open: List<Pair<CaptureSide, CaptureSession>>,
+        allowAutoRoute: Boolean,
     ) {
         val ending = CompletableDeferred<End>()
         // When each side began waiting for sound, or null while it is not waiting.
@@ -140,7 +164,9 @@ internal class PrivilegedCallCapture(
                         if (read < 0) {
                             val why = session.failure()
                             // The service often notices the end of a call before the app is told.
-                            val ordinary = withTimeoutOrNull(END_GRACE_MILLIS) { over(call, grant, routes) }
+                            val ordinary = withTimeoutOrNull(END_GRACE_MILLIS) {
+                                over(call, grant, routes, allowAutoRoute)
+                            }
                             ending.complete(ordinary ?: End(why ?: AudioFailure.Failed))
                             break
                         }
@@ -161,7 +187,7 @@ internal class PrivilegedCallCapture(
                             break
                         }
                         // Asked at the last moment: nothing passes on after the configuration changed.
-                        if (!stillProven(now.first { it.id == call }, routes)) {
+                        if (!allowAutoRoute && !stillProven(now.first { it.id == call }, routes)) {
                             ending.complete(End(AudioFailure.NotProven))
                             break
                         }
@@ -179,7 +205,7 @@ internal class PrivilegedCallCapture(
                     }
                 }
             }
-            launch { ending.complete(over(call, grant, routes)) }
+            launch { ending.complete(over(call, grant, routes, allowAutoRoute)) }
             launch {
                 while (true) {
                     delay(WATCH_MILLIS)
@@ -194,7 +220,7 @@ internal class PrivilegedCallCapture(
             open.forEach { it.second.close() }
             coroutineContext.cancelChildren()
             end.failure?.let { failure ->
-                if (failure == AudioFailure.RouteNotTelephony) disprove(setup)
+                if (failure == AudioFailure.RouteNotTelephony && setup != null) disprove(setup)
                 throw CallAudioException(failure)
             }
         }
@@ -206,6 +232,14 @@ internal class PrivilegedCallCapture(
             val ability = if (it == CaptureSide.Caller) AudioAbility.HearCaller else AudioAbility.CaptureOwn
             proven.disprove(ability, setup, AudioFailure.RouteNotTelephony)
         }
+    }
+
+    private companion object {
+        val AUTO_CAPTION_ROUTES = listOf(
+            CaptureRoute.Direct,
+            CaptureRoute.Redirect,
+            CaptureRoute.CommunicationLoopback,
+        )
     }
 }
 

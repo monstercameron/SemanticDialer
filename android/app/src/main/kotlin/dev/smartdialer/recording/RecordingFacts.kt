@@ -90,12 +90,21 @@ internal fun captionsPause(
     output: CallOutput,
     testing: Boolean,
     model: Boolean?,
-): CaptionsUi? = recordingPause(saved, phone.copy(record = phone.hear), output, testing)?.let(CaptionsUi::Paused)
-    ?: when (model) {
+): CaptionsUi? {
+    val blocker = when {
+        !saved.usable -> RecordingPause.SavedData
+        phone.shizuku == ShizukuState.NoPermission -> RecordingPause.ShizukuNotAllowed
+        phone.shizuku != ShizukuState.Ready -> RecordingPause.ShizukuNotRunning
+        testing -> RecordingPause.Testing
+        else -> null
+    }
+    if (blocker != null) return CaptionsUi.Paused(blocker)
+    return when (model) {
         true -> null
         false -> CaptionsUi.NoModel
         null -> CaptionsUi.Waiting
     }
+}
 
 /**
  * Whether the user's choices ask for a call with [others] to be recorded without being asked.

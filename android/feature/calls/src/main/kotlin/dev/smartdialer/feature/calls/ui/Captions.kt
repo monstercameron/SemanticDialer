@@ -259,7 +259,7 @@ private fun CaptionsTopHeader(
                 val status = callStatus(call, withSim = true)
                 Text(
                     status.shown,
-                    Modifier.semantics { contentDescription = status.spoken },
+                    Modifier.weight(1f, fill = false).semantics { contentDescription = status.spoken },
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
@@ -276,6 +276,8 @@ private fun CaptionsTopHeader(
                         Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (saved) colors.onErrorContainer else colors.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
                     )
                 }
             }
@@ -666,28 +668,37 @@ private fun CaptionLinesList(
     }
     Column(
         modifier.verticalScroll(scroll),
-        verticalArrangement = Arrangement.spacedBy(if (expanded) 16.dp else 10.dp),
     ) {
-        lines.forEach { line ->
-            if (line.isGap) {
-                Text(
-                    line.shownText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontStyle = FontStyle.Italic,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                val isInterim = line.id in unfinished
-                val locale = languages[line.id]?.let { LocaleList(it.tag) }
-                CaptionTurn(
-                    line = line,
-                    them = them,
-                    isInterim = isInterim,
-                    locale = locale,
-                    translation = translation?.lines?.get(line.id),
-                    translationLanguage = translation?.pair?.mine,
-                    expanded = expanded,
-                )
+        lines.forEachIndexed { index, line ->
+            val prev = lines.getOrNull(index - 1)
+            val sameSpeaker = prev != null && !prev.isGap && !line.isGap && prev.speaker == line.speaker
+            val topGap = when {
+                index == 0 -> 0.dp
+                sameSpeaker -> if (expanded) 6.dp else 4.dp
+                else -> if (expanded) 16.dp else 10.dp
+            }
+            Box(Modifier.padding(top = topGap)) {
+                if (line.isGap) {
+                    Text(
+                        line.shownText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontStyle = FontStyle.Italic,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    val isInterim = line.id in unfinished
+                    val locale = languages[line.id]?.let { LocaleList(it.tag) }
+                    CaptionTurn(
+                        line = line,
+                        them = them,
+                        showSpeaker = !sameSpeaker,
+                        isInterim = isInterim,
+                        locale = locale,
+                        translation = translation?.lines?.get(line.id),
+                        translationLanguage = translation?.pair?.mine,
+                        expanded = expanded,
+                    )
+                }
             }
         }
     }
@@ -697,6 +708,7 @@ private fun CaptionLinesList(
 private fun CaptionTurn(
     line: TranscriptLine,
     them: String,
+    showSpeaker: Boolean,
     isInterim: Boolean,
     locale: LocaleList?,
     translation: Translation?,
@@ -724,12 +736,14 @@ private fun CaptionTurn(
 
     val content: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(
-                speakerLabel,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = speakerColor,
-            )
+            if (showSpeaker) {
+                Text(
+                    speakerLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = speakerColor,
+                )
+            }
             Text(
                 line.shownText,
                 style = textStyle,
