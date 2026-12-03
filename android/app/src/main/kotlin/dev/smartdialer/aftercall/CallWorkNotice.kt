@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PauseCircle
@@ -35,6 +37,9 @@ internal sealed interface CallWorkLine {
 
     /** Work that has not begun yet, such as while a call is under way. */
     data object Queued : CallWorkLine
+
+    /** The summary is queued until the phone is plugged in; the user can override per call. */
+    data object WaitingForPower : CallWorkLine
 
     data class Waiting(val problem: WorkProblem) : CallWorkLine
 
@@ -66,13 +71,20 @@ internal fun callWorkLines(
     progress: WorkProgress?,
     recordings: List<Recording>,
     unwritten: List<RecordingId>,
+    pluggedIn: Boolean = true,
 ): List<CallWorkLine> {
     val own = jobs.filter { it.call == call }
     val running = progress?.takeIf { it.call == call }
+    val problem = own.firstNotNullOfOrNull { it.problem }
+    val waitingForPower = !pluggedIn &&
+        own.isNotEmpty() &&
+        own.all { it.stage == WorkStage.Summarize && !it.summarizeNow }
     val work = when {
         running != null -> CallWorkLine.Working(running.stage, running.fraction?.let { (it * 100).roundToInt() })
         own.isEmpty() -> unwritten.takeIf { it.isNotEmpty() }?.let(CallWorkLine::NotWritten)
-        else -> own.firstNotNullOfOrNull { it.problem }?.let(CallWorkLine::Waiting) ?: CallWorkLine.Queued
+        problem != null -> CallWorkLine.Waiting(problem)
+        waitingForPower -> CallWorkLine.WaitingForPower
+        else -> CallWorkLine.Queued
     }
     // A recording being made now is unfinished too, but has no length yet.
     val cut = CallWorkLine.CutShort.takeIf { recordings.any { !it.complete && !it.duration.isZero } }
@@ -83,12 +95,13 @@ internal fun callWorkLines(
 internal fun CallWorkNotice(hub: RecordingHub, call: CallId) {
     val jobs by hub.afterCall.jobs.collectAsState()
     val progress by hub.afterCall.progress.collectAsState()
+    val pluggedIn by hub.pluggedIn.collectAsState()
     val recordings by remember(call) { hub.recordingsOf(call) }.collectAsState(emptyList())
     val words by remember(call) { hub.linesOf(call) }.collectAsState(null)
     val saved by remember(call) { hub.savedCallOf(call) }.collectAsState(null)
     // Nothing is called unwritten before the words and the call have been read.
     val missing = words?.let { said -> saved?.let { unwritten(recordings, said, it.startedAt) } }.orEmpty()
-    val lines = callWorkLines(call, jobs, progress, recordings, missing)
+    val lines = callWorkLines(call, jobs, progress, recordings, missing, pluggedIn)
     if (lines.isEmpty()) return
     val place = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
     Column {
@@ -107,6 +120,20 @@ internal fun CallWorkNotice(hub: RecordingHub, call: CallId) {
                 }
 
                 CallWorkLine.Queued -> Banner(stringResource(R.string.work_pending), Icons.Rounded.HourglassTop, place)
+
+                CallWorkLine.WaitingForPower -> {
+                    Banner(
+                        stringResource(R.string.work_waiting_for_power),
+                        Icons.Rounded.BatteryChargingFull,
+                        place,
+                    )
+                    ActionButton(
+                        stringResource(R.string.work_summarize_now),
+                        { hub.afterCall.summarizeNow(call) },
+                        place,
+                        icon = Icons.Rounded.AutoAwesome,
+                    )
+                }
 
                 is CallWorkLine.Waiting -> {
                     Banner(stringResource(problemText(line.problem)), Icons.Rounded.PauseCircle, place)

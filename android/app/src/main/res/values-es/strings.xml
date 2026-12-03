@@ -123,6 +123,8 @@
     <string name="work_retry">Reintentar</string>
     <string name="work_cut_short">Una grabación de esta llamada se cortó. Lo que se guardó se conserva.</string>
     <string name="work_write_now">Escribir la transcripción ahora</string>
+    <string name="work_waiting_for_power">Resumen en cola hasta conectar el cargador</string>
+    <string name="work_summarize_now">Resumir ahora</string>
 
     <!-- El asistente: avisos sobre una llamada que ha contestado -->
     <string name="channel_assistant_ringing">Llamadas contestadas por el asistente</string>

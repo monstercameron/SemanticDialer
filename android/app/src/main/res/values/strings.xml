@@ -119,6 +119,8 @@
     <string name="work_retry">Try again</string>
     <string name="work_cut_short">A recording of this call was cut short. What was saved is kept.</string>
     <string name="work_write_now">Write the transcript now</string>
+    <string name="work_waiting_for_power">Summary queued until plugged in</string>
+    <string name="work_summarize_now">Summarize now</string>
 
     <!-- The assistant: ringing about a call it has answered -->
     <string name="channel_assistant_ringing">Calls the assistant has answered</string>

@@ -154,6 +154,7 @@ class AfterCallWorkTest {
     private val speech = Speech(log)
     private val sums = Sums(log)
     private val callActive = MutableStateFlow(false)
+    private val pluggedIn = MutableStateFlow(true)
     private val inHand = RecordingsInHand()
     private val holds = Holds()
     private val told = mutableListOf<WorkEvent>()
@@ -176,6 +177,7 @@ class AfterCallWorkTest {
             SequentialIds(),
             holds,
             { told += it },
+            pluggedIn,
         )
         return work to backgroundScope.launch { work.run() }
     }
@@ -645,5 +647,69 @@ class AfterCallWorkTest {
                 unwritten = emptyList(),
             ),
         )
+        val queuedSummary = AfterCallJob(RECORDING, CALL, stage = WorkStage.Summarize)
+        assertEquals(
+            listOf<CallWorkLine>(CallWorkLine.WaitingForPower),
+            callWorkLines(
+                CALL,
+                listOf(queuedSummary),
+                null,
+                listOf(recording.copy(complete = true)),
+                unwritten = emptyList(),
+                pluggedIn = false,
+            ),
+        )
+        assertEquals(
+            listOf<CallWorkLine>(CallWorkLine.Queued),
+            callWorkLines(
+                CALL,
+                listOf(queuedSummary.copy(summarizeNow = true)),
+                null,
+                listOf(recording.copy(complete = true)),
+                unwritten = emptyList(),
+                pluggedIn = false,
+            ),
+        )
+    }
+
+    @Test
+    fun summaryWaitsInQueueUntilPluggedIn() = runTest {
+        pluggedIn.value = false
+        recorded()
+        val (work, _) = process()
+        work.add(RECORDING, CALL)
+        runCurrent()
+
+        // Transcription ran immediately; summary stays queued without holding the foreground service.
+        assertEquals(listOf("transcribe"), log)
+        assertEquals(WorkStage.Summarize, work.jobs.value.single().stage)
+        assertEquals(0, holds.held)
+
+        // Plugging in kicks the queue and runs the summary automatically.
+        pluggedIn.value = true
+        runCurrent()
+
+        assertEquals(listOf("transcribe", "summarize 2"), log)
+        assertTrue(work.jobs.value.isEmpty())
+        assertEquals(0, holds.held)
+    }
+
+    @Test
+    fun summarizeNowOverridesUnpluggedDeferralPerCall() = runTest {
+        pluggedIn.value = false
+        recorded()
+        val (work, _) = process()
+        work.add(RECORDING, CALL)
+        runCurrent()
+
+        assertEquals(listOf("transcribe"), log)
+        assertEquals(WorkStage.Summarize, work.jobs.value.single().stage)
+
+        work.summarizeNow(CALL)
+        runCurrent()
+
+        assertEquals(listOf("transcribe", "summarize 2"), log)
+        assertTrue(work.jobs.value.isEmpty())
+        assertEquals(listOf("They called"), notes().summary)
     }
 }

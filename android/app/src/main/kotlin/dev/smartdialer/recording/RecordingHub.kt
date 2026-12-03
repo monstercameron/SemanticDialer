@@ -8,6 +8,7 @@ import android.app.Application
 import android.util.Log
 import dev.smartdialer.aftercall.AfterCallKeepAlive
 import dev.smartdialer.aftercall.AfterCallWork
+import dev.smartdialer.aftercall.ChargingMonitor
 import dev.smartdialer.aftercall.DiskJobFile
 import dev.smartdialer.aftercall.JobStore
 import dev.smartdialer.aftercall.WorkData
@@ -226,6 +227,10 @@ internal class RecordingHub(private val parts: RecordingParts) {
 
     private val jobs by lazy { JobStore(DiskJobFile(File(app.noBackupFilesDir, JOBS_FILE))) }
 
+    private val charging by lazy { ChargingMonitor(app) }
+
+    val pluggedIn: StateFlow<Boolean> get() = charging.pluggedIn
+
     val afterCall by lazy {
         AfterCallWork(
             store = jobs,
@@ -247,6 +252,7 @@ internal class RecordingHub(private val parts: RecordingParts) {
             ids = RandomIds,
             keep = AfterCallKeepAlive(app),
             tell = { announceWork(app, it) },
+            pluggedIn = charging.pluggedIn,
         )
     }
 

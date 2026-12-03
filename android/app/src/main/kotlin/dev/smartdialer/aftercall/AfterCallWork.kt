@@ -104,6 +104,8 @@ internal class AfterCallWork(
     /** Held while there is work that can be done, so that Android lets the process go on. */
     private val keep: KeepAlive,
     private val tell: (WorkEvent) -> Unit,
+    /** Summaries wait in the queue until plugged in, unless overridden per call with [summarizeNow]. */
+    private val pluggedIn: StateFlow<Boolean> = MutableStateFlow(true),
 ) {
     private val signals = Channel<Unit>(Channel.CONFLATED)
     private val current = MutableStateFlow<WorkProgress?>(null)
@@ -134,6 +136,18 @@ internal class AfterCallWork(
         kick()
     }
 
+    /** Overrides the plugged-in deferral for [call] so its queued summary runs right away. */
+    fun summarizeNow(call: CallId) {
+        store.updateAll {
+            if (it.call == call && it.stage == WorkStage.Summarize) {
+                it.copy(summarizeNow = true, problem = null, attempts = 0)
+            } else {
+                it
+            }
+        }
+        kick()
+    }
+
     /**
      * The imported models are now of these kinds. What waited for one that is there may go on, and
      * so may what waited for memory, since a model may have been replaced.
@@ -154,6 +168,11 @@ internal class AfterCallWork(
     /** Does the work as it comes, until cancelled. Run it once in the process. */
     suspend fun run(): Unit = coroutineScope {
         launch { watchRecordings() }
+        launch {
+            pluggedIn.drop(1).collect { charging ->
+                if (charging) kick()
+            }
+        }
         kick()
         for (signal in signals) runPending()
     }
@@ -221,17 +240,22 @@ internal class AfterCallWork(
         }
     }
 
-    /** All writing down comes first; a call is summed up when none of its recordings is still to be. */
+    /**
+     * All writing down comes first; a call is summed up when none of its recordings is still to be
+     * transcribed AND either the phone is plugged in or the user asked to [summarizeNow].
+     */
     private fun next(): AfterCallJob? {
         val all = store.jobs.value
         val ready = all.filter { it.problem == null && it.recording !in inHand }
+        val charging = pluggedIn.value
         return ready.firstOrNull { it.stage == WorkStage.Transcribe }
             ?: ready.firstOrNull { job ->
-                all.none {
-                    it.call == job.call &&
-                        it.stage == WorkStage.Transcribe &&
-                        it.problem != WorkProblem.UnreadableAudio
-                }
+                (charging || job.summarizeNow) &&
+                    all.none {
+                        it.call == job.call &&
+                            it.stage == WorkStage.Transcribe &&
+                            it.problem != WorkProblem.UnreadableAudio
+                    }
             }
     }
 

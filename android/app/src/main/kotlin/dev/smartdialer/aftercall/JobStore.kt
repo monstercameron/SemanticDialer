@@ -42,6 +42,8 @@ internal data class AfterCallJob(
     val problem: WorkProblem? = null,
     /** The user asked for this transcript by hand. */
     val asked: Boolean = false,
+    /** The user asked to summarize this call right away even on battery. */
+    val summarizeNow: Boolean = false,
 )
 
 /** Where the jobs are kept. */
@@ -68,7 +70,8 @@ internal class DiskJobFile(private val file: File) : JobFile {
 
 private const val HEADER = "smartdialer-after-call 1"
 private const val SEPARATOR = "\t"
-private const val FIELDS = 7
+private const val MIN_FIELDS = 7
+private const val MAX_FIELDS = 8
 
 /**
  * The jobs, one for each recording and stage, in the order they were added. A line that cannot be
@@ -132,6 +135,7 @@ internal class JobStore(private val file: JobFile) {
                     job.attempts.toString(),
                     job.problem?.name.orEmpty(),
                     job.asked.toString(),
+                    job.summarizeNow.toString(),
                 ).joinToString(SEPARATOR),
             )
         }
@@ -139,7 +143,7 @@ internal class JobStore(private val file: JobFile) {
 
     private fun parse(line: String): AfterCallJob? = try {
         val fields = line.split(SEPARATOR)
-        require(fields.size == FIELDS)
+        require(fields.size in MIN_FIELDS..MAX_FIELDS)
         AfterCallJob(
             recording = RecordingId(fields[0]),
             call = CallId(fields[1]),
@@ -148,6 +152,7 @@ internal class JobStore(private val file: JobFile) {
             attempts = fields[4].toInt(),
             problem = fields[5].ifEmpty { null }?.let(WorkProblem::valueOf),
             asked = fields[6].toBooleanStrict(),
+            summarizeNow = fields.getOrNull(7)?.toBooleanStrict() ?: false,
         )
     } catch (_: IllegalArgumentException) {
         null
