@@ -74,7 +74,7 @@ internal fun KeypadPage(navigator: Navigator, modifier: Modifier = Modifier) {
     val features = LocalFeatures.current
     val route = LocalRoute.current
     val model = viewModel(key = "everyday:keypad:${data.origin}") {
-        KeypadViewModel(data.origin, data.contacts, data.personPrefs, telecom, features)
+        KeypadViewModel(data.origin, data.contacts, data.personPrefs, telecom, features, data.callLog)
     }
     // A number another app asked to dial is taken once. The activity's intent is a new object for
     // each request, which tells a repeated request from the old one seen again.
@@ -173,7 +173,7 @@ private fun KeypadScreen(model: KeypadViewModel, navigator: Navigator, modifier:
             val notices = state.access.needsNotice || state.calls.needsNotice
             Stacked(
                 viewport = viewport,
-                minAbove = if (typed.isNotEmpty() || notices) matchRoom else 0.dp,
+                minAbove = if (typed.isNotEmpty() || notices || state.quickHits.isNotEmpty()) matchRoom else 0.dp,
                 above = { matches(Alignment.BottomCenter, Modifier.fillMaxSize()) },
                 below = dialing,
                 modifier = padding.verticalScroll(rememberScrollState()).fillMaxWidth(),

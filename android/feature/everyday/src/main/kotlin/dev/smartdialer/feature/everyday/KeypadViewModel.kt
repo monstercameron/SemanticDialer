@@ -6,6 +6,8 @@ import dev.smartdialer.domain.capability.CapabilityState
 import dev.smartdialer.domain.capability.FeatureId
 import dev.smartdialer.domain.capability.FeatureRegistry
 import dev.smartdialer.domain.capability.PauseReason
+import dev.smartdialer.domain.data.CallFilter
+import dev.smartdialer.domain.data.CallLogRepository
 import dev.smartdialer.domain.data.ContactRepository
 import dev.smartdialer.domain.data.DataOrigin
 import dev.smartdialer.domain.data.PersonPrefsRepository
@@ -17,7 +19,10 @@ import dev.smartdialer.domain.telecom.PlaceBlocker
 import dev.smartdialer.domain.telecom.TelecomGateway
 import dev.smartdialer.domain.telecom.VoicemailResult
 import dev.smartdialer.domain.telecom.boundedSimLookup
+import dev.smartdialer.model.CallEntry
+import dev.smartdialer.model.CallKind
 import dev.smartdialer.model.Contact
+import dev.smartdialer.model.Party
 import dev.smartdialer.model.PersonId
 import dev.smartdialer.model.PhoneNumber
 import dev.smartdialer.model.SimId
@@ -46,9 +51,19 @@ private const val DIALABLE = "0123456789*#+"
 internal const val MAX_DIGITS = 64
 
 private const val SHOWN_MATCHES = 3
+private const val RECENT_CALL_LOOKBACK = 25
+private const val MAX_INCOMING_QUICK_HITS = 2
 
 /** A contact the typed keys find, with the number to show under the name. */
 internal data class DialMatch(val id: PersonId, val name: String, val number: PhoneNumber?)
+
+/** A suggested quick-hit call shown on the keypad when no digits are typed yet. */
+internal data class QuickHit(
+    val person: PersonId?,
+    val name: String?,
+    val number: PhoneNumber,
+    val kind: CallKind,
+)
 
 /** What holding a key calls. [name] is null when the contacts do not know the person. */
 internal data class SpeedDial(val key: Int, val person: PersonId, val number: PhoneNumber, val name: String?)
@@ -64,7 +79,36 @@ internal data class KeypadState(
     val calls: CapabilityState = CapabilityState.Available,
     /** The speed dial keys that call someone. */
     val speedDial: Map<Int, SpeedDial> = emptyMap(),
+    /** Last outgoing call + recent incoming calls for 1-tap redial/callback when keypad is empty. */
+    val quickHits: List<QuickHit> = emptyList(),
 )
+
+/** Picks the most recent outgoing call plus up to [MAX_INCOMING_QUICK_HITS] distinct recent incoming calls. */
+internal fun selectQuickHits(calls: List<CallEntry>, names: Map<PersonId, String?> = emptyMap()): List<QuickHit> {
+    val out = mutableListOf<QuickHit>()
+    val seenNumbers = hashSetOf<String>()
+
+    fun toHit(entry: CallEntry): QuickHit? {
+        val known = entry.party as? Party.Known ?: return null
+        val key = known.number.raw.filter(Char::isDigit).ifEmpty { known.number.raw }
+        if (!seenNumbers.add(key)) return null
+        val person = known.person
+        val resolvedName = person?.let { names[it] }
+        return QuickHit(person = person, name = resolvedName, number = known.number, kind = entry.kind)
+    }
+
+    calls.firstOrNull { it.kind == CallKind.Outgoing && it.party is Party.Known }?.let { entry ->
+        toHit(entry)?.let(out::add)
+    }
+    val incomingKinds = setOf(CallKind.Incoming, CallKind.Missed, CallKind.Screened, CallKind.Rejected)
+    for (entry in calls) {
+        if (out.count { it.kind != CallKind.Outgoing } >= MAX_INCOMING_QUICK_HITS) break
+        if (entry.kind in incomingKinds) {
+            toHit(entry)?.let(out::add)
+        }
+    }
+    return out
+}
 
 /**
  * The keypad: typing, T9 matches, speed dial and calling. Every call and voicemail goes to the
@@ -77,6 +121,7 @@ internal class KeypadViewModel(
     private val prefs: PersonPrefsRepository,
     private val telecom: TelecomGateway,
     features: FeatureRegistry,
+    callLog: CallLogRepository? = null,
 ) : PageViewModel() {
     private val caller = Caller(origin, telecom)
     private val digits = MutableStateFlow("")
@@ -114,13 +159,32 @@ internal class KeypadViewModel(
         // The keypad is not kept waiting for it.
         .onStart { emit(emptyMap()) }
 
+    private val quickHits: Flow<List<QuickHit>> = if (callLog == null) {
+        flowOf(emptyList())
+    } else {
+        callLog.calls(CallFilter(), RECENT_CALL_LOOKBACK)
+            .flatMapLatest { recent ->
+                val peopleIds = recent.mapNotNull { (it.party as? Party.Known)?.person }.toSet()
+                if (peopleIds.isEmpty()) {
+                    flowOf(selectQuickHits(recent))
+                } else {
+                    contacts.people(peopleIds)
+                        .orElse(emptyMap())
+                        .map { people -> selectQuickHits(recent, people.mapValues { it.value.name }) }
+                }
+            }
+            .orElse(emptyList())
+            .onStart { emit(emptyList()) }
+    }
+
     val state: StateFlow<KeypadState> = combine(
         found,
         features.access(origin, FeatureId.Recents),
         features.access(origin, FeatureId.Calls),
         speedDials,
-    ) { search, access, calls, dials ->
-        KeypadState(search.digits, search.matches, access, calls, dials)
+        quickHits,
+    ) { search, access, calls, dials, hits ->
+        KeypadState(search.digits, search.matches, access, calls, dials, hits)
     }.asState(KeypadState())
 
     private val rttChecks = MutableStateFlow(0)
@@ -187,6 +251,18 @@ internal class KeypadViewModel(
     fun clear() {
         lookup?.cancel()
         digits.value = ""
+    }
+
+    /** Fills the keypad with [number] from a quick-hit suggestion so the user can edit or dial. */
+    fun fill(number: PhoneNumber) {
+        lookup?.cancel()
+        digits.value = number.raw.filter { it in DIALABLE }.take(MAX_DIGITS)
+    }
+
+    /** Immediately calls a quick-hit suggestion using its saved SIM. */
+    fun callQuickHit(hit: QuickHit) {
+        if (origin == DataOrigin.Sample) emit(PageEvent.Say(R.string.everyday_keypad_preview))
+        place(hit.number, hit.person)
     }
 
     /**

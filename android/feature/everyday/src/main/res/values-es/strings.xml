@@ -293,4 +293,7 @@
     <string name="everyday_lookup_none">No está en ninguna lista importada</string>
     <string name="everyday_lookup_never">Los números de emergencia y los códigos cortos nunca se buscan</string>
     <string name="everyday_lookup_unavailable">No se pueden leer las listas importadas</string>
+    <string name="everyday_keypad_quick_hits">Llamadas rápidas</string>
+    <string name="everyday_keypad_last_outgoing">Última saliente</string>
+    <string name="everyday_keypad_recent_incoming">Entrante reciente</string>
 </resources>
