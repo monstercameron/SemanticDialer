@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +45,28 @@ private fun PlaceTag(name: String) {
     }
 }
 
+@Composable
+private fun RecordedTag() {
+    val colors = MaterialTheme.colorScheme
+    Surface(color = colors.primaryContainer, shape = RoundedCornerShape(8.dp)) {
+        Row(Modifier.padding(horizontal = 7.dp, vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Rounded.GraphicEq,
+                contentDescription = null,
+                Modifier.size(12.dp),
+                tint = colors.onPrimaryContainer,
+            )
+            Text(
+                stringResource(R.string.everyday_home_detail_recorded),
+                Modifier.padding(start = 3.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onPrimaryContainer,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
 /**
  * A row about one call: like a list row, but the second line can hold the call's direction and the
  * place it happened. [trailing] is part of the row; [action] sits outside the row's click target.
@@ -59,6 +82,7 @@ internal fun CallRow(
     detailIcon: ImageVector? = null,
     detailIconLabel: String? = null,
     place: String? = null,
+    recorded: Boolean = false,
     alert: Boolean = false,
     onClickLabel: String? = null,
     onClick: (() -> Unit)? = null,
@@ -118,6 +142,7 @@ internal fun CallRow(
                             }
                             Text(detail, style = MaterialTheme.typography.bodyMedium, color = detailColor)
                         }
+                        if (recorded) RecordedTag()
                         if (place != null) PlaceTag(place)
                     }
                 }

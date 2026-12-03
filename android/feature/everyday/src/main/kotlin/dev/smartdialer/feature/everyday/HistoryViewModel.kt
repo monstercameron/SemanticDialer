@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import java.time.Instant
 import kotlin.coroutines.CoroutineContext
@@ -79,8 +80,8 @@ internal class HistoryViewModel(
         flowOf(Shown(null, null))
     } else {
         combine(
-            data.contacts.personOrNumber(id).orElse(null),
-            data.personPrefs.prefs(id).orElse(PersonPrefs(id)),
+            data.contacts.personOrNumber(id).orElse(null).onStart { emit(null) },
+            data.personPrefs.prefs(id).orElse(PersonPrefs(id)).onStart { emit(PersonPrefs(id)) },
             ::Shown,
         )
     }
@@ -129,12 +130,16 @@ internal class HistoryViewModel(
             flowOf(Read(PersonRecords(), null, HistoryEnd.Complete))
         } else {
             val paged = calls.flatMapLatest { (most, page) ->
-                savedAlong(id, page).map { saved -> Triple(most, page, saved) }
+                savedAlong(id, page)
+                    .onStart { emit(Saved(emptyList(), emptyList())) }
+                    .map { saved -> Triple(most, page, saved) }
             }
             combine(
                 paged,
-                data.messages.messages(MessageFilter(person = id), Int.MAX_VALUE).orElse(emptyList()),
-                places,
+                data.messages.messages(MessageFilter(person = id), Int.MAX_VALUE)
+                    .orElse(emptyList())
+                    .onStart { emit(emptyList()) },
+                places.onStart { emit(emptyMap()) },
                 clock.now,
             ) { (most, page, saved), messages, names, now ->
                 val known = PersonRecords(page.calls, saved.notes, saved.recordings, messages, names)

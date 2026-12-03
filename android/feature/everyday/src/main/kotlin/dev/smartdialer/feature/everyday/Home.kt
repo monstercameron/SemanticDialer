@@ -181,6 +181,7 @@ private fun RecentCallRow(
         detailIconTint = kindTint,
         detailColor = detailTint,
         place = row.place,
+        recorded = row.mark == CallMark.Recorded,
         alert = isAlert,
         onClickLabel = stringResource(R.string.everyday_home_history_action),
         onClick = person?.let { { navigator.open(Destination.History(it)) } },
@@ -209,8 +210,6 @@ private fun RecentCallRow(
 private fun RecentRow.happened(numbers: PhoneNumberFormat): String {
     val blockedNumber = who.number?.takeIf { kind == CallKind.Blocked && who.name != null }
     return when {
-        mark == CallMark.Recorded -> stringResource(R.string.everyday_home_detail_recorded)
-
         mark == CallMark.LeftMessage -> stringResource(R.string.everyday_home_detail_message)
 
         blockedNumber != null ->

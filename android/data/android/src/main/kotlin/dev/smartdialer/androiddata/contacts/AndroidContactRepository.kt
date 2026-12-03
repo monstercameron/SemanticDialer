@@ -252,6 +252,10 @@ class AndroidContactRepository internal constructor(
             return answer.firstOrNull()
         }
 
+        override fun numbersFor(person: PersonId): List<PhoneNumber>? =
+            directory.byId[person]?.numbers?.map { it.number }
+                ?: if (!mayBeLookupKey(person)) listOf(PhoneNumber(person.value)) else null
+
         private fun ending(number: PhoneNumber) = number.normalized().raw.takeLast(ENDING_LENGTH)
     }
 

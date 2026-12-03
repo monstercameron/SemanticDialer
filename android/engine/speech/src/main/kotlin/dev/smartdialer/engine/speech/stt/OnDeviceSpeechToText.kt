@@ -140,10 +140,24 @@ internal class OnDeviceSpeechToText(
         onProgress: suspend (TranscriptionProgress) -> Unit,
     ): List<TranscriptLine> {
         require(!resumeAt.isNegative) { "A recording cannot be resumed before its start." }
+        val rawRecordings = mutableListOf<RecordingAudio>()
         val sides = mutableListOf<SpeechAudio>()
         try {
             // Unreadable sound is found before a large model is loaded for it.
-            withContext(dispatchers.io) { audio.sides.forEach { sides += open(it.file) } }
+            withContext(dispatchers.io) {
+                audio.sides.forEach { rawRecordings += openRaw(it.file) }
+                val themIndex = audio.sides.indexOfFirst { it.speaker == Speaker.Them }
+                val callerRaw = rawRecordings.getOrNull(themIndex)
+                audio.sides.forEachIndexed { idx, side ->
+                    val raw = rawRecordings[idx]
+                    val effective = if (side.speaker == Speaker.Me && callerRaw != null && raw.sampleRate == callerRaw.sampleRate) {
+                        EchoSuppressedRecordingAudio(raw, callerRaw)
+                    } else {
+                        raw
+                    }
+                    sides += SpeechAudio(effective)
+                }
+            }
             val length = sides.maxOfOrNull { it.length } ?: 0
             val resume = samplesAt(resumeAt)
             if (resume >= length) {
@@ -154,21 +168,22 @@ internal class OnDeviceSpeechToText(
                 recognizeAll(model, audio, sides, length, resume, keepLines, onProgress)
             }
         } finally {
-            withContext(NonCancellable + dispatchers.io) { sides.forEach { runCatching { it.close() } } }
+            withContext(NonCancellable + dispatchers.io) {
+                if (sides.isNotEmpty()) {
+                    sides.forEach { runCatching { it.close() } }
+                } else {
+                    rawRecordings.forEach { runCatching { it.close() } }
+                }
+            }
         }
     }
 
-    private fun open(file: FileRef): SpeechAudio {
-        var recording: RecordingAudio? = null
-        return try {
-            recording = recordings.open(file)
-            SpeechAudio(recording)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failed: Exception) {
-            recording?.close()
-            throw EngineException(EngineProblem.UnreadableAudio, failed)
-        }
+    private fun openRaw(file: FileRef): RecordingAudio = try {
+        recordings.open(file)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failed: Exception) {
+        throw EngineException(EngineProblem.UnreadableAudio, failed)
     }
 
     /** One piece of one side. */
@@ -200,6 +215,8 @@ internal class OnDeviceSpeechToText(
         val done = mutableListOf<TranscriptLine>()
         // Lines that something not yet recognized may still come before.
         var held = emptyList<TranscriptLine>()
+        // Recent caller lines kept so transcript-level bleed filtering catches speakerphone echoes.
+        val recentThem = ArrayDeque<TranscriptLine>()
         if (left.isEmpty()) onProgress(TranscriptionProgress(1f, timeOf(length), emptyList()))
         left.forEachIndexed { index, work ->
             currentCoroutineContext().ensureActive()
@@ -222,9 +239,16 @@ internal class OnDeviceSpeechToText(
             val upTo = left.getOrNull(index + 1)?.let { maxOf(it.chunk.start, resume) } ?: length
             val (ready, later) = held.partition { it.at < timeOf(upTo) }
             held = later
-            val oldestFirst = ready.sortedBy { it.at }
-            if (keepLines) done += oldestFirst
-            onProgress(TranscriptionProgress(upTo.toFloat() / length, timeOf(upTo), oldestFirst))
+            val cleaned = filterBleedDuplicates(
+                ready.sortedBy { it.at },
+                recentThem + later.filter { it.speaker == Speaker.Them },
+            )
+            cleaned.filter { it.speaker == Speaker.Them }.forEach {
+                recentThem.addLast(it)
+                while (recentThem.size > 12) recentThem.removeFirst()
+            }
+            if (keepLines) done += cleaned
+            onProgress(TranscriptionProgress(upTo.toFloat() / length, timeOf(upTo), cleaned))
         }
         return done
     }

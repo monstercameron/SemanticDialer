@@ -142,7 +142,21 @@ class AndroidCallLogRepository internal constructor(
         val matcher = contacts.matcher()
         val filtered = filter.contactsOnly || filter.place != null || filter.person != null
         val pageSize = if (filtered) CALL_PAGE else minOf(wanted - scan.found.size, CALL_PAGE)
+        // Pre-filter by number suffix when querying one person so non-matching rows never trigger
+        // PhoneLookup IPC queries inside matcher.personFor().
+        val personEndings = filter.person?.let { matcher.numbersFor(it) }
+            ?.map { it.normalized().raw.takeLast(7) }
+            ?.filter { it.isNotEmpty() }
+            ?.takeIf { it.isNotEmpty() }
+            ?.toSet()
         val read = read(filter.kinds, pageSize, scan.after) { row ->
+            if (personEndings != null) {
+                val raw = row.shownNumber()?.normalized()?.raw
+                if (raw == null || personEndings.none { raw.endsWith(it) || it.endsWith(raw) }) {
+                    scan.after = CallCursor(row.date, row.rowId)
+                    return@read true
+                }
+            }
             val entry = row.entry(matcher::personFor, tags)
             if (filter.includes(entry)) scan.found.add(entry)
             scan.after = CallCursor(row.date, row.rowId)

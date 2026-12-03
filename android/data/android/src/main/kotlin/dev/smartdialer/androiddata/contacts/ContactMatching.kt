@@ -21,4 +21,7 @@ internal interface ContactMatcher {
 
     /** The contact with [number], or null. */
     fun personFor(number: PhoneNumber): PersonId?
+
+    /** Known phone numbers for [person], or null when not resolvable without scanning. */
+    fun numbersFor(person: PersonId): List<PhoneNumber>? = null
 }

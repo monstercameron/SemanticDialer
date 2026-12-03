@@ -104,8 +104,8 @@ internal fun homeSections(
                     count = run.count,
                     at = call.startedAt,
                     mark = when {
-                        call.id in recorded -> CallMark.Recorded
-                        messageFor(call, messages) != null -> CallMark.LeftMessage
+                        run.calls.any { it.id in recorded } -> CallMark.Recorded
+                        run.calls.any { messageFor(it, messages) != null } -> CallMark.LeftMessage
                         else -> CallMark.None
                     },
                     place = call.place?.let { places[it.place] },
