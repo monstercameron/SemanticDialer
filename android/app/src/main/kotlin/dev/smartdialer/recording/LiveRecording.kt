@@ -46,6 +46,7 @@ import dev.smartdialer.platform.audio.AudioCall
 import dev.smartdialer.platform.audio.AudioFailure
 import dev.smartdialer.platform.audio.CallAudioException
 import dev.smartdialer.platform.audio.CallOutput
+import dev.smartdialer.platform.audio.shizuku.ShizukuState
 import dev.smartdialer.platform.audio.record.RecordingResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -486,7 +487,8 @@ internal class LiveRecording(
             whereabouts = Reading.Value(Whereabouts()),
             settings = saved.rules,
             emergency = false,
-            canSpeakNotice = output != null && output in world.phoneNow.speak,
+            canSpeakNotice = output != null &&
+                (output in world.phoneNow.speak || world.phoneNow.shizuku == ShizukuState.Ready),
         ).located(place.resolution, place.guess).withChosenPlace(saved.places, saved.chosen)
         return CallConditions(phase, call.connectedAt, input)
     }

@@ -77,12 +77,24 @@ class CallAudioSystem(
     val probe: AudioProbe = AudioProbe(provider, calls, player, results, shizuku.state, mute, time, setups)
 
     /** Both sides of a call, for recording and live transcription. */
-    val capture: CallAudioCapture =
-        PrivilegedCallCapture(provider, calls, capabilities.routes, listOf(CaptureSide.Caller, CaptureSide.Own), time)
+    val capture: CallAudioCapture = PrivilegedCallCapture(
+        provider,
+        calls,
+        capabilities.routes,
+        listOf(CaptureSide.Caller, CaptureSide.Own),
+        time,
+        autoFallback = true,
+    )
 
     /** The caller alone, for taking a message. */
-    val callerCapture: CallAudioCapture =
-        PrivilegedCallCapture(provider, calls, capabilities.routes, listOf(CaptureSide.Caller), time)
+    val callerCapture: CallAudioCapture = PrivilegedCallCapture(
+        provider,
+        calls,
+        capabilities.routes,
+        listOf(CaptureSide.Caller),
+        time,
+        autoFallback = true,
+    )
 
     private val lastFailure = MutableStateFlow<AudioFailure?>(null)
 
@@ -90,11 +102,12 @@ class CallAudioSystem(
     val speechFailure: StateFlow<AudioFailure?> = lastFailure.asStateFlow()
 
     /** For the notice and the assistant's replies. The microphone is muted while it speaks. */
-    val injector: CallAudioInjector = PrivilegedCallInjector(player, calls, capabilities.routes, true, lastFailure)
+    val injector: CallAudioInjector =
+        PrivilegedCallInjector(player, calls, capabilities.routes, true, lastFailure, autoFallback = true)
 
     /** For type-to-speak, where whether to mute the microphone is the user's choice. */
     fun typedSpeechInjector(muteMicrophone: Boolean): CallAudioInjector =
-        PrivilegedCallInjector(player, calls, capabilities.routes, muteMicrophone, lastFailure)
+        PrivilegedCallInjector(player, calls, capabilities.routes, muteMicrophone, lastFailure, autoFallback = true)
 
     /** Recordings and messages, encrypted at rest. */
     val files: EncryptedMediaStore = recordingFiles(application)

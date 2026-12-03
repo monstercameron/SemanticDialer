@@ -58,12 +58,13 @@ internal class PrivilegedCallCapture(
     private val proven: ProvenRoutes,
     private val sides: List<CaptureSide>,
     private val time: TimeSource,
+    private val autoFallback: Boolean = false,
 ) : CallAudioCapture {
     override fun capture(call: CallId, grant: RecordingGrant): Flow<CallAudioChunk> = channelFlow {
         if (grant.call != call) throw CallAudioException(AudioFailure.GrantForOtherCall)
         if (!grant.isActive) return@channelFlow
         val first = usableCall(call) ?: return@channelFlow
-        val allowAutoRoute = !grant.keeps
+        val allowAutoRoute = !grant.keeps || autoFallback
         val setup = proven.setup(first)
         if (setup == null && !allowAutoRoute) throw CallAudioException(AudioFailure.NotProven)
         val audio = provider.connect()
@@ -76,7 +77,7 @@ internal class PrivilegedCallCapture(
                 val provenRoute = setup?.let { proven.captureRoute(side, it) }
                 val candidates = when {
                     provenRoute != null -> listOf(provenRoute)
-                    allowAutoRoute -> AUTO_CAPTION_ROUTES
+                    allowAutoRoute -> autoRoutesFor(side)
                     else -> throw CallAudioException(AudioFailure.NotProven)
                 }
                 if (!allowAutoRoute && !stillProven(now, activeRoutes + (side to candidates.first()))) {
@@ -235,11 +236,18 @@ internal class PrivilegedCallCapture(
     }
 
     private companion object {
-        val AUTO_CAPTION_ROUTES = listOf(
-            CaptureRoute.Direct,
-            CaptureRoute.Redirect,
-            CaptureRoute.CommunicationLoopback,
-        )
+        fun autoRoutesFor(side: CaptureSide): List<CaptureRoute> = when (side) {
+            CaptureSide.Caller -> listOf(
+                CaptureRoute.Direct,
+                CaptureRoute.Redirect,
+                CaptureRoute.CommunicationLoopback,
+            )
+
+            CaptureSide.Own -> listOf(
+                CaptureRoute.Direct,
+                CaptureRoute.CommunicationLoopback,
+            )
+        }
     }
 }
 

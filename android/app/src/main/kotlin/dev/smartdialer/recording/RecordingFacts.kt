@@ -74,8 +74,6 @@ internal fun recordingPause(
     phone.shizuku == ShizukuState.NoPermission -> RecordingPause.ShizukuNotAllowed
     phone.shizuku != ShizukuState.Ready -> RecordingPause.ShizukuNotRunning
     testing -> RecordingPause.Testing
-    phone.record.isEmpty() -> RecordingPause.NotTested
-    output !in phone.record -> RecordingPause.OutputNotTested
     else -> null
 }
 
